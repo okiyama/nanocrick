@@ -38,3 +38,5 @@ start compare-again 2026-12-31T16:58:38-05:00 head 8d207d21 dirty 0 suspends 18 
 compare-again exit 0 67 s: 134 passed, 0 failed, 3 ignored
 end compare-again 2026-12-31T16:59:46-05:00 head 8d207d21 dirty 0 suspends 18 load 15.60
 start leg2 2026-12-31T17:02:25-05:00 head 8d207d21 dirty 0 suspends 18 load 9.46
+leg2 exit 0 1177 s: 3145 passed, 0 failed, 18 ignored
+end leg2 2026-12-31T17:22:04-05:00 head 8d207d21 dirty 0 suspends 18 load 7.50

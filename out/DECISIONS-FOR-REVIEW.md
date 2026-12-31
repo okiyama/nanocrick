@@ -1,16 +1,16 @@
 # Card year: register of design decisions, for review
 
-Date: 30 December 2026. **Third issue: covers pages committed up to 19:45 on 30 December 2026.** What was written later is not here.
+Date: 31 December 2026. **Fourth issue: covers pages committed up to 17:21 on 31 December 2026 (commit `609cc571`).** What was written later is not here.
 
 ## What this is
 
 The "card year" is a synthetic year of US credit card accounts, generated from a seed and processed by the project's own software. No real cardholder, issuer or network is involved. Its rules come in numbered rules versions. 1 and 2 are the base; then 3 the late fee and payments out of turn, 4 expiry of a hold, 5 a request limit added in mid-year, 6 stand-in (the card network answers for a late card issuer), 7 reversal and clearing in parts, 8 interest, 9 merchant refunds, 10 how a card was presented ("front of the path"), 11 disputes, 12 tokens and virtual cards, 13 kinds of authorization, 14 paying out a credit balance and taking a refund back, 15 payments completed, 16 a second interest rate, 17 stand-in completed, 18 accounts opened during the year, 19 acquirers (the merchants' banks), 20 limits by entry method, 21 card numbers, 22 a complete statement and late-fee correction, 23 chargebacks, 24 changes to an account's limits during the year. Numbers past 7 are not fixed until a text is accepted, and older pages give other numbers (disputes as 9 or 10, chargebacks as 19, account changes as 18).
 
-Versions up to 5 are built or being built. Later ones are rules texts, most of them written on 30 December. Many have had one inspection that said "do not merge yet" and a fix round with no outcome recorded. None of them is built and no program has run them joined. An entry that speaks of a later version describes what is planned, not what runs.
+Versions up to 5 are built or being built. Later ones are rules texts, most of them written on 30 December. Many have had one inspection that said "do not merge yet" and a fix round with no outcome recorded. None of them is built and no program has run them joined. An entry that speaks of a later version describes what is planned, not what runs. By 31 December most of those texts had passed a later inspection, and versions 6 to 10, 12, 17, 20 and 21 were joined into one line of text; the fourth issue says which.
 
 This page lists the design calls made so far. It is for the project owner, Julian, to go through with a card-payments specialist. The per-version pages hold the detail. Paths below are relative to the folder `out/` of the notes repository.
 
-**Issues.** The first issue is D-001 to D-218. The second (30 December, later the same day) adds D-219 to D-516. An old entry that a later decision changes carries one added line, "Overtaken by D-nnn"; nothing else in it was altered. Where it says overtaken "from version N", the old entry still describes the versions before N. The third (30 December, evening) adds D-517 to D-784: the choices of the rules texts and what their inspections found. "Outcome pending" means a decision was sent to an author and no page shows the result.
+**Issues.** The first issue is D-001 to D-218. The second (30 December, later the same day) adds D-219 to D-516. An old entry that a later decision changes carries one added line, "Overtaken by D-nnn"; nothing else in it was altered. Where it says overtaken "from version N", the old entry still describes the versions before N. The third (30 December, evening) adds D-517 to D-784: the choices of the rules texts and what their inspections found. "Outcome pending" means a decision was sent to an author and no page shows the result. The fourth (31 December) adds D-785 to D-879: what was decided from the evening of 30 December, after the third issue, to 31 December, 17:21, with the calls that had stood only in messages. Its own short list, "For the owner first", stands just below the list of words.
 
 ## How to read an entry
 
@@ -23,8 +23,12 @@ This page lists the design calls made so far. It is for the project owner, Julia
   - "coordinator's working reading, not yet seen by Julian" (the coordinator is the AI session that runs the work; a rulings page records the reading).
   - "coordinator, 30 December, not seen by Julian": a call the coordinator made as reviews came in. Several were in no rulings page when made.
   - "recommended by the author (or the reviewer), taken by the coordinator, not yet seen by Julian".
+  - "coordinator, 31 December, not seen by Julian": the same, made on 31 December.
+  - "inspector's call, not yet seen by Julian": a verdict or a reading an inspector (an AI session that checks another's work without having seen it before) gave and that was acted on.
   - "author's fork, not yet seen by Julian" (an author is an AI session that wrote a draft, a text or code and had to pick one reading). With the words "a recommendation; no page read says it was taken", the choice is a draft's proposal and may still change.
 - **Cost to reverse**: what would have to change.
+- **For a specialist** (fourth issue on): whether a specialist in card payments should see the entry. "Yes, a page asks for one" where a page says so; "yes" where the compiler judged so.
+- Amounts in the fourth issue are in dollars where not said otherwise; the pages often state them in cents.
 - **Detail in**: the page and item. A code such as L3 or D10 is the question's letter and number in `rulings/RULINGS-LIST.md`.
 
 A page named without a folder, such as `entry-limits.md`, is a draft page on a code branch, not in the notes folder; the report cited with it says which.
@@ -44,9 +48,25 @@ A page named without a folder, such as `entry-limits.md`, is a draft page on a c
 
 ---
 
+## For the owner first (fourth issue)
+
+What a specialist should see before any code is built on it, most costly first. The order is the compiler's judgement: the largest sum a page states, then loss of service, then what a stranger can learn.
+
+1. **D-838**: a charge that comes after its hold has ended is posted in full after the credit has been paid out, and each of the two texts leaves it to the other. One payout turns 0 owed into 50,000.00 owed; over a year on one account the pages give up to 52,224,000.00 where a merchant reverses each hold.
+2. **D-845**: a payment that comes back after 60 days is refused, and the loss has no bound: in the inspector's case an account with a limit of 500.00 leaves the issuer 999,999.99 short.
+3. **D-863**: a late yes uses no daily points: with a slow issuer a thief who only types the number gets up to 25,499.90 in a 31-day cycle, and the same purchase is refused when the issuer is quick. A specialist would likely expect the other reading.
+4. **D-862, D-792**: a stranger with the bare card number can still end an account for the rest of the run, chip included, with 16 requests (256 request numbers) or 128 (2,048); sixteen failed tries also silence an honest cardholder's typed purchases.
+5. **D-857**: from which day a new account is open. Three readings: the one taken loses 5 of 2,219 first statements (all 5 owed), the one before lost 154 (150 owed). Its three costs: a date a few hours early bills the opening day (16 of 148 added statements), 12 accounts pay more late fees, and "owed" says a little too much for 3 of 145.
+6. **D-815**: the surplus rule: in one case the cardholder gets back 600.00 where the other reading gives 400.00; where the refund answered the same fault as the claim, the cardholder keeps both.
+7. **D-525**: ruling A at the joining of version 7: a first part that overtakes the network's report ends the approval, and the account can end 180.00 above its limit. The joined models now give the figures.
+8. **D-760, D-761, D-877**: interest and an earlier late fee stay on a purchase that is contested and credited, also after a denied or withdrawn claim (132.07 against 0 in one case). The inspector finds this hard to defend to a customer.
+9. **D-825**: the late reversal stays narrow: under a used-up request number an old reversal can still take from a later purchase, 150.00 held where the merchant was told 250.00.
+10. **D-848**: deferred interest: an offer purchase posted in the last two cycles can cost the whole accrued interest, 62.66 against 0 by the other permitted method, in an ordinary stream.
+11. **D-821, D-866**: what a sender without the key learns by claiming: whether a virtual card or a token is good (version 12), and at version 21 also whether a wallet token was ever issued.
+
 ## Look at these first
 
-At most twelve, chosen by what a wrong call would cost a cardholder or a rule of the regulation. Covers pages up to 19:45 on 30 December. The longer lists by kind are at the end of this page.
+At most twelve, chosen by what a wrong call would cost a cardholder or a rule of the regulation. Covers pages up to 19:45 on 30 December (third issue; D-688 has since changed, and the statement rule of D-739 has since been written). The longer lists by kind are at the end of this page.
 
 1. **D-461**: a late fee can now be waived or corrected, which reverses your own earlier ruling (D-006, D-017) and waits for your yes or no.
 2. **D-549**: a stranger can still silence or lock out a real cardholder with typed or swiped requests, and nothing limits how often the card proof can be guessed.
@@ -5499,6 +5519,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page. The inspector says no second inspection of the rules is needed once the line is there.
 - **Detail in:** `v7/text-inspect/INSPECT.md` finding 1; `vfinal/join/MERGE-ORDER.md` "Decided by the coordinator" item 3
 - **Note:** Outcome pending. The hold period counts from that moment (D-030), so expiry depends on it. Other findings are wording and test gaps, among them: an old line would count two parts posted by one step as two purchases; no example has a part or reversal dated outside the run; the design omits some reversal cases of the manual, including a reversal for a request sent in error (in force 1 July 2026).
+- **Overtaken by D-809**
 
 #### D-530
 - **Decision:** The text of rules version 8 (interest) passed inspection, on condition that version 7's missing line is restored first.
@@ -5521,6 +5542,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page. No amount changes, and version 8 prints no name.
 - **Detail in:** `v8/text-inspect/INSPECT.md` finding 3
 - **Note:** Outcome pending: a fix round was sent. D-116 records the average name as the choice for the statement.
+- **Overtaken by D-810**
 
 #### D-532
 - **Decision:** With a minimum payment of 1% plus interest, a debt paid at the minimum still rises once, in the first cycle that is charged.
@@ -5745,6 +5767,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page. The page says each of the three fixes is a few words and the rules need no second inspection.
 - **Detail in:** `v9/text-inspect/INSPECT.md` "Verdict" and findings 1 to 11
 - **Note:** Outcome pending. The report is interim: one check is still marked RUNNING and the Rust run was waiting. It also notes a fault of the version 7 base (no line says when an approval's term starts) that must be closed there.
+- **Overtaken by D-811**
 
 #### D-552
 - **Decision:** A refund for an order charged partly before and partly after the statement date gives back the oldest charge first; the inspector agrees and adds a case where this is odd.
@@ -5857,6 +5880,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `v11/text-inspect/INSPECT.md` "Blocking", B2 and N1 to N11
 - **Note:** Outcome pending. The report is interim (some results are still placeholders). Also: 13 wrong programs pass every invariant, and seven planted errors leave all 61 examples right.
+- **Overtaken by D-820**
 
 #### D-562
 - **Decision:** Money disputed, denied, then disputed again under another reason is taken off twice by the text, and this blocks the merge.
@@ -5868,6 +5892,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page. The inspector gives a two-part change that keeps all 61 examples.
 - **Detail in:** `v11/text-inspect/INSPECT.md` B1 and fork 8; `v11/text/FOR-INSPECTOR.md` fork 8
 - **Note:** Outcome pending. Case: 100,000 and 50,000 cents bought, nothing paid; the 100,000 is claimed, denied, claimed again and upheld: the late fee of 2,500 and interest of 3,140 on the undisputed 50,000 come back. Anybody can repeat it. The chargebacks text is written on the faulty base (`vfinal/FOR-FIX-ROUNDS.md`).
+- **Overtaken by D-817** (only as to how re-claimed money is taken off once)
 
 #### D-563
 - **Decision:** When a statement is judged again after a dispute credit, payments made in the whole cycle count for the interest-free period (grace) as well as for the late fee.
@@ -6053,6 +6078,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `v11/text/FOR-INSPECTOR.md` fork 11; `v11/text-inspect/INSPECT.md` hard place 4; `vfinal/join/MERGE-ORDER.md`
 - **Note:** Open. The inspector proposes three merge rules: check what is left again at each ending, take refunds off a due test first, and take the issuer's credit back in the step that credits a later refund.
+- **Overtaken by D-815**
 
 #### D-580
 - **Decision:** The refunds text and the disputes text disagree on what a refund of another part of a purchase does to an open dispute.
@@ -6064,6 +6090,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `v11/text-inspect/INSPECT.md` hard place 4 (case RD3)
 - **Note:** Case (cents), 30,000 in dispute: the first statement asks for 110,000 under the refunds text and 80,000 under the disputes text.
+- **Overtaken by D-816** (only as to the figure of the worked case)
 
 ### Third issue: tokens and virtual cards text (version 12)
 
@@ -6077,6 +6104,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `tokens/text-inspect/INSPECT.md` "Verdict" and B1 to B4; `vfinal/FOR-FIX-ROUNDS.md`
 - **Note:** Outcome pending. The page says no payment rule has to change. B1 to B3: pairs of requirement lines ask for different things (a bad token in time; the order of a record stream; a credential record in the wrong slot). B4: the test that replaces a lost engine check cannot see the error it is there for.
+- **Overtaken by D-823**
 
 #### D-582
 - **Decision:** From version 12 the engine no longer catches some wrong writes into outcome fields of approvals and ledgers, and tests must catch them instead.
@@ -6755,6 +6783,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `rate/text-inspect/INSPECT.md` findings 1 to 7
 - **Note:** Outcome pending. The inspector found the rules of the money sound and says no second inspection of the rules is needed after the three changes. Weaknesses stated: where a surplus or a credit went among new purchases cannot be told from a saved table, nor can a cent that is wrong only inside one settlement step; the statement texts are stored nowhere; the models, judge and examples of the author come from one person. No Rust was written or run by the author.
+- **Overtaken by D-853**
 
 #### D-644
 - **Decision:** Deferred interest (counted during an offer, charged only if the offer is not paid off) that falls due enters the next minimum payment in full.
@@ -6907,6 +6936,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `standin2/text-inspect/INSPECT.md` B1, B2, N1 to N8; `vfinal/FOR-FIX-ROUNDS.md`
 - **Note:** Outcome pending. The inspector would have chosen none of the twelve forks differently. Weaknesses: 16 of the author's 55 planted wrong programs pass every invariant; seven more errors of the inspector in the late answer pass every example (N2); the inspector proposes a cheap extra invariant (N3). The inspector says one invariant does see a late yes that reserves nothing, against the text (N1). No Rust was written or run by the author.
+- **Overtaken by D-854**
 
 #### D-658
 - **Decision:** In stand-in the network's limits add up over up to four days of issuer silence, not afresh each day (the case and price of the written text).
@@ -7072,6 +7102,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `standin2/text-inspect/INSPECT.md` N4
 - **Note:** The inspector's smallest change is to limit both sentences to late requests. Outcome pending.
+- **Overtaken by D-855**
 
 #### D-673
 - **Decision:** A run that raises only one stand-in limit, for day 1, is refused.
@@ -7105,6 +7136,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `standin2/text-inspect/INSPECT.md` N2, "Hard places" 1, "What I ran", "Not verified"
 - **Note:** Adds to D-657. Case: a place in the request log read modulo 16 lets a stale late answer confirm a newer purchase and hold credit for it; nothing catches it. A late answer stamped as in time but ignored is caught by nothing either. Also stated: nothing was built in Rust from the engine and proof parts, and the kill suites were run by nobody.
+- **Overtaken by D-856**
 
 ### Third issue: changing version in a running year
 
@@ -7240,6 +7272,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `openings/text-inspect/INSPECT.md`; `vfinal/FOR-FIX-ROUNDS.md`
 - **Note:** Outcome pending. Blocking: the line on when versions 7 and 18 agree (D-696), the price of the main choice (D-688), and an inherited gap from version 7 (no requirement line says when an approval's hold period starts). The inspector also says: the stated need on stand-in (the network answering for a late issuer) contradicts version 6, where an advice for an account not yet open makes an approval with a hold that counts from the opening; two wrong programs that matter (a wrong issuer not looked at until the account is found; a repeated opening that adds its limit) pass all 37 examples; 28 planted wrong facts in the documents went unnoticed by the scripts.
+- **Overtaken by D-858**
 
 #### D-688
 - **Decision:** A new account counts as open from the day on which the settlement step (the hourly batch job that posts purchases and cuts statements) after its opening finds it, whatever date the opening message carries.
@@ -7251,6 +7284,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** moderate (the author): the date needs two bytes on the record slot the opening reaches, and the only two left are held for something else.
 - **Detail in:** `openings/text/FOR-INSPECTOR.md` fork 1; `openings/text-inspect/INSPECT.md` finding 2 and "The nine forks" 1
 - **Note:** The author marks this for a specialist first. The author's page says the two readings differ only after a day or more without the job; the inspector says that is wrong: one missed midnight time signal is enough, and so is none, if a message stamped 23:59 is read at 00:01 (opened 9 January, cycle day 10: the 10 January statement is left out). By his count, if settlement stops in the hour of an opening, one lost hour skips an owed statement for 0.14% of openings, a lost day for 3.3%, three days for 9.8%. Author's case: opened 31 December, cycle day 3, $100 bought 2 January, job down to 5 January: first statement 3 February ($25 due 26 February) instead of 3 January ($25 due 26 January, then a $25 late fee). The time from the real opening to the first statement can also pass a quarter year (1026.2(a)(4)). Third reading, not in the decision page: the message's day, held inside the finding step's window (two bytes on the authorization record). The inspector adds that 1026.52(a)(1) does speak of the day an account is open, for the first-year fee limit only, which the text says the regulation does not. Outcome pending. The fix round has since rewritten the author's page: the reading is kept, the third one is added and the one-missed-run case is stated (`openings/text/FOR-INSPECTOR.md` fork 1); no inspection of the fix was read.
+- **Overtaken by D-857**
 
 #### D-689
 - **Decision:** A new account's first statement is never cut on the opening day itself.
@@ -7515,6 +7549,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** One condition.
 - **Detail in:** `entry-limits/RULINGS-ENTRY-LIMITS.md` "After the text"; `entry-limits/text/FOR-INSPECTOR.md` "differs" 4 and fork 5
 - **Note:** Case: 40 approved, 10 charged, then the record arrives, all within one hour: 60 left, although 90 would be right.
+- **Overtaken by D-864** (the mark is now read from the posted amount)
 
 #### D-713
 - **Decision:** When the two halves of a request say different things, the virtual card's amount is not repaired.
@@ -7728,6 +7763,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** The page says all four repairs are changes of words; no rule, byte or example changes.
 - **Detail in:** `card-numbers/text-inspect/INSPECT.md` "Verdict", B1 to B4, items 1 to 11
 - **Note:** Outcome pending. Stated test gaps: nothing of the author's notices an issuer read modulo 100, only the low 32 bits of a number compared, or accounts mixed up beyond nine. The inspector found that kills and power cuts lose nothing, and that no engine change is needed. The text collides with the entry-limits text in 90 requirement ids.
+- **Overtaken by D-869**
 
 #### D-733
 - **Decision:** An unknown card number gets no answer, and the inspector finds this less of a departure from real practice than the text says.
@@ -7783,6 +7819,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `card-numbers/text-inspect/INSPECT.md` item 4
 - **Note:** A normal start hides the clash; assembling the run without it does not. Outcome pending.
+- **Overtaken by D-869**
 
 ### Third issue: statement completeness text (version 22)
 
@@ -7796,6 +7833,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `statement/text-inspect/INSPECT.md`
 - **Note:** Outcome pending. B1 and B2 are in D-739 and D-740, B4 in D-741. B3 (two old requirement lines still give the old table size, so a generator built to them makes streams that do not start) and B5 (two lines and the drawn page disagree on the order of the page) are repairs of wording. Also asked: add the sentence that 1026.7(b)(12)(ii)(B) prescribes for the third repayment notice (needs a balance above ten million dollars), say that notices are shown even where exempt (b)(12)(v)(B), and name the one type of transaction the rate applies to. The Rust run was pending.
+- **Overtaken by D-875**
 
 #### D-739
 - **Decision:** A correction of a wrongly charged late fee gives back exactly the interest the issuer's mistake caused, including the running cycle's, worked out by the program from the amount and the two days of the payment.
@@ -7941,6 +7979,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page
 - **Detail in:** `chargebacks/text/NEED-OF-DISPUTES.md` 4; `v11/text-inspect/INSPECT.md` hard place 4, rule 3
 - **Note:** Case (cents): 60,000 posted, 30,000 credited after a dispute, then a refund of 40,000: the lesser rule takes 30,000 back and leaves the cardholder 40,000; the surplus rule takes 10,000 back and leaves 60,000. If the disputes text takes the other form, the two contradict each other at version 23.
+- **Overtaken by D-815**
 
 #### D-752
 - **Decision:** Money that is in an open dispute is credited to the cardholder by the dispute, not by the chargeback exchange that ends first; a dispute that ends then credits at least what the merchant's side has given up.
@@ -8299,6 +8338,1168 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** not stated in the page; a later version with another fee would have to look at the first one.
 - **Detail in:** `account-changes/text/FOR-INSPECTOR.md` departures 1 and 3
 
+### Fourth issue: joining the texts into one line
+
+#### D-785
+- **Decision:** Streams in which a network approval is cleared in parts or taken back, and one joined model of all versions.
+- **Chosen:** Both are made before anyone builds version 7: a stream set `standin-parts`, and two joined models with a check over the two ruled examples P24 and B19.
+- **Rejected:** Build version 7 with the two examples alone.
+- **Rests on:** the step 7 reader: five plausible wrong programs passed everything generated for version 7.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 10; `vfinal/join/steps/7-READER.md` findings 1 and 2; `vfinal/join/model-task/PART-1.md`
+- **For a specialist:** no
+- **Note:** Part 1 of the joined model is done (both models agree on every worked example and on 312,000 records, one author for both); the stream set is drafted and is in part 2. The amounts of D-525 (ruling A) were worked by hand when it was entered; both joined models now give them.
+
+#### D-786
+- **Decision:** Where the fault in the start of an approval's term is repaired.
+- **Chosen:** Once, on the joined line; the other branches that show it are not repaired.
+- **Rejected:** Repair it on each branch.
+- **Rests on:** several texts rest on the same missing line (`LIFE-117`).
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 11
+- **For a specialist:** no
+- **Note:** Version 13's own line with that number collides and has to move at its join.
+
+#### D-787
+- **Decision:** The eleven examples of a virtual card after a reversal or a part (W01 to W11).
+- **Chosen:** They become suite cases before version 20 is built, reversing the joining agent's reading, on the fresh reader's advice (`PROOF-2439`).
+- **Rejected:** Leave them outside the suite.
+- **Rests on:** otherwise a program that gives a virtual card too much back passes every case, and the card could be spent twice.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 22; `vfinal/join/steps/12-21-READER.md` reading 20-6; `vfinal/join/steps/12-21-FIXES.md`
+- **For a specialist:** no
+- **Note:** Their streams are still to be worked, so the line cannot be met today.
+
+#### D-788
+- **Decision:** How the older mutation kinds act on a request that names a card number (version 21).
+- **Chosen:** The edit is made on the resolved leg and the number is worked out again (`WORLD-1805`, added by the joining agent with no source in either text).
+- **Rejected:** These kinds have no target at version 21, so 46 kinds would do nothing at the last version.
+- **Rests on:** by reading alone; no model has them.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 24; `vfinal/join/steps/21.md` question 5; `vfinal/join/steps/12-21-READER.md`
+- **For a specialist:** no
+- **Note:** Stays marked until the version 21 author confirms it and a model plays each kind once.
+
+#### D-789
+- **Decision:** A virtual card whose issuer is silent.
+- **Chosen:** The network declines it (code 7), and no late yes follows.
+- **Rejected:** The network approves within its own limits and the late yes takes the amount from the card.
+- **Rests on:** the network lacks the card's lock, limit and state, which only the issuer may read.
+- **Departs from the source?** possibly; the reader says a specialist may expect stand-in here.
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 17; `vfinal/join/steps/17.md` question 2; `vfinal/join/steps/12-21-READER.md` 17-2
+- **For a specialist:** yes
+- **Note:** A cardholder with a fresh single-use number and enough credit is declined because his issuer is slow. No money is lost.
+
+#### D-790
+- **Decision:** The other meetings of stand-in completed with tokens.
+- **Chosen:** The network's own refusal of a bad token in time does not end a silence; a late answer and the report to the issuer name no card number; a late request that was refused or had a bad token still gets a late answer that changes nothing; stand-in applies the account's limits and a token has none of its own.
+- **Rejected:** Each the other way: the refusal counts as news of the issuer; the report carries the number.
+- **Rests on:** the reading that changes least, each time.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 17; `vfinal/join/steps/17.md` "Questions left open"; `vfinal/join/steps/12-21-READER.md` 17-1, 17-3 to 17-5
+- **For a specialist:** yes
+- **Note:** The issuer is never told of a network refusal in time; the reader says a specialist would expect the token in the report.
+
+#### D-791
+- **Decision:** What the entry limits of version 20 do to stand-in when a request is refused or out of reach.
+- **Chosen:** A refusal by the limits (code 11) given in time counts as the issuer being back and can end a silence; a late request beyond the reach of sixteen is dropped before anything reads it, so it opens no silence and is reported to nobody.
+- **Rejected:** The refusal leaves the silence as it is; the network answers the far-ahead request with code 7.
+- **Rests on:** the reading that changes least.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** the first: a line of its own and one check needs the limits.
+- **Detail in:** `vfinal/join/steps/20.md` questions 1 and 3; `vfinal/join/steps/12-21-READER.md` 20-1, 20-3
+- **For a specialist:** yes
+- **Note:** A thief's over-limit request can end a silence, after which the next one starts from the first day's smaller sum; he gains nothing by it. A shop whose late request is dropped hears nothing and nobody can count it; the reader would add a count for the operator.
+
+#### D-792
+- **Decision:** Whether tries that become rejected records count towards the leap of sixteen request numbers (versions 20 and 21 together).
+- **Chosen:** They count, as lost requests do.
+- **Rejected:** Take them out of the gap, which needs a count in the account's record or a message.
+- **Rests on:** the network step never sees rejected records.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/join/steps/21.md` question 1; `vfinal/join/steps/12-21-READER.md` 21-1
+- **For a specialist:** yes
+- **Note:** Sixteen failed tries of his own, and a cardholder who only types his number hears nothing until a proven request arrives; a specialist would expect "invalid number" and no gap. A well-formed generated stream may hold such a gap (question 2).
+
+#### D-793
+- **Decision:** Changing rules version in a running year into the joined versions.
+- **Chosen:** None is offered to or from version 10 or 12, and none into version 17 from any version (it would need a rule for an outage that spans the change).
+- **Rejected:** Define the changes.
+- **Rests on:** the slots of those versions hold values that no rule can fill from an older table.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator's working reading, not yet seen by Julian
+- **Cost to reverse:** each is a design of its own.
+- **Detail in:** `vfinal/join/steps/10.md` and `vfinal/join/steps/12.md` "Decisions taken"; `vfinal/join/steps/17.md` "The word left to this step"
+- **For a specialist:** no
+
+#### D-794
+- **Decision:** Two admissions added to the card year's design: request numbers can be used up, and the card-number list is state outside the slot table.
+- **Chosen:** State both among the project tenets that the design strains: a stranger with the bare card number can end an account (version 20); the list is an append-only file beside the table (version 21).
+- **Rejected:** Leave the table of strains as it was.
+- **Rests on:** the first follows from the tenet of bounded memory; the second strains state identity and bounded memory.
+- **Departs from the source?** none; these are this project's own tenets.
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/join/steps/12-21-FIXES.md` "Section 9 of card-year-design.md" and "What the two project-level pages should say"
+- **For a specialist:** no
+- **Note:** The project-level design pages are not changed yet (see D-807).
+
+#### D-795
+- **Decision:** The five sets of test vectors made before the versions were joined.
+- **Chosen:** Mark them in their headers as not true of the joined line; do not use them as expected values until they are made again.
+- **Rejected:** Use them as they are.
+- **Rests on:** the reader's count: up to 100 of 100 streams of one file have slots or legs that are wrong on the line.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** nothing.
+- **Detail in:** `vfinal/join/steps/12-21-READER.md` finding 7; `vfinal/join/steps/12-21-FIXES.md`
+- **For a specialist:** no
+- **Note:** Engineering.
+
+#### D-796
+- **Decision:** Engineering choices of the joining steps 8 to 10 and of the generator settings changed at steps 20 and 21.
+- **Chosen:** The test sets for interest run without late answers; the recount of refunds works from the ingress; one set's share of number use lowered from 900 to 700 and another's early numbers raised from 300 to 500, so that empty floors are filled; the stream kinds of the front-of-path attack set are those its floor was found with.
+- **Rejected:** Other settings.
+- **Rests on:** the floors, counted by a model without some of the features; the oracle decides.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** settings.
+- **Detail in:** `vfinal/join/steps/8.md`, `vfinal/join/steps/9.md` and `vfinal/join/steps/10.md` "Forks taken"; `vfinal/join/steps/12-21-READER.md` "The joining agent's own acts"; `vfinal/join/steps/8-10-FIXES.md`
+- **For a specialist:** no
+- **Note:** Engineering. Built lines were narrowed where the joined line made them false (no marker changed; `vfinal/join/steps/LINE-REPAIRS.md`).
+
+### Fourth issue: versions 3 to 5: code lanes
+
+#### D-797
+- **Decision:** Whether rules version 3 (late fees) is closed with three gaps in its tests and one form of the regulation left out.
+- **Chosen:** Closed and merged on the inspector's verdict, the gate and four test programs on the merge result; the gaps stay open (a new worked-case sentence in no list goes unnoticed, report lines are held to stated text in three cases only, its planted faults ran against six test programs); the rules text is to say that the "Fees" heading and itemizing are left out.
+- **Rejected:** Close the gaps first.
+- **Rests on:** all are gaps in tests, not in the program; the inspector's 37 plants all turned a test red.
+- **Departs from the source?** yes: the printed line does not use the heading and itemizing that 12 CFR 1026.7(b)(6)(iii) asks for; the two findings that do not block are carried to version 4's proof work.
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v3/L6/FOR-INSPECTOR.md` "The owner's items", "After the final inspection", "Merged"; `v3/L6/INSPECT.md`
+- **For a specialist:** no
+- **Note:** The same page says the two agency notices of D-217 were read by another lane and say nothing on late fee amounts, so D-217 can be closed.
+
+#### D-798
+- **Decision:** Version 4's comparison lane starts before the checker lane is inspected, and on top of it.
+- **Chosen:** Start it from the checker lane's head and always pass the check flag; merge any change of the inspection under it; do not move the version branch until the inspection says merge.
+- **Rejected:** Two lanes side by side from one commit, as the plan had it, and wait for the inspection.
+- **Rests on:** the checker lane ran alone and finished first.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** a merge under the lane if the inspection changes the checker.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 29; `v4/L4.md`
+- **For a specialist:** no
+- **Note:** The inspection has since said MERGE (next entries).
+
+#### D-799
+- **Decision:** A behaviour of version 4's test suite that a test held but no design sentence or requirement line said: an image that no invariant judged fails the suite.
+- **Chosen:** Add one design sentence and one new line, marked done on the existing test and the inspector's plant; do not reword the old line.
+- **Rejected:** Reword `PROOF-197`, or leave it unsaid.
+- **Rests on:** under the project's method a behaviour held by a test has a line.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** nothing.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 32; `v4/L4a/INSPECT.md` finding 5
+- **For a specialist:** no
+
+#### D-800
+- **Decision:** Choices in the first part of version 4's checker lane.
+- **Chosen:** The usage text says "rules version 2 or higher"; there is no list of responses by version; `WIRE-013` is marked on the manifests and the line `rules`; tests and code are one commit so that each commit passes.
+- **Rejected:** Name 2 or 3; a list by version now; failing tests committed alone (which the later parts now do).
+- **Rests on:** the list only changes at version 5; less to change at the merge.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** nothing.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 27; `v4/L4a/FOR-INSPECTOR.md` "Decided by the author" 1 to 4
+- **For a specialist:** no
+- **Note:** Engineering. The audit of the method counts tests and code in one commit as a gap (`vfinal/LID-CHECK.md`).
+
+#### D-801
+- **Decision:** Further choices of version 4's checker and comparison lanes.
+- **Chosen:** A state above the manifest's version is counted as unknown; the digest of the expiry run is left unpinned until the closing step; the hold-ends-by-time invariant allows two checkpoints further apart than the term; one violation per approval is reported; version 3's streams run at 3 and 4 in the same tests; all three fixtures can be run by hand; a helper that adds late fees raises a lower version and leaves 4.
+- **Rejected:** Each the other way.
+- **Rests on:** the plan and the requirement lines.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v4/L4a/FOR-INSPECTOR.md` "Decided by the author, part 2" and "part 3"; `v4/L4b/FOR-INSPECTOR.md` "Decided by the author"
+- **For a specialist:** no
+- **Note:** Engineering.
+
+#### D-802
+- **Decision:** Whether version 4's checker lane goes into the version branch with seven findings that do not block.
+- **Chosen:** Yes: MERGE at `feaac24e` and pushed; the findings (first: two tests for one invariant in the case it exists for) go to the comparison lane and step 2.
+- **Rejected:** Fix them first.
+- **Rests on:** no blocking finding, no line reopened, 42 of 49 plants red; the whole leg was run by the author alone and no gate.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v4/L4a/INSPECT.md`; `v4/L4a/FOR-INSPECTOR.md` "Merged"
+- **For a specialist:** no
+- **Note:** Steps 0 and 0b of version 4 (bringing version 3 in) also passed inspection; at step 0 lines that version 3 had closed but version 4 has no evidence for were left open (19).
+
+### Fourth issue: how the work was run (coordinator's orders, 30 and 31 December)
+
+#### D-803
+- **Decision:** How version 3 goes into the card year's branch.
+- **Chosen:** By a side branch, keeping every recorded run of both sides (90 attack rows); the branch moves only after the full gate, the four test programs that read the clashing files and the inspector's final verdict. Merged on 31 December (`84593f62`).
+- **Rejected:** Merge directly and drop one side's figures.
+- **Rests on:** the two branches clash in the card year's `README.md` and `RESULTS.md`.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** nothing.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` calls 8 and 19; `vfinal/RESUME-31-DEC.md`
+- **For a specialist:** no
+- **Note:** Two findings of that inspection that do not block go to version 4's proof work.
+
+#### D-804
+- **Decision:** A figure printed in the project's pages that nobody ran.
+- **Chosen:** It does not stay: the lane that closes runs it or takes it out (January at version 3 against the oracle, printed on two pages).
+- **Rejected:** Leave it.
+- **Rests on:** only what was run is claimed.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** nothing.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 9
+- **For a specialist:** no
+
+#### D-805
+- **Decision:** Orders that shorten the waiting between inspection and repair.
+- **Chosen:** A fix round starts from the inspector's page as soon as its findings are written, without that inspector's Rust run; a second-rate script that could undo that text's fix round is switched off; every remaining fix round is told of one class of fault (a built line with no version, or "or higher", that forbids what the new version does) and states how many it held against the examples by script and by eye.
+- **Rejected:** Wait for each Rust run.
+- **Rests on:** the Rust runs are document tests only and wait hours for the machine lock.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** a finding of a later Rust run goes to the author as a second item.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` calls 12, 13 and 14
+- **For a specialist:** no
+
+#### D-806
+- **Decision:** How many agents work at once and how much is checked twice.
+- **Chosen:** Two or three agents at a time (about six from the afternoon of 31 December, after the owner allowed double); one fresh reader for two or three joining steps instead of one each; second looks sample and reuse runs on disk; fix rounds rerun streams once, at the end.
+- **Rejected:** One reader per step and full reruns at every look.
+- **Rests on:** the owner asked for slow, steady use after the weekly limit.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** some faults may be found later; a second look that samples says what it did not rerun.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 21; `vfinal/RESUME-31-DEC.md`
+- **For a specialist:** no
+- **Note:** The number of agents is the owner's own choice; how the checking is thinned is the coordinator's.
+
+#### D-807
+- **Decision:** What changes after the check of how the project's intent-driven method was followed.
+- **Chosen:** The text brief and the inspection brief gain four rules (one behaviour in each new line; the house-rule id or rule number where a value rests on one; a check of the high-level design for each version; an audit of edge cases under that name); in version 4's checker lane failing tests are committed alone before the code from part 3 on; the two project-level design pages are brought up to date when version 4 closes, and the change is shown to the owner then.
+- **Rejected:** Repair the lines already written; change the project-level pages now.
+- **Rests on:** the audit of 31 December: requirement lines often hold paragraphs (385 of 2,225 built lines over 60 words), tests and code were committed together, the high-level design had fallen behind.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** the old long lines stay.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 26; `vfinal/LID-CHECK.md`
+- **For a specialist:** no
+
+#### D-808
+- **Decision:** Free bytes of the stored records given out on 31 December.
+- **Chosen:** Byte 1 of the approval record is whole (bits 0 to 6 the card presentation of version 10, bit 7 the entry limits of version 20); two bytes of the other approval record go to version 18 as the stated day; four bytes of the dispute record are used by disputes itself.
+- **Rejected:** Keep any of them for later areas.
+- **Rests on:** no two texts may claim one byte.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** version 18's two bytes are free again if the owner takes the stored day.
+- **Detail in:** `vfinal/ALLOCATION.md`, the sections of 31 December; `vfinal/CALLS-IN-MESSAGES.md` call 30
+- **For a specialist:** no
+- **Note:** Engineering.
+
+### Fourth issue: versions 6 to 9 (stand-in, clearing in parts, interest, merchant refunds)
+
+#### D-809
+- **Decision:** The text of version 7 (reversal, and one purchase cleared in parts) has a written passing verdict; until 31 December it had been counted final on the author's fix alone.
+- **Chosen:** MERGE: the lost rule on when a hold period starts is restored (`LIFE-117`), the findings that did not block are taken but one, and the second look covers the text and the ruling for a part or reversal that overtakes a stand-in advice.
+- **Rejected:** Counting it final on the author's fix commit (what had happened), or holding it at "fixed, not yet passed" as the call of 31 December did until a second look reported.
+- **Rests on:** the inspector's model: 47 of 47 examples, 170 vectors (without stand-in), 150 new streams with no difference.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v7/text-inspect/INSPECT.md` "Second look"; `vfinal/CALLS-IN-MESSAGES.md` call 25; `vfinal/LID-CHECK.md` gap 6
+- **For a specialist:** no
+- **Note:** The call of 31 December (version 7 is "fixed, not yet passed" though on the joined line) is closed by the verdict. No example has a partial reversal before the advice; scripts check no requirement line's words.
+
+#### D-810
+- **Decision:** The interest text's fix round changed no requirement line: it names the method "daily balance" and writes out what the returned-payments version needs from interest.
+- **Chosen:** Name it "daily balance" after 1026.60(g)(4); keep the interest rules as they are and list, per closed day, statement and cycle, what has to be kept to work interest out again.
+- **Rejected:** Keep the name "average daily balance", although the rules never form an average; change the interest rules now for returned payments.
+- **Rests on:** 12 CFR 1026.60(g), read as text; all 11 findings of the inspection checked and taken.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v8/text/FOR-INSPECTOR.md` "Fix round"; `v8/FOR-FIX-ROUND.md`
+- **For a specialist:** no
+- **Note:** In example E24 the text charges 602 cents on the strength of comment 54(a)(1)-2.ii.A, which describes an issuer that charges so and does not require it; the returned-payments rule relies on the same comment. An unpaid late fee costs the interest-free period (example E69: 629 cents).
+
+#### D-811
+- **Decision:** The merchant-refunds text may be merged; its fix round changed no refund rule.
+- **Chosen:** MERGE at `0a0e6de1`: all three blocking findings closed. Two points found on the second look are left open and do not block.
+- **Rejected:** Holding the text until the two points are taken.
+- **Rests on:** the inspector's model: 67 of 67 examples, 130 vectors, 101 new streams with no difference. The three Rust test programs had not run.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v9/text-inspect/INSPECT.md` "Second look"; `v9/text/FOR-INSPECTOR.md` "Fix round"; `vfinal/FOR-FIX-ROUNDS.md` "Version 9 is final"
+- **For a specialist:** no
+- **Note:** Open point with money: a late settlement step that posts a purchase, refunds it, cuts a statement and closes further days still takes the refunded money twice off those days; in the inspector's case the next cycle is charged 40 cents too little. Also noted: an account whose refunds carry no link escapes the minimum only while they cover what is left of each statement.
+
+### Fourth issue: front of the path (version 10)
+
+#### D-812
+- **Decision:** A request whose card proof fails is a dead letter (a rejected record with no answer), in time or late, before anything about the account is read; this is now the ruled reading, the second look having passed it.
+- **Chosen:** Reject it at the first processing step: no log entry, no request number moved, none of the request limit used; response code 8 is free. It replaces the ruled order of decline tests wherever that order declined and logged such a request.
+- **Rejected:** The first text: answer with a decline, which takes a log entry, moves the request numbers and counts toward the request limit. Dropping it without trace, or passing it on with a mark that later steps ignore.
+- **Rests on:** house rule with no source; the inspector confirmed from the code that no engine change is needed.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator's working reading, not yet seen by Julian
+- **Cost to reverse:** the first processing step marks instead of rejecting; the first text (`8834ce61`) has every line of the other side.
+- **Detail in:** `fop/RULINGS-FOP.md` "After the fix round and its second look"; `fop/text/FOR-INSPECTOR.md` "Fix round" point 1 and fork 1; `fop/text-inspect/INSPECT.md` "Second look" S1
+- **For a specialist:** yes
+- **Note:** Confirms D-549 and D-550. Price, not stated before: a genuine card whose proof value arrives damaged gets no answer at all, which the shop cannot tell from a lost message. Case: a chip purchase of 50.00 with one damaged bit, cleared the next day: two dead letters, posted as never approved; before, it was declined and the approval kept the amount and merchant. A second try with the same number is answered. Given up: the table does not show the try and nothing limits guessing (a guess is right once in 2^64). A real issuer counts failed card proofs apart and blocks the card.
+
+#### D-813
+- **Decision:** A forger with no key can no longer lock a cardholder out with a wrong proof value, but still can with a request that only claims to be typed or swiped and asks for more than the credit; version 10 does not close this.
+- **Chosen:** Believe the claim, decline it for lack of funds, log and count it.
+- **Rejected:** A limit on claims that stops the request before the log, the request numbers and the request count are touched (the entry-limits text was asked whether it can).
+- **Rests on:** house rule with no source.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `fop/text/FOR-INSPECTOR.md` "Fix round" point 1, fork 1, examples F20, F34, F35; `fop/text-inspect/INSPECT.md` "Second look" S2
+- **For a specialist:** yes
+- **Note:** Any high request number kills all lower ones after the next settlement step (the periodic batch run), not only the last number of the run. Cases, credit 1,000.00, twenty request numbers in the run, each forged request asks for 1,000.01: sixteen silence the account until the next step; one with number 19 leaves 0 of 19 genuine requests approved; one with number 5 loses numbers 0 to 5. With a request limit of 2, two of them use it up until the cycle closes.
+
+#### D-814
+- **Decision:** The version 10 text, after its change of rule, may be merged.
+- **Chosen:** MERGE on the second look, with no blocking and five small findings, all closed in a last round (`7d730d73`).
+- **Rejected:** Another fix round before merging.
+- **Rests on:** the inspector's own model, the author's two models, 35 examples and 40 vectors agree; no Rust program of version 10 exists.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `fop/text-inspect/INSPECT.md` "Second look"; `fop/text/FOR-INSPECTOR.md` "Last small round"
+- **For a specialist:** no
+- **Note:** Held by reading alone: of twenty false conditions the inspector planted in requirement lines, the author's document check notices two. Two later branches cite request-line numbers that no longer exist (the fix round's table lists the sentences of four texts).
+
+### Fourth issue: disputes (version 11)
+
+#### D-815
+- **Decision:** A dispute credit and a later merchant refund on one purchase: the refund is credited in full, and the dispute credit is taken back only by what refunds and dispute credits together are above the posted amount (the surplus rule).
+- **Chosen:** The surplus rule, ruled on 30 December for both the refunds-and-disputes join and chargebacks. It gives the same total whichever of the two arrives first.
+- **Rejected:** The lesser of refund and dispute credit (proposed by the first disputes inspection, which has since withdrawn it): it takes a refund to answer the disputed matter, as a merchant saying "credit already issued" would argue.
+- **Rests on:** house rule; the reason is that the cardholder's money must not depend on which arrived first. No second model has run the joined texts.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator's working reading, not yet seen by Julian
+- **Cost to reverse:** changes what one later line takes back; no refund record exists on the disputes branch yet, so it stands there as a need.
+- **Detail in:** `vfinal/FOR-FIX-ROUNDS.md` "Contradictions found while the register's third issue was compiled"; `v11/text/FOR-INSPECTOR.md` "Fix round" and fork 11
+- **For a specialist:** yes
+- **Note:** Case: 600.00 posted, 300.00 credited after a dispute, then a refund of 400.00: 100.00 is taken back and the cardholder has 600.00 back in all; the lesser rule takes 300.00 and leaves 400.00. Price of the surplus rule: where the refund was for the same fault as the claim, the cardholder keeps both.
+
+#### D-816
+- **Decision:** In the worked case where the refunds and disputes texts differ (example RD3, a refund while part of the purchase is in dispute), the account is asked for 800.00.
+- **Chosen:** 800.00, under the surplus rule. The refunds text's sentence that gives 1,100.00 is to change when the two texts are joined.
+- **Rejected:** 1,100.00, what the lesser rule leaves; it would ask, while the claim is open, for 300.00 that are in dispute.
+- **Rests on:** the disputes inspector's and the version 9 inspector's own workings.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** one sentence of the refunds design.
+- **Detail in:** `vfinal/FOR-FIX-ROUNDS.md` "Open figures between texts"; `v9/text-inspect/INSPECT.md` "Second look" 4; `v11/text/FOR-INSPECTOR.md` "Second fix round" 4; `vfinal/CALLS-IN-MESSAGES.md` call 5
+- **For a specialist:** no
+- **Note:** A join need stays: where a refund left less than was found wrong, the stored dispute record needs the amount found wrong beside the amount credited.
+
+#### D-817
+- **Decision:** Money claimed again, or claimed twice at once, is kept out of a balance once: several disputes about one money count as the most they stood for at one time, and which takes over from which is read from a stored order number.
+- **Chosen:** The rule of the third fix round (`df5829d6`): each dispute slot stores its place in the order of opening (`turn`) and the one open beside it (`beside`), a later dispute takes over from an earlier one that was not open beside it, and a withdrawal stores its own day.
+- **Rejected:** The first text, which took re-claimed money off twice; reading the order from days, seconds and marks (rounds one and two); the inspector's mark that another dispute was open.
+- **Rests on:** engineering of the house rule of D-562; worked by hand and run in two models. Both models had followed the same wrong line twice.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** four of the eight bytes of the dispute record that were kept free.
+- **Detail in:** `v11/text/FOR-INSPECTOR.md` "Fix round", "Second fix round" and "Third fix round"; `vfinal/CALLS-IN-MESSAGES.md` call 4
+- **For a specialist:** no
+- **Note:** The call of 30 December: the case must end at 556.40, not 525.00, and every way two or three claims can overlap is worked by hand. Case: 1,600.00 and 500.00 bought, two claims of 600.00 open at once, then the whole upheld: the old text ends at 525.00, the right figure is 556.40. The chargebacks branch still carries the old layout. The fourth inspection later passed it.
+
+#### D-818
+- **Decision:** When a payment that was not credited is made good by a dispute, the judging of later fees starts with the statement before the first one that shows it.
+- **Chosen:** It begins with the first statement whose asked amount changes, which for a payment not credited is the one before; what is left over after the last cut statement is nothing.
+- **Rejected:** Judge from the statement that shows the payment.
+- **Rests on:** house rule (the dispute rules for later fees and grace).
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v11/text/FOR-INSPECTOR.md` "Second fix round" 2; `v11/text-inspect/INSPECT.md` "Second look"
+- **For a specialist:** no
+- **Note:** Case: 500.00 bought and the payment of 20 January lost: the fee of 25.00 and 31.40 of interest come back and the account ends at 0.
+
+#### D-819
+- **Decision:** A payment that was credited late and is moved to another billing cycle by a correction is not handled by the disputes rule alone.
+- **Chosen:** Left open for the join with the statement-completeness text: both the cycle of entry (for the amount) and the cycle of correction (for the charges) are needed, and the payment must leave the cycle it entered.
+- **Rejected:** Apply the correction in one of the two cycles only; either gives a wrong balance.
+- **Rests on:** the authors' worked case, not designed.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v11/text/FOR-INSPECTOR.md` "Third fix round" 3; `vfinal/FOR-FIX-ROUNDS.md` "Statement (22) passed its second look"; `v11/text-inspect/INSPECT.md` "Third look" 4
+- **For a specialist:** yes
+- **Note:** The statement inspector adds: late payments on a corrected statement count in disputes and not in the statement text; one rule for the late sum and an order between another correction and disputes are needed.
+
+#### D-820
+- **Decision:** The text of disputes (version 11) is final, after three inspections that said do not merge.
+- **Chosen:** MERGE on the fourth look (`df5829d6`); three mends of wording then made (`d7646ce1`) and not inspected again.
+- **Rejected:** Another look.
+- **Rests on:** the inspector's model agrees on all 94 examples and 630 streams, and all 82 planted wrong programs are shown by a stream and by their example.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v11/text-inspect/INSPECT.md` "Second look", "Third look" and "Fourth look"; `v11/text/FOR-INSPECTOR.md` "After the fourth look"
+- **For a specialist:** no
+- **Note:** Adds to D-561. One case is left open for the join with the statement text: a correction about money that is in dispute has no place in the order of disputes. Three wrong programs still pass every invariant and have their own examples. No Rust run since `d68ac8cf`.
+
+### Fourth issue: tokens and virtual cards (version 12)
+
+#### D-821
+- **Decision:** Someone who has a card number and no key can learn by claiming whether a virtual card, a token kept in a merchant's file, or a checkout token used without a confirmation is good.
+- **Chosen:** Leave it: the approval or the refusal is the answer, and the cardholder's request limit is what the guesser spends. A wallet token and a wrong proof value now tell him nothing.
+- **Rejected:** Make every use of a number prove itself, which ends virtual cards typed by telephone.
+- **Rests on:** house rule with no source; each cell asked of the model.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** every use of a number would need a proof value.
+- **Detail in:** `tokens/text/FOR-INSPECTOR.md` fork 13; `tokens/text-inspect/INSPECT.md` "Second look"
+- **For a specialist:** yes
+- **Note:** Case: a stranger types a virtual card's number for 0.01: never issued or ended gives code 9; good gives an approval (one cent gone) or code 10 at another merchant. Under version 10's earlier rule a wrong value also told him; now it is a dead letter. A genuine virtual-card confirmation with a damaged value gets no answer; the same request sent again whole is approved once. Refused numbers that are not good still count, so a stranger who types numbers can lock the cardholder out (T28).
+
+#### D-822
+- **Decision:** A token or virtual card that is declined by the network for a late issuer gets stand-in's own refusal code, and only the data stream shows the cause.
+- **Chosen:** Code 7, the same as a late refusal of the card itself; the ruled page's earlier wording (cause readable from the stored approval) is corrected.
+- **Rejected:** A code of its own; one of the codes kept for others.
+- **Rests on:** house rule; response codes are nearly used up.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator's working reading, not yet seen by Julian
+- **Cost to reverse:** one of the codes 11 to 14, which belong to others.
+- **Detail in:** `tokens/RULINGS-TOKENS.md`; `tokens/text/FOR-INSPECTOR.md` fork 4
+- **For a specialist:** no
+- **Note:** Confirms D-594 and settles the contradiction reported with the third issue. Case: 20.00 on a good virtual card with a silent issuer and 200.01 on the card itself both get code 7.
+
+#### D-823
+- **Decision:** The text of version 12 may be built from, but only once it is joined over the final version 10.
+- **Chosen:** MERGE on the second look: the four blocking findings are closed (one clause of the fourth is left for the proof leaf, and the author's later commit states it).
+- **Rejected:** Code lanes starting from the text's own branch, where the old lines of version 10 contradict version 12.
+- **Rests on:** the inspector's own model: 40 examples, 40 vectors and 150 streams with no difference. No Rust test ran.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `tokens/text-inspect/INSPECT.md` "Second look"; `tokens/text/FOR-INSPECTOR.md` "Fix round" and "After the second look"
+- **For a specialist:** no
+- **Note:** 583 older requirement lines that name something version 12 touches have not been read (listed in `tokens/text/UNREAD-LINES.md`); a sample of 60 held.
+
+### Fourth issue: kinds of authorization (version 13)
+
+#### D-824
+- **Decision:** Call of 31 December, later withdrawn: "a late reversal takes nothing from a later approval" was meant also where the ended request number had been used up (reversed or cleared), not only where it had expired.
+- **Chosen:** The wider rule; the author was told to use it, to work hand cases first and to stop if it broke something.
+- **Rejected:** The narrow rule, only after an expiry.
+- **Rests on:** the inspector's case G4: the rule as written held 150.00 where the merchant had been told 250.00.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not taken; see the next entry.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 31
+- **For a specialist:** no
+- **Note:** Withdrawn the same day by call 33, after the author tried it and stopped. Kept here as the record of what was said.
+- **Overtaken by D-825**
+
+#### D-825
+- **Decision:** A reversal that arrives after its approval has ended takes nothing from a later request only where that approval expired; under a request number that was used up (reversed or cleared) it can still take from a later request.
+- **Chosen:** The narrow rule (`LIFE-164`): "a number that has expired". This is the standing rule.
+- **Rejected:** The wider rule of the entry before (withdrawn): it breaks an invariant (the requests of a purchase add up to what was approved) in every hand case, and can keep 50.00 held beside a purchase already claimed in full.
+- **Rests on:** the author's hand cases and both models; the inspector agrees and would put this reading first.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** one condition in `LIFE-164`, and the invariant VK10, which the inspector says could be weakened to bounds rather than dropped.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` calls 1 and 33; `v13/text/FOR-INSPECTOR.md` "Fix round", "Second fix round" and fork 12; `v13/text-inspect/INSPECT.md` "Third look" 2
+- **For a specialist:** yes
+- **Note:** Call 1 of 30 December gave the rule for an expired estimate: 300.00 expires, the full reversal comes late, the merchant asks 300.00 anew; as first written the old reversal took the whole new hold, so the merchant was told "approved" and nothing was held. Price of the narrow rule (case G4): 300.00 estimated, 100.00 claimed, 200.00 taken back, total raised to 300.00, then 250.00 asked and approved: 150.00 are held. No slot rule can be right for both this case and its twin. The slot can also not tell the order of a reversal and a new request in one window: the hold then stays.
+
+#### D-826
+- **Decision:** An estimate that has expired is marked as claimed above its approval only in a settlement step that posts something to it.
+- **Chosen:** Mark only on posting.
+- **Rejected:** Mark whenever a late reversal makes the earlier claim exceed what was left.
+- **Rests on:** house rule; needed by the changed late-reversal rule (example R6).
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v13/text/FOR-INSPECTOR.md` "Fix round"
+- **For a specialist:** no
+- **Note:** Price: a reversal after the end of an estimate that also takes back claimed money is not flagged. On a final request it still is. Case: 100.00 claimed in time, the other 200.00 taken back after the end.
+
+#### D-827
+- **Decision:** A final-amount request can be raised by a further request and cannot be extended; the call to allow raising for estimates only was not carried out as first given.
+- **Chosen:** Keep raising for final amounts; both readings stand in the fork, as the call allowed where the author shows the case that needs the other.
+- **Rejected:** Only an estimate can be raised (the call of 30 December, after the draft's answer to its question 9); or, the inspector's view, such a request stands by itself.
+- **Rests on:** house rule; seven days have to stay seven days (example E17).
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one condition.
+- **Detail in:** `v13/text/FOR-INSPECTOR.md` fork 6 and "Fix round"; `vfinal/CALLS-IN-MESSAGES.md` call 2
+- **For a specialist:** yes
+- **Note:** Keeps D-608 (which stands against D-292). Case: 100.00 final on 1 January, one cent more on 3 January, claim on 20 January: raised, the hold ends on 9 January and the claim is late; standing alone, the cent keeps the purchase open to 2 February and the claim is not late. No page records whether the coordinator accepted the author's case.
+
+#### D-828
+- **Decision:** A part claimed against a request whose record never arrived closes that purchase, also when the part is not the final one.
+- **Chosen:** Close it and free the whole hold.
+- **Rejected:** Only a final part closes, and the rest stays held (the inspector would show this to a specialist).
+- **Rests on:** house rule; the record that may still come writes the requested amount, and the account of what was moved between numbers would be lost.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one condition.
+- **Detail in:** `v13/text/FOR-INSPECTOR.md` fork 11
+- **For a specialist:** yes
+- **Note:** Case: 400.00 held under an extension, the first request's record lost, a first part of 100.00 claimed under its number: the whole hold is freed and the next part is late; the other reading keeps 300.00 held. No claim is lost either way.
+
+#### D-829
+- **Decision:** An extension that can only be joined or converted after its first approval ends is applied one settlement step later, not in a second pass of the same step.
+- **Chosen:** Keep the order of the settlement rules; the debug check exempts the two rules that may be left due.
+- **Rejected:** A second pass in the same step, which gives another table at the barrier between the two steps and saves no money.
+- **Rests on:** engineering; the inspector found that the first line made a debug build stop on a valid stream.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v13/text/FOR-INSPECTOR.md` "Second fix round" point 1; `v13/text-inspect/INSPECT.md` "Second look" and "Third look" 1
+- **For a specialist:** no
+
+#### D-830
+- **Decision:** The text of version 13 (kinds of authorization) has passed and is final.
+- **Chosen:** MERGE on the third look (`e26ff640`), after a first DO NOT MERGE and a second held for one line.
+- **Rejected:** Holding it for the two sentences that could be more exact.
+- **Rests on:** the inspector's own model; 82 examples; no Rust test ran.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v13/text-inspect/INSPECT.md` "Third look"; `vfinal/FOR-FIX-ROUNDS.md` "Version 13 passed its third look"
+- **For a specialist:** no
+- **Note:** For the join: 87 of 223 new ids are taken on the joined line, and on this branch alone no line says when a term starts. About 600 older proof lines were not read; a script checks no requirement line's words.
+
+### Fourth issue: credit balance: payouts and take-backs (version 14)
+
+#### D-831
+- **Decision:** A merchant wants a refund back after the money has been paid out to the cardholder.
+- **Chosen:** The take-back is refused in every case and the merchant bears it; fix round open.
+- **Rejected:** Refuse only when the account would end above its limit (the inspector leans to this: it stops the same fraud and lets an honest duplicate be owed).
+- **Rests on:** the source's words that the issuer has to agree; that the merchant bears it is an inference.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one condition; balances and fees change.
+- **Detail in:** `credit-balance/text/FOR-INSPECTOR.md` "Forks taken" 1; `credit-balance/text-inspect/INSPECT.md` 7 (1)
+- **For a specialist:** yes
+- **Note:** In cents on the pages: with a limit of 1,000.00, 50,000.00 refunded by mistake and paid out stays with the merchant either way; an honest duplicate of 300.00 that was paid out is the merchant's loss under the text's rule, and one paid-out cent is enough to block a take-back.
+
+#### D-832
+- **Decision:** A payout is asked for while approved purchases are not charged yet.
+- **Chosen:** Set them against the unused limit and keep back only what goes beyond it.
+- **Rejected:** Pay "any part of the remaining credit balance", as the regulation says.
+- **Rests on:** fraud arithmetic: paying everything lets the same 50,000.00 leave twice.
+- **Departs from the source?** yes, by the author's own reading of 12 CFR 1026.11.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `credit-balance/text/FOR-INSPECTOR.md` "Forks taken" 2
+- **For a specialist:** yes
+- **Note:** With a limit of 1,000.00 and a credit of 500.00, open purchases of 200.00 leave all 500.00 to be paid; open purchases of 1,400.00 leave 100.00.
+
+#### D-833
+- **Decision:** What must be paid by the due day after a refund was taken back.
+- **Chosen:** The lower amount stays for that month.
+- **Rejected:** Ask for the taken-back sum at once, which charges a late fee to somebody who paid all that was asked.
+- **Rests on:** no source found.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `credit-balance/text/FOR-INSPECTOR.md` "Forks taken" 3
+- **For a specialist:** no
+- **Note:** A minimum is passed over for a month, which two people can arrange; the loss stays within the limit.
+
+#### D-834
+- **Decision:** A credit that arises after the payout and before the seventh business day.
+- **Chosen:** Not paid until it is asked for again.
+- **Rejected:** Pay what stands on the seventh business day, which needs a list of holidays and is later for everybody.
+- **Rests on:** the regulation's comment names the day on which the refund has to be made.
+- **Departs from the source?** yes, from comment 11(a)-2, as the page says.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `credit-balance/text/FOR-INSPECTOR.md` item 4 and "Forks taken" 4; `credit-balance/text-inspect/INSPECT.md` 3 (1c)
+- **For a specialist:** yes
+
+#### D-835
+- **Decision:** How much a merchant can take back of a refund it sent by mistake.
+- **Chosen:** Exactly the refund.
+- **Rejected:** At most the purchase, as the network's manual says.
+- **Rests on:** the earlier working reading (the whole amount of the refund), kept.
+- **Departs from the source?** yes, where the refund was larger than the purchase; the manual counts its days from the clearing and the text from the credit.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `credit-balance/text/FOR-INSPECTOR.md` item 5 and "Forks taken" 5; `credit-balance/text-inspect/INSPECT.md` 7 (5)
+- **For a specialist:** yes
+- **Note:** A purchase of 100.00, refunded with 120.00 and taken back whole, leaves 0 owed; the manual's rule would leave the cardholder 20.00. The inspector: a specialist should confirm it.
+
+#### D-836
+- **Decision:** The smaller rules of payouts and take-backs.
+- **Chosen:** An account that is not open is not paid and the request ends; a request with nothing to pay ends and leaves a count; the first of several take-backs of one refund on a day is judged and another may come after a refusal; a payout and a take-back use three reasons, one waiting request, five days, six statements and one cent as the draft recommended.
+- **Rejected:** Each the other way: a standing order, the last take-back winning.
+- **Rests on:** the draft's recommendations; the regulation knows no exception for a closed account.
+- **Departs from the source?** possibly, for the account that is not open.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `credit-balance/text/FOR-INSPECTOR.md` "Forks taken" 6 to 8
+- **For a specialist:** no
+- **Note:** The version that blocks or closes accounts has to decide the first again. Six statements are 151 to 184 days, not the draft's 152 to 184.
+
+#### D-837
+- **Decision:** Money that was paid in by a payment that can still return.
+- **Chosen:** Up to one credit limit of it may be paid out.
+- **Rejected:** Pay none of it, which leaves somebody who overpaid by mistake waiting up to 60 days (the rulings page says none is paid).
+- **Rests on:** the payments draft takes held money off the unused limit; the inspector holds the two texts right and the rulings page to be corrected.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `credit-balance/text/FOR-INSPECTOR.md` item 1 and "Forks taken" 9; `credit-balance/text-inspect/INSPECT.md` 3 (1a)
+- **For a specialist:** yes
+- **Note:** The rulings page on its own branch still says otherwise.
+
+#### D-838
+- **Decision:** A charge that comes after its hold has ended or been reversed, above its approval or without one, is posted in full, also after the credit has been paid out.
+- **Chosen:** Left to the charge, that is to chargebacks; the credit-balance text records it as the one open hole.
+- **Rejected:** Close it in the payout rules or in the chargeback rules.
+- **Rests on:** it has been there since version 4.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `credit-balance/text/FOR-INSPECTOR.md` item 2 and "Forks taken" 10; `credit-balance/text-inspect/INSPECT.md` findings 11 and 12 and 7 (10); `vfinal/FOR-FIX-ROUNDS.md` (16:59)
+- **For a specialist:** yes
+- **Note:** Nobody owns it: the chargeback text plays the same case and says that the rules of credit balances are to prevent it, and the credit-balance text leaves it to chargebacks. For the owner and the last joining step. Figures on the pages: one stream turns 0 owed into 50,000.00 owed by one payout; over a year, on one account, 2,296,000.00 when holds run out (the same without a payout) and, when a merchant reverses each hold with 1,024 approvals, 52,174,000.00 without a payout and 52,224,000.00 with one. The inspector's blocking finding is that the author's "a payout adds nothing" is false for the second figure.
+
+#### D-839
+- **Decision:** The text of version 14 may not yet be built from.
+- **Chosen:** DO NOT MERGE: the rules are sound (the inspector's own model agrees on 74 examples, 120 vectors and 400 streams); older requirement lines still end at version 7 or 9 and one figure about cash is wrong. A fix round was sent.
+- **Rejected:** Build from it now.
+- **Rests on:** the inspector's model.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** a few words in the places named; no rule, example or model changes.
+- **Detail in:** `credit-balance/text-inspect/INSPECT.md`; `vfinal/FOR-FIX-ROUNDS.md` (16:59)
+- **For a specialist:** no
+- **Note:** No fix round is recorded yet, so this stands open.
+
+### Fourth issue: payments completed: payments that come back (version 15)
+
+#### D-840
+- **Decision:** A statement paid in time still bears interest when the payment for the statement before it comes back.
+- **Chosen:** Charge it, exactly as for a cardholder who never paid the first one.
+- **Rejected:** Spare the second statement (the kinder reading).
+- **Rests on:** 12 CFR 1026.54(b)(2) set against 1026.5(b)(2)(ii)(B); it is version 8's own fork, so the two turn together.
+- **Departs from the source?** possibly; the strictest reading of 1026.5(b)(2)(ii)(B) would keep even the statement of the bad payment free of interest, as the design says.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one mark, in version 8.
+- **Detail in:** `payments/text/FOR-INSPECTOR.md` "Forks taken" 1 and "What reading the sources changed"
+- **For a specialist:** yes
+- **Note:** The page's example, in cents: the next cycle costs 1,189 (11.89) against 598 under the kinder reading, on 300.00 and 500.00 statements.
+
+#### D-841
+- **Decision:** The interest and the fee that a returned payment adds, late fees as charged, and the lack of a returned-payment fee.
+- **Chosen:** Put the added interest and fee into the next minimum; hold late fees as charged; no returned-payment fee.
+- **Rejected:** Leave the added sums out of the minimum (tried: the dearer years remain); a returned-payment fee in place of the late fee.
+- **Rests on:** the draft's recommendations; the regulation allows a returned-payment fee.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one term of a formula; a parameter and a few lines for the fee.
+- **Detail in:** `payments/text/FOR-INSPECTOR.md` "Forks taken" 2 and 3 and item 3
+- **For a specialist:** yes
+- **Note:** Over a year in the drawn cases a cardholder who goes on paying the old minimum can be charged up to 401.84 more in late fees; one who sends a bad cheque for all of 300.00 each month pays 27.08 in fees, one who sends nothing 469.55.
+
+#### D-842
+- **Decision:** How long a payment can come back, and what money beyond what was owed may do meanwhile.
+- **Chosen:** 60 days from the credit, a fixed number; money beyond what was owed waits those 60 days before it can be spent, for honest cardholders too.
+- **Rejected:** Another number of days (no source gives one); let a prepayment be spent at once, as 12 CFR 1026.11(a)(2) would have it.
+- **Rests on:** house rule; it is what bounds the loss.
+- **Departs from the source?** yes: 1026.11(a)(2) by the author's own reading; 1005.6(b)(3) counts its 60 days from the bank statement, not from the transfer.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one constant for a smaller number; more history slots for a larger one; one term of the unused limit.
+- **Detail in:** `payments/text/FOR-INSPECTOR.md` "Forks taken" 4 and 5
+- **For a specialist:** yes
+- **Note:** With a limit of 500.00 and nothing owed, a payment of 200.00 leaves 500.00 to spend, not 700.00.
+
+#### D-843
+- **Decision:** A second payment under a number already used.
+- **Chosen:** Not credited; it is only counted.
+- **Rejected:** Credit it under a number of its own.
+- **Rests on:** no generated stream has one, and the count shows it.
+- **Departs from the source?** yes, 12 CFR 1026.10, by the author's reading.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** a rule for giving it a number.
+- **Detail in:** `payments/text/FOR-INSPECTOR.md` "Forks taken" 6
+- **For a specialist:** no
+
+#### D-844
+- **Decision:** How a returned payment finds its payment, and a number beyond the last place.
+- **Chosen:** A return names the time stamp as well as number and amount; a number beyond the last place is counted on the account, not rejected.
+- **Rejected:** Match on number and amount (the draft); a rejected record for the number.
+- **Rests on:** a refused duplicate can have the amount of the good payment, which a return would then take back.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `payments/text/FOR-INSPECTOR.md` "Where my reading differs" 1 and 2
+- **For a specialist:** no
+
+#### D-845
+- **Decision:** What the issuer can lose to a payment that comes back.
+- **Chosen:** The text says at most one credit limit.
+- **Rejected:** Say "within the 60 days": after them the return is refused and the loss has no bound.
+- **Rests on:** the inspector's run.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** one sentence.
+- **Detail in:** `payments/text-inspect/INSPECT.md` finding 3
+- **For a specialist:** yes
+- **Note:** Case: limit 500.00; a payment of 999,999.99 is credited, its hold ends on day 60, the account spends 1,000,499.99 and the payment then comes back: the issuer has lost 999,999.99.
+
+#### D-846
+- **Decision:** A case the payment text and the statement text both leave open: a corrected payment comes back.
+- **Chosen:** Both authors are to write it as an open question; neither text says what happens to interest given back.
+- **Rejected:** not yet worked.
+- **Rests on:** the two inspections of 31 December.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/FOR-FIX-ROUNDS.md` (17:13)
+- **For a specialist:** yes
+- **Note:** The same note: the history of days is too short once a payment has moved three days or more.
+
+#### D-847
+- **Decision:** The text of version 15 may not yet be built from.
+- **Chosen:** DO NOT MERGE: the rules are right, but two older built lines are false at version 15 and have to be bounded first; a fix round was sent.
+- **Rejected:** Build from it now.
+- **Rests on:** the inspector's own model: 55 examples, 128 vectors, 2,250 streams.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** one clause in each of two lines; no rule or figure changes.
+- **Detail in:** `payments/text-inspect/INSPECT.md`
+- **For a specialist:** no
+- **Note:** No fix round is recorded yet, so this stands open.
+
+### Fourth issue: second interest rate (version 16)
+
+#### D-848
+- **Decision:** An offer purchase (deferred interest) that is posted in the last two billing cycles of the offer: which balances a payment is divided by.
+- **Chosen:** The balances of the last statement, as the regulation's comment permits.
+- **Rejected:** The balances of the day the payment is credited, which would give the offer the money.
+- **Rests on:** comment 53-2 permits both and asks for one method from cycle to cycle; the inspector finds no comment on this case.
+- **Departs from the source?** no, by both author and inspector: within comment 53-2; whether 53-2 is meant to reach the case is the question for a specialist.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** more than the other rate forks: no slot keeps whether a purchase posted before or after a payment.
+- **Detail in:** `rate/text/FOR-INSPECTOR.md` fork 9 and "Where the division leaves the regulation" 3; `rate/text-inspect/INSPECT.md` "Second look" 5
+- **For a specialist:** yes
+- **Note:** One account: 60,000 deferred, 15,000 more posted on 14 July, 50,000 paid on 20 July (cents on the page): 6,266 (62.66) of accrued interest are charged, against 0 by the other method. It needs no missing clock record. The inspector asks for one sentence on the decision page that says so.
+
+#### D-849
+- **Decision:** Whether interest accrued on a deferred balance goes into the next minimum payment in full.
+- **Chosen:** In full.
+- **Rejected:** Only the interest of the month.
+- **Rests on:** no source settles it; one formula.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one term of a formula and one sentence on the statement.
+- **Detail in:** `rate/text/FOR-INSPECTOR.md` fork 1 and "The forks, both views"
+- **For a specialist:** yes
+- **Note:** An account that never missed a payment becomes late by the formula: in the example, 2,500 a month that were enough before are short of 5,015 and a late fee of 3,000 follows (cents). The inspector would keep it and puts it first on the specialist's list.
+
+#### D-850
+- **Decision:** Grace with two balances, the order of the minimum, and a credit in the last two cycles.
+- **Chosen:** Grace for each balance by itself; the minimum goes to the lower rate first; a credit used in the last two cycles goes to the offer first; what is left at the end of an offer takes the grace of the standard balance.
+- **Rejected:** Grace lost on both (the practice of a 2014 bulletin); the minimum to the higher rate; standard first.
+- **Rests on:** the draft's recommendations; comment 53-1 for the minimum, and agreements of 2016 to 2019.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** two lines for grace; one line or one mark for each of the others.
+- **Detail in:** `rate/text/FOR-INSPECTOR.md` forks 2 to 4 and "Where the division leaves the regulation" 4
+- **For a specialist:** yes
+- **Note:** The inspector: the minimum to the lower rate is lawful but surprises (6,544 against 4,255 of interest in one account); ask for a present agreement.
+
+#### D-851
+- **Decision:** The smaller rules of an offer, and returned goods.
+- **Chosen:** A refused offer is refused for good; an account at a rate of 0 has no offer; the generator's settings are invented; interest accrued on goods that are returned is not decided here.
+- **Rejected:** A later offer may count; give the accrued interest back on returned goods (recommended there).
+- **Rests on:** no refunds exist on this text's base.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one state, one comparison.
+- **Detail in:** `rate/text/FOR-INSPECTOR.md` forks 5 to 8
+- **For a specialist:** no
+- **Note:** Returned goods stay open: with the draft's example, 60,000 for 151 days accrues 5,957.
+
+#### D-852
+- **Decision:** Cases in which the division leaves the cardholder worse off and departs from the regulation when a clock record is missing.
+- **Chosen:** State them: a payment on the first day of the last two cycles with no clock record between is credited to the standard part first; a statement cut so late that it is due after the offer ends does not turn early.
+- **Rejected:** Change the step so that it closes before it credits.
+- **Rests on:** stated in design section 14.1.
+- **Departs from the source?** yes, 12 CFR 1026.53(b)(1)(i) and comment 53(b)-2, both only with a missing clock record.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `rate/text/FOR-INSPECTOR.md` "Where the division leaves the regulation" 1 and 2
+- **For a specialist:** no
+
+#### D-853
+- **Decision:** The text of version 16 (second rate) may be built from.
+- **Chosen:** MERGE on the second look: the three blocking faults are closed and no rule of money changed.
+- **Rejected:** Another round.
+- **Rests on:** the inspector's model and 66 plus 7 planted wrong programs; the Rust run at the head passed 1,134 tests with none failed.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `rate/text-inspect/INSPECT.md` "Second look"
+- **For a specialist:** no
+- **Note:** One sentence on the decision page is still asked for; one floor of the test set rests on a single case.
+
+### Fourth issue: stand-in completed (version 17)
+
+#### D-854
+- **Decision:** The text of stand-in completed is final after one phrase was changed.
+- **Chosen:** MERGE: the second look said do not merge for one phrase and, with it changed, merge without a third look; the coordinator changed the phrase itself instead of sending it to the author, to save a round.
+- **Rejected:** Send the phrase back to the author and look a third time.
+- **Rests on:** the two blocking findings are closed and the inspector's model agrees at the new head.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** nothing.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 18; `standin2/text/FOR-INSPECTOR.md` "After the second look"; `standin2/text-inspect/INSPECT.md` "Second look"
+- **For a specialist:** no
+- **Note:** One word on the change from version 6 to 17 is left to the joining step. No Rust was written or run.
+
+#### D-855
+- **Decision:** A card check that fails on a late request now needs no rule of its own.
+- **Chosen:** The request is a rejected record, in time or late, under version 10's rule; nobody answers it and it marks no silence block.
+- **Rejected:** Limit two sentences of the text to late requests (the inspector's earlier proposal).
+- **Rests on:** version 10's changed rule (D-629); no requirement line of version 17 speaks of the check and no value changed.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** four places in the text and waiting examples depend on it, if version 10's rule changes again.
+- **Detail in:** `standin2/text/FOR-INSPECTOR.md` "Fix round" N4
+- **For a specialist:** no
+
+#### D-856
+- **Decision:** What closes the wrong programs that passed every test of the late answer.
+- **Chosen:** Five more worked examples and four more invariants (`STANDIN-175` to `-178`); one condition more than the inspector proposed for the first of them, without which a right program is reported.
+- **Rejected:** The examples as they stood.
+- **Rests on:** the inspector's planted errors.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `standin2/text/FOR-INSPECTOR.md` "Fix round" N2, N3 and "How many misreadings pass every invariant"
+- **For a specialist:** no
+- **Note:** Still 13 of 62 wrong programs pass every invariant (8 of the first 55, 5 of the 7 added); each breaks an example.
+
+### Fourth issue: accounts opened during the year (version 18)
+
+#### D-857
+- **Decision:** From which day a new account counts as open, so which statements it gets.
+- **Chosen:** The day that the opening message states, held inside the hour, or the gap between two runs of the hourly job, in which the message was read (the third reading, taken on 31 December; the day is stored in two new bytes of the approval-side account record).
+- **Rejected:** The day of the step that finds the account (the reading taken until then); or the message's day wherever it falls.
+- **Rests on:** keeps nearly every statement the regulation says is owed, and a wrong date can harm one window only; the inspector ranks it first.
+- **Departs from the source?** in part: 12 CFR 1026.5(b)(2)(i) wants a statement for each cycle that ends with more than 1.00; with a wrong or late date in a gap the rule also goes below the floor of 1026.52(a)(1).
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** the other reading drops the two bytes again; moderate.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` calls 28 and 30; `openings/text/FOR-INSPECTOR.md` "Second round", "Leftovers" and "Forks taken" 1; `openings/text-inspect/INSPECT.md` "Second look", "Third look"; `vfinal/ALLOCATION.md`
+- **For a specialist:** yes
+- **Note:** The three readings, on 2,219 accounts in hostile made streams: held day, 5 lose their first statement (all 5 owed), latest first close 32 days after the message; finding-step day, 154 lose it (150 owed), 63 days; bare message day, none by definition, 256 dated ahead get it later. Its three costs: a date only hours early, across a midnight in a gap, bills the day of the opening itself (16 of 148 added statements); 12 accounts pay more late fees and none fewer; "owed" says a little too much for 3 of the 145 kept, which had 1.00 or less on the account by the closing day. A wrong date also stays: a second message does not correct it. Figures that differ: the owed accounts lost by the earlier reading were first given as 25, which is what the owner was told on 30 December, and are 150 by both author and inspector; the statements the held day keeps are 137 of 150 in call 28 (the inspector's window began at the first day of the range) and 145 in the author's second round and the third look; the third cost is 9 in the third look before its correction and 3 after. These are no rates of a real year. In a well-formed year the three readings never differ.
+
+#### D-858
+- **Decision:** The text of version 18 may be built from, once the version 7 text is part of its branch.
+- **Chosen:** MERGE (third look) on that condition.
+- **Rejected:** Building from the branch as it stands, where a needed line of version 7 is missing.
+- **Rests on:** the inspector's own model; no Rust was built or run.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `openings/text-inspect/INSPECT.md` "Second look" and "Third look"; `openings/text/FOR-INSPECTOR.md` "Leftovers"
+- **For a specialist:** no
+- **Note:** Three points of the third look were taken in words; lines with two behaviours were left. A change of version into 18 in a running year stays impossible (D-694); a condition of D-696 was reworded, and interest now counts an account open from the held day (D-697).
+
+### Fourth issue: acquirers (version 19)
+
+#### D-859
+- **Decision:** The approval carries no mark when a charge or a request comes through the wrong merchant's bank, for want of room, not because a mark is impossible.
+- **Chosen:** No mark: the charge is posted, the approved shop's bank is owed, and only the input shows that another bank sent it.
+- **Rejected:** A mark, which needs another cut of the bytes the issuer's processing step may write or another layout of a byte that versions 10 and 20 fill.
+- **Rests on:** engineering: approval byte 1 is taken whole by versions 10 and 20; byte 0 bits 6 and 7 are held by kinds of authorization and bit 2 by stand-in.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** a change to the layout of version 10 or 20, or to which bytes a step may write.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` calls 3 and 20; `vfinal/ALLOCATION.md` "APPROVAL byte 1, stated"; `acquirers/text/FOR-INSPECTOR.md` "Fix round" N1 and fork 1
+- **For a specialist:** no
+- **Note:** Keeps D-699; its stated reason changes. The call of 30 December allowed a mark if a bit were free on every text branch; none is. No invariant notices the case.
+
+#### D-860
+- **Decision:** A one-cent final charge from another shop against an approved purchase takes the claim of the true charge that follows with the same part number.
+- **Chosen:** As the rules stand: the cardholder pays 0.01, the approved shop's bank is owed 0.01, and the true charge of 100.00 is lost with no rejected record.
+- **Rejected:** Owe the sending bank; or refuse a charge that names another shop than the approved one.
+- **Rests on:** house rule; the card network's rule that a party enriched by an error repays the one who bore the loss is named by the inspector (rule 2.20, read as text).
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one line of settlement for who is owed; no byte.
+- **Detail in:** `acquirers/text/FOR-INSPECTOR.md` fork 2; `acquirers/text-inspect/INSPECT.md` N3, N7 and "Hard places"
+- **For a specialist:** yes
+- **Note:** Adds to D-700. The inspector says a specialist should see this row. Objection he expects to the whole rule: in practice the bank that presents is paid and errors are put right between the banks.
+
+#### D-861
+- **Decision:** The text of version 19 (acquirers) may be built from, with four things to do before it is joined.
+- **Chosen:** MERGE on the second look: both blocking findings closed; a ninth invariant (the first accepted request of an approval named the right issuer and came from the right bank) and seven examples added, no rule changed.
+- **Rejected:** Holding it until every requirement line that names no version has been read (623 proof lines have not).
+- **Rests on:** the inspector's own model; 45 examples. No Rust was run.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `acquirers/text-inspect/INSPECT.md` "Second look"; `acquirers/text/FOR-INSPECTOR.md` "Fix round" and "Leftovers"
+- **For a specialist:** no
+- **Note:** The new invariant sees nothing without the input, and misses a wrong-bank request that would have been declined anyway. Three lines of the joined line are false from version 9 or later and go to the joining agent; lines that say "19" alone need forms for versions 20 and 21. A change of a running year into version 19 is not possible.
+
+### Fourth issue: entry limits and virtual cards (version 20)
+
+#### D-862
+- **Decision:** A request without proof of presentation whose request number is sixteen or more ahead of the expected one is dropped: no answer, no rejected record, nothing changes.
+- **Chosen:** Drop it (the working reading given on 30 December and carried out in the fix round, `3282300a`); proven requests may carry any number.
+- **Rejected:** Take any number (one request then ends an account and nobody is shut out by lost messages); charge a point for each number leapt over and move no number on a refusal (the inspector's fork); state the weakness and leave it.
+- **Rests on:** house rule with no source (HR-E12); the inspector confirmed the engine needs no change.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** one condition in the network's step, two requirement lines, five examples.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` calls 7 and 16; `entry-limits/text/FOR-INSPECTOR.md` "Fix round", "Last round" and fork 0; `entry-limits/text-inspect/INSPECT.md` "Second look" 1
+- **For a specialist:** yes
+- **Note:** A stranger with the bare card number still ends the account, chip included: 16 requests for a run of 256 request numbers, 128 for 2,048; he need not know where the account stands or spend a point. Sixteen in an hour silence that hour. Honest price: after sixteen of the cardholder's own requests are lost in a row, typed, striped and on-file purchases get silence until a proven one arrives; an account that never proves anything stays dead. Measured on 400 accounts: a 48-hour outage brings 17 to the drop, 96 hours 162, and with nothing ever proven 372 are dead. The inspector's own draws give 13, 139 and 379: the two differ because the random draws differ.
+
+#### D-863
+- **Decision:** A late approval from the card issuer (the network had not approved; the issuer answered after the time limit) uses none of the daily points for unproven purchases and meets no ceiling.
+- **Chosen:** Keep it so at the joining of version 20; kept for the owner.
+- **Rejected:** Late approvals count towards the points once the issuer knows of them (which a specialist would more likely expect).
+- **Rests on:** the reading that changes least where stand-in completed meets entry limits; no source.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 23; `vfinal/join/steps/12-21-READER.md`; `vfinal/join/steps/20.md` reading 20-2; `entry-limits/text/FOR-INSPECTOR.md` fork 8
+- **For a specialist:** yes
+- **Note:** With a slow issuer a thief who only types the number gets up to 25,499.90 in a cycle of 31 days, and the same purchase is refused when the issuer is quick and approved when it is slow. The same 25,499.90 is the author's bound for stand-in approvals (D-711): 9,999.90 by points and 500.00 a day on up to 31 days.
+
+#### D-864
+- **Decision:** A charge that has merely arrived no longer stops a virtual card's purchase being marked; only a charge that a settlement step has already posted does.
+- **Chosen:** Read the mark rule from the posted amount (the last round, `97918035`).
+- **Rejected:** The first rule: any charge that has arrived before the second half of its request prevents the mark.
+- **Rests on:** the author's and the inspector's count over 1,092 orders of records.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** one condition before code is built; after that, stored bytes. A checker needs the settlement steps between the two records.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 15; `entry-limits/text/FOR-INSPECTOR.md` "Last round" and fork 5; `entry-limits/text-inspect/INSPECT.md` "Second look" 3
+- **For a specialist:** no
+- **Note:** Exact on 762 of 1,092 orders against 444, nearer in 318, farther in none; it leaves too much on the virtual card in 165 orders instead of 324, never by more than 15 dollars.
+
+#### D-865
+- **Decision:** The text of version 20 may be built from, but only once it is joined with the final tokens text.
+- **Chosen:** MERGE on the second look: the two blocking faults of the text are closed; the third is closed only at the join.
+- **Rejected:** Building from the text's own branch, where one old line still contradicts version 20.
+- **Rests on:** the inspector's own model; 45 examples; the Rust run was on the first head only.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `entry-limits/text-inspect/INSPECT.md` "Second look"; `entry-limits/text/FOR-INSPECTOR.md` "Fix round" and "Last round"
+- **For a specialist:** no
+- **Note:** 92 of the 168 new requirement lines are held by reading alone. The waiting examples of version 12 have one program and nobody owns a second.
+
+### Fourth issue: card numbers (version 21)
+
+#### D-866
+- **Decision:** At version 21 a sender without the key learns by claiming that a wallet token was issued; at version 12 he learns nothing about it.
+- **Chosen:** Left as it is: an issued token gets code 9 and a number nobody has gets no answer.
+- **Rejected:** Make the two answer alike, which "no account, no answer" does not allow; the inspector asks for one sentence saying why the two texts differ.
+- **Rests on:** follows from the rule that an unknown number is not answered; house rule.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `card-numbers/text-inspect/INSPECT.md` "Second look"
+- **For a specialist:** yes
+- **Note:** He cannot use the token. Whoever reads the rejected records sees which account a tried number belongs to; the inspector would keep that, since the bank then sees whose card is being tried.
+
+#### D-867
+- **Decision:** A request whose number leads to an account but whose card proof fails is a rejected record that names the account; a number that leads nowhere is tested first.
+- **Chosen:** The number is judged before the proof; both give the same reason, told apart only by the record's account field.
+- **Rejected:** Judge the proof first, which cannot be done: there is no account to compute a value from.
+- **Rests on:** follows from version 10's rule that a failed proof is a dead letter.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `card-numbers/text/FOR-INSPECTOR.md` "Fix round" 7a (`NUMBER-050`); `card-numbers/text-inspect/INSPECT.md` "Second look"
+- **For a specialist:** no
+- **Note:** Carries D-548 into version 21. The number of rejected records that a good run expects is no longer 0.
+
+#### D-868
+- **Decision:** Requests that find no account, or are refused for their proof, take a request number that the entry-limit count of version 20 never sees.
+- **Chosen:** Left for the joining step to decide, first whether to accept the price: sixteen such requests in a row would put the account's next honest typed request out of reach until a proven one arrives.
+- **Rejected:** Count them for the reach.
+- **Rests on:** the two texts meeting (versions 20 and 21).
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `card-numbers/text-inspect/INSPECT.md` "Second look", for the joining step
+- **For a specialist:** yes
+
+#### D-869
+- **Decision:** The text of version 21 (card numbers) may be built from, but only once it is joined over the final versions 10 and 12.
+- **Chosen:** MERGE on the second look: the four blocking findings are closed; the 75 older mutation kinds are given a reading each.
+- **Rejected:** Building from the text's own branch, where the older version 12 still answers a wrong value with a code.
+- **Rests on:** the inspector's own model: 23 examples, 421 values with no difference. No Rust of version 21 exists.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `card-numbers/text-inspect/INSPECT.md` "Second look"; `card-numbers/text/FOR-INSPECTOR.md` "Fix round"
+- **For a specialist:** no
+- **Note:** One sentence and two renumberings are owed at the join. The fork above all the others, whether to build the area or only to check it, stands for the owner (see D-721).
+
+### Fourth issue: statement completeness (version 22)
+
+#### D-870
+- **Decision:** From which disputes rule the statement text takes the judging of late fees again after a correction.
+- **Chosen:** From the disputes text's lines `DISP-090` to `-093`, and not from `DISP-144` as it stood at `d68ac8cf`, which had a fault (a statement whose payment was late was skipped).
+- **Rejected:** Take `DISP-144` as it stood.
+- **Rests on:** the inspector's finding on the disputes text.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 30 December, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 6; `statement/text/FOR-INSPECTOR.md` "Call 3, B2"; `statement/text-inspect/INSPECT.md` "Second look" 2
+- **For a specialist:** no
+- **Note:** The fix round then took the repaired disputes rule, `DISP-144` included; the second look finds that it does not carry the fault. The disputes branch has moved since, so the joining step has to compare the lines again.
+
+#### D-871
+- **Decision:** Three places where the statement text judges a corrected fee otherwise than the disputes text.
+- **Chosen:** A statement that asked the right amount is judged by the payments that count by its due day, not by later ones; a payment that was moved leaves the cycle it entered; a fee that has gone back never comes to hold again.
+- **Rejected:** The disputes rule in all three (all payments up to the next cut count).
+- **Rests on:** disputes move no payment; the statement asked for the right amount.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one late credit can also be a billing error, and the two ways then end differently.
+- **Detail in:** `statement/text/FOR-INSPECTOR.md` "Call 3, B2" and "For the joins of 11 and 22" 2
+- **For a specialist:** yes
+- **Note:** Case: the bank holds up 10.00 of a payment, 25.00 were asked, the cardholder pays 15.00 after the due day: under disputes the fee goes, here it holds.
+
+#### D-872
+- **Decision:** Four questions for the joining of the statement text with disputes.
+- **Chosen:** Left open; what stands in the statement text today: a moved payment is taken out of one cycle and added to another; a cycle charged from its first day that now is not takes the sum collected day by day; a later payment's money goes to the lowest place.
+- **Rejected:** One cycle for a moved payment (then 500.00 comes out as minus 500.00 in one example); the sum worked out as if every payment had come on the due day, by which the cardholder gains a little.
+- **Rests on:** the inspector compared both texts by reading; nothing was run with both.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 31 December, not seen by Julian
+- **Cost to reverse:** the disputes rule needs a sixth value and a new clause (`DISP-145` cannot carry the correction as worded).
+- **Detail in:** `statement/text/FOR-INSPECTOR.md` "For the joins of 11 and 22"; `statement/text-inspect/INSPECT.md` "Second look" 2; `vfinal/FOR-FIX-ROUNDS.md` (15:39)
+- **For a specialist:** no
+
+#### D-873
+- **Decision:** How far the exact correction is exact.
+- **Chosen:** A correction gives back exactly what the mistake caused while no balance was below 0 on a day; otherwise the cardholder owes less, never more, up to a ceiling on the interest given back per statement place.
+- **Rejected:** A wider byte or another slot, so that no ceiling is needed.
+- **Rests on:** all 64 bytes of the place are used; measured on the models.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `statement/text/FOR-INSPECTOR.md` "Fix round" call 2 and "After the second look"; `statement/text-inspect/INSPECT.md` "Second look" 1
+- **For a specialist:** no
+- **Note:** In 249 accounts that were in credit on some day 205 end equal and 44 owe less, at most 602.84; the author's own runs reach 1,821.89. The ceiling (4,294,967,295 cents per place) is reached only by a payment entered five years late at 100 per cent a year.
+
+#### D-874
+- **Decision:** Old requirement lines of the world, engine and proof parts that list versions without 22.
+- **Chosen:** Not reworded; one sentence at the head of each file says that they hold with 22.
+- **Rejected:** Reword the 21 lines.
+- **Rests on:** fewer changed built lines.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `statement/text/FOR-INSPECTOR.md` "Version 22"
+- **For a specialist:** no
+- **Note:** Engineering. The joining step has to read the lists.
+
+#### D-875
+- **Decision:** The statement text is final and may be built from.
+- **Chosen:** MERGE on the second look; three sentences to correct when convenient and five points for the join with disputes.
+- **Rejected:** Another round.
+- **Rests on:** the inspector's model: all 78 examples from the text, one difference, a wrong word.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `statement/text-inspect/INSPECT.md` "Second look"; `statement/text/FOR-INSPECTOR.md` "After the second look"
+- **For a specialist:** no
+
+### Fourth issue: chargebacks (version 23)
+
+#### D-876
+- **Decision:** A claim that was withdrawn, also one credited in part, and whether it bars another claim on the same purchase.
+- **Chosen:** It bars nothing, and nothing is set aside for it once it has ended; the part credit stays with the cardholder and comes off what the next claim can be for.
+- **Rejected:** A withdrawn claim bars a further one.
+- **Rests on:** working reading of the fix round; three models agree on 60 random streams.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one rule; the joined disputes text has to treat a claim withdrawn with a credit the same way (`CHARGEBACK-129`), else one example reads 390,000 for 715,000 cent-days.
+- **Detail in:** `chargebacks/text/FOR-INSPECTOR.md` "Fix round" 2 and 6; `chargebacks/text-inspect/INSPECT.md` "2. C2"
+- **For a specialist:** yes
+
+#### D-877
+- **Decision:** Interest and an earlier late fee on a purchase whose claim was denied or withdrawn and that the merchant's side nevertheless paid back.
+- **Chosen:** They stay with the purchase.
+- **Rejected:** Return them with the purchase (a second decision, to be asked apart).
+- **Rests on:** no rule asks for their return, and the desk has no message to return them until the statement text is under this one.
+- **Departs from the source?** no, by both pages: no rule asks for it.
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `chargebacks/text/FOR-INSPECTOR.md` "Fix round" N3 and forks 4, 5; `chargebacks/text-inspect/INSPECT.md` "The forks" 2, 4, 5
+- **For a specialist:** yes
+- **Note:** The design states one case, 13,207 against 0 (cents). This stands with D-760 and D-761 (interest and an earlier late fee on a contested purchase stay): the author keeps both; the inspector finds them hard to defend to a customer whose purchase nobody stands behind; a specialist should be asked. Also: the issuer bears a lost chargeback (D-759), where an issuer that credits provisionally would, within its time limit, charge the cardholder again, and the specialist should say which is meant to be shown.
+
+#### D-878
+- **Decision:** Old requirement lines that version 23 makes untrue.
+- **Chosen:** Seventeen lines now end at version 22, each with a form for 23; among them built ones (`LIFE-008`, `SETTLE-049`, `PROOF-186`).
+- **Rejected:** The five the inspector found alone.
+- **Rests on:** a script that holds 91 old lines to the model's tables, and reading.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `chargebacks/text/FOR-INSPECTOR.md` "Fix round" 1; `chargebacks/text-inspect/INSPECT.md` "1. C1"
+- **For a specialist:** no
+- **Note:** Engineering. A rules change under built lines, to be carried at the merge.
+
+#### D-879
+- **Decision:** Whether the text of chargebacks may be built from.
+- **Chosen:** First do not merge (five old lines; a withdrawn claim after a part credit); after the fix round, fit to join but not a base for code before it is joined with a disputes text that has passed; five points held for one author round after the disputes fourth look.
+- **Rejected:** Build from it now.
+- **Rests on:** the inspector's model: 61 examples, 2,589 values; the disputes text has since passed and the last chargebacks round has started.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** among the five: reword one line so that two texts agree (else 1,170,000 cent-days for 990,000), add an example with two claims, extend one invariant.
+- **Detail in:** `chargebacks/text-inspect/INSPECT.md` "What the join must settle"; `vfinal/FOR-FIX-ROUNDS.md` (17:14)
+- **For a specialist:** no
+- **Note:** 28 of the 29 wrong programs that passed every invariant are caught now; "an open chargeback bars a claim" is caught by examples only and would cost a cardholder 60,000 cents and a late fee.
+
 ---
 
 ## Open, with no decision yet
@@ -8377,6 +9578,16 @@ Proposed by the coordinator on 30 December (`vfinal/NEVER.md`). Each is open. Un
 50. **Pages with unfilled placeholders**, so that some run results or lists cannot be read: the author's pages of account changes, chargebacks and credit balance, and the inspection pages of card numbers, openings, stand-in completed, tokens and disputes.
 51. **Asked by the version 6 author for Julian:** whether stand-in without a real race serves his aim, whether the forks hide a decision of his, and whether each option on the decision page deserved its place (`v6/text/FOR-INSPECTOR.md` "Not verified").
 52. **Merchant refunds, two silences:** whether a payment can be returned after a refund, and that a fee or interest given back by the issuer is no refund (`v9/text-inspect/INSPECT.md` finding 10).
+
+### Added by the fourth issue
+
+53. **Items 43 to 48 above have moved.** 43 and 44 are answered by the surplus rule (D-815). 45: the fix round of version 10 has passed its second look. 46: all three are now written and inspected. 47 and 48: by 31 December, 17:21, the texts of versions 7, 9 to 13, 16 to 22 and the year change have a passing verdict, some on condition of a join; chargebacks is fit to join with one round left; credit balance and payments are at "do not merge" with fix rounds sent; account changes is under inspection with no report.
+54. **Charges after their hold has ended** belong to nobody: credit balance leaves them to chargebacks and chargebacks to credit balance (D-838).
+55. **A corrected payment that comes back**, and a correction of money that is in dispute, are in neither text. Four further questions wait for the joining of the statement text with disputes.
+56. **The joined line** holds versions 6 to 10, 12, 17, 20 and 21. Still open: the second part of the joined model, the streams of W01 to W11, `WORLD-1805`, and five vector files to be made again. Versions 11, 13 to 16, 18, 19 and 22 to 24 are not joined.
+57. **Interest accrued on goods that are returned** is not decided in the second-rate text, because no refund exists under it.
+58. **Code lanes:** version 4's comparison lane is not finished or inspected; version 5's join has a green gate and awaits its inspection.
+59. **The two project-level design pages** are to be brought up to date when version 4 closes, and shown to Julian then (D-807).
 
 ### Possible later areas, set aside
 
@@ -8578,3 +9789,10 @@ Only the new entries most likely to matter are listed. Most other new entries al
 - D-436, D-441, D-442, D-446: purchases refused or a virtual card's cap passed under the acquirer and entry-limit rules.
 - D-462, D-469 to D-473: what a late-fee waiver or correction gives back.
 - D-485 to D-491, D-494 to D-496: who bears the loss in chargebacks.
+
+### From the fourth issue
+
+- **For a specialist:** D-789, D-790, D-791, D-792, D-812, D-813, D-815, D-819, D-821, D-825, D-827, D-828, D-831, D-832, D-834, D-835, D-837, D-838, D-840, D-841, D-842, D-845, D-846, D-848, D-849, D-850, D-857, D-860, D-862, D-863, D-866, D-868, D-871, D-876, D-877.
+- **Departs from a published source, wholly or in part:** D-797, D-832, D-834, D-835, D-842, D-843, D-852, D-857.
+- **Moves money or marks an account past due:** D-787, D-792, D-811, D-812, D-813, D-815, D-816, D-817, D-818, D-819, D-821, D-825, D-827, D-828, D-831, D-832, D-833, D-834, D-835, D-837, D-838, D-840, D-841, D-842, D-843, D-845, D-846, D-848, D-849, D-850, D-857, D-860, D-862, D-863, D-864, D-868, D-871, D-872, D-873, D-876, D-877.
+- **Not finished when this issue was made:** D-787, D-788, D-791, D-794, D-802, D-807, D-811, D-813, D-819, D-831, D-837, D-838, D-839, D-845, D-846, D-847, D-851, D-861, D-863, D-868, D-871, D-872, D-877, D-879.
