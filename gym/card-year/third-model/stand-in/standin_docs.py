@@ -457,7 +457,7 @@ def facts():
     parts = 2**3
     says(P, r'and 18 for each of the seven others, (\d+) in all', 6 + (parts - 1) * 18)
     says(P, r'\| `matrix` \| `standin`, (\d+) cells', parts + 1 + 16)
-    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 4 * 4, 7 * 2 * 2)
+    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 5 * 4, 7 * 2 * 2)
     d, recs = ex.stream(ex.named('S41'))
     x = Model(**d)
     for r in recs:

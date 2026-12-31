@@ -95,12 +95,13 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2) |
 | next `A × C` | STATEMENT | account and cycle | at settlement, once |
 | next `A × N` | APPROVAL | authorization request | at intake and settlement |
+| next `A × F` | REFUND | refund, for `F` refunds per account (rules version 9) | at intake and settlement |
 
 `rules/rules-design.md` §2.4 and §4 give the formulas and the bytes. The slot count is fixed for the life of a run, so the plan covers the whole range from the first record.
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7 or 8 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8 or 9 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -116,6 +117,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
+| Refund by a merchant | simplified (version 9) | one leg, credited at the next settlement step, also when it fits no purchase or exceeds it; no authorization of the refund and no way to take one back |
 | Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; no second rate and no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
@@ -138,7 +140,7 @@ An area is done when its rules, its events in the generator, its invariants, its
 
 Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 10. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
 
-Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 and stand on version 6 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
+Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 and stand on version 6 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own and rules version 9 (`rules/refunds-design.md`, `decisions/refunds.md`). It lands before area 8.
 
 Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`).
 
@@ -179,7 +181,9 @@ Third-party documents are not copied into the repository.
 | 1 | EMV Integrated Circuit Card Specifications, Books 1 to 4 (EMVCo) | 4.4 | https://www.emvco.com/document-search/ (search page; no page of its own found) | reported, not opened | area 10 |
 | 1 | EMV 3-D Secure Protocol and Core Functions Specification (EMVCo) | 2.3.1.1 | https://www.emvco.com/?p=90401 (article on the version) | reported, not opened | area 10 |
 | 1 | Payment Request API (W3C) | Candidate Recommendation Draft, 17 November 2026 | https://www.w3.org/TR/2026/CRD-payment-request-20261117/ | reported, not opened | area 10 |
-| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | rules 2.2.2 and 2.3 and the definition of stand-in read as text, for the global text and that of the United States Region; rules 2.7 to 2.11.2 and 3.15.1 read as text | areas 4 and 5; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 2 | Transaction Processing Rules (Mastercard) | 9 June 2026 | https://www.mastercard.com/content/dam/mccom/shared/business/support/rules-pdfs/transaction-processing-rules.pdf | rules 2.2.2 and 2.3 and the definition of stand-in read as text, for the global text and that of the United States Region; rules 2.7 to 2.11.2, 2.13 to 2.13.2, 3.3.1 and 3.14 to 3.15.1 read as text | areas 4 and 5, and merchant refunds; the reported time limit named in `decisions/intake-and-settlement.md` |
+| 2 | Mastercard Switch Rules | 16 December 2025 | the publisher's rules page; PDF, SHA-256 begins `e05cec910a337c84` | read as text for section 5.4.14 | merchant refunds |
+| 2 | Chargebacks Made Simple (Mastercard), an overview | July 2025 | the publisher's rules page; PDF, SHA-256 begins `6a759e5677b7681a` | read as text for section 6.1 | merchant refunds |
 | 3 | Regulation Z, 12 CFR Part 1026, with Supplement I and Appendix M1 | eCFR, issue of 2026-12-22 | https://www.ecfr.gov/current/title-12/chapter-X/part-1026 | opened and verified, for the sections of §8.2 | the slice's statement; areas 2, 6 and 8 |
 | 3 | Credit Card Penalty Fees (Regulation Z), final rule of the CFPB | 89 FR 19128, 15 March 2024 | https://www.govinfo.gov/content/pkg/FR-2024-03-15/html/2024-05011.htm | opened and verified, for its effective date, its amounts and its comment 52(b)(1)(ii)-2 | the note under §8.2; area 6 |
 | 3 | Order staying that rule, *Chamber of Commerce v. CFPB* (N.D. Tex.) | 10 May 2024 | docket 4:24-cv-00213-P, document 82: https://storage.courtlistener.com/recap/gov.uscourts.txnd.387342/gov.uscourts.txnd.387342.82.0.pdf | opened and verified; SHA-256 `ab9d3ccc883aa760731d6b4847121696c65d103e2bade09e6da08a89ee125b94` | the note under §8.2; area 6 |

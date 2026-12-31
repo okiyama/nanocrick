@@ -203,6 +203,7 @@ An approval that the issuer gave has no flag at any barrier when each of its par
 - **When a hold fell.** `settled_s` of an open approval keeps the confirming step, so a partial release leaves the lower `hold` and no time.
 - **Whether a merchant should have sent a reversal.** An approval that expires with something posted looks the same whether the rest was forgotten or its reversal was lost.
 - **A reversal that crossed with a part.** `OVER_CLEARED` says that more is posted than the approval stands at. It does not say which message came first.
+- **A charge after a full reversal, when the network had approved.** `OVER_CLEARED` is not set beside `NO_APPROVAL` (`LIFE-091`). A purchase of 30,000 that was taken back before its advice and then charged with 12,000 has `NO_APPROVAL` alone, the mark of any purchase whose advice came late. With an approval by the issuer it has `OVER_CLEARED` and `AFTER_END`. Only `reversed_amount` beside `posted` tells the two apart.
 
 **Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values:
 
@@ -228,7 +229,7 @@ A program that ends holds in another wrong way can satisfy the invariants as wel
 A version 7 stream is well formed when it has the properties of `rules-design.md` §9, `mid-year-rule-design.md` §10.4 and `stand-in-design.md` §11, with these in place of the one on clearings:
 
 - An approval's parts take the numbers 0, 1, 2, … in stream order, each once. Each stands after both legs of the approved request it names and before any TICK that ends the approval, for at most what the approval then stands at less the parts before it. No part follows a final one.
-- An approval's reversals name rising totals. Each stands after both legs, before any TICK that ends the approval, and names at most the requested amount less the parts before it. Nothing follows one that leaves nothing to claim.
+- An approval's reversals name rising totals. Each stands after both legs, before any TICK that ends the approval, and names at most the requested amount less the parts before it. No part and no further reversal follows one that leaves nothing to claim. The advice of an approval by the network can (B19).
 - An approval may be left open: with nothing cleared, or with a last part that was not final and no reversal of the rest. Its hold then ends with the term.
 - A step can post to a stand-in approval before its advice, or without one. The approval ends there, and the merchant does not know. That TICK does not count above: further parts and reversals of the approval may stand after it (example P24).
 
@@ -242,9 +243,9 @@ Both kinds of merchant occur: those who close a split order properly, by a final
 | Request limit | Counts requests. A part, a reversal, an expiry and the end of an approval neither use a place nor give one back |
 | Stand-in | Once it is advised, a stand-in approval has a hold and is cleared in parts, reversed and expired like any other. Before that it is `PENDING`: a reversal waits with it, and a part does not (§7.1). Neither message changes the network's counters. `NO_APPROVAL` marks every purchase that was posted before the issuer was told of it, also one in parts |
 | Interest | **It needs the amount that a step added to `posted`, and not `posted` itself.** The post rule has it as `d`; no slot keeps it, nor the day on which it was posted. A rule that charges by the day of each posting has to take `d` in the step, as version 8 does (`interest-design.md` §6.2) |
-| Disputes | **The parts of one purchase can stand on two statements,** each with a part of `posted`. One byte on the approval cannot name the statement on which a disputed amount stood, so a dispute has to name the posting. `AFTER_END`, `OVER_CLEARED` and bit 4 of `legs` mark what a cardholder may contest |
-| Merchant refunds | A reversal never credits what is posted. **The step of an approval's first posting is known in the post rule and nowhere else**: it is the step in which `d > 0` and `posted` was 0 before, and the cycle that is open for the account at that point is the one whose statement shows that posting. Bytes 32 to 35 and 51 of APPROVAL stay reserved and zero in version 7, so that a later version can keep something of a posting there |
-| A change of version, inside a run or between the two parts of a year | None is defined to or from version 7, nor to or from version 8 |
+| Disputes | **The parts of one purchase can stand on two statements,** each with a part of `posted`. One byte on the approval cannot name the statement on which a disputed amount stood, so a dispute has to name the posting. `AFTER_END`, `OVER_CLEARED`, `NO_APPROVAL` and bit 4 of `legs` mark what a cardholder may contest |
+| Merchant refunds | A reversal never credits what is posted. **The step of an approval's first posting is known in the post rule and nowhere else**: it is the step in which `d > 0` and `posted` was 0 before, and the cycle that is open for the account at that point is the one whose statement shows that posting. Bytes 32 to 35 and 51 of APPROVAL are reserved and zero in version 7. Version 9 keeps there what the last cycle with a posting brought (`refunds-design.md` §5.2) |
+| A change of version, inside a run or between the two parts of a year | None is defined to or from version 7, nor to or from version 8 or 9 |
 
 ## 12. House Rules and Sources
 

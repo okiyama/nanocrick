@@ -72,7 +72,7 @@ The payload of an `ACCOUNT_OPEN` carries the rate in payload bytes 2 to 3 (recor
 
 STATEMENT holds the sum and not the interest. The interest follows from the sum and the rate, and also from the other money fields of the statement, so a table in which the two disagree is wrong. The interest alone would not give back the balance that 1026.7(b)(5) asks for.
 
-LEDGER keeps bytes 28 to 31 and 60 to 63 free, `grace` its bits 2 to 7 and `STATEMENT.flags` its bits 2 to 7. STATEMENT has no free byte left. APPROVAL is untouched: bytes 32 to 47 and 51 stay reserved and zero.
+LEDGER keeps bytes 28 to 31 and 60 to 63 free, `grace` its bits 2 to 7 and `STATEMENT.flags` its bits 2 to 7. STATEMENT has no free byte left. APPROVAL is untouched: at `R = 8` its bytes 32 to 47 and 51 stay reserved and zero. Version 9 uses 32 to 35 and 51 (`refunds-design.md` §5.2).
 
 ## 5. Arithmetic
 
@@ -284,13 +284,13 @@ A version 8 stream is well formed when it has the properties of `approval-parts-
 
 **What later areas need.** Nothing of it is written here. The rules of §5 and §6 stay as they are; each area says to which amounts they are applied.
 
-**Merchant refunds** lower a balance and are no payment. A refund counts on every day that the step crediting it closes, as a payment does. Three places have to know it, and no cent of it may enter two of them:
+**Merchant refunds** are version 9. They lower a balance and are no payment. A refund counts on every day that the step crediting it closes, as a payment does. Three places have a form of their own for it, and no cent of a refund enters two of them (`refunds-design.md` §11):
 
-1. *The day's addition.* In a charged cycle `posted_balance` has the refund in it. In a free cycle the refunds of purchases of this cycle come off `cycle_purchases`, never below 0.
-2. *The full-balance test.* It compares `cycle_payments` with `z.new_balance − r`, `r` being what refunds since the cut have taken from the statement: all of a refund that is not for a purchase of the running cycle. What exceeds the rest of the statement does not pass over to the first place.
-3. *The unpaid part*, `(z.new_balance − r − cycle_payments) × (z.due_day + 1 − z.cut_day)`.
+1. *The day's addition.* In a charged cycle `posted_balance` has the refund in it. In a free cycle the refunds of purchases of this cycle come off `cycle_purchases`, never below 0. What a step posts and gives back at once is left out of the days before it once and not twice.
+2. *The full-balance test.* It compares `cycle_payments` with what is left of `z`: `z.new_balance − r`, never below 0, `r` being what refunds since the cut have taken from the statement: all of a refund that is not for a purchase of the running cycle. What exceeds the rest of the statement does not pass over to the first place.
+3. *The unpaid part*: what is left of `z` less `cycle_payments`, times `z.due_day + 1 − z.cut_day`.
 
-A closed cycle is not opened again: a refund gives back no interest that was charged earlier. The recount needs the refunds from the ingress, as it needs the payments.
+A closed cycle is not opened again: a refund gives back no interest that was charged earlier. The recount takes the refunds from the ingress, as it takes the payments (`refunds-design.md` §8.1).
 
 **Returned payments.** That area treats a payment that comes back as one that has repaid nothing, from its credit on, and applies the rules of this version unchanged to the amounts that then result. The table of version 8 is not enough for it: a running sum has no days in it, and `STATEMENT.payments` is the total of a whole cycle. To judge and sum a closed cycle again, a version has to keep, or be able to work out:
 
@@ -403,7 +403,7 @@ The lines are in `interest-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-I
 | §8.1 | 075, 078, 079 |
 | §8.2 | 065 |
 
-Lines of the other files that end at version 7, or name 8 as well, because of version 8: `WIRE-013`, `WIRE-023`, `WIRE-039`, `WIRE-076`, `WIRE-083`, `WIRE-104`, `WIRE-105`, `WIRE-124`, `WIRE-139`, `STMT-015`, `STMT-020`, `STMT-040`, `STMT-059`, `STMT-060`, `INV-002`, `INV-003`, `INV-013`, `INV-030`, `INV-031`, `STANDIN-026`, `STANDIN-072`, `LIFE-051`, `LIFE-056`, `LIFE-059`, `LIFE-072` and `LIFE-096`.
+Lines of the other files that end at version 7, or name 8 as well, because of version 8: `WIRE-013`, `WIRE-023`, `WIRE-039`, `WIRE-076`, `WIRE-083`, `WIRE-104`, `WIRE-105`, `WIRE-124`, `WIRE-139`, `STMT-015`, `STMT-020`, `STMT-040`, `STMT-059`, `STMT-060`, `INV-002`, `INV-003`, `INV-013`, `INV-030`, `INV-031`, `STANDIN-026`, `STANDIN-072`, `LIFE-040`, `LIFE-051`, `LIFE-056`, `LIFE-059`, `LIFE-070`, `LIFE-072` and `LIFE-096`. The lines of `interest-specs.md` that end at version 8 because of refunds are in the last table of `refunds-specs.md`.
 
 ## 16. Open Questions
 

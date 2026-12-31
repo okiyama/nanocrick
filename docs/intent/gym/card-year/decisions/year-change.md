@@ -79,6 +79,7 @@ A version cannot be changed into when it adds a kind of slot, when a value that 
 |---|---|---|
 | Reversal, and clearing in parts (rules version 7) | no | A purchase charged before the change has no note of which parts were charged, so a repeated clearing would be charged again. Its request numbers have a lower limit |
 | Interest (rules version 8) | no | Accounts, statements and sums of days before the change lack what the first charge is computed from |
+| Merchant refunds (rules version 9) | no | The table has further slots, so a savepoint of another version does not fit it, and an approval lacks the cycle in which it was last posted |
 | How the card was read | no | Approvals of the first part say nothing of it, and "nothing" has no meaning there |
 | Accounts opened during the year | no | No kind of slot is planned. A 0 for the day of opening says "not yet known" on an account that has been open for weeks, and the first step after the change would take its own day for it |
 | Tokens and virtual card numbers | possible, not offered | No kind of slot is planned, and 0 says that no token was ever issued, which is true of every account at the change |
