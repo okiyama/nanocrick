@@ -286,3 +286,8 @@ The queued turn makes the run again at `8e652a0e`, compares it with `--epochs al
 **The run.** `logs/merge/turn3.sh`, log `logs/merge/turn3.log`: January as above, then
 `cargo test -p nc-gym-card --test proof-core --test proof-evidence --test proof-matrix --test proof-measure --no-fail-fast` at the resulting head.
 Of the tests of the card year, only two read one of the pages of the tree: the README's digests in `proof-matrix`, and the test of `rerun.sh` in `proof-evidence`, which requires that `RESULTS.md` stays as it was. No other test program does (searched).
+
+**Result, 31 December, 12:11 to 12:14**, load 12.9 to 15.8, 18 suspend lines in the journal at every step (the last suspend ended at 11:15, before the turn).
+January: `run` exit 0 with `110d6ff5…`; `compare --epochs all` exit 0, 32 savepoints and both output files equal; `check` exit 0, 0 violations (`logs/merge/jan3-*.txt`).
+The sentence was committed after the merge as **`84593f62`**, now the head of `cc/card-year-v3`; the difference from `068c789d` is still the two pages only.
+The four test programs at `84593f62`, first try: `proof-core` 253 passed, `proof-evidence` 118 passed and 4 ignored, `proof-matrix` 99 passed, `proof-measure` 6 passed; 476 in all, 0 failed, 209 s (`logs/merge/tests-1.log`).

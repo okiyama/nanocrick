@@ -3,6 +3,9 @@ rep('rd', '`front-of-path-design.md` (rules version 10, how a card was presented
 after('rd', 'one more response code, and one byte more of an approval |\n', '| 12 | version 10 and `tokens-design.md` §2 to §6: numbers that stand for the account on the authorization legs, the `CREDENTIAL` record that issues and ends them, the fields it needs, their test by the network and by the issuer, two more response codes, and their end when their last month is over |\n')
 rep('rd', 'and "version 10" every run with `R >= 10`. A number', '"version 10" every run with `R >= 10`, and "version 12" every run with `R >= 12`. A number')
 after('rd', 'All of its rules are in `front-of-path-design.md`.\n', '\nVersion 12 gives an account up to two tokens and one virtual card beside its card, each with a number of its own. A number is checked against the account that the record names; it never takes the account\'s place. All of its rules are in `tokens-design.md`.\n')
+after('rd', 'the network\'s message about an approval it gave for the issuer; no published message was read for it |\n', '| 12 | `CREDENTIAL` (version 12) | AUTH | the limit of a virtual card, else 99,999,999 | the issuer\'s own event |\n')
+after('rd', '**Payload of `ADVICE`** (version 6). That of a `CLEARING`, below.\n', '\n**Payload of `CREDENTIAL`** (version 12). Action, kind, last good month and merchant (`tokens-design.md` §3.2).\n')
+rep('rd', 'or, in version 5, 6, or, in version 6, 7.', 'or, in version 5, 6, or, in version 6, 7, or, in version 12, 12.')
 rep('rd', 'for a `LIMIT_SET` `1 <= primary_value <= 65,535`, and `secondary_value = 0`.', 'for a `LIMIT_SET` `1 <= primary_value <= 65,535`, and `secondary_value = 0`. In version 12 an authorization leg may carry one of the numbers of its account there, and a `CREDENTIAL` has to (`tokens-design.md` §3).')
 rep('rd', '| `48..64` | settlement | nothing |', '| `48..64` | settlement; on AUTH in version 12 network and issuer, at intake (`tokens-design.md` §4.1) | nothing |')
 rep('rd', 'gets code 8, `DECLINED_PRESENTATION` (`front-of-path-design.md` §5.1).\n', 'gets code 8, `DECLINED_PRESENTATION` (`front-of-path-design.md` §5.1).\n\nIn version 12 a number is tested directly after the route: a token by the network, whether or not the issuer is late, and a virtual card by the issuer. One that is not good gets code 9, `DECLINED_CREDENTIAL`. The merchant and the amount of a virtual card are tested after the request limit and before the credit, and a refusal is code 10, `DECLINED_CONTROL` (`tokens-design.md` §5.2).\n')
@@ -42,7 +45,7 @@ rep('es', '`card.network` shall declare', 'Where `R` is 11 or lower, `card.netwo
 rep('es', '`card.issuer` shall declare', 'Where `R` is 11 or lower, `card.issuer` shall declare', 'OPS-005**')
 rep('es', 'The slot bytes `card.issuer` writes', 'Where `R` is 11 or lower, the slot bytes `card.issuer` writes', 'OPS-025**')
 rep('es', '`card.issuer` shall leave bytes', 'Where `R` is 11 or lower, `card.issuer` shall leave bytes', 'OPS-026**')
-for n in ('OPS-083', 'OPS-084', 'OPS-085', 'OPS-088', 'TICK-039', 'TICK-043', 'TICK-045'):
+for n in ('OPS-080', 'OPS-083', 'OPS-084', 'OPS-085', 'OPS-088', 'TICK-039', 'TICK-043', 'TICK-045'):
     rep('es', 'Where `R` is 6 or higher', 'Where `R` is 6 to 11', n + '**')
 for n in ('OPS-101', 'OPS-107', 'OPS-108', 'OPS-110', 'OPS-120', 'TICK-046'):
     rep('es', 'Where `R` is 10 or higher', 'Where `R` is 10 or 11', n + '**')

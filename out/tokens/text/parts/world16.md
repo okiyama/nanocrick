@@ -83,6 +83,7 @@ W1 to W22 hold for a version 12 stream, with these readings:
 - W1 counts category 12 as `records_credential` (`NC-GYM-CARD-WORLD-638`).
 - W3 allows category 12, and a `secondary_value` on a `CREDENTIAL` and on an authorization leg (`NC-GYM-CARD-WORLD-622`).
 - W9 knows a message of one `CREDENTIAL`, and the two legs of a request agree in `secondary_value` as well (`NC-GYM-CARD-WORLD-639`).
+- W11 holds for the `domain_id` of a `CREDENTIAL`, which is an AUTH slot; W13, W14, W20 and W21 pass over the record (`NC-GYM-CARD-WORLD-645`). Whose number it carries is a matter of W23.
 - W15 has one rank more, the eighth, for a `CREDENTIAL`, ordered by account, class and action (`NC-GYM-CARD-WORLD-640`).
 
 One property is added, and no other stream is judged by it (`NC-GYM-CARD-WORLD-623`):
