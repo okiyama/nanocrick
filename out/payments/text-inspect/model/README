@@ -2,7 +2,7 @@ The inspector's model of rules version 15 (payments completed), on top of the in
 Python 3, no packages. Documents are read from /home/julian/Projects/nanocrick-pay-text.
 
 cardrules/pay.py     the model of version 15
-stated_v15.py        the 55 examples: every value; again with a restart at every barrier
+stated_v15.py        the 62 examples: every value; again with a restart at every barrier
 vectors_v15.py FILE  the author's vectors.json
 random_v15.py STREAMS SEED [--author DIR]
                      own streams against a ghost in exact fractions, restarts, and the same stream without the bad payments; with DIR (gym/card-year/third-model/payments) also against both models of the author; seeds from 9000 on are aimed at three closes
@@ -20,6 +20,14 @@ plants_author.py models | examples | prose
                      39 errors in the author's model A, examples and pages, asked of the author's scripts; needs two scratch copies of the tree, tree/ and tree2/, beside it
 tools/pay_lines.py pay_unch.py pay_unchwp.py pay_xlines.py pay_edge.py
                      the requirement lines against the base, the unchanged lines on payments, the built lines without an upper bound, and the draw of the edge audit (absolute paths of the scratch directory; pay_edge.py reads pay_lines.py as lines.py)
+
+Second look, 31 December 2026, head 297c294f:
+second_v15.py        the cases of the second look: MARK and HELD refused, PAY-178 on P55 and P56, question (a), the room, a payment that comes back too late, PAY-108 and PAY-109 on drawn streams
+pay178_v15.py [N]    PAY-178 as worded and as mended, on the right tables of the examples and of N streams
+look_v15.py          the late fee that looks back 5, 7 or 13 statements, in each of the two tests
+tools/draw_second.py edge_ids.py edge_second.py
+                     the draw of 40 older lines, the ids of the new lines, the draw of 30 of the 284 (they need the scratch directory, with tree_new/; edge_second.py reads edge_ids.py as edge2.py)
+tools/case_c.py      question (c) for the join on both models of cc/v11-text (needs its tree as v11/ beside it)
 
 The rest is the older part, for version 8 and before:
 

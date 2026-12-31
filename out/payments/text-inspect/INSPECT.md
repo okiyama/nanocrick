@@ -2,6 +2,8 @@
 
 Branch `cc/pay-text`, commits `0b46ff5a..2c95f5f4`, read on 30 and 31 December 2026 by an inspector who had not seen the work before. "Page" means the author's `FOR-INSPECTOR.md`, "rulings" means `RULINGS-PAYMENTS.md`. Requirement ids leave out the prefix `NC-GYM-CARD-`; `PAY-…`, `INTEREST-…` and the like leave out `RULES-` too.
 
+**The fix round (`297c294f`) has a verdict of its own, at the end of this page: "Second look". What follows judges `2c95f5f4`.**
+
 ## Verdict: DO NOT MERGE as it is. Two older requirement lines have to be bounded first
 
 The rules of this version are right: my own model, written from the text alone, agrees with every example, every vector and every random stream, and the equality on which the version rests held in every case I could build. But two older lines, both marked as built and both without an upper bound, are false at version 15. One forbids what a new line demands; the other promises that a payment's time stamp changes nothing but two fields. A code lane that starts from this text finds binding lines that cannot all hold, with passing tests behind them. The change is one clause in each line. With both, my verdict is MERGE; no rule and no figure has to change.
@@ -336,3 +338,124 @@ No card network is named in a specs file or in the diff, and nothing allotted to
 - That the texts beside this one agree with it in more than the points of part 10 and the next part. I read of them only what they say about payments, returns and corrections.
 
 A slip of mine: for a few minutes I had four Python processes running, where the limit was three.
+
+---
+
+# Second look (31 December 2026, head `297c294f`)
+
+## Verdict: MERGE AFTER ONE LINE IS CORRECTED
+
+The two blocking lines of the first look are bounded rightly, and nothing I found changes a rule or a figure of an example. But the fix round brought in one new line that is false as it is worded: **`PAY-178`**. A checker built from it reports right tables as wrong. It needs two corrections of words, given below; no model, example or vector changes. Another look is not needed for it, if the sentence below is taken over.
+
+Not blocking: `PAY-100` should get a clause in the same edit (part 4), the worked case (c) of the questions for the join is wrong, and questions (a) to (c) need a sentence more (part 6).
+
+## The one blocking line: `PAY-178`
+
+It says what `interest_added` of each returned payment shall be: the recount with the payments taken back up to the step of its return, less the recount with those up to the step before, "when no payment of its account that came back in the same step **and was credited in an earlier cycle than that of the return** has a lower number, and otherwise 0".
+
+1. **The payment itself is not asked whether it was credited in an earlier cycle.** In P55 payment 1 (credited in January) and payment 0 (credited in February) come back in one step of February. No lower number than 0 exists, so the line asks 930 of payment 0. The example has 0 there, and `PAY-152`, `PAY-153` and `PAY-176` ask for 0. The line contradicts all three and an example of the page.
+2. **"The closed cycles" has two readings.** They can be those closed before the step of the return, or those closed at the barrier that is judged. By the second, the interest of the cycle of the return is counted too once that cycle has closed. P56, run on past the next close: the slot has 637, and the line would ask 637 + 950 = 1,587.
+
+I judged the right tables of the 60 streams of the page by it, and 60 streams of my own (`model/pay178_v15.py`):
+
+| Reading | Right tables named wrong |
+|---|---|
+| cycles closed before the step | P55 |
+| cycles closed at the last barrier | 24 examples, P1 among them; 21 of 60 streams |
+| the sentence below | none |
+
+The author's program (`judge_shares`) and the sentence on VY8 in design §12 are right. The error is in the requirement line alone. In its place:
+
+> … `PAYMENT.interest_added` of each returned payment whose `credited_cycle` is less than its `returned_cycle` shall be what the recount of `PAY-100` gives for the cycles closed before the step of its return, with the payments taken back up to that step, less what it gives for the same cycles with those taken back up to the step before, when no other such payment of its account that came back in the same step has a lower number; that of every other returned payment shall be 0 (VY8).
+
+## 1. The older lines
+
+**`ENGINE-OPS-043`** ("at every `R` lower than 15") and **`RULES-WIRE-017`** ("lower than 15") are right. Their forms for 15 are right too: `OPS-098` for the first, `PAY-108` and `PAY-109` for the second. I tried these two on 60 drawn streams of mine: the time of a return moved by one nanosecond (152 times), and the time of a payment moved together with all that names it (150 times). Nothing changed but `paid_ns` of that place.
+
+**The three further lines were false at 15, and are bounded rightly.**
+
+- `ENGINE-TICK-023`: `cycle_payments` still contains what came back, so a sum of `2^32` can stand for nothing paid. `TICK-059` adds that nothing credited in the running cycle has come back.
+- `ENGINE-TICK-027`: a return can have charged a fee in the cycle before the due test fails, and then the test charges none (`PAY-054`). `TICK-060` adds a `cycle_late_fee` of 0.
+- `ENGINE-SETTLE-083`: a step can pass the due test and take back a payment of the cycle before, whose fee depends on six older statements. `SETTLE-101` leaves such a step out.
+
+**40 lines the author judged true and I had not read.** Drawn by `random.seed(16)` from the 984 that neither my two word nets, nor my reading, nor my first sample of 60 had touched. All 40 hold at version 15:
+
+PROOF-018, 029, 038, 046, 064, 075, 092, 159, 163, 219, 304, 312, 333, 336, 356, 357, 389, 402, 454, 496, 553, 599, 846, 966, 1015, 1028, 1032; ENGINE-OPS-007, 018, 032, 033; ENGINE-RUN-085, 171; WORLD-025, 082, 192, 236; RULES-WIRE-116, SETTLE-001, SETTLE-043.
+
+`OPS-007` is the only one that rests on a sentence of version 15: `rules-design.md` §3.4, test 9, sends the two records to `payments-design.md` §4.3. The two samples together, 100 of 1,044, had no false line. That does not prove there is none.
+
+The author's `old_lines_v15.py` gives what the page says: 205 lines, 697,863 tests, no unbounded line broken.
+
+**For the join.** `cc/v11-text` ends `WIRE-017` at 10 and has `DISP-148` for "11 or higher", which says that `WIRE-017` holds for every record but the two of a dispute. At 15 that is false for a `PAYMENT`. The other way round, `PAY-108` is false for the two records of a dispute, whose times are stored. One of the two has to take over the other's exception.
+
+## 2. The examples, vectors and streams
+
+**P56 by hand.** The cycle to 1 March has 29 days, 2 February to 1 March. With both payments: 30,930 for 2 February, `30,930 − 1,000 = 29,930` for the 7 days 3 to 9 February, 930 for the 21 days from 10 February. That is `30,930 + 209,510 + 19,530 = 259,970`, 259, and the balance is `930 + 259 = 1,189`. Without them: `30,930 × 29 = 896,970`, 896. Added: 637. After the return `1,189 + 30,000 + 637 = 31,826`, for the four days 2 to 5 March `127,304`. The minimum of S1 was met by both payments and both are gone after one close: `MINIMUM_MISSED` on number 0, `past_due` stays 0. Both were credited before the running cycle, so the 637 stand on number 0. As the page has it.
+
+**P57 by hand.** From 1 January to 18 April there are `31 + 29 + 31 + 18 = 109` days. No cycle of the account has closed, so its days count purchases only. 15 to 17 April give 90,000 before the return, and 18 April makes it 120,000; the payment touches the balance alone. The slots of 14, 15 and 16 January are 92 days before 15, 16 and 17 April, so a program that reads from 1 January has three days twice: 210,000. As the page has it.
+
+| Run | Result |
+|---|---|
+| my model, 62 examples, each again with a restart at every barrier | 62 equal, 1,714 values |
+| my model, `vectors.json` of the new head | 133 vectors, 25,860 records, 0 differences |
+| my model, 200 new streams (seeds 3000 to 3099 and 9600 to 9699) against my ghost and both models of the author | 0 differences |
+| the author's `examples`, `vectors`, `pay_prose.py`, `lines_check.py`, `sections_check.py` | as on the page |
+| the author's `planted`; `compare 30 12000` | as on the page; no difference |
+
+**The errors that nothing noticed.** I planted my 29 wrong readings again. Number 22 is found by P56 and number 28 by P57; 2, 20, 24 and 26 now have an example as well (P58, P56, P62, P57). Numbers 27 and 29 have none, as the author says; vectors and streams find them. A fee that looks back five statements, or seven, or thirteen, in either of the two tests, is found by P59 or P60.
+
+No Rust was run. The two tests that read a document read lines of `world-specs.md` with "scale `release`" and the table after "The suite must be able to fail" in `proof-design.md`; `git diff` shows neither changed.
+
+## 3. The refused invariants
+
+**MARK from one table: refusal accepted.** I ran its case: payments 5 and 3 are both in time for S0; 5 comes back in the step of 06:00, 3 in that of 12:00. The mark stands on 5, both have the same `returned_day`, and my check would have named a right table. `PAY-179` judges by step and is right.
+
+**HELD from two tables: refusal accepted.** Its case is real. A payment of 10,000 credited in the step of 02:00 beside a new hold of 10,000 has `held` 0. When the hold is reversed before midnight, my formula asks 10,000 of the next image. One phrase in design §13 says too much: the hold does not leave "no trace in the next image". The APPROVAL slot stands there, `REVERSED`, with both its times. What is in no slot is the step in which the payment was credited, since `credited_day` names only the day. Not blocking. The check stays possible where the ingress shows exactly one effective TICK between two images; the examples do its work.
+
+My third proposal, that VY8 also compares the interest and the mark, was taken. Its line for the interest is the one that blocks.
+
+## 4. Edge audit
+
+**The two forks are closed.** `RUN-241` names `PLACES` in both cases and `RUN-247` has the other error alone. `PAY-088`, `-039`, `-047`, `-091` and `-102` name version 8.
+
+**The six reworked lines have one reading each now:** `PAY-013`, `PAY-045`, `PAY-046` with `-186`, `WORLD-664` with `-679`, `PROOF-1455`, `TICK-055`.
+
+**30 of the 284 that had no such reading,** drawn by `random.seed(17)`: PAY-012, 014, 024, 039, 054, 061, 083, 085, 101, 108, 116, 119, 123, 131, 150, 160, 169, 173, 176, 178; WORLD-646, 661, 668, 672, 678; PROOF-1437, 1446, 1472, 1480; ENGINE-SETTLE-100. 29 give one build. **One does not: `PAY-178`**, which also contradicts others (above). Because it was a line of this round, I then read all 94 new lines of the round against the lines they were split from and against each other. I found no second one among them.
+
+**One looser line beside it, not blocking: `PAY-100`,** which this round reworded and which I passed over in the first look. It takes its count from the paragraph *The recount* of `interest-specs.md` "with every returned payment left out". That paragraph reads `new_balance` and the interest of a statement from the table, and there the printed ones still contain the payment. In P56, S2 has 259 of interest as printed and 896 in the count. Design §12 says what is meant: the count keeps a list of its own, every fee and every interest in it. The line should say so in the same edit: "the balance and the interest of a cut statement being those of the count and not the printed ones".
+
+254 lines have still had no reading of this kind alone.
+
+## 5. Wrong rule sentences are caught only by reading
+
+What would close it is what `old_lines_v15.py` already does for older lines: a predicate in the words of each PAY line, run on the right tables of all examples, with every number, field and sign of the line taken from the sentence, so that a changed sentence fails. The text may join without it, because each line gets a test of its own when it is built, but the predicates of the invariant lines (`PAY-086` to `-105`, `-158` to `-185`) should be written before the checker is built: one of them on `PAY-178` would have failed at P55.
+
+## 6. The four questions for the join
+
+I do not decide them.
+
+**(a) A corrected payment comes back.** The figures are right: my model ends at 30,930 for never paid, for paid on 20 January and back, and for paid on 5 February and back. The second reading is not quite fairly attributed. Statement text §7.3 says "takes nothing back" of a **fee**. Of interest it says nothing there, and its section on returned payments says that such a payment "leaves its day and gets none", which points to the first reading. "Today" should therefore add: for the late fee both texts already agree that one that has gone back does not hold again; only the interest is open.
+
+**(b) HISTORY is too short.** The figures are right: 4 February and 60 days is 5 April; 2 January to 4 April are 93 days; 4 April has the slot of 2 January; with a payment moved by two days it fits. One way out is missing from the list, though the text touches it: **if the correction also moves `credited_day` to 1 February, the 60 days end on 2 April, at most 90 days are needed, and the 92 are enough.** The price is that a return on 3, 4 or 5 April is then too late.
+
+**(c) Returned payments and `DISP-144`, `-145`. The worked case is wrong: in it the fee does not go back.** `DISP-089` gives a fee back only where the smaller statement asks for a smaller **minimum**. With 27,500 of 30,000 disputed, 2,500 are left, and their minimum is 2,500 as before; disputes design §7 and its E10 say that the fee then stays. I ran the case on both models of `cc/v11-text`:
+
+| Disputed | Left, and paid one day late | Fee charged | Fee given back |
+|---|---|---|---|
+| 27,500 | 2,500 | 2,500 | **0** |
+| 27,501 | 2,499 | 2,500 | 2,500 |
+| 28,000 | 2,000 | 2,500 | 2,500 |
+
+So 28,000 and 2,000 is a case that shows the question, and 27,501 is the smallest. By the second reading the fee that falls due again is then 2,000 and not 2,500, because it is capped by the smaller minimum. "Today" is stated fairly. It should add one thing: `DISP-144` compares with *all payments credited up to the next cut*, and in this text those still contain what came back (`cycle_payments` and `STATEMENT.payments` stay). So a dispute that ends after the return would let the bounced payment earn the fee back. The join has to take returned payments out of that sum, whichever reading is chosen.
+
+**(d) The second rate.** The figures are right by the rate text's own division (§6.3 there, HR-A6): the second payment alone puts 2,500 on each balance, so the return puts nothing back on the offer and 5,000 on the standard balance. The readings and "today" are stated fairly. Worked by hand; no model has both.
+
+**Numbers used twice.** Each of the 15 new numbers outside PAY is also used by at least one other branch (`cc/entry-text`, `cc/cb-text`, `cc/v14-text`, `cc/rate-text`, `cc/v12-text` and others). The page says that this had not been searched.
+
+## What I did not verify in the second look
+
+- The 254 new lines and the 944 older ones that I have not read one by one.
+- `misreadings 24`, `raised`, and the author's 2,000 years: not repeated.
+- The questions for the join on a model that has both areas. None exists.
+
+At most three Python processes of mine ran at once. New files: `model/second_v15.py` (the cases above), `model/pay178_v15.py`, `model/look_v15.py` (the look-back of the fee), `model/tools/draw_second.py` and `edge_second.py` (the two draws), `model/tools/case_c.py` (case (c), needs a scratch copy of `cc/v11-text` in `v11/`).

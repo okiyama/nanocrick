@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Works P1..P55 of payments-examples.md with my model and compares every value the file states.   stated_v15.py [-q] [--wrong NAME ...]
+"""Works P1..P62 of payments-examples.md with my model and compares every value the file states.   stated_v15.py [-q] [--wrong NAME ...]
 Own reader of the page; nothing of the author is imported.  Each stream runs plain, and again with a restart from the table at every barrier."""
 import sys, re, struct
 sys.dont_write_bytecode = True
@@ -19,7 +19,7 @@ def eday(p, s):
 def when(p, s):
     m = re.match(r'(\d+ \w{3}(?: \d{4})?) (\d\d):(\d\d)(?::(\d\d))?$', s.strip()); assert m, s
     return (eday(p, m[1]) * 86400 + int(m[2]) * 3600 + int(m[3]) * 60 + int(m[4] or 0)) * NS
-T = r'\d+ \w{3} \d\d:\d\d(?::\d\d)?'
+T = r'\d+ \w{3}(?: \d{4})? \d\d:\d\d(?::\d\d)?'
 def opening(p, a, ts, limit, cyc, rate):
     b = bytearray(account_open(p, a, ts, limit, cyc)); b[66:68] = rate.to_bytes(2, 'little'); seal(b); return bytes(b)
 def build(body):
@@ -37,7 +37,8 @@ def build(body):
     r = re.search(rf'The process ends after the CHECKPOINTs of ({T}) and ({T})', run); stops = {when(p, r[1]), when(p, r[2])} if r else set()
     ev = []; add = lambda t, rank, b: ev.append((t, rank, len(ev), b))
     for i, t in enumerate(ticks): add(t, 0, tick(t)); add(t, 1, checkpoint(t, i + 1))
-    for a in (0, 1): add(p.START_DAY * DAY_NS - H, 2, opening(p, a, p.START_DAY * DAY_NS - H, limit, cyc, rate))
+    r = re.search(rf'(?:^|, )opened ({T})', run)
+    for a in (0, 1): t = when(p, r[1]) if r and a == 0 else p.START_DAY * DAY_NS - H; add(t, 2, opening(p, a, t, limit, cyc, rate))
     n = 0
     for w in re.search(r'Purchases: (.*?)\.(?: |$)', run)[1].split('; '):
         r = re.match(rf'(request )?([\d,]+) at ({T})$', w); assert r, w; t = when(p, r[3]); x = num(r[2])
