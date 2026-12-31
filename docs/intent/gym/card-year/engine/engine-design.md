@@ -1096,7 +1096,7 @@ Rules version 15 is that of `../rules/payments-design.md`, and `PLACES` is its r
 
 ### 13.1 Operators
 
-`card.edge` checks a `PAYMENT` and a `PAYMENT_RETURN` (`NC-GYM-CARD-ENGINE-OPS-097`). `card.issuer` writes both into `0..32` of the PAYMENT slot (`NC-GYM-CARD-ENGINE-OPS-098`), and the chain drops them (`NC-GYM-CARD-ENGINE-OPS-099`). The network's operator, which writes the window of payment numbers up to version 14, has no payment at version 15 (`NC-GYM-CARD-ENGINE-OPS-100`). For every other record the four operators do what they do at `R = 8` (`NC-GYM-CARD-ENGINE-OPS-101`).
+`card.edge` checks a `PAYMENT` and a `PAYMENT_RETURN` (`NC-GYM-CARD-ENGINE-OPS-097`, `NC-GYM-CARD-ENGINE-OPS-103`) and lets no other record name one of the new slots (`NC-GYM-CARD-ENGINE-OPS-104`). `card.issuer` writes both into `0..32` of the PAYMENT slot (`NC-GYM-CARD-ENGINE-OPS-098`), and the chain drops them (`NC-GYM-CARD-ENGINE-OPS-099`). The network's operator, which writes the window of payment numbers up to version 14, has no payment at version 15 (`NC-GYM-CARD-ENGINE-OPS-100`). For every other record the four operators do what they do at `R = 8` (`NC-GYM-CARD-ENGINE-OPS-101`).
 
 - **Bytes that a mask covers and no operator may write.** On a PAYMENT slot settlement's `held` at `32..36` lies in the mask of the network's operator and `interest_added` at `40..48` in that of `card.limit`; on a HISTORY slot the masks cover the bytes up to 48. Ownership verification sees no write there, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-102`).
 - **One slot is enough.** What `card.issuer` decides, whether a record fits the place, needs the bytes of that slot and of the record. It cannot know whether a payment has been credited, and does not ask.
@@ -1151,7 +1151,7 @@ pub struct HistorySlot<S>(S);   // balance(d), purchases(d), missing(c), charged
 
 ### 13.4 Parameters and start
 
-`PLACES` comes from the line `payment_places` of the manifest (`NC-GYM-CARD-ENGINE-RUN-240`). `RunConstants::new` refuses a value outside its range, and a table that does not fit (`NC-GYM-CARD-ENGINE-RUN-241`). `PLACES` decides `slot_count`, so an image made with another value has another size and is refused at start like every image of another run (§5.4).
+`PLACES` comes from the line `payment_places` of the manifest (`NC-GYM-CARD-ENGINE-RUN-240`). `RunConstants::new` refuses a value outside its range (`NC-GYM-CARD-ENGINE-RUN-241`), and a table that does not fit (`NC-GYM-CARD-ENGINE-RUN-247`). `PLACES` decides `slot_count`, so an image made with another value has another size and is refused at start like every image of another run (§5.4).
 
 No change of version to or from version 15 is defined. Under a manifest that names it every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-245`), and it is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-246`). `unchecked_change` switches off neither refusal: a table of version 8 has no slot for a payment, and a year cannot grow one in the middle.
 

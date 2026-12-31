@@ -2581,10 +2581,12 @@ What this document says of a version-8 stream or image holds for one of version 
 
 ```
 payments <n> credited, <cents>; <n> returned, <cents>
-refused <n> payments, <cents>; <n> returns, <n> too late, <n> waiting
+refused <n> payments, <cents>; <n> returns; <n> too late, <cents>; <n> waiting
 ```
 
-  A number other than 0 on the second line says that money arrived and was not credited, or that a return had no effect. In every other run no text names a returned or refused payment or one of VY1 to VY10 (`NC-GYM-CARD-PROOF-1432`).
+  A number other than 0 on the second line says that money arrived and was not credited, or that a return had no effect. The cents behind *too late* are what the issuer has lost by returns after the 60th day. In every other run no text names a returned or refused payment or one of VY1 to VY10 (`NC-GYM-CARD-PROOF-1432`).
+
+- Two older lines say less than one might read into them. `interest` is the interest of the periods and leaves out what returns added, which is on the PAYMENT slots. `minimums` counts the marks of statements and ledgers. A minimum that a return shows as missed one close after the credit has its mark on the payment alone and is not in that count.
 
 **A statement line** of a payment-place stream has, after the text of the late fee, `, for the minimum due <YYYY-MM-DD>` where a return brought the fee (`NC-GYM-CARD-PROOF-1435`). Directly after the interest of the period follows for each payment that came back in the cycle, in ascending number, `, payment of <YYYY-MM-DD> returned <YYYY-MM-DD> <x>`, and where it added interest `, interest added for it <i>` (`NC-GYM-CARD-PROOF-1433`). `interest this period <t>` stands before `interest this year` when interest was added, and the total of the year contains it (`NC-GYM-CARD-PROOF-1434`). The line of S2 of P8 contains
 
@@ -2614,12 +2616,12 @@ What `returns` has to hold is required by the world leaf. `hostile-returns` has 
 
 ### 19.3 Payment-place cases
 
-The worked examples of `../rules/payments-examples.md` are cases of `attack oracle`, at every scale. Those with a line "Run" are one stream each, so the suite has **53 payment-place streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1458`). P44 and P45 are records, asked of the two programs directly (`NC-GYM-CARD-PROOF-1465`).
+The worked examples of `../rules/payments-examples.md` are cases of `attack oracle`, at every scale. Those with a line "Run" are one stream each, so the suite has **60 payment-place streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1458`). P44 and P45 are records, asked of the two programs directly (`NC-GYM-CARD-PROOF-1465`).
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1459`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1460`).
 - **The stated values.** Pipeline (`NC-GYM-CARD-PROOF-1461`) and oracle (`NC-GYM-CARD-PROOF-1462`) are each held by themselves to the values of the example. The check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1463`).
 - **Stopped and resumed.** Each stream is also run in two lives, the first of which ends while a payment stands that comes back later, where the example has one (`NC-GYM-CARD-PROOF-1464`).
-- **The oracle** accepts `R = 15` with its `payment_places` (`NC-GYM-CARD-PROOF-1457`). It is written from the rules leaf alone. It does not read a HISTORY slot to form interest again: it keeps the day of every amount itself and forms the cycle anew, and writes HISTORY as an output. An oracle that read it would agree with every wrong figure in it.
+- **The oracle** accepts `R = 15` with its `payment_places` (`NC-GYM-CARD-PROOF-1457`) and refuses one outside its range (`NC-GYM-CARD-PROOF-1480`). It is written from the rules leaf alone. It does not read a HISTORY slot to form interest again: it keeps the day of every amount itself and forms the cycle anew, and writes HISTORY as an output. An oracle that read it would agree with every wrong figure in it.
 
 **The account without its bad payments** (`NC-GYM-CARD-PROOF-1466`). The claim of the area is that a returned payment has repaid nothing, and it can be asked of one program alone:
 
@@ -2638,12 +2640,12 @@ The second run is a program of the check and no run of the rules, because a `PAY
 | Invariants | Need | Evaluated |
 |---|---|---|
 | VY2 to VY6 and what one image shows of VY1 | one image; VY4 and the last part of VY2 a clean barrier | at every barrier of any payment-place stream (`NC-GYM-CARD-PROOF-1449`) |
-| VY1 in full, VY7, VY8, VY9 | an image and the ingress, TICKs included | at every barrier, clean or not, for a run directory; V22 and VI5 are not evaluated there (`NC-GYM-CARD-PROOF-1450`) |
+| VY1 in full, VY7, VY8, VY9 | an image and the ingress, TICKs included | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1450`) |
 | VY10 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1451`) |
 
-V2, V3, V4, V13 and V19 have another form, and V14, V20, V21, V24, V25, VI1 and VI2 are not evaluated (`NC-GYM-CARD-PROOF-1452`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1453`). A report names the slot and a field (`NC-GYM-CARD-PROOF-1454`).
+V2, V3, V4, V13 and V19 have another form, and V14, V20, V21, V22, V24, V25, VI1, VI2 and VI5 are neither evaluated nor named (`NC-GYM-CARD-PROOF-1452`). What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1453`). A report names the slot and a field (`NC-GYM-CARD-PROOF-1454`).
 
-VY9 is a second program for the interest, not a second call of the first one, and reads no HISTORY slot (`NC-GYM-CARD-PROOF-1455`).
+VY9, which VY7 and the interest of VY8 share, is a second program for the interest, not a second call of the first one, and reads no HISTORY slot (`NC-GYM-CARD-PROOF-1455`).
 
 In each image below the named fields are other ones than the example has, by the amount given, and every other byte is right. The checker must report the invariants of the row and no other (`NC-GYM-CARD-PROOF-1456`). A day is the barrier at its 00:00, and "payment", "LEDGER", "AUTH" and "HISTORY" are slots of account 0:
 
@@ -2660,7 +2662,10 @@ In each image below the named fields are other ones than the example has, by the
 | P22 | 27 Feb | the image alone | payment 0 `fee_charged` +400; LEDGER `cycle_late_fee` +400; LEDGER `posted_balance` +400; AUTH `open_to_buy` −400 | VY5 |
 | P3 | 6 Feb | the image alone | LEDGER `returned_interest` +1 | VY6 |
 | P3 | 6 Feb | the image alone | LEDGER `returned_interest` +1; payment 0 `interest_added` +1; LEDGER `posted_balance` +1; AUTH `open_to_buy` −1 | nothing |
-| P3 | 6 Feb | the ingress | LEDGER `returned_interest` +1; payment 0 `interest_added` +1; LEDGER `posted_balance` +1; AUTH `open_to_buy` −1 | VY9 |
+| P3 | 6 Feb | the ingress | LEDGER `returned_interest` +1; payment 0 `interest_added` +1; LEDGER `posted_balance` +1; AUTH `open_to_buy` −1 | VY8, VY9 |
+| P56 | 6 Mar | the ingress | payment 0 `interest_added` −637; payment 1 `interest_added` +637 | VY8 |
+| P56 | 6 Mar | the image alone | payment 0 `interest_added` −637; payment 1 `interest_added` +637 | nothing |
+| P20 | 28 Jan | the ingress | payment 0 `marks` −2; payment 1 `marks` +2; payment 0 `fee_charged` −2,500; payment 1 `fee_charged` +2,500 | VY8 |
 | P3 | 26 Jan | the ingress | history 8, balance of the day +1 | VY7 |
 | P3 | 26 Jan | the image alone | history 8, balance of the day +1 | nothing |
 | P36 | 13 Jan | the ingress | payment 0 `paid_ns` +1 | VY8 |
@@ -2758,6 +2763,13 @@ The mutants of this area are made in `card.edge`, in `card.issuer` and in settle
 | The interest added is not in the minimum | P3 |
 | The interest added is not on the slot | P3 |
 | The interest added stands on the lowest number, whenever it was credited | P55 |
+| The interest added stands on the payment credited first | P56 |
+| The interest of a second return takes the place of the first | P62 |
+| A return lifts the days from the time stamp on | P58 |
+| A long first cycle is read beyond the kept days | P57 |
+| A late fee counts for the higher amount for five statements | P59 |
+| A late fee counts for the higher amount for seven statements | P59 |
+| The sum of refused payments has 32 bits | P61 |
 | The interest added is kept over the close | P47 |
 | A return that waits is forgotten at a restart | P40, stopped and resumed, and `P5-aimed` |
 | The kept figures are forgotten at a restart | P40, stopped and resumed, and `P5-aimed` |

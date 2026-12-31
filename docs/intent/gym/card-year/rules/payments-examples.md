@@ -13,12 +13,14 @@ Specs: `payments-specs.md`. Design: `payments-design.md`. Every value follows fr
 | P46 to P49 | a year of bad cheques |
 | P50 | a restart |
 | P51 to P55 | what was missing already, an account in credit, a step in the middle of a day, a payment of the due day, two returns in one step |
+| P56 to P58 | who has the added interest, an account opened late, a payment that arrives days after its time stamp |
+| P59 to P62 | a fee six and seven statements back, a great sum of refused payments, two returns that each add interest |
 
 **The run of every example**, unless its line "Run" says otherwise:
 
 - `R = 15`, `A = 2`, `N = 4`, `I = 4`, `HOLD_DAYS = 7`, `START_DAY = 21,184` (1 January 2028), `PLACES` the least that is allowed, `2 × C + 51`, and `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0. "Late fees 3,000 and 4,100" sets the two.
 - A TICK and a CHECKPOINT stand at 00:00 of every day from `START_NS` to `END_NS`, unless "No TICK" names a gap or "comes at" another time for one. All times are UTC, and a record stamped at the time of a TICK stands after it.
-- Account 0 is opened at 23:00 on the day before the range, with limit 1,000,000, cycle day 1 and the rate 3,650, 36.50%, at which 1,000 cent-days cost one cent. Account 1 is opened in the same way and has no movement.
+- Account 0 is opened at 23:00 on the day before the range, with limit 1,000,000, cycle day 1 and the rate 3,650, 36.50%, at which 1,000 cent-days cost one cent. "Opened `t`" names another time for account 0. Account 1 is opened at 23:00 on the day before the range and has no movement.
 - Purchases: "`x` at `t`" is a request for `x` and its full clearing, both stamped `t`; "request `x` at `t`" is the request alone. They take the numbers 0, 1, 2, … as they are named.
 - Payments: "`m`: `x` at `t`" is a `PAYMENT` of `x` to account 0 with `payment_number` `m`, stamped `t`. "Back `t`" is the `PAYMENT_RETURN` that names this payment, stamped `t`, and a second "back" a second one. "Arrives `t`" puts the payment into the stream at `t` with its own earlier stamp, and "again `t`" puts the same record there once more. "Return of `m`: `x` of `s`, at `t`" is a `PAYMENT_RETURN` at `t` for number `m`, amount `x` and a payment stamped `s`.
 
@@ -860,3 +862,105 @@ After the TICK at 6 Feb 00:00, payment 0: `state` 2, `marks` 0, `credited_cycle`
 After the TICK at 6 Feb 00:00, payment 1: `state` 2, `marks` 2, `credited_cycle` 1, `returned_cycle` 2, `interest_added` 930.
 
 `30,000 × 31 = 930,000` for the cycle to 1 February, and `30,930 × 4 = 123,720` since. Payment 0 has the lower number, but it came and went in one step and cost nothing. The interest stands on payment 1.
+
+## P56: the lowest number has the added interest, not the payment credited first
+
+Run: `DAYS = 65` (`C = 3`). Purchases: 30,000 at 1 Jan 12:00. Payments: 1: 1,000 at 3 Feb 12:00, back 5 Mar 12:00; 0: 29,000 at 10 Feb 12:00, back 5 Mar 13:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (1 Feb) | 0 | 0 | 0 | 930,000 | 930 | 30,930 | 2,500 | 3 |
+| S2 (1 Mar) | 0 | 30,000 | 0 | 259,970 | 259 | 1,189 | 1,189 | 2 |
+
+After the TICK at 6 Mar 00:00, LEDGER: `posted_balance` 31,826, `returned_interest` 637, `interest_sum` 127,304, `grace` 1, `past_due` 0.
+
+After the TICK at 6 Mar 00:00, payment 0: `state` 2, `marks` 2, `credited_day` 21,224, `credited_cycle` 2, `returned_cycle` 3, `interest_added` 637.
+
+After the TICK at 6 Mar 00:00, payment 1: `state` 2, `marks` 0, `credited_day` 21,217, `credited_cycle` 2, `returned_cycle` 3, `interest_added` 0.
+
+S2 had `30,930 + 29,930 × 7 + 930 × 21 = 259,970`. Without the two payments it has `30,930 × 29 = 896,970`, 896, and 896 less 259 is 637. Payment 1 was credited a week earlier, and payment 0 has the lower number. From 2 to 5 March `31,826 × 4 = 127,304`.
+
+## P57: an account opened late in the run
+
+Run: opened 10 Apr 12:00, `DAYS = 109` (`C = 4`). Purchases: 30,000 at 15 Apr 12:00. Payments: 0: 10,000 at 16 Apr 12:00, back 18 Apr 12:00.
+
+After the TICK at 18 Apr 00:00, LEDGER: `posted_balance` 20,000, `interest_sum` 90,000, `grace` 0, `cycles_closed` 0.
+
+After the TICK at 19 Apr 00:00, LEDGER: `posted_balance` 30,000, `interest_sum` 120,000, `grace` 0, `returned_interest` 0.
+
+The first cycle of the account has 109 days up to 18 April, and HISTORY has 92. The purchase is in the kept `purchases` of 15 to 18 April: `30,000 × 4 = 120,000`. The slots of 14, 15 and 16 January hold 15, 16 and 17 April by then. A program that adds up the whole cycle from 1 January counts these three days twice and has `30,000 × 7 = 210,000`.
+
+## P58: the day of the credit counts, not that of the time stamp
+
+Run: `DAYS = 51` (`C = 2`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 10,000 at 5 Feb 12:00, arrives 12 Feb 12:00, back 20 Feb 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (1 Feb) | 0 | 0 | 0 | 930,000 | 930 | 30,930 | 2,500 | 3 |
+
+After the TICK at 20 Feb 00:00, LEDGER: `posted_balance` 20,930, `interest_sum` 476,740.
+
+After the TICK at 21 Feb 00:00, LEDGER: `posted_balance` 30,930, `interest_sum` 587,670, `returned_interest` 0, `grace` 1.
+
+After the TICK at 21 Feb 00:00, payment 0: `state` 2, `credited_day` 21,226, `returned_day` 21,234, `interest_added` 0.
+
+The payment lowered the days from 12 February on: `30,930 × 10 + 20,930 × 8 = 476,740`. The return raises the same days: `30,930 × 19 = 587,670`. Raised from 5 February on, the days would give `587,670 + 10,000 × 7 = 657,670`.
+
+## P59: a fee six statements back makes the higher amount, one seven back does not
+
+Run: rate 0, late fees 3,000 and 4,100, `DAYS = 426` (`C = 15`). Purchases: 600,000 at 1 Jan 12:00. Payments: 0: 10,000 at 10 Feb 12:00; 1: 10,000 at 10 Mar 12:00; 2: 10,000 at 10 Apr 12:00; 3: 10,000 at 10 May 12:00; 4: 10,000 at 10 Jun 12:00; 5: 10,000 at 10 Jul 12:00, back 26 Jul 12:00; 6: 10,000 at 10 Aug 12:00; 7: 10,000 at 10 Sep 12:00; 8: 10,000 at 10 Oct 12:00; 9: 10,000 at 10 Nov 12:00; 10: 10,000 at 10 Dec 12:00; 11: 10,000 at 10 Jan 2029 12:00.
+
+After the TICK at 25 Jan 00:00, LEDGER: `posted_balance` 603,000, `cycle_late_fee` 3,000, `past_due` 1, `cycles_closed` 1.
+
+After the TICK at 27 Jul 00:00, LEDGER: `posted_balance` 557,100, `cycle_late_fee` 4,100, `past_due` 1, `cycles_closed` 7.
+
+After the TICK at 27 Jul 00:00, payment 5: `state` 2, `marks` 2, `fee_charged` 4,100.
+
+After the TICK at 25 Feb 2029 00:00, LEDGER: `posted_balance` 500,100, `cycle_late_fee` 3,000, `past_due` 1, `cycles_closed` 14.
+
+The first fee stands on S1. In July seven statements are cut, and S1 is the sixth from the end: the return brings the higher amount, on S7. In February 2029 fourteen are cut, and S7 is the seventh from the end: the due test brings the first amount. Between them each payment is at least the minimum: `603,000 / 100 + 3,000 = 9,030` in February and `557,100 / 100 + 4,100 = 9,671` in August, the two highest. The limits are higher than the fees: `600,000 / 100 = 6,000`, `553,000 / 100 = 5,530` and `497,100 / 100 = 4,971`.
+
+## P60: the same, with the due test in July and the return in February
+
+Run: rate 0, late fees 3,000 and 4,100, `DAYS = 426` (`C = 15`). Purchases: 600,000 at 1 Jan 12:00. Payments: 0: 10,000 at 10 Feb 12:00; 1: 10,000 at 10 Mar 12:00; 2: 10,000 at 10 Apr 12:00; 3: 10,000 at 10 May 12:00; 4: 10,000 at 10 Jun 12:00; 5: 10,000 at 10 Aug 12:00; 6: 10,000 at 10 Sep 12:00; 7: 10,000 at 10 Oct 12:00; 8: 10,000 at 10 Nov 12:00; 9: 10,000 at 10 Dec 12:00; 10: 10,000 at 10 Jan 2029 12:00; 11: 10,000 at 10 Feb 2029 12:00, back 26 Feb 2029 12:00.
+
+After the TICK at 25 Jul 00:00, LEDGER: `posted_balance` 557,100, `cycle_late_fee` 4,100, `past_due` 1, `cycles_closed` 7.
+
+After the TICK at 26 Feb 2029 00:00, LEDGER: `posted_balance` 487,100, `cycle_late_fee` 0, `past_due` 0.
+
+After the TICK at 27 Feb 2029 00:00, LEDGER: `posted_balance` 500,100, `cycle_late_fee` 3,000, `past_due` 1, `cycles_closed` 14.
+
+After the TICK at 27 Feb 2029 00:00, payment 11: `state` 2, `marks` 2, `fee_charged` 3,000.
+
+The two tests read the same six statements, whichever of them finds the minimum unpaid.
+
+## P61: a sum of refused payments above 32 bits
+
+Run: rate 0, `DAYS = 32` (`C = 2`). Purchases: 1,000 at 1 Jan 12:00. Payments: 0: 1,000 at 2 Jan 12:00; 43 of 99,999,999 from number 55 at 3 Jan 12:00.
+
+After the TICK at 4 Jan 00:00, payment 55: `refused_count` 43, `refused_sum` 4,299,999,957, `state` 0, `legs` 0.
+
+After the TICK at 4 Jan 00:00, LEDGER: `posted_balance` 0, `cycle_payments` 1,000.
+
+`PLACES` is 55, so the numbers 55 to 97 have the last place in common. `43 × 99,999,999 = 4,299,999,957` is above `2^32`.
+
+## P62: two returns in one cycle, and each adds its interest
+
+Run: `DAYS = 39` (`C = 2`). Purchases: 30,000 at 1 Jan 12:00. Payments: 0: 10,000 at 20 Jan 12:00, back 5 Feb 12:00; 1: 20,000 at 21 Jan 12:00, back 8 Feb 12:00.
+
+| Statement | `purchases` | `payments` | `late_fee` | `interest_sum` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|---|
+| S0 (1 Jan) | 30,000 | 0 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (1 Feb) | 0 | 30,000 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+After the TICK at 6 Feb 00:00, LEDGER: `posted_balance` 10,310, `returned_interest` 310, `interest_sum` 41,240, `grace` 1.
+
+After the TICK at 9 Feb 00:00, LEDGER: `posted_balance` 30,930, `returned_interest` 930, `interest_sum` 216,510, `grace` 1.
+
+After the TICK at 9 Feb 00:00, payment 0: `state` 2, `marks` 0, `interest_added` 310.
+
+After the TICK at 9 Feb 00:00, payment 1: `state` 2, `marks` 2, `interest_added` 620.
+
+The first return leaves 10,000 missing: `10,000 × 23 + 10,000 × 8 = 310,000`. The second makes it 30,000: `30,000 × 31 = 930,000`, 930, of which 310 are charged already. `30,930 × 7 = 216,510` from 2 to 8 February.

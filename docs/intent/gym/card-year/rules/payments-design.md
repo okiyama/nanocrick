@@ -58,17 +58,17 @@ The sections are those of 12 CFR Part 1026 (§16), unless another part is named.
 | No finance charge for the loss of grace when "a payment that satisfies the terms of the grace period is received by the creditor within 21 days" (1026.5(b)(2)(ii)(B)) | §8.4 has the two readings |
 | A finance charge that belongs to an earlier cycle, a cheque returned unpaid being one of the cases named, may stand on the statement as an adjustment (comment 14(c)-5.ii.B) | A line of its own on the statement of the cycle of the return (§10) |
 | A late fee is never more than the required minimum that was due immediately before the fee (1026.52(b)(2)(i)(A)); for a returned payment, before the day of the return (comments 52(b)(2)(i)-2.i and -2.ii) | The limit of §7.2 |
-| One event brings at most one penalty fee (1026.52(b)(2)(ii)). A cheque of the due day, returned after the next statement: one fee may still be charged for the minimum it had met, and no second one if the next minimum is paid (comment 52(b)(2)(ii)-1.vii) | A return in the cycle after the credit still makes the test again; at most one fee in a cycle (§7) |
+| One event brings at most one penalty fee, and an issuer may comply by "imposing no more than one fee" in a billing cycle (1026.52(b)(2)(ii)). A cheque of the due day, returned after the next statement: one fee may still be charged for the minimum it had met, and no second one if the next minimum is paid (comment 52(b)(2)(ii)-1.vii) | A return in the cycle after the credit still makes the test again; at most one fee in a cycle (§7, HR-Y7) |
 | For the higher amount of a repeat, a late payment falls in the cycle in which it "may first be treated as late", and a returned payment in that of its return (comment 52(b)(1)(ii)-1.i) | The six statements before the cycle in which the fee is charged (§7.2) |
 | A credit balance is paid out on written request, less later debits (1026.11(a)(2), comment 11(a)-2) | Nothing is paid out in this version. Held money bounds what a payout may take (§9.4, §16.1) |
 
-**60 days is a house rule** (HR-Y3). No source read limits the time in which a payment on a card account can come back. A cheque that is not paid is on its way back by the second business day after it was presented (12 CFR 229.31(b)(1)). A consumer has 60 days to report an unauthorized transfer, counted from the bank's statement and not from the transfer (12 CFR 1005.6(b)(3)), so a debit can come back later than it does here.
+**60 days is a house rule** (HR-Y3). No source read limits the time in which a payment on a card account can come back. A cheque that is not paid is to be back at the bank where it was deposited by 14:00 on the second business day after it was presented (12 CFR 229.31(b)(1)). A consumer has 60 days to report an unauthorized transfer, counted from the bank's statement and not from the transfer (12 CFR 1005.6(b)(3)), so a debit can come back later than it does here (§16.1).
 
 ## 4. Parameter, Records and Slots
 
 ### 4.1 `PLACES`
 
-`PLACES` is a run parameter of version 15 and higher: the payment numbers of each account that have a place. It is accepted from `2 × C + 51` to 65,535, and any other value refuses the run. The default is the least. A manifest states it in the line `payment_places`.
+`PLACES` is a run parameter of version 15 and higher: the payment numbers of each account that have a place. It is accepted from `2 × C + 51` to 65,535, and any other value refuses the run. The default is the least. A manifest states it in the line `payment_places` (HR-Y1).
 
 The least value lets every stream that the card year's own tools write have a place for each of its payments. A generated stream has at most two payments for each statement and eight that repeat a returned one. The tool that edits streams puts 43 payments behind another one, or moves a number ahead by up to 16; `43 + 8` places beyond `2 × C` hold the one, and `16 + 8` the other. What is left are the numbers that the tool makes unusable on purpose, and records written by hand. They are counted (§5.3).
 
@@ -97,9 +97,9 @@ Both are addressed to `payment(a, min(m, PLACES))`, with `m` the `payment_number
 | 8 | u64 | `paid_ns` | zero | the `timestamp_ns` of the payment that came back |
 | 16 | 48 × u8 | — | zero | zero |
 
-A return is for the whole payment. A cheque that is presented again is a new payment with a new number.
+A return is for the whole payment (HR-Y4). A cheque that is presented again is a new payment with a new number.
 
-**The return names the payment by number, amount and time**, because a number alone can stand for two payments: the one that was credited, and one that was refused under the same number. The same amount is common, since two payments of a minimum are often equal (P36).
+**The return names the payment by number, amount and time** (HR-Y4), because a number alone can stand for two payments: the one that was credited, and one that was refused under the same number. The same amount is common, since two payments of a minimum are often equal (P36).
 
 **What is tested.** `rules-design.md` §3.4 holds, with these in the place of its items on payments: the kind is 5 or 20; `account_slot` is an AUTH slot; `domain_id` is the place above; `1 <= primary_value <= MAX_AMOUNT`; every byte listed as zero is zero. Every number is accepted, 65,535 too. `paid_ns` is not tested: a return that names a time at which no payment was made fits nothing, and is counted. All failures give reason 11, before any slot changes.
 
@@ -158,7 +158,7 @@ An account has at most `PLACES` credited payments, so `cycle_payments` is at mos
 |---|---|
 | is empty (`legs` 0) | the payment takes it: bit 0, `amount`, `paid_ns` |
 | holds a payment, and the record fits | the same record again: nothing changes |
-| holds a payment, and the record does not fit | refused: `refused_count + 1`, `refused_sum + amount` |
+| holds a payment, and the record does not fit | refused (HR-Y2): `refused_count + 1`, `refused_sum + amount` |
 | holds a return alone, and the payment fits | the payment takes the place; the return stays |
 | holds a return alone, and the payment does not fit | the payment takes the place; the return is dropped and counted in `returns_refused` |
 | is `payment(a, PLACES)` | refused, always |
@@ -174,11 +174,11 @@ Two payments with one number, one amount and one time stamp cannot be told from 
 | holds a payment or a return that it does not fit, or a return already | refused: `returns_refused + 1` |
 | is `payment(a, PLACES)` | refused, always |
 
-A return that arrives before its payment waits for it, so the order of the two does not matter (P40). It waits for no other payment (P41). One that waits for good is seen by its slot: `legs` 2 at the end of the run.
+A return that arrives before its payment waits for it (HR-Y5), so the order of the two does not matter (P40). It waits for no other payment (P41). One that waits for good is seen by its slot: `legs` 2 at the end of the run.
 
 ### 5.3 Nothing vanishes
 
-For each account, at every barrier: the accepted payments are the places with bit 0, plus the sum of `refused_count`, plus the exact copies. The same holds for the amounts. A copy is no payment, since nobody paid twice; the ingress tells how many there were. A refused payment that is delivered twice is counted twice.
+For each account, at every barrier: the accepted payments are the places with bit 0, plus the sum of `refused_count`, plus the exact copies. The same holds for the amounts. A copy is no payment, since nobody paid twice; the ingress tells how many there were. A refused payment that is delivered twice is counted twice. So is the return of a payment that has come back already: `returns_refused` does not tell a second delivery from a return that names no payment, and the ingress does. A second delivery of a credited payment is counted nowhere, because it neither moves money nor asks for any.
 
 A refused payment is no dead letter. Only the first operator of the chain rejects records, and it reads no slot, so it cannot know that a number was used. The count and the sum are on the account, in the slot of the number. A program that reports the result of a run shows both, added up over all accounts, and the refused returns beside them.
 
@@ -220,9 +220,9 @@ An account that is not open is credited like any other. A payment counts for a d
 
 ### 6.3 Taking back
 
-A return that has come for a credited payment is accepted when `f − credited_day <= 60`. Then `posted_balance += amount`, `state` 2, `returned_cycle`, `returned_day`. `cycle_payments` and every cut statement stay: the payment was received, and the statement on which it stands says so.
+A return that has come for a credited payment is accepted when `f − credited_day <= 60` (HR-Y3). Then `posted_balance += amount`, `state` 2, `returned_cycle`, `returned_day`. `cycle_payments` and every cut statement stay: the payment was received, and the statement on which it stands says so.
 
-Otherwise the payment stays credited for good, with the mark `TOO_LATE`. The mark stands in the slot; nothing else says that money was asked back.
+Otherwise the payment stays credited for good, with the mark `TOO_LATE`. The mark stands in the slot; nothing else says that money was asked back. The report of a run gives the number of such payments and their sum (`NC-GYM-CARD-RULES-PAY-156`, `NC-GYM-CARD-RULES-PAY-157`), which is what the issuer has lost by them.
 
 Both days are days of steps, not time stamps. When TICKs are missing, a late step credits as of the first day it closes, and the 60 days count from there.
 
@@ -248,7 +248,7 @@ A payment in time for statement `z` was credited in the cycle after it. If it co
 
 - **At most one failure for a statement.** Where `past_due`, the flag `PAST_DUE` or the mark `MINIMUM_MISSED` on a payment of that cycle says that it was missed, nothing follows.
 - **A test that was not made is not made now.** A statement that was cut late can be due after the next close, and is never tested (P11).
-- **More than one close after the credit** no test is made again (P4). Comment 52(b)(2)(ii)-1.vii describes a return after one close, and nothing read goes further. The regulation does not forbid a later fee; leaving it out is a house rule (HR-Y6).
+- **More than one close after the credit** no test is made again (P4). Comment 52(b)(2)(ii)-1.vii describes a return after one close, and nothing read goes further. 1026.52(b)(2)(ii) does not forbid a later fee; leaving it out is a house rule (HR-Y6).
 
 When it fails, the payment with the lowest number among those of `z` that this step took back gets `MINIMUM_MISSED`. In the cycle of the due day `past_due` is set too. In the next cycle it is not, because there it speaks of a later statement (P21).
 
@@ -261,13 +261,13 @@ When it fails, the payment with the lowest number among those of `z` that this s
 
 It joins `posted_balance` and `cycle_late_fee` in the step of the return, and `fee_charged` on the slot that has the mark. It is owed from the day of the return on.
 
-**One fee in a cycle.** If `cycle_late_fee` is not 0, no fee is charged and `fee_charged` stays 0. The minimum is recorded as missed all the same (P24). The one that was charged first stands, also when the second would be higher.
+**One fee in a cycle** (HR-Y7). If `cycle_late_fee` is not 0, no fee is charged and `fee_charged` stays 0. The minimum is recorded as missed all the same (P24). The one that was charged first stands, also when the second would be higher.
 
 **A credit balance can be charged.** A fee of a due test on its due day meets an account that owes something. A fee uncovered by a return can meet one that good money has put in credit since (P27).
 
 ### 7.3 What is not charged
 
-There is no returned-payment fee. The regulation allows one in place of the late fee; the card year has one kind of penalty fee. So a cardholder whose bad payments each cover the whole balance pays the interest of never paying and few of the fees:
+There is no returned-payment fee (HR-Y8). The regulation allows one in place of the late fee (1026.52(b)(1), comment 52(b)(2)(ii)-1.ii); the card year has one kind of penalty fee. So a cardholder whose bad payments each cover the whole balance pays the interest of never paying and few of the fees:
 
 | 30,000 owed on 1 January, 24%, nothing ever paid but by payments that come back; fees 3,000 and 4,100 | Late fees to 1 January | Owed then |
 |---|---|---|
@@ -276,6 +276,8 @@ There is no returned-payment fee. The regulation allows one in place of the late
 | one each month on the 20th, back on the 3rd | 6,456 | 45,498 |
 | one each month on the 3rd, back on the next 3rd when the new one comes | 2,708 | 41,374 |
 | one each month on the 20th, back on the 2nd two closes later | 2,519 | 40,570 |
+
+**The fee six statements back.** The six statements are the same for a due test and for a return: a fee on the sixth from the end makes the higher amount, one on the seventh does not (P59, P60).
 
 Interest on the fees that were never charged is missing with them. Without fees all five are charged 8,064 in interest (P46 to P49).
 
@@ -294,9 +296,11 @@ Let payments come back in a step with first open day `f`, `k0` the earliest cycl
    | did not, and the due day of statement `k − 1` is closed in it with something missing | what is missing × (`due_day + 1 − cut_day`), plus `purchases` of its days up to the due day, plus `max(0, balance)` of its days after it |
    | neither | 0 if it is closed. If it is the running one, the sum of `purchases`, as version 8 keeps it |
 
-3. If cycle `k` is closed, its interest is one division, `cent-days × rate / 3,650,000`, truncated. What that is more than `charged` is *added*: it joins the `balance` of every day after the cycle and what is missing on every statement from `k` on. `charged` and `next_charged` are written anew.
+3. If cycle `k` is closed, its interest is one division (HR-Y9), `cent-days × rate / 3,650,000`, truncated. What that is more than `charged` is *added*: it joins the `balance` of every day after the cycle and what is missing on every statement from `k` on. `charged` and `next_charged` are written anew.
 4. If it is the running one, the cent-days become `interest_sum`, and `grace` is written as judged. The days still to close go on from there by the ordinary rule.
-5. The sum of what was added joins `posted_balance`, `returned_interest`, and `interest_added` of the lowest number taken back among the payments credited before the running cycle (P55).
+5. The sum of what was added joins `posted_balance`, `returned_interest`, and `interest_added` of the lowest number taken back among the payments credited before the running cycle (P55), whichever of them was credited first (P56). A second return in the cycle adds to `returned_interest` (P62).
+
+The days raised start with the day of the credit, not with that of the time stamp (P58).
 
 Nothing is ever taken away: no figure falls when a payment comes back, so no cycle costs less than before. No cut statement changes.
 
@@ -306,7 +310,7 @@ Nothing is ever taken away: no figure falls when a payment comes back, so no cyc
 
 It holds by induction over the cycles. The figures of a day are those of the other account: they differ by the payments, which step 1 undoes, and by the interest of closed cycles, which step 3 adds. The case of a cycle is decided by the entry before it and by what is missing, which are those of the other account by the same two steps. Each cycle is divided once, as the other account divides it. So the results are equal and not only close: there is no tolerance, and none is needed.
 
-"The same records" keeps every purchase, every other payment and every approval. An account without the bad payment might have been refused a purchase, or been charged another fee; neither is asked.
+"The same records" keeps every purchase, every other payment and every approval. An account without the bad payment might have been refused a purchase, or been charged another fee; neither is asked. **Nor is the room.** Held money is weighed against what was owed when it came. Limit 50,000, 30,000 owed: a bad payment of 30,000 on day 2, a good one of 30,000 on day 10, and the bad one comes back on day 12. The good one met no debt and is held whole, so the account has 20,000 to spend until its hold ends on day 71, where one without the bad payment has 50,000 from day 11 on. What it owes is the same.
 
 ### 8.3 The kept figures are enough
 
@@ -318,7 +322,7 @@ It holds by induction over the cycles. The figures of a day are those of the oth
 
 **A late cut makes neither longer.** A step that closes several days takes them one by one. A cycle ends on its closing day, whenever the step comes, and `f` counts closed days.
 
-**The first cycle of an account** can be longer than a month, when the account is opened late in the run. The days before the opening count nothing in either version, and the days from the opening to the first close are at most 31.
+**The first cycle of an account** can be longer than a month, when the account is opened late in the run. The days before the opening count nothing in either version, and the days from the opening to the first close are at most 31. They have to be left out before HISTORY is read: once the cycle is longer than 92 days, the slots of its first days hold later ones (P57).
 
 So 23 slots of days and one of statements are enough for 60 days, and nothing is ever read that was overwritten. With more days than 62 they would not be. The 60 are therefore no run parameter.
 
@@ -341,13 +345,13 @@ The minimum payment of the statement cut in the cycle of the return is
 
 `min(new_balance, MAX_AMOUNT, max(2,500, new_balance / 100 + late_fee + interest of the cycle + returned_interest))`, and 0 for a balance of 0 or less.
 
-So interest that a return adds is asked for like the interest of the cycle (P3). A cardholder who has got used to the smaller minimum can miss this one, and is then charged a late fee more than an account that never sent the bad payment and pays the same amounts. That is counted in §17.
+So interest that a return adds is asked for like the interest of the cycle (P3, HR-Y9). A cardholder who has got used to the smaller minimum can miss this one, and is then charged a late fee more than an account that never sent the bad payment and pays the same amounts. That is counted in §17.
 
 ## 9. Money Beyond What Was Owed
 
 ### 9.1 What is held
 
-When a payment of `x` is credited, `owed = max(0, posted_balance + confirmed_holds)`, both as they stand in that step after the approvals, the payments taken back and the payments credited before it. `held = max(0, x − owed)`. It is written once.
+What a payment brings beyond what is owed is held (HR-Y10). When a payment of `x` is credited, `owed = max(0, posted_balance + confirmed_holds)`, both as they stand in that step after the approvals, the payments taken back and the payments credited before it. `held = max(0, x − owed)`. It is written once.
 
 An open hold counts as owed: the purchase is approved, and the payment is weighed against it (P31). A fee or interest not yet charged does not, because nobody can say what it will be. A cheque that replaces a returned one and contains the interest that the return brings is held by that part, since the interest is added after the money of the step has moved.
 
@@ -365,7 +369,7 @@ where `H` is the sum of `held` over the account's payments with `state` 1 and `t
 
 ### 9.3 The bound
 
-**An account that begins within its limit `L` never owes, holds included, more than `L × (1 + n)`, where `n` is the number of its payments that came back or will. Fees, interest and amounts posted without an approval or above it are apart.** So a payment that comes back costs the issuer at most one credit limit.
+**An account that begins within its limit `L` never owes, holds included, more than `L × (1 + n)`, where `n` is the number of its payments that came back or will. Fees, interest and amounts posted without an approval or above it are apart.** So a payment that comes back within the 60 days costs the issuer at most one credit limit. **One that comes back later has no such bound**: its held part was released on the 61st day, and it stays credited. With a limit of 50,000 and 50,000 owed, a payment of 99,999,999 gives room for 99,999,999 from that day on. If the account spends it and the payment then comes back, the account owes 50,000, and the issuer has lost 99,999,999.
 
 *Why.* Let `E` be posted balance plus open holds, and `D = E + H`, so that the room is `L − D`. For a bad payment let `w = x − held` be the part that met a debt, and `W` the sum of `w` over the bad payments that are credited and not back yet. Look at `B = D + W`.
 
@@ -424,9 +428,9 @@ V1 to V30, VL1 to VL5, VP1 to VP8 and VI1 to VI6 hold at version 15, some in ano
 | V14 | VY4 takes its place |
 | V19 | the minimum is that of §8.5 |
 | V20, V24, V25 | VY5 takes their place |
-| V21, V22 | not evaluated: the window of payment numbers does not exist |
+| V21, V22 | not evaluated and not named: the window of payment numbers does not exist |
 | VI1, VI2 | of what they say, the bits that must be 0 stay; the rest is in VY9 |
-| VI5 | the recount is that of VY9, as it was known when each statement was cut |
+| VI5 | not evaluated and not named. VY9 has its place, with the recount as it was known when each statement was cut |
 
 Ten are new:
 
@@ -439,7 +443,7 @@ Ten are new:
 | VY5 | one table | *Marks and fees.* For each statement, `PAST_DUE` or `past_due` says that what stood when it was last judged was below the minimum, and `MINIMUM_MISSED` that this was found by a return. At most one payment of a cycle has the mark. The fee of a cycle is that of its due test or one `fee_charged`, never both, and its amount follows §7.2 |
 | VY6 | one table | *Added interest.* `returned_interest` is the sum of `interest_added` over the payments that came back in the running cycle. None is below 0, and none is above 0 on a payment that came back in the cycle of its credit |
 | VY7 | table and ingress | *Kept figures.* Every day and every statement in HISTORY equals the recount |
-| VY8 | table and ingress | *Each place is what its records say*, with the days that the steps give |
+| VY8 | table and ingress | *Each place is what its records say*, with the days that the steps give. Of the payments that one step took back, the lowest number credited before the running cycle has the interest that the recount adds for the step, and the lowest one in time for the statement has `MINIMUM_MISSED` |
 | VY9 | table and ingress | **A payment that came back has repaid nothing.** Balance, sum and marks equal a recount from the records without the payments that came back, with the fees as charged. The sum of a cut statement equals the recount as it was known at its cut |
 | VY10 | two tables | *Nothing changes back.* A returned payment stays as it is, a credited one keeps its credit, a refused count never falls |
 
@@ -453,18 +457,17 @@ Ten are new:
 - **Whether a refused payment was the cardholder's fault.** The count says that money came under a number that was used, not who numbered it.
 - **What HISTORY held on days that were overwritten.** Nothing reads them any more.
 - **Lines on a statement as text.** The added interest is on a slot; that it is shown, and with which payment, is in none.
-- **From one table alone:** whether the interest added is right. VY6 compares it with a sum of the same step. The ingress decides it (VY9).
+- **From one table alone:** whether the interest added is right. VY6 compares it with a sum of the same step. The ingress decides it (VY8, VY9).
 
 **Wrong programs that pass every invariant.** Planted in a model, each gave wrong results on drawn streams, and no invariant said so on the streams that were judged, not even with the ingress at hand. Only a second program or a worked example finds them.
 
 | Wrong program | What finds it |
 |---|---|
-| The highest number carries the mark | P20 |
 | The whole payment is held | P1, P8, P16, P30 |
 | An open hold is not owed | P31 |
 | New money is credited before the old is taken back | P8 |
 
-The last three are one gap: `held` is written once, from what was owed at one moment of a step, and VY4 takes it as it stands. Two more programs keep state beside the table. They are right until a process ends, and VY7 and VY8 say so only of a table written after that.
+They are one gap: `held` is written once, from what was owed at one moment of a step, and VY4 takes it as it stands. What was owed at that moment is in no table when several steps lie between two barriers: a purchase requested at 01:00, held by the step of 02:00, and reversed before midnight leaves no trace in the next image. No invariant can be made of it that holds for every pair of images. Two more programs keep state beside the table. They are right until a process ends, and VY7 and VY8 say so only of a table written after that.
 
 ## 14. How the Area Meets the Others
 
@@ -476,15 +479,17 @@ The last three are one gap: `held` is written once, from what was owed at one mo
 | Request limit | Nothing. Neither a payment nor a return is a request |
 | Reversal and parts | They change what is owed, and the day figures with it. A part posted by a late step is left out of the days before it, as in version 8 |
 | Interest | §8 writes the results of its rules anew and changes none of them |
-| A change of version inside a run | None, in either direction. `--apply-rules` with any version on a stream at version 15, and `--apply-rules 15` on a stream of another version, refuse the start (`SWITCH-037`). A manifest names 15 in `rules_version` and `PLACES` in `payment_places` |
+| A change of version inside a run | None, in either direction. `--apply-rules` with any version on a stream at version 15, and `--apply-rules 15` on a stream of another version, refuse the start (`SWITCH-037`). A change into 15 between two runs would have to begin with empty places and an empty HISTORY: no payment credited before it could come back. A manifest names 15 in `rules_version` and `PLACES` in `payment_places` |
 
 **What areas that are not under this version need.** Nothing of it is written here.
 
 - **Merchant refunds.** The day figures are written after a refund has lowered the balance, and what is missing on a statement falls with a refund of a purchase on it. The remade test takes the lesser of the minimum and what was left of the statement on its due day, so refunds made since must be told apart by day.
 - **Disputes.** The same for an amount in dispute on the due day. A fee that is given back with a disputed item is worked out without the payments that came back. A payment can come back after a credit for a dispute was given; both stand.
-- **A credit balance paid out.** A payout is a purchase to §9.3: it is made up to the room, with held money taken off. Two sentences of that area then end: that an account in credit has passed both of its tests, and that a payout never brings a fee. A payment can come back after it was paid out; the payout stands and the balance rises.
+- **A credit balance paid out.** A payout is a purchase to §9.3: it is made up to the room, with held money taken off. Three sentences of that area then end: that an account in credit has passed both of its tests, that a payout never brings a fee, and that an account was never paid out more than came in for it. A payment can come back after it was paid out; the payout stands and the balance rises.
 - **A second rate.** A payment that comes back undoes its division. Each balance rises by the difference between the division with it and without it, and each has day figures and an amount missing of its own. **Accrued deferred interest follows the same rule and the same 60 days: a payment that comes back has completed no offer.** What an ended offer had gathered is kept for 60 days after the payment that completed it, and charged at its return. A sofa for 60,000 bought on 10 February, free of interest if paid by 1 September, at 24%: a cheque for all of it on 20 August that comes back on 4 September brings the 11,520,000 cent-days of 192 days, 7,574. No model has run this.
 - **A complete statement.** The PAYMENT slots list a statement's payments with their days, and those that came back. A late fee can stand on the statement after the one whose minimum it is for; the slot names both cycles. A statement whose late fee was corrected because its payment had been in time is not tested again when that payment comes back.
+- **Openings after the first day.** HISTORY exists for every account from the first step on, and a closed day before the opening has the balance `−2^63` and no purchases (§4.5). The first cycle can be longer than the kept days (P57).
+- **A payment entered on a wrong day.** Moving its day moves `credited_day` and the day figures with it, by a rule that this version does not have. Section 19 has what is open.
 - **An account that changes.** A credit limit that is lowered changes `L` of §9.3 for what is approved from then on. A rate that changes needs the kept `charged` of a cycle to be worked out at the rate of that cycle.
 
 ## 15. House Rules
@@ -559,6 +564,7 @@ What was decided about the area as a whole is in `../decisions/payments.md`.
 
 - **Leaving the interest out does not reach its aim.** The fee that a return brings is in the minimum as well, and a cardholder who goes on paying the old minimum misses the new one by it. So years stay dearer, and what is given up is that the interest is asked for.
 - **Leaving out the fee too** ends every dearer year, and makes the debt cheaper to carry. Who pays 30,000 at 24% by a bad cheque in every second month is charged 15,000 in late fees in a year instead of 22,977, and owes 54,959 at its end instead of 63,771.
+- **Who pays the minimum of the statement they get** ends dearer in 10 of 2,000 years. In all ten a minimum is missed as well, and late fees make more than half of the difference: what a return brings raises the minimum, and with it the cap of the fee. Who pays by habit what the other account asks for does so in 596.
 - In most years the account with returned payments ends cheaper under each of the three, by up to 68,589, because of the fees of §7.3.
 
 ## 18. Requirement Lines
@@ -566,22 +572,23 @@ What was decided about the area as a whole is in `../decisions/payments.md`.
 | Lines | About | Section |
 |---|---|---|
 | `NC-GYM-CARD-RULES-PAY-001` to `NC-GYM-CARD-RULES-PAY-010` | The version, the parameter, the size of the table, and what is equal to version 8 | 1, 4.1, 4.2 |
-| `NC-GYM-CARD-RULES-PAY-011` to `NC-GYM-CARD-RULES-PAY-020` | The two records and what is tested of them | 4.3 |
-| `NC-GYM-CARD-RULES-PAY-021` to `NC-GYM-CARD-RULES-PAY-032` | What a record does to its place | 5 |
-| `NC-GYM-CARD-RULES-PAY-033` to `NC-GYM-CARD-RULES-PAY-038` | Fields and ranges | 4.4 to 4.7 |
-| `NC-GYM-CARD-RULES-PAY-039` to `NC-GYM-CARD-RULES-PAY-048` | The order of a step, credit and return | 6.1 to 6.3 |
-| `NC-GYM-CARD-RULES-PAY-049` to `NC-GYM-CARD-RULES-PAY-059` | Closed days, the tests and the cycle close | 6.4, 6.5, 8.5 |
-| `NC-GYM-CARD-RULES-PAY-060` to `NC-GYM-CARD-RULES-PAY-065` | The test of the minimum made again, and its fee | 7 |
-| `NC-GYM-CARD-RULES-PAY-066` to `NC-GYM-CARD-RULES-PAY-074` | Interest made again, the claim, and that the kept figures are enough | 8 |
-| `NC-GYM-CARD-RULES-PAY-075` to `NC-GYM-CARD-RULES-PAY-078` | Held money, the room and the bound | 9 |
-| `NC-GYM-CARD-RULES-PAY-079` to `NC-GYM-CARD-RULES-PAY-084` | The statement as text and the report of a run | 10, 5.3 |
-| `NC-GYM-CARD-RULES-PAY-085` | Restart | 11 |
-| `NC-GYM-CARD-RULES-PAY-086` to `NC-GYM-CARD-RULES-PAY-105` | Invariants, and who can evaluate which | 12 |
-| `NC-GYM-CARD-RULES-PAY-106` to `NC-GYM-CARD-RULES-PAY-107` | The worked examples | `payments-examples.md` |
+| `NC-GYM-CARD-RULES-PAY-011` to `NC-GYM-CARD-RULES-PAY-020`, `NC-GYM-CARD-RULES-PAY-110` to `NC-GYM-CARD-RULES-PAY-114` | The two records and what is tested of them | 4.3 |
+| `NC-GYM-CARD-RULES-PAY-021` to `NC-GYM-CARD-RULES-PAY-032`, `NC-GYM-CARD-RULES-PAY-115` to `NC-GYM-CARD-RULES-PAY-122` | What a record does to its place | 5 |
 | `NC-GYM-CARD-RULES-PAY-108` to `NC-GYM-CARD-RULES-PAY-109` | What a time stamp decides | 5.4 |
+| `NC-GYM-CARD-RULES-PAY-033` to `NC-GYM-CARD-RULES-PAY-038`, `NC-GYM-CARD-RULES-PAY-123` to `NC-GYM-CARD-RULES-PAY-124` | Fields and ranges | 4.4 to 4.7 |
+| `NC-GYM-CARD-RULES-PAY-039` to `NC-GYM-CARD-RULES-PAY-048`, `NC-GYM-CARD-RULES-PAY-125` to `NC-GYM-CARD-RULES-PAY-132`, `NC-GYM-CARD-RULES-PAY-186` | The order of a step, credit and return | 6.1 to 6.3 |
+| `NC-GYM-CARD-RULES-PAY-049` to `NC-GYM-CARD-RULES-PAY-059`, `NC-GYM-CARD-RULES-PAY-133` to `NC-GYM-CARD-RULES-PAY-138` | Closed days, the tests and the cycle close | 6.4, 6.5, 8.5 |
+| `NC-GYM-CARD-RULES-PAY-060` to `NC-GYM-CARD-RULES-PAY-065`, `NC-GYM-CARD-RULES-PAY-139` to `NC-GYM-CARD-RULES-PAY-141` | The test of the minimum made again, and its fee | 7 |
+| `NC-GYM-CARD-RULES-PAY-066` to `NC-GYM-CARD-RULES-PAY-074`, `NC-GYM-CARD-RULES-PAY-142` to `NC-GYM-CARD-RULES-PAY-154` | Interest made again, the claim, and that the kept figures are enough | 8 |
+| `NC-GYM-CARD-RULES-PAY-075` to `NC-GYM-CARD-RULES-PAY-078` | Held money, the room and the bound | 9 |
+| `NC-GYM-CARD-RULES-PAY-079` to `NC-GYM-CARD-RULES-PAY-084`, `NC-GYM-CARD-RULES-PAY-155` to `NC-GYM-CARD-RULES-PAY-157` | The statement as text and the report of a run | 10, 5.3, 6.3 |
+| `NC-GYM-CARD-RULES-PAY-085` | Restart | 11 |
+| `NC-GYM-CARD-RULES-PAY-086` to `NC-GYM-CARD-RULES-PAY-105`, `NC-GYM-CARD-RULES-PAY-158` to `NC-GYM-CARD-RULES-PAY-185` | Invariants, and who can evaluate which | 12 |
+| `NC-GYM-CARD-RULES-PAY-106` to `NC-GYM-CARD-RULES-PAY-107` | The worked examples | `payments-examples.md` |
 
 ## 19. Open Questions
 
 1. Whether a cardholder who had a payment come back should give no room by the next one until it is safe. It would close the one credit limit that is left.
 2. Whether a returned-payment fee should exist. It would take most of §7.3 back.
-3. Whether a second payment under a used number should be credited under a number of its own. The sender's numbers would then no longer say which payment is which.
+3. What becomes of interest that was given back with a corrected payment when that payment then comes back. No line here gives any back or charges it.
+4. Whether a second payment under a used number should be credited under a number of its own. The sender's numbers would then no longer say which payment is which.

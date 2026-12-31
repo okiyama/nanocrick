@@ -15,7 +15,7 @@ EXAMPLES = os.path.join(HERE, '../../../../docs/intent/gym/card-year/rules/payme
 BASE = dict(R=A.R_PAYMENTS, A=2, START_DAY=21_184, DAYS=60, N=4, I=4, RUN_TAG=1, LATE_FEE_FIRST=0, LATE_FEE_REPEAT=0, HOLD_DAYS=7)
 HOUR = 3_600 * NS
 MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
-AT, NUM = r'(\d+ \w+ \d+:\d\d(?::\d\d)?)', r'(−?\d+(?:,\d{3})*)'
+AT, NUM = r'(\d+ \w+(?: \d{4})? \d+:\d\d(?::\d\d)?)', r'(−?\d+(?:,\d{3})*)'
 COLUMNS = 'purchases', 'payments', 'late_fee', 'interest_sum', 'interest', 'new_balance', 'minimum_due', 'flags'
 play, table = eight.play, eight.seven.table
 num = lambda s: int(s.replace(',', '').replace('−', '-'))
@@ -45,7 +45,7 @@ def day_of(s, par):
 
 
 def when(s, par):
-    h, mi, sec = (s.split()[2] + ':00').split(':')[:3]
+    h, mi, sec = (s.split()[-1] + ':00').split(':')[:3]
     return day_of(s, par) * DAY_NS + (int(h) * 3_600 + int(mi) * 60 + int(sec)) * NS
 
 
@@ -62,8 +62,10 @@ def records(sec, R=None):
     g, ev = A.Model(**par), []
     got = lambda word, other: num(m[1]) if (m := re.search(word + r' ([\d,]*\d)', head)) else other
     put = lambda t, *made: ev.extend((t, 2, r) for r in made)
+    opened = re.search(f'opened {AT}', head)
     for acc in 1, 2:
-        put(g.START_NS - HOUR, A.OPENRATE(acc, got('limit', 1_000_000), got('cycle day', 1), got('rate', 3_650), g.START_NS - HOUR))
+        t = when(opened[1], par) if opened and acc == 1 else g.START_NS - HOUR
+        put(t, A.OPENRATE(acc, got('limit', 1_000_000), got('cycle day', 1), got('rate', 3_650), t))
     for n, text in enumerate(t for t in buys.strip().rstrip('.').split('; ') if t != 'none'):
         only, x, t = re.fullmatch(f'(request )?{NUM} at {AT}', text).groups()
         t, h = when(t, par), g.P0 + n
@@ -152,6 +154,8 @@ def example(sec, make):
     cmp('dead letters', len(r.dlq), 0)
     rows = {int(c): (closes, cut, cells) for c, closes, cut, cells in re.findall(r'^\| S(\d+) \((\d+ \w+(?: \d{4})?)(?:, cut (\d+ \w+))?\) \|(.*)\|$', sec, re.M)}
     if '| Statement |' in sec:
+        heads = re.search(r'^\| Statement \|(.*)\|$', sec, re.M)[1]
+        cmp('column heads', tuple(h.strip(' `*') for h in heads.split('|')), COLUMNS)
         prev = 0
         for c in range(r.get(1 + g.A, 'cycles_closed')):
             h = g.S0 + c

@@ -258,6 +258,9 @@ def bound(n):
 
 
 # -- the worked examples: pay_examples.py ----------------------------------------------------------------------------
+VALUES = 1_803  # what the examples state, counted by the reader: a line that is lost or no longer read lowers it
+
+
 def examples():
     ok = True
     for name, make in (('pay_a', new_a), ('pay_b', new_b)):
@@ -266,7 +269,9 @@ def examples():
             if err:
                 ok = False
                 print(name, n, *err[:12], sep='\n   ')
-        print(name, 'examples equal', sum(not e for *_, e in res), 'of', len(res), 'values', sum(c for _, c, _ in res))
+        values = sum(c for _, c, _ in res)
+        ok &= values == VALUES
+        print(name, 'examples equal', sum(not e for *_, e in res), 'of', len(res), 'values', values, '' if values == VALUES else f'and not {VALUES}')
     states = 0
     for s in ex.sections():
         if 'Run: ' in s:
@@ -370,6 +375,13 @@ W = [  # what is misread, then pairs of text of pay_b.py and text put in its pla
     ('the interest added is not in the minimum', (" + added\n", "\n")),
     ('the interest added is not on the slot', ("            self.s(h, 40, 8, lifted)\n", "            pass\n")),
     ('the interest added stands on the lowest number, whenever it was credited', ('if cycle < v][:1]:', '][:1]:')),
+    ('the interest added stands on the payment credited first', ('for h in [h for h, _, cycle, _ in gone if cycle < v][:1]:', 'for h in [h for h, _, cycle, _ in sorted(gone, key=lambda g: g[3]) if cycle < v][:1]:')),
+    ('the interest of a second return takes the place of the first', ("        self.add(led, 32, 8, lifted)\n", "        self.s(led, 32, 8, lifted or self.g(led, 32, 8))\n")),
+    ('a return lifts the days from the time stamp on', (LIFT, LIFT.replace('for _, x, _, day in gone if day <= d', 'for h, x, _, day in gone if min(day, self.g(h, 24, 8) // DAY_NS) <= d'))),
+    ('a long first cycle is read beyond the kept days', ("        d = max(statement[c - 1][0] + 1 if c else self.p.start_day, f - 92)\n", "        d = statement[c - 1][0] + 1 if c else self.p.start_day\n")),
+    ('a late fee counts for the higher amount for five statements', ("[-6:]", "[-5:]")),
+    ('a late fee counts for the higher amount for seven statements', ("[-6:]", "[-7:]")),
+    ('the sum of refused payments has 32 bits', ("            count, total = count + 1, total + x\n", "            count, total = count + 1, (total + x) % 2**32\n")),
     ('the interest added is kept over the close', ("            self.s(led, 32, 8, 0)\n", "")),
     ('a return that waits is forgotten at a restart', (LOAD, FORGET % (0, "self.t[64 * h:64 * h + 32] = bytes(32) if self.g(h, 0, 1) == 2 else self.t[64 * h:64 * h + 32]") + LOAD)),
     ('the kept figures are forgotten at a restart', (LOAD, FORGET % (1, "self.t[64 * h:64 * h + 64] = bytes(64) if h >= self.days0 else self.t[64 * h:64 * h + 64]") + LOAD)),
@@ -461,7 +473,10 @@ PLANTED = [  # example, barrier at 00:00 of the day, earlier barrier or None, wi
     ('P22', '27 Feb', None, False, {('payment 0', 'fee_charged'): 400, ('LEDGER', 'cycle_late_fee'): 400, ('LEDGER', 'posted_balance'): 400, ('AUTH', 'open_to_buy'): -400}, 'VY5'),
     ('P3', '6 Feb', None, False, {('LEDGER', 'returned_interest'): 1}, 'VY6'),
     ('P3', '6 Feb', None, False, {('LEDGER', 'returned_interest'): 1, ('payment 0', 'interest_added'): 1, ('LEDGER', 'posted_balance'): 1, ('AUTH', 'open_to_buy'): -1}, None),
-    ('P3', '6 Feb', None, True, {('LEDGER', 'returned_interest'): 1, ('payment 0', 'interest_added'): 1, ('LEDGER', 'posted_balance'): 1, ('AUTH', 'open_to_buy'): -1}, 'VY9'),
+    ('P3', '6 Feb', None, True, {('LEDGER', 'returned_interest'): 1, ('payment 0', 'interest_added'): 1, ('LEDGER', 'posted_balance'): 1, ('AUTH', 'open_to_buy'): -1}, 'VY8 VY9'),
+    ('P56', '6 Mar', None, True, {('payment 0', 'interest_added'): -637, ('payment 1', 'interest_added'): 637}, 'VY8'),
+    ('P56', '6 Mar', None, False, {('payment 0', 'interest_added'): -637, ('payment 1', 'interest_added'): 637}, None),
+    ('P20', '28 Jan', None, True, {('payment 0', 'marks'): -2, ('payment 1', 'marks'): 2, ('payment 0', 'fee_charged'): -2_500, ('payment 1', 'fee_charged'): 2_500}, 'VY8'),
     ('P3', '26 Jan', None, True, {('history 8', 'balance0'): 1}, 'VY7'),
     ('P3', '26 Jan', None, False, {('history 8', 'balance0'): 1}, None),
     ('P36', '13 Jan', None, True, {('payment 0', 'paid_ns'): 1}, 'VY8'),

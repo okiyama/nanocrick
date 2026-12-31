@@ -256,14 +256,13 @@ def judge_history(m, a, h, need):
         need(y.credited_day == (w['credited'] or (0, 0))[1] and y.returned_day == (w['returned'] or (0, 0))[1], 'VY8', a, n)
     now, led = h.recount(a), m.ledger(a)
     v, cycle = led.cycles_closed, now['cycles'][-1]
-    if m.clean:                                             # VY9: as if the returned payments had never been credited
-        need(now['total'] == led.posted_balance and cycle['sum'] == led.interest_sum, 'VY9', a)
-        need((cycle['began'], cycle['failed']) == (led.grace & 1, led.grace >> 1), 'VY9', a)
+    # VY9: as if the returned payments had never been credited
+    need(now['total'] == led.posted_balance and cycle['sum'] == led.interest_sum, 'VY9', a)
+    need((cycle['began'], cycle['failed']) == (led.grace & 1, led.grace >> 1), 'VY9', a)
     for c, i in enumerate(now['cuts']):                     # a cut statement: as was known when it was cut
         t, then = m.statement(a, c), h.recount(a, i)
         need((t.interest_sum, bool(t.flags & 2)) == (then['cycles'][c]['sum'], then['cycles'][c]['failed']), 'VI5', a, c)
-    if not m.clean:
-        return
+    judge_shares(m, a, h, now['cuts'], need)
     ends = [m.statement(a, c).closing_day for c in range(v)]
     for d in range(max(m.START_DAY, now['end'] + 1 - KEPT_DAYS), now['end'] + 1):    # VY7: the kept figures
         want = (now['balance'](d), now['bought'](sum(e < d for e in ends), d)) if d >= now['first'] else (NOT_OPEN, 0)
@@ -271,6 +270,24 @@ def judge_history(m, a, h, need):
     for c in range(max(0, v - KEPT_STATEMENTS), v):
         x = now['cycles'][c]
         need((m.kept(a, c, 'missing'), m.kept(a, c, 'charged'), m.kept(a, c, 'next_charged')) == (x['missing'], x['interest'], x['failed']), 'VY7', a, c)
+
+
+def judge_shares(m, a, h, cuts, need):
+    """VY8: of the payments that one step took back, which has the interest that they added, and which the mark."""
+    back = {}
+    for (b, n), w in h.at.items():
+        if b == a and w['returned']:
+            back.setdefault(w['returned'][0], {})[n] = sum(k < w['credited'][0] for k in cuts), w['credited'][1]
+    for i, group in back.items():
+        v = sum(k < i for k in cuts)                        # the running cycle of the step
+        added = sum(y['interest'] - x['interest'] for x, y in zip(*(h.recount(a, k)['cycles'][:v] for k in (i - 1, i)))) if v else 0
+        first = min((n for n, (c, _) in group.items() if c < v), default=None)
+        for n, (c, day) in group.items():
+            y = m.place(a, n)
+            need(y.interest_added == (added if n == first else 0), 'VY8', a, n)
+            if y.marks & MINIMUM_MISSED:
+                due = m.statement(a, c - 1).due_day if c else -1
+                need(n == min((k for k, (e, d) in group.items() if e == c and d <= due), default=None), 'VY8', a, n)
 
 
 def snap(m):

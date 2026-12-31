@@ -216,12 +216,13 @@ The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule
 
 ## 9. Tensions with the Project's Tenets and Goals
 
-Three choices strain the project design (`docs/high-level-design.md`). Each is taken knowingly.
+Four choices strain the project design (`docs/high-level-design.md`). Each is taken knowingly.
 
 | Choice | Tenet or goal it strains | What the card year does about it |
 |---|---|---|
 | Every commit after a handled TICK writes and hashes the whole table | *Bounded memory and atomic crash safety over in-place convenience*, which leans toward incremental Merkle commits | Accepts it and measures it in `gym/card-year/RESULTS.md`. Marking only the pages a handler wrote is a request to `NC-CORE-RT` (`engine/engine-design.md` §8). |
 | One approval slot is allocated in advance for every request an account may make | The same tenet, for bounded memory | State is bounded by the run parameters and never grows during a run. It does grow with the plan: accounts times approvals per account, whether used or not. A directory of block sizes can replace the uniform block (`rules/rules-design.md` §16). |
+| Rules version 15 allocates in advance a slot for each payment number, `PLACES + 1` for each account, and 24 slots of history | The same tenet, for bounded memory | State stays bounded by the run parameters, and what a payment that comes back needs survives a kill because it is in the table. In exchange each account of a full-size year has about 100 slots more, used or not, and every commit hashes them (`rules/payments-design.md` §4.2, §8.3). |
 | The attack suite has a long tier that runs for more than minutes | *Proof on a laptop*: every reliability claim is a `cargo test` that runs in minutes | The fast tier runs under `cargo test`, attacks every claim the card year makes at reduced scale, and is the proof the goal asks for. The release and long tiers are additional evidence, on the same laptop (`proof/proof-design.md` §15). |
 
 ## 10. Decisions & Alternatives

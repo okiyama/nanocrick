@@ -36,7 +36,7 @@ None of them says for how long a payment may come back, how interest is worked o
 - **C2, carrying a debt costs what it costs**: major. A payment that comes back has repaid nothing, to the cent.
 - **C3, resilience**: major. Whatever a return needs is state that a kill on any day between must preserve, bounded by the run parameters.
 - **C4, an attack that can fail**: major. The outcome is compared with that of the same records without the payment.
-- **C5, a bounded loss**: major. A hostile account cannot turn payments that come back into room without limit.
+- **C5, a bounded loss**: major. A hostile account cannot turn payments that come back in the accepted time into room without limit.
 - **C6, never dearer than the regulations allow**: moderate, and a doubt is named.
 
 ## Options in the Domain
@@ -75,7 +75,7 @@ The figures are two for each of 92 days and three for each of four statements: 2
 |---|---|
 | Without limit | The kept figures would have to be those of the whole run |
 | Two weeks | Enough for a cheque (12 CFR 229.31(b)(1)), not for a debit that its owner disputes |
-| **60 days from the credit** | A house rule, near the 60 days that a consumer has to dispute a debit (12 CFR 1005.6(b)(3)). A later return is refused and marked, and the loss is the issuer's |
+| **60 days from the credit** | A house rule, near the 60 days that a consumer has to dispute a debit (12 CFR 1005.6(b)(3)). A later return is refused and marked, and the loss is the issuer's, however great |
 
 ### 5. The minimum payment and the late fee
 
@@ -101,7 +101,7 @@ In 6,000 drawn years, 639 end dearer for the account whose payments came back th
 | Its whole amount at once | 99,999,999 on an account that owes nothing opens as much room, again for each cheque (fails C5) |
 | At most one credit limit for all young payments | The room is full again after each step while a payment stands. With a limit of 50,000 an account bought for 3,650,000 in three days of hourly steps (fails C5) |
 | No room before 60 days have passed | Every cardholder who pays in full waits two months for the limit |
-| **Its part up to what was owed at once; the rest after 60 days** | Purchases during the hold use the limit and are paid by the held money. Each payment that comes back costs at most one credit limit (C5) |
+| **Its part up to what was owed at once; the rest after 60 days** | Purchases during the hold use the limit and are paid by the held money. Each payment that comes back within the 60 days costs at most one credit limit (C5). For a later one there is no bound |
 
 ## Selection
 
@@ -113,7 +113,7 @@ In 6,000 drawn years, 639 end dearer for the account whose payments came back th
 | Is there a fee for a returned payment? | No. The regulation allows one in place of the late fee; the card year has one kind of penalty fee |
 | What does a return name? | Number, amount and time of the payment. A return that fits no payment moves no money and is counted |
 | What if the return comes first? | It waits for its payment |
-| Can money that may still come back be paid out? | No: a payout is bounded by the room |
+| Can money that may still come back be paid out? | Up to the room, so at most one credit limit of it |
 
 **One doubt is shared with interest.** A statement is paid in time with good money, and the payment for the statement before it comes back. Whether the purchases of the paid statement bear interest is the question that version 8 answers for an account that paid nothing on the statement before (`interest.md`). It is one question with one answer, and here the answer is read from the same mark. 12 CFR 1026.54(b)(2) lifts the limits of 1026.54 for adjustments after a return. 1026.5(b)(2)(ii)(B)(1)(ii) forbids a finance charge for the loss of grace when a payment that satisfies the terms of the grace period arrives within 21 days, and no exception for returned payments is written there. The rules charge; `../rules/payments-design.md` §8.4 has both readings with their figures.
 
@@ -123,7 +123,7 @@ In 6,000 drawn years, 639 end dearer for the account whose payments came back th
 
 - Some late fees. No test is made again once two closes lie between a payment and its return, and a cycle has one fee. An account that owes 30,000 at 24% and sends a bad cheque for everything each month is charged 2,708 in late fees in a year, where one that pays nothing is charged 46,955. The interest without the fees is the same.
 - A second payment under a used number, and one without a slot: counted, not credited.
-- The debit that is disputed after more than 60 days.
+- The debit that is disputed after more than 60 days, and with it the bound on the loss: after the 61st day the whole payment can be spent.
 
 **What would reopen a question.**
 
