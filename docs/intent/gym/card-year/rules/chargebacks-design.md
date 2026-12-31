@@ -408,7 +408,37 @@ Nine are new:
 
 These wrong programs leave tables that satisfy every invariant, on every stream on which that was checked (at most six for each):
 
-%SILENT%
+| Wrong program | Shown by |
+|---|---|
+| A chargeback for a dispute needs the last day before the one allowed | RB13 |
+| The days to charge back run from the claim | RB13 |
+| An order is as late as the last day of its step | RB15 |
+| A tip of exactly the percentage is too much | RB21 |
+| A reversal does not lower what was approved | RB32 |
+| Every late claim can be contested | RB26 |
+| A late claim to an account past due can be contested | RB24 |
+| Good standing is the ledger's mark | RB23 |
+| Only an expired approval can be late | RB30 |
+| A part after the final one is no ground | RB29 |
+| The final part itself is a ground | RB50 |
+| Money that the issuer holds can be charged back again | RB36 |
+| The contested amount is asked for on the due day | RB16 |
+| Contested and disputed money is withheld twice | RB55 |
+| The newest part comes back first | RB44 |
+| An open chargeback bars a claim | RB40 |
+| A day more to charge back | RB13 |
+| The days to charge back run from the second of the step | RB14 |
+| Only what lies above the tip can be contested | RB21 |
+| The mark for want of approval decides | RB22 |
+| A late claim that does not fit can be contested | RB26 |
+| A late claim has to leave a cent free | RB24 |
+| An ended approval is late at once | RB31 |
+| The term has to be over by a second | RB30 |
+| An order does not wait for its dispute | RB18 |
+| All that is contested is left out, on the statement or not | RB42 |
+| A chargeback for a dispute is withheld as well | RB56 |
+| A credit after the due day counts for it | RB10 |
+| All of the credit is old | RB44 |
 
 Each is shown by an example, and by a comparison with a program that was written independently.
 
