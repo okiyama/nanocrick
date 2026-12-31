@@ -12,7 +12,7 @@ As long as every account of a stream opens before the year, the fault cannot sho
 
 This document decides from which day an account counts as open, when its first statement is cut, and which runs have the rule. The rules are in `../rules/account-openings-design.md`.
 
-**What published text says.** Regulation Z leaves the length of the first cycle open: it need not be equal to the others (comment 2(a)(4)-3). The rest it does not relax for a new account. A payment is due at least 21 days after its statement (12 CFR 1026.5(b)(2)(ii)(A)), on the same day of each month (1026.7(b)(11)(i)(A)), and a statement is owed for each cycle that ends with a balance (1026.5(b)(2)(i)). Neither the regulation nor the network manuals read for the card year say from which day a new account counts as open or on which day its first statement is cut. Both are house rules here (`../rules/account-openings-design.md` §13).
+**What published text says.** Regulation Z leaves the length of the first cycle open: it need not be equal to the others (comment 2(a)(4)-3). The rest it does not relax for a new account. A payment is due at least 21 days after its statement (12 CFR 1026.5(b)(2)(ii)(A)), on the same day of each month (1026.7(b)(11)(i)(A)), and a statement is owed for each cycle that ends with a balance (1026.5(b)(2)(i)). It says when an account is considered open for one purpose, the limit on the fees of the first year: no earlier than the day on which it may first be used (1026.52(a)(1)); the limit on raising its rate counts from the same day. For statements and billing cycles neither the regulation nor the network manuals read for the card year say from which day a new account counts, or on which day its first statement is cut. Both are house rules here (`../rules/account-openings-design.md` §13).
 
 ## Decision Elements
 
@@ -38,11 +38,22 @@ The cases are of 2028, with a TICK at every hour unless the text says otherwise.
 | Option | Judgement |
 |---|---|
 | No day is stored; an account takes part in every day that the step closes | Cuts the statement of the example above (against C1) |
-| The day that the message states, written by the opening | Exact, also where TICKs are missing. But a timestamp decides nothing else in the card year, a wrong one could not be found from the table (C3), and it would take the two bytes of the AUTH slot that are held for a further rule added to a running year (C5) |
-| **The day in which the settlement window of the opening ends**, written by the first step that sees the account open | The rule by which a payment has its day of receipt. The step writes a slot that it writes anyway. It differs from the option before only where TICKs are missing for a day or more, and there it can leave out a statement (against C4) |
+| The day that the message states, written by the opening | Leaves out no statement when timestamps are right, also where TICKs are missing. But a timestamp decides nothing else in the card year. A wrong one could not be found from the table (C3), and one that is days too early brings back a statement for a day before the account existed (against C1). It would take the two bytes of the AUTH slot that are held for a further rule added to a running year (C5) |
+| That day, but no earlier than the first day of the settlement window and no later than its last | As the option before, and a wrong timestamp can do harm inside one window only. The same two bytes. A message read after midnight counts from the day on which it is read |
+| **The day in which the settlement window of the opening ends**, written by the first step that sees the account open | The rule by which a payment has its day of receipt. The step writes a slot that it writes anyway. It differs from the day of the message only where the TICK of a midnight after the opening is missing, or where the message is read after a midnight that its timestamp lies before. There it can leave out a statement that is owed (against C4) |
 | A slot of its own for each opening | A second leg that can go missing, and a slot for each account |
 
-An account that opened on 31 December with cycle day 3, and is found by a step on 5 January, shows the price. The third option gives it the 4th as its opening day and leaves out the statement of 3 January. The table at that step is the one that an account opened on the 4th would have.
+**What the chosen option costs.** One missing TICK is enough. An account opens on 9 January at 23:20 with cycle day 10 and buys for $100 at 23:30. Only the TICK of midnight is missing, and the step of 01:00 finds the account.
+
+| | Chosen | By the day of the message |
+|---|---|---|
+| Opening day | 10 January | 9 January |
+| First statement for | 10 February | 10 January |
+| First payment | $25, due on 5 March | $25, due on 5 February |
+
+In a well-formed stream the two days are always the same: no TICK is missing, and every message stands in the window of its timestamp. With no TICK missing, but a message out of its place, the same happens to an account whose message is stamped 23:59 and read at 00:01 (`../rules/account-openings-examples.md`, C16 and C17). If every minute of a year is as likely for an opening as any other, and every cycle day as any other, then of the accounts after whose opening the next hourly TICK is missing 0.14 % lose a statement, with the next 24 missing 3.28 %, and with the next 72 missing 9.84 %. A first statement that is left out comes a month later, or more where the gap is longer. Regulation Z wants it (1026.5(b)(2)(i)), so this is a departure. The cardholder pays later and never more. The table at the finding step is the one that an account opened on the later day would have, so no check of the table finds the case.
+
+The clause on the first year's fees lies between the options. It asks for a day not before the account can be used, which here is the day on which the message is read. The chosen option never goes below that, and can go days above it. The day of the message can go below it.
 
 ### 2. Can the first statement be cut on the opening day?
 
@@ -79,7 +90,8 @@ An account that opened on 31 December with cycle day 3, and is found by a step o
 | Option | Judgement |
 |---|---|
 | **Not yet found** | An account that was open before the year is found by the first step like any other and holds 1 |
-| Opened before the year | A step that meets an open account with 0 could not say whether it is old or was opened a minute ago |
+| Opened before the year | A step that meets an open account with 0 could not say whether it is old or was opened a minute ago, and the fault stays |
+| Opened before the year, with a mark on each new account that the finding step clears | Tells the two apart, and would let a year change into the version. It needs a bit of the AUTH slot and an intake that is no longer that of version 7. An account that is opened and not yet found at the change can still get one wrong statement |
 
 ## Selection
 
@@ -95,10 +107,10 @@ An account that opened on 31 December with cycle day 3, and is found by a step o
 | What do versions 1 to 7 do? | What they did. They neither store nor read a day |
 | Can a run change to version 18? | No |
 
-**What is given up.** Where TICKs are missing around an opening, the account can be found days after it was opened, and a statement for those days is left out. The day that the message states is used for nothing. The issuer's check of the ability to pay (12 CFR 1026.51(a)) and the disclosures at the opening (1026.6) are not modelled. No account is older than the run, and none is closed or opened again.
+**What is given up.** Where a midnight TICK after an opening is missing, or the message is read after midnight, the account is found on a later day than its message states, and a statement for the days between is left out. The day that the message states is used for nothing. The issuer's check of the ability to pay (12 CFR 1026.51(a)) and the disclosures at the opening (1026.6) are not modelled. No account is older than the run, and none is closed or opened again.
 
 **What would reopen a question.**
 
-- The first: a second rule needs the day that the message states, for example a term that runs from the date of the contract.
+- The first: a statement left out after an outage is not acceptable, or a second rule needs the day that the message states, for example a term that runs from the date of the contract. The day held inside the window is then the first option to look at.
 - The second: a stream is to show an issuer who bills a new account at once.
-- The fifth: a run of an earlier version is to be carried on with openings. The change would need each account's opening day from the records before the barrier.
+- The fifth: a run of an earlier version is to be carried on with openings. The change would need each account's opening day from the records before the barrier, or the mark of the sixth question.

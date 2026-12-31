@@ -1006,7 +1006,7 @@ impl<S: SlotRead> ApprovalSlot<S> { // from rules version 7 on
 `LegFields` stands for the five fields that the payment legs share: `account_slot`, `approval_slot`, `merchant`, `mcc` and `issuer`.
 
 - **Kinds.** Code 8 names `Reversal` for version 7, code 7 no kind at any version (`NC-GYM-CARD-ENGINE-RUN-234`). `Reversal` is addressed to `SlotKind::Approval` and its name is `REVERSAL`. `RecordKind::all(7)` holds the six kinds of version 5 and `Reversal`.
-- **Payload.** `reserved_is_zero()` of a `LegPayload` looks at payload bytes 16 to 63 at every version. For a `CLEARING` at version 7 `card.edge` looks at 18 to 63 and at the two values.
+- **Payload.** `reserved_is_zero()` of a `LegPayload` looks at payload bytes 16 to 63 at every version. For a `CLEARING` at version 7 or higher `card.edge` looks at 18 to 63 and at the two values.
 - **Slots.** At version 7 `fields`, `field`, `reserved` and `byte_name` know the two new fields of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-235`).
 - **Parameters.** The bound on `N` depends on `R` (`NC-GYM-CARD-ENGINE-RUN-228`, `NC-GYM-CARD-ENGINE-RUN-229`, `NC-GYM-CARD-ENGINE-RUN-230`). A refusal of `N` keeps its place, before that of `R`.
 
@@ -1045,7 +1045,7 @@ At `R >= 18` a step does two things that it does not do at version 7:
 Everything else it writes is what it writes at version 7 (`NC-GYM-CARD-ENGINE-TICK-046`). Below version 18 the two bytes have no influence and stay as they are (`NC-GYM-CARD-ENGINE-TICK-047`).
 
 - **Also at a step that closes no day.** The first TICK of a run closes none and finds the accounts that were open before the range. A program that looks only when a day closes gives those accounts the first day of the range (`NC-GYM-CARD-ENGINE-TICK-048`).
-- **Before the days, not between them.** The opening day is the last day that the step closes. An account that a step finds therefore has no cycle closed by that step, however many days it covers.
+- **Before the days, not between them.** The opening day is the day in which the window ends. That is the last day that the step closes when the step stands at 00:00, and the day after it otherwise. An account that a step finds therefore has no cycle closed by that step, however many days it covers.
 - **Not in an ignored TICK.** A TICK that is not effective returns before anything is read, as at every version.
 - **Exact arithmetic.** The day is `(S − 1) / DAY_NS`, formed in 64 bits from an `S` of at least `START_NS`, which is above 0. The value stored is at most `DAYS + 1`, 3,661, and fits `u16`. A table that no stream produces, for example one with 65,535 in the field, closes no cycle of the account and gives no panic (`NC-GYM-CARD-ENGINE-TICK-049`).
 

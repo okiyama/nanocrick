@@ -1376,7 +1376,7 @@ A *parts stream* is one of the 46 streams of `proof-design.md` §17.3, which are
 
 ## 11. Accounts opened during the year (rules version 18)
 
-An *openings stream* is one of the 35 streams of `proof-design.md` §18.3, which are examples of `../rules/account-openings-examples.md`.
+An *openings stream* is one of the 39 streams of `proof-design.md` §18.3, which are examples of `../rules/account-openings-examples.md`.
 
 ### Commands and texts
 
@@ -1403,7 +1403,7 @@ An *openings stream* is one of the 35 streams of `proof-design.md` §18.3, which
 
 - [ ] **NC-GYM-CARD-PROOF-1389** — For each row of the example X1 of `account-openings-examples.md`, a test shall require that `RunConstants::new` of the pipeline and `Model::new` of the oracle, each given the parameters of the row, accept or refuse them as the row states.
 - [ ] **NC-GYM-CARD-PROOF-1390** — When a directory holds the records of the example X2 of `account-openings-examples.md` under a manifest of rules version 18, a test shall require that `card-year run --apply-rules 7 --stop-at-epoch 10` exits 64 with the code name `CARD-E-VERSION` and changes no file.
-- [ ] **NC-GYM-CARD-PROOF-1391** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `account-openings-examples.md` but X1 and X2 as one stream with the run parameters of the example, and fail if it ran other than 35 openings streams.
+- [ ] **NC-GYM-CARD-PROOF-1391** — When `card-year attack oracle` runs, at every scale, it shall run each of the examples of `account-openings-examples.md` but X1 and X2 as one stream with the run parameters of the example, and fail if it ran other than 39 openings streams.
 - [ ] **NC-GYM-CARD-PROOF-1392** — When `card-year attack oracle` runs an openings stream, it shall require of `card-year run` and the oracle equal sinks and, at every barrier, equal slots, and that the invariant checker reports no violation at any barrier.
 - [ ] **NC-GYM-CARD-PROOF-1393** — When `card-year attack oracle` runs an openings stream, it shall require of the pipeline and of the oracle, each by itself, every slot value that the example states and that stands in an image at a barrier of the stream, and the example's numbers of egress records and dead letters.
 - [ ] **NC-GYM-CARD-PROOF-1394** — When a check of NC-GYM-CARD-PROOF-1393 is given values read in which one stated value is changed by one, a test shall require, for each stated value in turn, that it fails.

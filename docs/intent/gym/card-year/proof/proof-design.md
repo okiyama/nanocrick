@@ -2397,7 +2397,7 @@ What `openings` has to hold is required by the world leaf. `hostile-openings-ope
 
 ### 18.3 Openings cases
 
-The worked examples of `../rules/account-openings-examples.md` are cases of `attack oracle`, at every scale. X1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1389`). X2 is a run that every program refuses, and its refusal is asked of the command (`NC-GYM-CARD-PROOF-1390`). The others are one stream each, so the suite has **35 openings streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1391`). F1, F3, F5 and C15 run at rules version 7 and P3 at version 5, all others at version 18.
+The worked examples of `../rules/account-openings-examples.md` are cases of `attack oracle`, at every scale. X1 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1389`). X2 is a run that every program refuses, and its refusal is asked of the command (`NC-GYM-CARD-PROOF-1390`). The others are one stream each, so the suite has **39 openings streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1391`). F1, F3, F5 and C15 run at rules version 7 and P3 at version 5, all others at version 18.
 
 - **Streams.** The attack writes each stream itself, as for the parts cases of §17.3, with the default settings of the world leaf for openings. A stretch without TICKs has neither TICK nor CHECKPOINT.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1392`).
@@ -2433,7 +2433,7 @@ In each image below one field is another one than the example states, and every 
 | C5, epoch 13 | — | slot 3, reserved byte 28 | 0 | 1 | V13 | a field that no rule defines |
 | F1, epoch 10 | — | slot 3, reserved bytes 30 and 31 | 0 | 12 | V13 | version 7 stores a day |
 
-Some wrong programs satisfy every invariant. The table in `../rules/account-openings-design.md` §11 lists them, and the checker is run on them and expected to miss them (`NC-GYM-CARD-PROOF-1410`).
+Some wrong programs satisfy every invariant. The table in `../rules/account-openings-design.md` §11 names some, and the checker is run on these and expected to miss them (`NC-GYM-CARD-PROOF-1410`).
 
 ### 18.5 Claims
 
@@ -2445,7 +2445,7 @@ Not attacked, or known to be false:
 
 | Id | Claim | Why not |
 |---|---|---|
-| — | The opening day is the day that the account holder opened the account | **False** where TICKs are missing: it is the last day that the finding step closes. C6 to C8 state the values |
+| — | The opening day is the day that the account holder opened the account | **False** where the TICK of a midnight after the opening is missing (C14, C16), and where the message is read after a midnight that its timestamp lies before (C8, C17). It is the day in which the window of the opening ends |
 | — | Openings under storage faults, lost writes, failed calls, exhaustive kills, the engine attacks and kills from outside | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-18 stream, and `matrix` and `determinism` run one from the scale `release` on |
 | — | The invariants notice every wrong opening | **False**, shown by the test of §18.4. The comparison with the oracle finds each, and the openings cases state the values |
 | — | A run that changes to version 18 | Not claimed. The rules refuse it |
@@ -2496,6 +2496,10 @@ The mutants of the opening day are made in settlement and, for a repeated openin
 | The opening sets the open-to-buy to the limit instead of adding it | R2. The invariant checker misses it |
 | A request declined before the opening is decided again | R1. The invariant checker misses it |
 | No request is approved until the account is found | R5. The invariant checker misses it |
+| The issuer of a request is not looked at until the account is found | R10. The invariant checker misses it |
+| A request may pass the credit limit until the account is found | R2. The invariant checker misses it |
+| A repeated opening adds its limit to the open-to-buy | R11. The invariant checker misses it |
+| A repeated opening gives the holds of the window back | R11. The invariant checker misses it |
 | The opening clears the request limit | R9 |
 | The finding step sets the count of requests to 0 | R9 |
 | The day is written with one byte | C12 |

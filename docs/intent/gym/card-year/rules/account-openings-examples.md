@@ -1,13 +1,13 @@
 # rules — Worked Examples of Accounts Opened During the Year
 
-Specs: `account-openings-specs.md`. Design: `account-openings-design.md`. F1 to F6 show the fault of the versions before and its end, C1 to C15 the first cycle, R1 to R9 records around an opening, P1 to P4 meetings with earlier versions, X1 to X3 bounds and a change of version. Every value follows from the requirement lines; no example adds a rule.
+Specs: `account-openings-specs.md`. Design: `account-openings-design.md`. F1 to F6 show the fault of the versions before and its end, C1 to C17 the first cycle, R1 to R11 records around an opening, P1 to P4 meetings with earlier versions, X1 to X3 bounds and a change of version. Every value follows from the requirement lines; no example adds a rule.
 
 **The run of every example**, unless its line "Run" says otherwise:
 
 - `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 60` (to 29 February), `N = 4`, `I = 4`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100`, `HOLD_DAYS = 7`. "Run" always names `R`.
 - One TICK at each full hour from `START_NS` to `END_NS`, with a CHECKPOINT after each one at 00:00. Where "Run" names a stretch without TICKs, its CHECKPOINTs are missing too. A record stands after every TICK stamped at or before the time "Record at" and before the next. Its own timestamp is that time, unless the record says "stamped".
 - An account is open only where an `ACCOUNT_OPEN` says so.
-- Every request goes to the issuer that holds the account. The legs of a purchase have the same time and amount, and its clearing is part 0 and final.
+- Every request goes to the issuer that holds the account, unless its row names another one. The legs of a purchase have the same time and amount, and its clearing is part 0 and final.
 
 **Slots.** With `A = 2`: AUTH 1 and 2, LEDGER 3 and 4. Then come `C` statements for each account and `N` approvals for each. With 60 days `C = 2`: the statements of account 0 are the slots 5 and 6, those of account 1 the slots 7 and 8, and the approvals of account 0 the slots 9 to 12. With 91 days `C = 3`: statements 5 to 7 and 8 to 10, approvals of account 0 from 11 on. With 366 days `C = 12`: statements 5 to 16 and 17 to 28.
 
@@ -432,6 +432,44 @@ Run: `R = 7`. No TICK after 31 Dec 23:00 and before 5 Jan 00:00.
 
 Here the statement of version 7 is one that the account could have had. Its table cannot tell this case from F1.
 
+## C16: one TICK missing, that of the midnight after the opening
+
+Run: `R = 18`. No TICK after 9 Jan 23:00 and before 10 Jan 01:00.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 9 Jan 23:20 | `ACCOUNT_OPEN`: slot 1, limit 50,000, cycle day 10 | dropped |
+| 9 Jan 23:30 | `AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING`: slot 9, 10,000 | approved, emitted |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 01:00 | 3 | 11 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
+| 11 Jan 00:00 | 3 | 11 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
+| 11 Feb 00:00 | 3 | 11 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,224 (10 Feb), `cut_day` 21,225 (11 Feb), `due_day` 21,248 (5 Mar), `minimum_due` 2,500, `flags` 0.
+
+The window of the opening ends at 01:00 on the 10th and not at midnight, so the account is found on its own cycle day and the 10th closes nothing. One missing TICK leaves out a statement. By the day of the message the 10th would close the first cycle, with 2,500 due on 5 February.
+
+## C17: no TICK missing, and a message that is read after midnight
+
+Run: `R = 18`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 10 Jan 00:01 | `ACCOUNT_OPEN`, stamped 9 Jan 23:59: slot 1, limit 50,000, cycle day 10 | dropped |
+| 10 Jan 00:05 | `AUTH_DECIDE`, `AUTH_RECORD`, `CLEARING`: slot 9, 10,000 | approved, emitted |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 01:00 | 3 | 11 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
+| 11 Jan 00:00 | 3 | 11 | 0 | 10,000 | 10,000 | 0 | 0 | 0 | 40,000 |
+| 11 Feb 00:00 | 3 | 11 | 1 | 10,000 | 0 | 0 | 0 | 0 | 40,000 |
+
+`statement(0, 0)`, slot 5: `previous_balance` 0, `purchases` 10,000, `purchase_count` 1, `payments` 0, `late_fee` 0, `new_balance` 10,000, `closing_day` 21,224 (10 Feb), `cut_day` 21,225 (11 Feb), `due_day` 21,248 (5 Mar), `minimum_due` 2,500, `flags` 0.
+
+The table is that of C16. The TICK of midnight had come when the message was read, two minutes after its timestamp, so the opening day is the 10th. By the day of the message there would be a statement for the 10th here as well.
+
 ## R1: requests before the opening
 
 Run: `R = 18`.
@@ -632,6 +670,50 @@ After the TICK of 10 Jan 15:00, slot 1 has `status` 1, `cycle_requests` 2.
 After the TICK of 21 Jan 00:00, slot 1 has `cycle_requests` 0.
 
 A limit can be set before the opening, and from then on every request counts, also a declined one. That is the rule of version 5, and neither the opening nor the finding step sets the count back. The first cycle close does.
+
+## R10: a request to the wrong issuer around the opening
+
+Run: `R = 18`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 9 Jan 10:00 | `AUTH_DECIDE`, `AUTH_RECORD`, issuer 2: slot 9, 10,000 | declined, code 4 |
+| 10 Jan 14:00 | `ACCOUNT_OPEN`: slot 1, limit 50,000, cycle day 20 | dropped |
+| 10 Jan 14:10 | `AUTH_DECIDE`, `AUTH_RECORD`, issuer 2: slot 10, 10,000 | declined, code 4 |
+| 10 Jan 14:20 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 11, 10,000 | approved, emitted |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 15:00 | 3 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 40,000 |
+
+After the TICK of 10 Jan 15:00, slot 9 has `response` 4, `state` 3, `hold` 0.
+After the TICK of 10 Jan 15:00, slot 10 has `response` 4, `state` 3, `hold` 0.
+After the TICK of 10 Jan 15:00, slot 11 has `response` 1, `state` 1, `hold` 10,000.
+
+Account 0 belongs to issuer 1. The issuer is looked at first, whether the account is open or not and whether a step has found it or not.
+
+## R11: the opening again between two requests of its window
+
+Run: `R = 18`.
+
+| Record at | Record | Outcome at intake |
+|---|---|---|
+| 10 Jan 14:00 | `ACCOUNT_OPEN`: slot 1, limit 50,000, cycle day 20 | dropped |
+| 10 Jan 14:05 | `LIMIT_SET`: slot 1, 3 | dropped |
+| 10 Jan 14:10 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 9, 30,000 | approved, emitted |
+| 10 Jan 14:20 | `ACCOUNT_OPEN`: slot 1, limit 40,000, cycle day 12 | dropped |
+| 10 Jan 14:30 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 10, 20,001 | declined, code 2 |
+| 10 Jan 14:40 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 11, 20,000 | approved, emitted |
+| 10 Jan 14:50 | `AUTH_DECIDE`, `AUTH_RECORD`: slot 12, 1 | declined, code 5 |
+
+| After the TICK | Slot | `opening_day` | `cycles_closed` | `posted_balance` | `cycle_purchases` | `cycle_payments` | `past_due` | `cycle_late_fee` | `open_to_buy` |
+|---|---|---|---|---|---|---|---|---|---|
+| 10 Jan 15:00 | 3 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+After the TICK of 10 Jan 15:00, slot 1 has `cycle_day` 20, `credit_limit` 50,000, `cycle_requests` 3.
+After the TICK of 10 Jan 15:00, slot 10 has `response` 2, `state` 3, `hold` 0.
+
+The second opening adds no limit, gives no hold back and starts no count again. After the first request `50,000 − 30,000 = 20,000` are left, a request for one cent more is refused, and the fourth request meets the limit of 3.
 
 ## P1: a hold of an account that is found late
 
