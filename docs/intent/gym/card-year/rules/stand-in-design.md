@@ -178,7 +178,7 @@ Neither is an error the pipeline could see: no rule compares the times of two re
 
 ## 9. Invariants
 
-The invariants of the versions before hold with these changes at version 6: V8, V11 and V28 accept `response` 6 beside 1 when the approval is advised; V10 excludes 6 from `DECLINED`; V13 releases AUTH `32..39`; V16 allows `PENDING` for an approval with `response` 6 that is not advised; V17 counts code 6 beside 1. For V8 and V11 version 7 has a form of its own (`approval-parts-design.md` §8); the rest holds there as well. Six are added:
+The invariants of the versions before hold with these changes at version 6: V8, V11 and V28 accept `response` 6 beside 1 when the approval is advised; V10 excludes 6 from `DECLINED`; V13 releases AUTH `32..39`; V16 allows `PENDING` for an approval with `response` 6 that is not advised; V17 counts code 6 beside 1. For V8 and V11 version 7 has a form of its own (`approval-parts-design.md` §8), and for V13 version 8 (`interest-design.md` §8); the rest holds there as well. Six are added:
 
 | Id | Invariant | Holds at |
 |---|---|---|

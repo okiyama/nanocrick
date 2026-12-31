@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6 or 7 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7 or 8 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -116,7 +116,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Settlement between parties | absent (clearing positions) | — |
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be; no interest and no other fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; no second rate and no other fees |
 | Disputes | absent (disputes) | irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -139,6 +139,8 @@ An area is done when its rules, its events in the generator, its invariants, its
 Acquirers, and with them clearing and settlement positions, land with the first area that needs a second party, at the latest with area 10. Their attack is that positions sum to zero at every barrier. Stand-in does not need them: it adds only the issuer's latency and silence.
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 and stand on version 6 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Neither of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own, which lands before area 8.
+
+Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`).
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record. In its second a year has two manifests, each naming its own version, and may change from 4 to 5 or from 5 to 6 (`rules/year-change-design.md`, `decisions/year-change.md`); from 5 to 6 the bytes at the change show that the older version ran, in a year with an accepted `AUTH_DECIDE` before it.
 
@@ -188,12 +190,13 @@ Retrieval date of tier 3: 2026-12-23; of the 2024 rule, the two orders of 2024, 
 
 ### 8.2 Regulation Z files
 
-SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the row names another date. 1026.14 and 1026.60 are for the interest of area 6.
+SHA-256 of the XML served by the eCFR, for the issue of 2026-12-22 unless the row names another date. 1026.6, 1026.14, 1026.54 and 1026.60 are for the interest of area 6 (`rules/interest-design.md` §13).
 
 | Part | SHA-256 |
 |---|---|
 | 1026.2 | `1c945d2eb7e2d7a9306a39a3aee99e639714d0be3ae91ac22090988ea0581b7e` |
 | 1026.5 | `da398b52e53583015c39664fcc6b47b4064a60491b6ac70cb7c6782a8c8837f1` |
+| 1026.6 | `1317bd9301b8bf98f6ac270be694d9700e532a13bb89105394e08f97a1105309` |
 | 1026.7 | `cec7f74c90ce867e73a90981ce0a6f6718d7516fafbe1ec6058dccb68e7bce8d` |
 | 1026.8 | `b1cb8db808fe3d7841d32057a00ba43f597a59de43d215b22413fad825766f2e` |
 | 1026.10 | `8ba7cc0be0e33268a3f56d6781d0bdb81ff85f0f1f1e8ca04c3760b5aa9f5d8d` |
@@ -247,7 +250,7 @@ Three choices strain the project design (`docs/high-level-design.md`). Each is t
 **Later decisions**
 
 1. Whether the approval blocks keep one size at full-year scale (`rules/rules-design.md` §16).
-2. When the rest of the account lands (area 6), whether interest needs slots beyond LEDGER.
+2. Whether a second rate, with a balance for each, takes a slot kind of its own (`rules/rules-design.md` §16).
 3. Whether clearing positions need more than the WORLD slot when there are several acquirers.
 
 ## 12. References

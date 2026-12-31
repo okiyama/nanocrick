@@ -355,9 +355,10 @@ def world():
     for n, start in (('059', 'Where the rules version is'), ('171', 'Where the base stream has rules version')):
         out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), ' % (n, start), (lower,)))
     top = re.search(r'RULES_VERSIONS: RangeInclusive<u32> = 1\.\.=(\d+);', open(os.path.join(ROOT, 'engine/engine-design.md'), encoding='utf-8').read())[1]
-    out.append((S, r"WORLD-127\*\* — Where the manifest's rules version is neither (\d+) nor (\d+), ", (higher, top)))
+    from_six = [str(v) for v in range(int(higher), int(top) + 1)]
+    out.append((S, r"WORLD-127\*\* — Where the manifest's rules version is none of ([\d, and]+), if", (', '.join(from_six[:-1]) + ' and ' + top,)))
     for n, start in (('536', 'Where the rules version is'), ('537', "Where the manifest's rules version is"), ('538', 'Where the base stream has rules version')):
-        out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), [^\n]*?payload bytes `(\d+)\.\.(\d+)`' % (n, start), (higher if n != '538' else '%s or %s' % (higher, top), '0', str(cut))))
+        out.append((S, r'WORLD-%s\*\* — %s ([\d, or]+), [^\n]*?payload bytes `(\d+)\.\.(\d+)`' % (n, start), (higher if n != '538' else ', '.join(from_six[:-1]) + ' or ' + top, '0', str(cut))))
     for n in ('536', '538'):
         out.append((S, r'WORLD-%s\*\*[^\n]*?zero in its payload bytes `(\d+)\.\.(\d+)`' % n, (str(cut), '64')))
     for start in (r"3\. \*\*Clearing\.\*\*[^\n]*?with the request's amount and its", r'\| W14 \|[^\n]*? at version 6', r'\| 20 \| `orphan_clearing` \|[^\n]*? amount and'):
@@ -440,7 +441,7 @@ def facts():
     says(D, r'says nothing about these (\w+) bytes', WORDS[4 + 1])
     # the world design
     says(W_, r'version 6 (\w+) more, after those', WORDS[len(w.KINDS)])
-    says(W_, r'a version 6 manifest (\w+) more, and a version 7 manifest', WORDS[added])
+    says(W_, r'a version 6 manifest (\w+) more, a version 7 manifest', WORDS[added])
     says(W_, r'and (\w+) more\. (\w+) are parameter lines, directly after `request_limit_spread_days`', WORDS[added], WORDS[len(w.LINES)].capitalize())
     says(W_, r'Version 6 adds the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     for k, name in w.KINDS.items():
@@ -456,7 +457,7 @@ def facts():
     parts = 2**3
     says(P, r'and 18 for each of the seven others, (\d+) in all', 6 + (parts - 1) * 18)
     says(P, r'\| `matrix` \| `standin`, (\d+) cells', parts + 1 + 16)
-    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 2 * 4 + 2 * 2, 7 * 2 * 2)
+    says('proof/proof-specs.md', r'its \*cases\* are the (\d+) of `proof-design\.md` §11\.4, of which (\d+) run below', 7 * 2 * 2 + 4 * 4, 7 * 2 * 2)
     d, recs = ex.stream(ex.named('S41'))
     x = Model(**d)
     for r in recs:

@@ -57,7 +57,7 @@ Below version 5 kind 6 is unknown and is dead-lettered with the same reason and 
 | 44 | u16 | `limit_next` | I | version 5: one more than the highest request number tested against the limit; 0 before the first |
 | 46 | 2 × u8 | reserved | — | |
 
-Bytes 40 to 47 of APPROVAL and of LEDGER stay reserved. The limit writes on AUTH alone. A program in which one component may write bytes 40 to 47 has that permission for a slot of every kind, so nothing in the permission keeps the limit off a LEDGER slot. It has to be tested.
+Bytes 40 to 47 of APPROVAL stay reserved, and up to version 7 those of LEDGER do too; in version 8 these hold the sum of the daily balances (`interest-design.md` §4). The limit writes on AUTH alone. A program in which one component may write bytes 40 to 47 has that permission for a slot of every kind, so nothing in the permission keeps the limit off a LEDGER slot. It has to be tested.
 
 Request numbers end at 65,534, so `limit_next` is at most 65,535 and no field wraps.
 

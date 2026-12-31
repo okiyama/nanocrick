@@ -125,7 +125,7 @@ This document decides which of them the card year takes, in what order, and the 
 | When does the term start? | At the step that confirms the approval, as in version 4 |
 | How many purchases is a step that posts several parts of one approval? | One |
 | How many parts can an approval have? | 32 at most |
-| How many approvals can an account have? | 2,047 at most, so that a statement's count of purchases fits its 16 bits. The parameter set `year` has 2,048 and takes 1,024 in version 7 |
+| How many approvals can an account have? | 2,047 at most, so that a statement's count of purchases fits its 16 bits. The parameter set `year` has 2,048 and takes 1,024 from version 7 on |
 
 **Merchant refunds are an area of their own, before disputes.** A reversal after the clearing returns no money, and expiry returns none either. The refund of 12 CFR 1026.12(e)(2) needs its own record and its own sum.
 

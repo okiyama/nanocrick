@@ -578,7 +578,7 @@ With the other parameters of this file:
 | `STANDIN_DAY_SUM = 100,000,000` | refused |
 | `STANDIN_DAY_COUNT = 255` | accepted |
 | `STANDIN_DAY_COUNT = 256` | refused |
-| `R = 8` | refused |
+| `R = 9` | refused |
 | `A = 100,000`, `N = 65,535`, whose slot ids do not fit 32 bits | refused |
 | `R = 5`, `STANDIN_TIMER_MS = 4,294,967,295`, `STANDIN_DAY_COUNT = 999`, handed over other than by a manifest | accepted; the values are not read |
 
