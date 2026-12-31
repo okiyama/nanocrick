@@ -1,5 +1,5 @@
 
-**C** marks a line that the closing lane marked as done in its last marker commit (18 of the 37). Each plant is one changed constant, comparison or branch behind an environment variable, in one build of my clone; the same build without the variable is the baseline. My plant for PROOF-944 is, as it turned out, the closing lane's own `P944`; the others I chose before I read its list.
+**C** marks a line that the closing lane marked as done in its last marker commit (18 of the 37). Each plant is one changed constant, comparison or branch behind an environment variable, in one build of my clone; the same build without the variable is the baseline. I chose the lines after reading the closing lane's page, which lists its own plants by name, so this choice is not blind. My plant for PROOF-944 is the same as its `P944`, and SETTLE-069b comes from an open point in `out/v3/TODO.md`. The edits are my own.
 
 ## The must-not-break list
 
@@ -35,7 +35,7 @@
 
 ## What the proof really proves
 
-- **Pipeline against oracle at version 3.** `fees` (366 savepoints), `hostile-fees` (364), 28 fee streams and 17 streams of overtaken payments are compared at every savepoint, with both output files. January is not in any suite at version 3. The year at version 3 was compared at the last savepoint only. The requirement lines promise no more, and `RESULTS.md` says it in words. (Read, and the logs of the closing lane.)
+- **Pipeline against oracle at version 3.** `fees` (366 savepoints), `hostile-fees` (364), 28 fee streams and 17 streams of overtaken payments are compared at every savepoint, with both output files. January at version 3 is in no suite and was not compared at all: finding 4. The year at version 3 was compared at the last savepoint only. The requirement lines I read promise no more, and `RESULTS.md` says it in words for the year. (Read, and the logs of the closing lane.)
 - **Mutants** (small wrong changes that a named test must catch). The list has 90. The 38 new ones ran once, at `8bc45d92`: 38 caught. The 52 older ones ran at `e95ce4820f36`, before version 3, and never since. No line and no sentence of the README claims a run of all 90; the README states the split.
 - **Kills.** The suite kills one version 3 case, F0. Five kills of my own on `fees` are **pending**: at the settlement of two days with many fees, inside the write of a savepoint, at a payment, and in the middle of an output record.
 - **Damaged tables.** Four tables with one wrong value each, and one unchanged, are made by `inspect/fees_driver.py` for the checker; **pending**.

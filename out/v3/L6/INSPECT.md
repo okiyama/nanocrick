@@ -13,7 +13,7 @@ Branch `cc/v3-close` at `068c789d`, to go into `cc/card-year` at `9a6985a7`. I w
 - *Where:* `gym/card-year/README.md`, the paragraph *What was run* and its table; `gym/card-year/RESULTS.md`, the section *Attack runs*. No other file conflicts.
 - *Why:* the branch left `cc/card-year` at `2381b558`. Two later commits there (`f8818aa6`, `9a6985a7`) added 22 rows of attack runs at `2381b558f7d5`, with a table row and a paragraph in the README. The branch has none of them.
 - *What is wrong if the branch's side is taken:* 22 recorded runs disappear. If only the rows are kept, two sentences of the README are false: "they come from three revisions" (it is four), and "At the two older revisions … the engine overwrites a savepoint image in place" (the engine of `2381b558f7d5` is the one here).
-- *Smallest change:* apply `inspect/merge-resolution-on-068c789d.patch`. It is my proposed resolution, as a difference from `068c789d`: all 44 new rows, and the two sentences put right.
+- *Smallest change:* apply `inspect/merge-resolution-on-068c789d.patch`. It is my proposed resolution, as a difference from `068c789d`: it brings back the 22 rows beside the branch's own and puts the two sentences right.
 
 **2. The gate has to pass before the merge.** At 21:15 `gate-068c789d/` held a build log and no `summary.txt`; the gate was waiting for the lock. The gate will have run on `068c789d`, not on the merge result, which differs from it only in the two pages. One test reads the README of the tree: `a_run_of_slice_of_payments_and_of_fees_prints_the_digests_the_readme_shows` in `tests/proof-matrix.rs`. None that I found reads `RESULTS.md` of the tree. That one test has to run once on the merge result; it is in my queued turn, on my resolution.
 
@@ -24,6 +24,7 @@ Branch `cc/v3-close` at `068c789d`, to go into `cc/card-year` at `9a6985a7`. I w
 | 1 | `tests/proof-core/fees.rs`, `report_prints_the_statements_of_f0_and_f22_…` | It is the only test that names RULES-STMT-103. The line also promises the words `late fee up to` on a statement that asks for no payment, and this test has no such statement. Another test of the same file, for PROOF-1170, prints such statements, so the behaviour looks guarded; the name stands at the wrong test | Read; my plant STMT-103 decides | Name RULES-STMT-103 at that other test too |
 | 2 | `rules-design.md` §6.4 and §13 | 12 CFR 1026.7(b)(6)(iii) asks that fees be grouped under the heading "Fees" and itemized, with totals that use the term "Fees". The printed line has `late fee` and `fees this year`. The text cites the clause for the two totals and does not name the form among what is left out | Read, against the eCFR | One sentence in "What it leaves out" |
 | 3 | `tests/settle/overtaken.rs:322` | RULES-SETTLE-093 is named by a test function in the oracle only; in the pipeline it stands in a comment of a table of cases | Read | None needed; whoever counts lines by script should know it |
+| 4 | `RESULTS.md`, *Runs of rules version 3*; `README.md`, *Rules version 3* | The digest `110d6ff5…` of January at version 3 stands in both pages, and I found no log in `out/v3` in which that run was compared with the oracle: no suite has the stream, and the closing lane ran it (numbers 21 and 22 of its list) without a `compare`. The pages say such a thing of the year only | Read: its 30 commands and logs; a search of `out/v3` | One `card-year compare DIR --epochs all` over that run, and a word on it in `RESULTS.md`. It takes seconds and is in my queued turn |
 
 ## The plants
 
@@ -69,7 +70,7 @@ I chose 36 lines, with 37 plants: more than the 25 asked for, since they share o
 | PROOF-1081 |  | the oracle's two versions are not compared | `src/lib.rs`: a_program_that_runs_a_stream_otherwise | pending |
 | PROOF-1179 |  | a mark too many at the end of a line passes | `src/lib.rs`: a_line_with_the_lesser_amount | pending |
 
-**C** marks a line that the closing lane marked as done in its last marker commit (18 of the 37). Each plant is one changed constant, comparison or branch behind an environment variable, in one build of my clone; the same build without the variable is the baseline. My plant for PROOF-944 is, as it turned out, the closing lane's own `P944`; the others I chose before I read its list.
+**C** marks a line that the closing lane marked as done in its last marker commit (18 of the 37). Each plant is one changed constant, comparison or branch behind an environment variable, in one build of my clone; the same build without the variable is the baseline. I chose the lines after reading the closing lane's page, which lists its own plants by name, so this choice is not blind. My plant for PROOF-944 is the same as its `P944`, and SETTLE-069b comes from an open point in `out/v3/TODO.md`. The edits are my own.
 
 ## The must-not-break list
 
@@ -105,7 +106,7 @@ I chose 36 lines, with 37 plants: more than the 25 asked for, since they share o
 
 ## What the proof really proves
 
-- **Pipeline against oracle at version 3.** `fees` (366 savepoints), `hostile-fees` (364), 28 fee streams and 17 streams of overtaken payments are compared at every savepoint, with both output files. January is not in any suite at version 3. The year at version 3 was compared at the last savepoint only. The requirement lines promise no more, and `RESULTS.md` says it in words. (Read, and the logs of the closing lane.)
+- **Pipeline against oracle at version 3.** `fees` (366 savepoints), `hostile-fees` (364), 28 fee streams and 17 streams of overtaken payments are compared at every savepoint, with both output files. January at version 3 is in no suite and was not compared at all: finding 4. The year at version 3 was compared at the last savepoint only. The requirement lines I read promise no more, and `RESULTS.md` says it in words for the year. (Read, and the logs of the closing lane.)
 - **Mutants** (small wrong changes that a named test must catch). The list has 90. The 38 new ones ran once, at `8bc45d92`: 38 caught. The 52 older ones ran at `e95ce4820f36`, before version 3, and never since. No line and no sentence of the README claims a run of all 90; the README states the split.
 - **Kills.** The suite kills one version 3 case, F0. Five kills of my own on `fees` are **pending**: at the settlement of two days with many fees, inside the write of a savepoint, at a payment, and in the middle of an output record.
 - **Damaged tables.** Four tables with one wrong value each, and one unchanged, are made by `inspect/fees_driver.py` for the checker; **pending**.
