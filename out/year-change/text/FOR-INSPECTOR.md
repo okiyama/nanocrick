@@ -1,6 +1,6 @@
 # The change of rules version in a running year, completed: for the inspector
 
-Branch `cc/year-change-text`, base `cc/v6-text` at `792f11d5`, head `a4af7ff3`, not pushed. Worktree `/home/julian/Projects/nanocrick-year-change-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/`. Source: `docs/intent/gym/card-year/decisions/year-change.md` on `cc/sk-standin-complete` at `28d74d6b`.
+Branch `cc/year-change-text`, base `cc/v6-text` at `792f11d5`, first head `a4af7ff3`, head after the fix round `14d2f2ed`, not pushed. Worktree `/home/julian/Projects/nanocrick-year-change-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/`. Source: `docs/intent/gym/card-year/decisions/year-change.md` on `cc/sk-standin-complete` at `28d74d6b`.
 
 **Where my reading differs from the rulings or the source**
 
@@ -14,7 +14,9 @@ No byte, record kind, response code or rules version was needed.
 
 Read in this order: `rules/year-change-design.md`, `rules/year-change-examples.md` (J02, J04, J06, J09, J12, J19, J24, J25, J29), `rules/mid-year-rule-specs.md` from `SWITCH-054`, `decisions/year-change.md`; then engine §5.8, world §4.10 and §6.4, proof §2.4 and §9.9.
 
-## What was run
+## What was run in the first round, at `a4af7ff3`
+
+The counts of the fix round are in *Fix round*.
 
 Python 3, on 30 December, on a busy machine (load above 40), so times mean nothing. **No Rust was run by me.**
 
@@ -41,12 +43,105 @@ The checks of the directories (J29, J30) exist once, in `change_dirs.py`; only t
 - Two misreadings broke no example: the number of approvals is not compared in the stretch, and the term of a hold begins again at `E`. J12 has a second account now, and in J16 the change stands two days after the confirmation.
 - The epoch of `changed-limits` was 183. It has no late fee of the running cycle at `E`, which `PROOF-1398` asks for. I moved the epoch to 197 and kept the floor.
 
+## Fix round
+
+Answer to `../text-inspect/INSPECT.md`. I read it in full and checked each finding against the documents, or by running it, before I took it. All eleven were right. No rule of an account or of the network changed; one new line of the rules leaf refuses a third version in one year.
+
+### B1: old lines that contradicted new ones
+
+Found as reported. The proof leaf now begins with a paragraph that says what a *successor manifest* and an *ordinary* one are, and that "the rules version of the manifest" means `predecessor_rules_version` for the image of `E`. That one sentence covers every line that judges an image by the manifest's version (PROOF-186, 586 to 590, 644, 1052 to 1057, 1171, 1174, 1194 to 1200, 1240 to 1243, 1270, 1271, 1342, 1343, 1346, 1348, 1376). 24 more lines are bounded. An `[x]` line is only narrowed to an ordinary manifest, because the program knows no other: what holds under a successor manifest stands in a new `[ ]` line. **No test was changed or run.** Every test below makes ordinary manifests, so each still holds what the bounded line says; each line needs a sister test when the new form is built. Paths are below the card-year crate.
+
+| Bounded line | Now speaks of | What holds under a successor | Tests of the line, untouched |
+|---|---|---|---|
+| PROOF-221 `[x]` | an ordinary manifest | PROOF-1421: from `change_epoch` on, the number below it printed, exit 0 | `src/proof/compare/tests.rs` `all_compares_every_barrier_in_ascending_order_and_equal_outputs_pass`; `tests/proof-compare.rs` `a_finished_run_of_a_clean_and_of_a_hostile_stream_agrees_with_the_oracle_at_every_barrier` |
+| PROOF-061 `[x]` | a directory without a successor | PROOF-1388: 64 | `tests/proof-core/pipeline.rs` `a_fresh_run_of_a_directory_that_holds_nothing_makes_the_stream_like_a_plain_one`, `a_fresh_run_begins_at_record_0_with_nothing_of_the_earlier_one_left` |
+| PROOF-065 `[x]` | an ordinary manifest | ENGINE-RUN-249: refused | `tests/proof-core/checks.rs` `an_epoch_line_without_an_image_is_refused_and_sinks_without_an_epoch_line_are_not`; `pipeline.rs` `sinks_left_by_a_kill_before_the_first_commit_do_not_stop_the_next_run` |
+| PROOF-995 `[x]` | an ordinary manifest | PROOF-1388 | `tests/proof-core/directory.rs` `a_fresh_run_removes_every_file_that_a_killed_command_can_leave`, `a_comparison_killed_early_or_late_never_stands_in_the_way_of_a_fresh_run` |
+| PROOF-056 `[x]` | the message under an ordinary manifest | PROOF-1424: names `succeed` | `checks.rs` `an_epoch_line_without_an_image_is_refused_...`; `pipeline.rs` `a_refused_run_names_its_reason_last_and_leaves_every_file_as_it_was` |
+| PROOF-057 `[x]` | the same | PROOF-1424 | `checks.rs` `only_the_error_of_an_untagged_image_gains_the_way_to_start_over`; `pipeline.rs` `a_refused_run_names_...` |
+| PROOF-994 `[x]` | the same | PROOF-1424 | `order.rs` `of_any_two_conditions_the_earlier_one_of_the_design_is_what_the_command_says`; `directory.rs` `a_file_changed_after_the_digest_was_made_and_before_it_is_printed_costs_the_digest`; `pipeline.rs` `a_directory_without_one_newest_valid_image_is_refused_alike_by_export_check_and_report`, `export_check_and_report_make_the_first_refusal_of_one_order`; `files.rs` `export_refuses_a_directory_marked_as_changed_once_it_has_found_an_image` |
+| PROOF-1021 `[x]` | the same | PROOF-1424 | `tests/proof-check.rs` `check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_state`; `files.rs` `export_refuses_an_image_that_is_not_the_last_recorded_state_and_leaves_the_earlier_export` |
+| PROOF-194 `[x]` | an ordinary manifest | PROOF-1422: counts from `change_epoch` | `tests/proof-check.rs` `run_checks_every_epoch_it_commits_and_says_so_when_it_committed_none`; `tests/proof-kill.rs` `a_checked_run_names_every_invariant_it_evaluated_at_fewer_epochs_than_it_checked_and_a_kill_run_over_all_its_lives` |
+| PROOF-195 `[x]` * | the same | PROOF-1422 | `tests/proof-check.rs`, the same test; `src/proof/parent/tests.rs` `a_kill_run_whose_lives_reported_fewer_epochs_than_the_stream_has_is_incomplete_and_keeps_its_directories` |
+| PROOF-425 `[x]` | the same | PROOF-1423 | `pipeline.rs` `a_restored_epoch_is_copied_and_epochs_of_the_past_make_the_run_incomplete` |
+| PROOF-427 `[x]` * | the same | PROOF-1422, 1423 | `files.rs` `the_text_of_a_run_has_the_lines_of_the_design_in_their_order_and_form`; `pipeline.rs` `a_finished_run_exits_0_and_its_text_is_what_its_files_say` |
+| PROOF-429, 983 `[x]` * | `--fresh` under an ordinary manifest | PROOF-1388 | `directory.rs` `a_fresh_run_refuses_what_no_command_of_this_program_makes_and_removes_nothing` (both), `a_fresh_run_removes_every_file_...` (983); `versions.rs` `a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants`, `pipeline.rs` `a_fresh_run_that_is_refused_has_removed_nothing`, `tests/limits.rs` `a_fresh_start_whose_memory_or_threads_cannot_be_had_removes_nothing` (429) |
+| ENGINE-RUN-071 `[x]` | an ordinary manifest | ENGINE-RUN-249 | `tests/run-start.rs` `without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_run` |
+| ENGINE-RUN-056 `[x]` * | the message under an ordinary manifest | ENGINE-RUN-253 | `src/run/images_tests.rs` `an_image_without_a_tag_is_untagged_and_the_message_says_to_start_over_from_the_first_record`; `tests/run-assemble.rs` `check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_leaf` |
+| WORLD-088, 212 `[x]` (212 *) | an ordinary manifest | WORLD-556: 64 | `src/world/files/tests.rs` `a_target_with_the_requested_stream_is_done_without_a_look_at_its_counts_or_slot_plan`; `tests/world-params.rs` `generate_again_succeeds_and_changes_nothing_even_when_the_manifests_counts_are_wrong`, `a_manifest_whose_versions_counts_or_slot_plan_do_not_add_up_is_read_as_it_stands` (212); `world-params/pay.rs` `generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_or_4` |
+| WORLD-091 `[x]` | an ordinary manifest | WORLD-539, 540 | `tests/world-params.rs` `the_default_worlds_manifest_is_written_as_the_design_prints_it`, `a_derived_manifest_continues_with_its_further_lines_and_is_read_back`, and the four tests of the texts of versions 2 to 4 in `world-params/pay.rs`, `fees.rs`, `holds.rs` |
+| WORLD-222 `[x]` * | an ordinary manifest | §4.10: the model that knows of the change | `tests/world-params.rs` `the_expected_approvals_are_the_egress_records_the_oracle_gives_for_the_finished_file` |
+| PROOF-174, 1341, 1344, 1345 `[ ]` | every image but that of `E` | PROOF-1390 | none yet |
+
+\* Sibling that the inspection did not list.
+
+**Three of the lines he names are not bounded: PROOF-471, 561, 562.** They speak of *requested* epochs that have no `epoch` line, and that stays true of both forms. PROOF-1421 now says what `all` requests in a second directory. So `compare second --epochs all` has one answer: 0 when nothing differs. A `LIST` that names an epoch before `change_epoch` has one too: 2, with the epoch named. Tests, untouched: `compare_cmd/tests.rs` `an_epoch_that_was_not_committed_is_unavailable_and_no_failure`; `compare/tests.rs` `an_epoch_the_run_did_not_commit_is_named_and_the_others_are_still_compared`, `a_damaged_sink_is_found_although_a_requested_epoch_was_not_committed`, `an_epoch_that_was_not_committed_is_named_also_when_a_later_epoch_or_a_sink_differs`, `..._when_an_earlier_epoch_differs`.
+
+**Search for siblings, by reading.** Every PROOF line below 1378 that speaks of a manifest, a savepoint, an image, an epoch, `--fresh`, `--apply-rules`, record 0, the barrier list or `compare` (about 490); every ENGINE-RUN line below 235; every WORLD line on manifests, `generate`, `mutate`, `check` and target directories; SWITCH-001 to 053. Found: the lines with a star, and two of my own that disagreed with old ones: WORLD-550 and 553 said 64 where WORLD-195 and 132 say 65 for a base that cannot be used; they say 65 now. Looked at and true of both forms: PROOF-023, 024, 026, 030 to 032, 038 to 040, 046, 048, 050 to 055, 058 to 060, 062 to 064, 066, 067, 070, 082 to 137, 216, 219, 222, 422, 424, 430, 431, 472 to 476, 484, 533 to 538, 541, 571, 572, 646, 723, 730 to 739, 747, 981, 984 to 987, 996, 1000 to 1005, 1245 to 1253; ENGINE-RUN-045, 048, 055, 112, 124, 127, 137, 144 to 149, 162 to 164, 193, 194, 201, 206, 211 to 224, 227, 232 to 234; WORLD-083 to 087, 089, 131, 132, 195, 227 to 233. SWITCH-001 to 053 speak of a changed run, which has an ordinary manifest by definition.
+
+### N1 to N10
+
+| # | Done |
+|---|---|
+| N1 | **Fixed.** I ran his case and it is as he says. Rules §5.2, the decision document (K4 and the chosen option), claim 2 and forks 1 and 2 of this page now say what is kept: every limit. J31 shows both directions, by funds and by the network's sum |
+| N2 | **Fixed.** ENGINE-RUN-246 and engine §5.8 compare both counts of the header; `change_dirs.py` does it; two rows of J29 for the header and one for the line `change_egress_records` |
+| N3 | **Fixed** in `card-year-design.md`, proof §9.9 and §13 (R4), the decision document and the table of rules §8 |
+| N4 | **Fixed.** HR-X1 to HR-X5. HR-Y belongs to payments completed. Renamed in the documents, the scripts and my notes; a search finds no `HR-Y` on the branch. Requirement ids are as they were |
+| N5 | **Fixed.** Rules §6 and HR-X4 say "after the first accepted TICK", for both pairs; a row of J30 |
+| N6 | **Refused as a way to go on.** A year changes once. SWITCH-093 forbids it, and PROOF-1427 has `succeed` read the first run's `epochs.tsv`: an `applied` line is 65 `CARD-E-PREDECESSOR`; a `changed` or malformed one has the codes it has for every command |
+| N7 | **Fixed.** PROOF-1425 gives the order of refusals. Finished first run: 65, by `offered_change`, before the world leaf is asked (ENGINE-RUN-238, 239). WORLD-547: 64. Missing `FIRST`: 66. Other generator version: 64 (PROOF-1381). After a refusal `SECOND` is not made (PROOF-1426) |
+| N8 | **Fixed**, see the next section |
+| N9 | **Text fixed, the further invariant refused.** Rules §10 names where the two are stopped. An invariant on the tag would only repeat PROOF-537, which `check`, `report` and `compare` apply to every image they read |
+| N10 | **Fixed.** ENGINE-TICK-050 names the image of `E` alone; SWITCH-063 says what leaves sum and count alone; rules §9 says why VS1 is not asked at `E`; world §4.10 has the sentence on counting days; rows in J29 and J30 |
+
+**His gaps in the evidence.** New examples: J32 (a damaged request and a damaged TICK in the stretch) and J33 (entry 15 of the log). Three new misreadings are planted for them. The streams now hold damaged late requests and TICKs, so the first two show on streams too. The third shows on no seeded stream, only in J33, and the script names it as such. "A rejected TICK levels" passes every invariant, so rules §10 lists **nine** silent misreadings, not eight. `change_check.py tables` plants a wrong `network_next` in the stretch (reported as VS1) and at `E` (reported as V13); PROOF-1428 asks the same of the program. `change_world.py` tries the first limit on day `E − 1` (accepted) and `E − 2` (refused). `facts` also reads the code names with their exit codes and "open or not" in the levelling lines. Left open: no generated year has a request at the very instant of `E`; and `facts` still sees only what it lists.
+
+### The table "which versions a year may change between"
+
+Condition 4 was too strict as I had it. It now asks that every *value that can stand at `E`* means the same in the newer version. Rules §3 also tells *possible* (the conditions hold) from *offered* (streams, a comparison and planted faults exist). With that the rule gives each text's own answer; there is no exception:
+
+| Area | By the rule | Its own text |
+|---|---|---|
+| Accounts opened during the year (**was missing**) | no: condition 3. A 0 for the day of opening says "not yet known" | no, for that reason, although no kind of slot is added |
+| Stand-in completed (**was "no"**) | possible, not offered: the count's 0 means the same, and it is 0 at a barrier directly after a step that closed a day | possible there, not offered |
+| Tokens (**was "to be judged"**) | possible, not offered: 0 says that no token was issued | could be defined, not offered |
+| Kinds of authorization | possible, not offered | the same |
+| Limits on how a card is entered | no: approvals of the first part lack their mark | could be defined with rules for that, refused. The reason is now stated in both |
+| 2 to 3 | no: the reason is condition 3, not 4 | none |
+
+Sentences in other texts that are untrue once this lands, because they know only the pair 4 to 5: `account-openings-design.md:153` (`cc/openings-text`), `stand-in-complete-design.md:302` (`cc/standin2-text`), `entry-limits-design.md:267` (`cc/entry-text`), `tokens-design.md` §11 (`cc/v12-text`). Those that say "none to or from version N" stay true. Each lane has to change its own.
+
+### Item 4: the later commit of `cc/v6-text`
+
+There is one, `0228d4dd`. It changes PROOF-1346, a paragraph of proof §8, row R6 of proof §13 and `standin_docs.py`. **None is a line I bound.** PROOF-1346 is touched only through the new paragraph at the head of the proof leaf. Not merged.
+
+### Counts of the fix round
+
+On a machine with a load above 50. **No Rust was run by me, and no Rust file changed.**
+
+| Command | Result |
+|---|---|
+| `change_check.py examples` | 33 of 33, 1,159 values in each model |
+| `raised` | 409 numbers, 0 not noticed |
+| `compare`, seeds 0 to 999 in three ranges | 1,000 streams (800 of 5 to 6, 200 of 4 to 5), 0 differences, 0 violated invariants; 232,481 records, 67,876 restarts; a late request in the stretch in 515; compared with the whole year 396 and 161 |
+| `misreadings 120` (two parts) | 52 of 52 break an example; 51 of them show on a stream too, and the last (entry 15 of the log) on none, as the script states. Nine pass every invariant |
+| `every 200` | as in the first round: J24, 103 of 120, 38 of 50; with every TICK levelling 0 of 50 well-formed years |
+| `tables` | 2 of 2 planted tables reported by the invariant expected |
+| `vectors` | 80 (69 of 5 to 6, 11 of 4 to 5), 10,776 records, 0 differences; written anew, because the streams changed |
+| `change_world.py` | ran to its end; the first parts are byte for byte those of the older version; the two edge days as stated |
+| `change_docs.py lines` | 2,911 lines, 134 of this landing, no complaint |
+| `change_docs.py bounded 792f11d5` | 2,777 old lines, 45 with other words, no marker changed, none lost |
+| `change_docs.py facts`, `planted` | 319 numbers and names at 130 places agree; changed one at a time, 0 not noticed |
+| in `../stand-in/`: `standin_check.py examples`, `vectors`; `standin_docs.py facts`; `standin_world.py` | 72 of 72; 100, 0 differences; 1,102 at 412 places; the last ran to its end with exit 0 |
+
+**Passages that Rust tests read.** Both are byte for byte the base's: the table of proof §6.6 (`tests/proof-errors.rs`) and the world lines of scale `release` (`tests/proof-core/versions.rs`).
+
 ## What the task asked to get right
 
 | # | Asked | Where |
 |---|---|---|
 | 1 | Nothing recorded moves; old form told from new | The first line of a manifest: `format = 1` is ordinary and keeps every byte, `format = 2` is a successor (rules §1, `SWITCH-054`; world §6.4, `WORLD-541`, `-542`). The writer gives for `limits` at version 5 the `ingress_sha256` and the identity that the tests of `cc/v5` pin (`tests/world-gen/limits.rs:73`, `:74`) |
-| 2 | The successor manifest | Ten lines, world §6.4; written last, by `succeed`, proof §2.4; what a start refuses, engine §5.8 and J29 (27 rows); what the command refuses, J30 (12 rows). The forgery of finding 5: refused twice, for the missing TICK of its stream and for its epoch and root |
+| 2 | The successor manifest | Ten lines, world §6.4; written last, by `succeed`, proof §2.4; what a start refuses, engine §5.8 and J29 (33 rows); what the command refuses, J30 (13 rows). The forgery of finding 5: refused twice, for the missing TICK of its stream and for its epoch and root |
 | 3 | The two known forgeries | rules §8.2, per pair; what no check can see, §10 |
 | 4 | The levelling | rules §5; bounds of VS1 and VS6, §9; the program that loses the number at a restart: J24 and `every` |
 | 5 | Which versions | rules §3 for the built ones; `decisions/year-change.md`, *Later areas*, for the planned ones, by the name of the area |
@@ -55,10 +150,10 @@ The checks of the directories (J29, J30) exist once, in `change_dirs.py`; only t
 ## Claims to check
 
 1. **`network_next <= window_next` everywhere in the unlevelled stretch** (rules §5.1). My first claim rests on it.
-2. **A change at a closed barrier approves nothing that a whole year declines** (rules §5.2). Inside a window it does (J06), so such a change is refused.
+2. **A change at a closed barrier keeps every limit, the account's and the network's** (rules §5.2). A later purchase can still be approved that a whole year declines, and the other way round (J31). An overtaken request reaches the merchant only after a change inside a window (J06), so such a change is refused.
 3. **The rule must not hide a program that loses the number.** With "every TICK levels" the loss shows at no barrier of a well-formed year; with "the first TICK levels" it does. Numbers in the table above.
 4. **A program that levels at every TICK and loses nothing is right by its bytes**, and no check finds it (rules §10).
-5. **For 5 to 6 every year with a request before `E` has a witness**; for 4 to 5 no generated year has one.
+5. **For 5 to 6 every year with an accepted `AUTH_DECIDE` before `E` has a witness**; for 4 to 5 no generated year has one.
 6. **3 to 4 meets the conditions and is still not offered**, because no test looks at that pair.
 7. **`PRIOR_TAG` follows from `predecessor_identity` alone** (`ENGINE-RUN-236`), so it has no line.
 8. **`ENGINE-TICK-044` stays true**: settlement assigns `network_next` and does not read it.
@@ -76,14 +171,14 @@ The checks of the directories (J29, J30) exist once, in `change_dirs.py`; only t
 
 ## Numbers taken
 
-`RULES-SWITCH` 054 to 092; `ENGINE-TICK` 046 to 050; `ENGINE-RUN` 235 to 252; `WORLD` 539 to 555; `PROOF` 1378 to 1420. House rules HR-Y1 to HR-Y5. Self-check X20. Code name `CARD-E-PREDECESSOR` (exit 65). Examples J01 to J30. The sister lane starts from the same base and may have taken the same engine, world and proof numbers: whoever merges second renumbers.
+`RULES-SWITCH` 054 to 093; `ENGINE-TICK` 046 to 050; `ENGINE-RUN` 235 to 253; `WORLD` 539 to 556; `PROOF` 1378 to 1429. House rules HR-X1 to HR-X5. Self-check X20. Code name `CARD-E-PREDECESSOR` (exit 65). Examples J01 to J33. The sister lane starts from the same base and may have taken the same engine, world and proof numbers: whoever merges second renumbers.
 
 ## Forks taken, for Julian
 
 "Cost" is what it takes to decide otherwise later.
 
-1. **A year may change from version 5 to 6.** Version 6 gave the network a memory of its own. After a change in mid-year it starts without memory and learns it at the next hourly settlement. In that hour a repeated request that the issuer answers late can use up some of the network's daily limit, at most 500 dollars and five approvals. A real purchase could then be declined that day. Nothing is approved that should not be. *Recommended. Rests on J02 and J12. Cost: low, take the pair out of a list.*
-2. **From 5 to 6 only when no request waits for settlement.** Otherwise the network could approve a request that a normal year declines. *Recommended. Cost: low; the rules already say what would happen.*
+1. **A year may change from version 5 to 6.** Version 6 gave the network a memory of its own. After a change in mid-year it starts without memory and learns it at the next hourly settlement. In that hour a repeated request that the issuer answers late can use up some of the network's daily limit, at most 500 dollars and five approvals. A real purchase could then be declined that day, and a later one could pass because the earlier one took no money. The customer's credit limit and the network's daily limits are kept in every case. *Recommended. Rests on J02, J12 and J31. Cost: low, take the pair out of a list.*
+2. **From 5 to 6 only when no request waits for settlement.** Otherwise the network could approve a request that the issuer has already passed over, and that purchase would reach the merchant. *Recommended. Cost: low; the rules already say what would happen.*
 3. **Two manifests, the second naming the first.** The first part is then a year that really knew nothing of the change. *Recommended. Cost: high once runs are recorded.*
 4. **The older form with one manifest stays**, with its weaker claim, because its results are recorded. *Recommended. Cost: medium; one suite and one flag could go.*
 5. **Exactly one savepoint of the first part is accepted**, named by its hash. *Recommended. Cost: none worth naming.*
@@ -95,7 +190,7 @@ The checks of the directories (J29, J30) exist once, in `change_dirs.py`; only t
 
 ## Existing lines changed
 
-21 lines, no marker changed, none lost. Each is bounded only where the change makes it untrue; before and after at the end of this page. `STANDIN-040` and `-042` needed none: they already leave out the requests that `STANDIN-051` drops.
+45 lines, no marker changed, none lost: 21 in the first round, before and after at the end of this page, and 24 in the fix round, listed there. Each is bounded only where the change makes it untrue. `STANDIN-040` and `-042` needed none: they already leave out the requests that `STANDIN-051` drops.
 
 ## Shared-file changes to revisit
 
@@ -114,7 +209,7 @@ All other files are the area's own: `rules/year-change-design.md`, `rules/year-c
 | `decisions/mid-year-rule.md`, `decisions/stand-in.md` | one paragraph each, which was untrue |
 | `third-model/stand-in/standin_world.py` | one line: it counts payments beyond the range, which the manifest needs. The stream is the same |
 
-**Needed of the sister lane.** If stand-in completed gives AUTH byte 38 another layout, a year cannot change into its version (condition 4), and its text has to say so. If it changes what `network_next` means, `SWITCH-064` has to follow.
+**Needed of the sister lane.** Stand-in completed gives AUTH byte 38 another layout. Its 0 means the same in both, so a change into its version is possible where that byte is 0 on every account, and is not offered; its text says the same. If it changes what `network_next` means, `SWITCH-064` has to follow.
 
 ## For the builders
 

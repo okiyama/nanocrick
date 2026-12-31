@@ -15,3 +15,12 @@
 - `misreadings` took hours on the loaded machine. It now stops for a plant after 12 streams that differ, or after 120 streams.
 - My first draft of the page called the counts, lengths and the TICK condition additions of mine. The revised source has them all; corrected after reading it again. Its floor for a late repeat after the first TICK was missing in SWITCH-091 and is in now (J03 meets it).
 - No Rust run. The two tests that read documents were looked up; the parts they read are unchanged.
+
+## Fix round
+
+- Old lines are bounded to ordinary manifests; the successor half of each stands in a new line, because an `[x]` line may promise only what the program does.
+- A search of random streams never showed that a later purchase passes where the whole year declines it. The inspector's hand case did. J31 is now an example of both directions.
+- A misreading that no seeded stream can show (entry 15 of the log) is named in the script and held by J33 alone.
+- WORLD-550 and 553 had 64 where the old lines on unusable bases say 65.
+- House rules are HR-X1 to HR-X5.
+- One sentence of rules §5.2 of my own draft was too wide ("declines every overtaken request that the whole year declines"); it now says that the account drops it.
