@@ -1437,7 +1437,7 @@ A version 8 world is a version 7 world whose accounts have a rate (`../rules/int
 
 ### 16.1 Parameters
 
-Version 8 parameters have these three settings beside those of §2.4 to §2.7 and §15.1, and no other parameters have one (`NC-GYM-CARD-WORLD-558`). None is a run parameter: the rules read a rate from its record alone.
+Parameters of version 8 and 16 have these three settings beside those of §2.4 to §2.7 and §15.1, and no other parameters have one (`NC-GYM-CARD-WORLD-558`). None is a run parameter: the rules read a rate from its record alone.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -1493,7 +1493,7 @@ full_lapse_permille = 100
 full_cent_permille = 20
 ```
 
-It has no further count: every opening has a rate, and the openings are counted. The reader refuses the three at another version (`NC-GYM-CARD-WORLD-585`), their absence at version 8 (`NC-GYM-CARD-WORLD-586`), and values outside §16.1 (`NC-GYM-CARD-WORLD-587`). `to_bytes` writes them at version 8 alone (`NC-GYM-CARD-WORLD-589`).
+It has no further count: every opening has a rate, and the openings are counted. The reader refuses the three at a version other than 8 and 16 (`NC-GYM-CARD-WORLD-585`), their absence at these two (`NC-GYM-CARD-WORLD-586`), and values outside §16.1 (`NC-GYM-CARD-WORLD-587`). `to_bytes` writes them at version 8 and 16 alone (`NC-GYM-CARD-WORLD-589`).
 
 ### 16.4 Well-formed streams
 
@@ -1595,6 +1595,8 @@ What the oracle shows for this stream is the *offer floor*. Like the other floor
 | A promotional offer that ends (`NC-GYM-CARD-WORLD-628`) | with something left |
 | Accrued interest in a minimum (`NC-GYM-CARD-WORLD-629`) | a minimum above 2,500 and below the balance on the statement that charges it |
 | A credit too small for both (`NC-GYM-CARD-WORLD-663`) | one step that posts a standard debit and one of the offer for an account whose credit is smaller than their sum |
+
+The last situation stands for the order of an ordinary cycle alone. That of the last two cycles, which is the other way round, shows in no generated stream. A purchase is cleared at most 31 days after it is made (`clearing_lag_weights`), and the last two cycles begin at least four cycles after the window. The example T36 of `../rules/second-rate-examples.md` has that order, as a case of the proof leaf's `attack oracle` at every scale.
 
 ### 17.2 Offers and payments
 

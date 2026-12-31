@@ -16,6 +16,8 @@ python3 -B rate_prose.py  1 every equation between backticks holds, with a divis
                           7 the bounds of second-rate-design.md section 5, and the value of the engine's line on the widest product;
                           8 the version has its number, and not a letter, in every document;
                           9 the requirement lines and the slot tables give the same bytes;
+                          10 the account in which a purchase of the offer posts in the last two cycles has the numbers that the design and
+                            the decision give it;
                           then raises every number of 1 by one, one at a time: each has to be noticed.
 """
 import os
@@ -122,6 +124,21 @@ def rows(text, head):
     return [[c.strip() for c in l.strip('|').split(' | ')] for l in lines[:next((i for i, l in enumerate(lines) if not l.startswith('|')), None)]]
 
 
+def late_purchase():
+    """Both models play the account of second-rate-design.md section 14.1 with a TICK at every midnight -> the standard part and the
+    offer's on the statement of 1 July, what posts and what is paid after it, what is left on the last day and the interest charged."""
+    d, recs, _ = ex.records('T0: a purchase of the offer in its last two cycles\n\nRun: rate 3,650, `DAYS = 215` (`C = 9`). Offer: deferred, least 10,000, window 1, '
+                            'further 6, at 1 Jan 09:00. Purchases: 60,000 at 10 Jan 12:00; 15,000 at 20 Jan 12:00, cleared 14 Jul 12:00; 20,000 at 5 Jun 12:00. Payments: '
+                            + ', '.join(f'5,000 at 20 {m} 12:00' for m in ('Feb', 'Mar', 'Apr', 'May', 'Jun')) + ', 50,000 at 20 Jul 12:00.')
+    recs = [world.put(r, (66, 2, 2_400)) if r[22] == 1 and r[20] == 1 else r for r in recs]      # the opening, at 24.00%
+    a, b = check.new_a(d), check.new_b(d)
+    assert check.differs(a, b, recs) is None and not a.dlq and not check.judged(d, recs)
+    t, z, y, x = a.statement(0, 6), a.offer_statement(0, 6), a.statement(0, 7), a.offer_statement(0, 7)
+    left = z.offer_balance + x.offer_purchases - x.offer_paid
+    assert z.offer_balance + x.offer_purchases == y.payments and left == x.offer_purchases      # by the day of crediting nothing is left
+    return t.new_balance - z.offer_balance, z.offer_balance, x.offer_purchases, y.payments, check.rate_a.charges(a, 0, 7)[2]
+
+
 def main():
     bad = []
 
@@ -180,6 +197,10 @@ def main():
     changed = {'R', 'OFFERS', 'end', 'accounts', 'offer', 'deferred', 'offer_spread', 'windows', 'further', 'offer_payers', 'burst', 'least'}
     wrong = [v for v, t in said if v not in t] + [k for k in q if k not in changed and q[k] != {**d, **world.iw.bearing}.get(k)]
     ask('settings of the world', wrong + ['end'] * (q['end'] != world.day('2028-10-31')), len(said) + len(q) - len(changed))
+
+    known = late_purchase()
+    wrong = [(k, v) for k, t in (('design', DESIGN), ('decision', DECISION)) for v in known if f'{v:,}' not in next((l for l in t.split('\n') if '6,266' in l), '')]
+    ask('a purchase of the offer in its last two cycles', wrong, 2 * len(known))
 
     owed = 32 * 2_047 * 99_999_999                          # what 2,047 approvals of an account can post in 32 parts
     ask('bounds', [i for i, ok in enumerate((owed < 6.6 * 10**12, 48 * 31 == 1_488, owed * 1_488 < 9.9 * 10**15 < 2**63, 6.6 * 10**12 * 1_488 / 365 < 2.7 * 10**13,

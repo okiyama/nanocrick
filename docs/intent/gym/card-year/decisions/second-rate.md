@@ -77,6 +77,8 @@ It is settled once, in the step that first posts something of the approval, and 
 
 What exceeds the whole statement goes to the new debits that are there, the dearer first, and stays (comment 53-2.ii). Moving it to a dearer purchase that follows would help with a promotional rate. With deferred interest it would put goods that were paid for back on the bill.
 
+**What the choice can cost.** A purchase of a deferred-interest offer that posts in the offer's last two cycles is on no statement yet, and a payment reaches it only after the whole statement. That can cost the interest of the whole time, with no record late or missing. In one account at 24.00% the statement of 1 July has 35,000 of the offer and 20,000 beside it, a purchase of 15,000 made in January posts on 14 July, and 50,000 are paid on 20 July. By the last statement 15,000 of the offer are left on 1 August and 6,266 of accrued interest are charged. By the balances of the day of crediting nothing is left and 0 is charged. Comment 53-2 permits either day, and asks for the same one from cycle to cycle. No comment that was read treats such a purchase, so whether 53-2 reaches it is a question for a specialist (`../rules/second-rate-design.md` §14.1).
+
 ### 5. Which balance does the minimum repay?
 
 | Option | Judgement |
@@ -136,5 +138,6 @@ What is left takes the grace that the standard balance has at that moment. Charg
 
 - The first: runs over more than a year, in which a rate may rise by notice.
 - The third: a stream is to show an order among three rates.
+- The fourth: a specialist's finding that comment 53-2 does not reach an offer purchase that posts in the last two cycles.
 - The fifth: a present agreement that puts the minimum on the higher rate. It changes one line of the rules, no byte, and the result of nearly every account with an offer.
 - The seventh: merchant refunds, which raise the question whether interest that has accrued on returned goods is given back; and returned payments, one of which may have completed an offer.
