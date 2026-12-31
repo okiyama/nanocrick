@@ -1,6 +1,6 @@
 # A complete statement, and waiving and correcting a late fee (rules version 22): for the inspector
 
-Branch `cc/statement-text`, base `cc/v8-text` at `0b46ff5a`, head `0e396988`, not pushed. The first round ended at `5d0c1a30`. Worktree `/home/julian/Projects/nanocrick-statement-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/statement/`. Versions 6 and 9 to 21 are not under this text.
+Branch `cc/statement-text`, base `cc/v8-text` at `0b46ff5a`, head `eeabad44`, not pushed. The first round ended at `5d0c1a30`, the fix round at `10478aff`. Worktree `/home/julian/Projects/nanocrick-statement-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/statement/`. Versions 6 and 9 to 21 are not under this text.
 
 For the second look, read: **Fix round** below; `rules/statement-design.md` §4 to §7, §9 to §11, §16; `rules/statement-specs.md`, "The judgement", "The sums set right" and `PAGE`-130 to -140; `rules/statement-examples.md` J1, J3 to J10, J21, J23, J31, J34, J38 to J40, J57, J66, J68 to J78; `proof/proof-design.md` §19.3 to §19.7; `world/world-design.md` §17.
 
@@ -33,9 +33,11 @@ Three differences, each on purpose:
 
 1. The statement whose payment was late asked for the right amount. It is judged by the payments that count by its due day, not by the later ones (J74).
 2. A moved payment leaves the cycle in which it entered. Disputes move no payment.
-3. A fee that has gone back never comes to hold again (bit 15 of `PAGE.months`, `PAGE`-136, J72). `DISP` has no such line; whether it needs one is for that lane.
+3. A fee that has gone back never comes to hold again (bit 15 of `PAGE.months`, `PAGE`-136, J72). `DISP` has no such line and needs none, since disputes move no payment.
 
-**For the joining step:** `DISP`-145 lets another correction enter by an amount and the cycle of its credit. That is not enough for this one, because of 1 and 2: it also needs the two days of the payment.
+The judging here takes all cut statements, the one whose payment was late among them. So it does not have the fault that `DISP`-144 had up to `d68ac8cf`, where it began with the statement that shows the amount. A program that skips that statement is among the misreadings.
+
+**For the joining step:** see "For the joins of 11 and 22" below.
 
 VM9 lets `fees_back` rise after `corrected_day`. `PROOF`-1448 says "owes no more".
 
@@ -77,11 +79,49 @@ There are 78, 69 of them streams. By hand before a model ran them: 28, that is 1
 - `statement_world.py` took the account for W24 from the record and not from the place, so kind 79 seemed to break W24. The text was right; its sentence now names the account.
 - A script of mine overwrote a table of an earlier section of `proof-design.md`. It is back as it was. Before §19 that file differs from the base in two lists of versions, which now have 22.
 
+## After the second look
+
+| Finding | Done |
+|---|---|
+| J47, P2 | "not tested". The generator and the check of the examples looked at the correction first; now a statement that was never tested says so. No other example changed |
+| Design §11, a lost `late_sum` | J57 has a stop after the CHECKPOINT of 5 March 00:00. A program that lost the sum gives back 622 for 243 and charges 2,737 for 2,748. Worked by hand before the run; every figure agreed. No figure of a right program changes |
+| Design §7.4, "never more" | The ceiling of `interest_back` is stated there, on the decision page and in claim R12 |
+
+Rerun after it: `examples`, `raised`, `planted`, `vectors`, the document checks. No model changed, so streams, world and misreadings were not run again.
+
+## For the joins of 11 and 22
+
+Open questions, compared with `cc/v11-text` at `da318e69`. The points are the inspector's; I checked them against the lines and ran nothing with both texts. This text decides none of them.
+
+**1. How does a moved payment enter the rule of disputes?** `DISP`-145 takes five values: the amount, the first statement that shows it, the cycle in which it is credited, and the first and the last day on which it stood wrongly.
+
+- *Reading A, as the line stands:* one cycle, and all payments of a cycle count where they are. In J1 the right balance of S2 is 50,000. With the cycle of the correction `DISP`-081 gives `54,942 − 100,000 − 4,942 = −50,000`, since the payment stands on S2 already; with the cycle of the entry it gives 54,942. And a payment of 1,500 where 2,500 was asked would count twice, once as paid and once in what is asked for.
+- *Reading B:* two cycles, the one in which the payment entered and the one in which the correction was applied; and the payment leaves the cycle that it entered and counts only where it belongs.
+- *Here today:* B ("The judgement", rules 1 and 3; `PAGE`-135 for the cycle of the correction).
+
+**2. Do late payments count on the statement whose own payment was held up?** The bank held up 1,000, the cardholder paid 1,500 after the due day, and 2,500 were asked.
+
+- *Reading A, disputes:* all payments up to the next cut count, so the fee goes.
+- *Reading B:* only payments by the due day count, so the fee holds. The statement asked for the right amount.
+- *Here today:* B (HR-W15, J74). One late credit can come by either way, since it is also a billing error (1026.13(a)(4)); the two ways then end differently.
+
+**3. Which sum has a cycle that was charged from its first day and now is not?**
+
+- *Reading A:* `late_sum`, collected day by day.
+- *Reading B:* `DISP`-079, worked out as if every payment had come on the due day. The cardholder gains a little.
+- *Here today:* A (`PAGE`-132, -134; J5, J57). An account can have only one.
+
+**4. Which comes first when a later payment brings something back, and an account has both a corrected place and an ended dispute?**
+
+- *Reading A:* the place, by its number, then the dispute.
+- *Reading B:* the dispute, by its `k`, then the place.
+- *Here today:* the lowest place (`PAGE`-135); disputes are not known. `DISP`-093 takes the lowest dispute. The amount is the same; where it is booked is not.
+
 ## What Julian and the coordinator should see
 
 **1. This version reverses a ruling of the owner** (D-006 and D-017: a late fee is never waived or reversed). It stands at the top of the decision page, with the case against it. A veto takes out record kind 22, the judgement and VM1 to VM7, VM9, VM10 and VM11; the page and the notices of the minimum payment stay.
 
-**2. After a correction the cardholder has lost nothing.** After a waiver the interest on the fee stays with him (J49: 49 cents).
+**2. After a correction the cardholder has lost nothing** (up to 42.9 million dollars of interest). After a waiver the interest on the fee stays with him (J49: 49 cents).
 
 **3. Where the text differs from the draft:** the two run settings are ceilings on the fee amounts, and nothing limits how often an issuer waives; the notices are stored; the draft's 2,442 after a waiver of 27 February is 2,436; the notice "never repays" can arise, for balances above a thousand million cents; a saving below 0 is shown as 0 (HR-W11).
 
@@ -91,18 +131,18 @@ Python 3 in the worktree on 30 December, `nice -n 15`. The laptop was last suspe
 
 | Command | Result |
 |---|---|
-| `statement_check.py examples` | both models equal the stated values on 78 of 78 examples, 4,880 values each. Model A wrote the tables, so its own agreement says little (see *Not verified*) |
+| `statement_check.py examples` | both models equal the stated values on 78 of 78 examples, 4,881 values each. Model A wrote the tables, so its own agreement says little (see *Not verified*) |
 | `statement_check.py raised` | 3,983 numbers of the results raised by one, one at a time: 0 not noticed |
 | `statement_check.py compare 320 1000` | 440 streams (320 mixed, 80 regular, 40 aimed), 0 differences, 0 violated invariants; 137,940 records, 48,259 barriers, 2,400 single restarts, 90,204 restarts in a row; 400 streams at this version, 40 at version 8; 800 pairs of version 8 and this version agree when the fee credits are left out; 420 corrections, 217 waivers, 14 fees that hold in part, 41 cut cycles whose grace came back, 18 statements met by a payment after the due day; 1,760 settings of fees and ceilings start or are refused alike |
 | `statement_check.py world 800 2600` | 643 accounts with one or two payments entered late and corrected, each beside the same account without the mistake; 743 corrections, 515 with interest, 239 payments entered after the next cut, 214 accounts with missing TICKs. 347 of 347 that can be compared to the cent are equal. 285 were in credit on some day: 225 equal, 60 owe less. 11 owe less for the two other reasons (9 and 2). Nobody owes more. 157 left out, because the range ends first |
-| `statement_check.py misreadings 160` | 97 of 97 planted misreadings show on a stream and break at least one example; 20 pass every invariant. Not one single run: all 97 went over 200 streams in two halves; after J74 to J78 and the aimed streams `edge` were added, those that had been silent, rare or without an example went again (30, then 5 on `edge` alone). Nine show on fewer than five of the streams |
+| `statement_check.py misreadings 160` | 98 of 98 planted misreadings show on a stream and break at least one example; 20 pass every invariant. Not one single run: 97 went over 200 streams in two halves; after J74 to J78 and the aimed streams `edge` were added, those that had been silent, rare or without an example went again (30, then 5 on `edge` alone); the 98th, a program that does not judge the statement whose payment was late, on 40 streams. Nine show on fewer than five of the streams |
 | `statement_check.py planted` | 29 of 29 planted images give the invariant wanted, or none where none is expected |
 | `statement_check.py vectors` | 110 vectors, 27,890 records, 0 differences, both models |
 | `statement_world.py` | without waivers and held-up payments the set `interest` has the records of version 8, 14,886. The set `statement`, with new shares: 15,009 records, 52 waivers, 64 corrections, 79 payments held up; every situation of its floor occurs, one of them once; W24 holds; the busiest account has 275 requests of 512; sha256 `e69372b78c47b7f0fce41af093a634a627c0822e9501c3f0c3d65c93bcff29ea` |
 | `statement_world.py attacks` | kinds 73 to 85 on four targets each, 81 on six, one for each value, in two processes: 73 and 74 change no table; 75 and 79 to 84 dead-letter the record each time; with 85 no record is refused and nobody owes more. W24 was asked of every fourth fee credit: it breaks for the kinds that world §17.5 names and for no other. The other entries of the column "Breaks" were read off the edits and not run |
-| `statement_prose.py` | 79 equations, 78 examples, 19 sentences that state an example, the drawn pages of J1, 20 wrong programs, 29 planted images, 97 mutants, the settings of the world and 91 texts with figures agree with code and runs; 587 numbers raised by one: 0 not noticed |
+| `statement_prose.py` | 83 equations, 78 examples, 19 sentences that state an example, the drawn pages of J1, 20 wrong programs, 29 planted images, 98 mutants, the settings of the world and 91 texts with figures agree with code and runs; 599 numbers raised by one: 0 not noticed |
 
-Scripts beside this page: `lines_check.py` (3,215 lines, 245 new; ids unique, every cited id exists, every new id cited by a design document, one "shall" each, all `[ ]`; no marker of an old line changed, 47 old lines bounded; no network named in a specs file) and `sections_check.py` (164 section references in the added text, none to a missing section). `exact.py` is the prototype of the first round and is superseded.
+Scripts beside this page: `lines_check.py` (3,215 lines, 245 new; ids unique, every cited id exists, every new id cited by a design document, one "shall" each, all `[ ]`; no marker of an old line changed, 47 old lines bounded; no network named in a specs file) and `sections_check.py` (165 section references in the added text, none to a missing section). `exact.py` is the prototype of the first round and is superseded.
 
 **Rust: not run.** Two tests read a document that I changed:
 
