@@ -20,8 +20,8 @@ from complete_a import CHECKPOINT, COUNTS, DECIDE, F, NEVER, NEW, OPENACC, SUMS,
 from standin_docs import ROOT, documents, planted, told
 
 BASE = '792f11d5'                                           # versions 1 to 5 and the text of version 6
-OWN = {'RULES-STANDIN': (92, 178), 'ENGINE-OPS': (100, 116), 'ENGINE-TICK': (46, 49), 'ENGINE-SETTLE': (93, 97), 'ENGINE-RUN': (235, 240),
-       'WORLD': (539, 603), 'PROOF': (1378, 1418)}
+OWN = {'RULES-STANDIN': (92, 178), 'ENGINE-OPS': (351, 367), 'ENGINE-TICK': (221, 224), 'ENGINE-SETTLE': (261, 265), 'ENGINE-RUN': (441, 446),
+       'WORLD': (1421, 1485), 'PROOF': (2191, 2231)}
 BOUND = {**{'RULES-STANDIN-%03d' % n: 'to 16' for n in (3, 4, 18, 26, 28, 34, 37, 38, 39, 52, 54, 55, 57, 63, 68, 71, 72, 74, 75, 76, 77, 78, 79, 80, 81,
                                                         83, 84, 85, 86, 87, 88)},
          'RULES-STANDIN-027': 'where `R` is 17 or higher one to which `STANDIN-135` applies', 'RULES-LIFE-008': '4 to 16', 'RULES-LIFE-026': '17 or higher', 'RULES-WIRE-124': '17', 'RULES-WIRE-013': '17',
@@ -194,7 +194,7 @@ def facts():
     says(W_, r'comes after the mark \([^|]*\| 5; 1 \| (\d+); (\d+) \|', at('report of a refusal'), at('report after the mark'))
     says(W_, r'ends with a difference \([^|]*\| 1 \| (\d+) \|', at('breaks'))
     says(W_, r'the oracle counts (\d+) breaks with its silences', still['breaks'])
-    says(W_, r'\| `LATE_LOSS` \| (\d+) \|', 17)
+    says(W_, r'\| `LATE_LOSS` \| (\d+) \|', 38)
     says(W_, r'Kinds (\d+) to (\d+) come after those of version 6', min(w.KINDS), max(w.KINDS))
     for k, name in w.KINDS.items():
         says(W_, r'\| (\d+) \| `%s` \|' % name, k)
@@ -221,7 +221,7 @@ def facts():
 
 
 def docs_table(text):
-    part = text.split('### 17.4 Invariants')[1].split('### 17.5')[0]
+    part = text.split('### 27.4 Invariants')[1].split('### 27.5')[0]
     return [([x.strip() for x in l.strip('|').split('|')], l) for l in part.split('\n') if re.match(r'\| S\d+ ', l)]
 
 
@@ -246,7 +246,7 @@ MUTANTS = {  # a mutant of the proof leaf: how the misreading of complete_check.
 
 def mutants(docs):
     """Each mutant of the proof leaf that is a misreading of complete_check.py too breaks the example its row names."""
-    part = docs['proof/proof-design.md'].split('### 17.5 Mutants')[1].split('### 17.6')[0]
+    part = docs['proof/proof-design.md'].split('### 27.5 Mutants')[1].split('### 27.6')[0]
     rows, err = dict(re.findall(r'^\| (.*?) \| .*?\b(S\d+)\b', part, re.M)), []
     for what, begins in MUTANTS.items():
         plant = next(p for name, *p in c.W if name.startswith(begins))

@@ -110,7 +110,7 @@ Seven named parameter sets exist:
 - `expiry`: a small version 4 world of ten weeks, with holds that expire (§2.6).
 - `limits`: a small version 5 world of a whole year, with request limits from August on (§2.7).
 - `standin`: a small version 6 world of eleven weeks, with silent issuers and advices (§2.8).
-- `standin-days`: a small version 17 world of four months, with silences of up to five days and late answers (§15.1).
+- `standin-days`: a small version 17 world of four months, with silences of up to five days and late answers (§25.1).
 
 The values of `N` are the card year's own, chosen to hold the busiest account of each set.
 
@@ -1398,13 +1398,13 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 - `docs/intent/core/abi/abi-design.md` §3 to §5: envelope, control records and validation order
 - `docs/intent/dst/conformance/conformance-design.md` §4.1: SplitMix64
 
-## 15. Stand-In Completed (Rules Version 17)
+## 25. Stand-In Completed (Rules Version 17)
 
-A version 17 world is a version 6 world with longer silences, with the issuer's late answers, with reports of refusals, and with a loss of some of both. What this document says of version 6 parameters, streams, manifests and mutations holds for version 17 as well, except as this section says. The rules are in `../rules/stand-in-complete-design.md`, and the reference model gets their six new parameters (`NC-GYM-CARD-WORLD-551`).
+A version 17 world is a version 6 world with longer silences, with the issuer's late answers, with reports of refusals, and with a loss of some of both. What this document says of version 6 parameters, streams, manifests and mutations holds for version 17 as well, except as this section says. The rules are in `../rules/stand-in-complete-design.md`, and the reference model gets their six new parameters (`NC-GYM-CARD-WORLD-1433`).
 
-### 15.1 Settings
+### 25.1 Settings
 
-Version 17 parameters have these eight settings beside those of version 6, and no other parameters have one (`NC-GYM-CARD-WORLD-543`):
+Version 17 parameters have these eight settings beside those of version 6, and no other parameters have one (`NC-GYM-CARD-WORLD-1425`):
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -1417,9 +1417,9 @@ Version 17 parameters have these eight settings beside those of version 6, and n
 | `late_answer_lost_permille` | 50 | `0 … 1000` | Late answers per 1,000 that never arrive |
 | `advice_lost_permille` | 50 | `0 … 1000` | Reports per 1,000 that never arrive |
 
-Two settings of version 6 have another range here: `standin_day_count` is at most 31, and `outage_max_s` may be up to 432,000, which is five days. Neither the four sums nor the four numbers may fall from one day to the next. Values outside are refused (`NC-GYM-CARD-WORLD-544`), those on the bounds are not (`NC-GYM-CARD-WORLD-546`). In the interface the settings are the type `Rules::V17` (`NC-GYM-CARD-WORLD-545`). `set_rules_version` adds the defaults when it makes version 17 (`NC-GYM-CARD-WORLD-540`), changes nothing at version 17 (`NC-GYM-CARD-WORLD-541`) and takes the eight away when it makes a lower version (`NC-GYM-CARD-WORLD-542`); a value of the other two that the lower version does not accept is then refused by `validate`.
+Two settings of version 6 have another range here: `standin_day_count` is at most 31, and `outage_max_s` may be up to 432,000, which is five days. Neither the four sums nor the four numbers may fall from one day to the next. Values outside are refused (`NC-GYM-CARD-WORLD-1426`), those on the bounds are not (`NC-GYM-CARD-WORLD-1428`). In the interface the settings are the type `Rules::V17` (`NC-GYM-CARD-WORLD-1427`). `set_rules_version` adds the defaults when it makes version 17 (`NC-GYM-CARD-WORLD-1422`), changes nothing at version 17 (`NC-GYM-CARD-WORLD-1423`) and takes the eight away when it makes a lower version (`NC-GYM-CARD-WORLD-1424`); a value of the other two that the lower version does not accept is then refused by `validate`.
 
-**The set `standin-days`** is `standin` with `rules_version = 17` and these changes (`NC-GYM-CARD-WORLD-539`): `end_date = 2028-04-30`, `approvals_per_account = 512`, `activity_classes` (1, 1,500), (1, 2,500), `standin_day_sum = 20000`, `standin_day2_sum = 30000`, `standin_day3_sum = 40000`, `standin_day4_sum = 45000`, `standin_day_count = 2`, `standin_day2_count = 4`, `standin_day3_count = 5`, `standin_day4_count = 6`, `answer_slow_permille = 200`, `answer_slow_max_ms = 20000`, `outage_permille = 60`, `outage_max_s = 432000`, `advice_delay_max_s = 43200`, `late_answer_lost_permille = 100` and `advice_lost_permille = 30`. It has 12,214 records.
+**The set `standin-days`** is `standin` with `rules_version = 17` and these changes (`NC-GYM-CARD-WORLD-1421`): `end_date = 2028-04-30`, `approvals_per_account = 512`, `activity_classes` (1, 1,500), (1, 2,500), `standin_day_sum = 20000`, `standin_day2_sum = 30000`, `standin_day3_sum = 40000`, `standin_day4_sum = 45000`, `standin_day_count = 2`, `standin_day2_count = 4`, `standin_day3_count = 5`, `standin_day4_count = 6`, `answer_slow_permille = 200`, `answer_slow_max_ms = 20000`, `outage_permille = 60`, `outage_max_s = 432000`, `advice_delay_max_s = 43200`, `late_answer_lost_permille = 100` and `advice_lost_permille = 30`. It has 12,214 records.
 
 - **Silences of up to five days**, so that blocks reach day 4 and end there with the issuer still silent.
 - **Many slow answers**, so that late answers come in numbers, and an answer in time soon ends a block.
@@ -1429,38 +1429,38 @@ What the oracle shows for this stream is its floor. Each count is at least what 
 
 | Situation | At least | There are |
 |---|---|---|
-| Approved by the network on each day of a block (`NC-GYM-CARD-WORLD-562`) | 1 | 618 on day 1, 169, 73 and 32 |
-| Refused by the block, where limits that start again each day approve (`NC-GYM-CARD-WORLD-563`) | 5 | 52 |
-| Approved by the block, where the limits of day 1 refuse (`NC-GYM-CARD-WORLD-564`) | 5 | 191 |
-| A block ends after an answer in time on each of the days 1 to 3, and after day 4 (`NC-GYM-CARD-WORLD-565`) | 1 | 238, 191, 37 and 49 |
-| A CHECKPOINT at which a block stands on day 2, 3 and 4 (`NC-GYM-CARD-WORLD-566`) | 3 | 278, 86 and 49 |
-| Refused by the issuer only because of a late yes in its window (`NC-GYM-CARD-WORLD-567`) | 1 | 4 |
-| A report of a refusal; a report that comes after the mark (`NC-GYM-CARD-WORLD-568`) | 5; 1 | 205; 190 |
-| A block that ends with a difference (`NC-GYM-CARD-WORLD-569`) | 1 | 117 |
+| Approved by the network on each day of a block (`NC-GYM-CARD-WORLD-1444`) | 1 | 618 on day 1, 169, 73 and 32 |
+| Refused by the block, where limits that start again each day approve (`NC-GYM-CARD-WORLD-1445`) | 5 | 52 |
+| Approved by the block, where the limits of day 1 refuse (`NC-GYM-CARD-WORLD-1446`) | 5 | 191 |
+| A block ends after an answer in time on each of the days 1 to 3, and after day 4 (`NC-GYM-CARD-WORLD-1447`) | 1 | 238, 191, 37 and 49 |
+| A CHECKPOINT at which a block stands on day 2, 3 and 4 (`NC-GYM-CARD-WORLD-1448`) | 3 | 278, 86 and 49 |
+| Refused by the issuer only because of a late yes in its window (`NC-GYM-CARD-WORLD-1449`) | 1 | 4 |
+| A report of a refusal; a report that comes after the mark (`NC-GYM-CARD-WORLD-1450`) | 5; 1 | 205; 190 |
+| A block that ends with a difference (`NC-GYM-CARD-WORLD-1451`) | 1 | 117 |
 
-No CHECKPOINT of it lies between a request and its late answer (`../rules/stand-in-complete-design.md` §14). The streams for that are in `../proof/proof-design.md` §17.
+No CHECKPOINT of it lies between a request and its late answer (`../rules/stand-in-complete-design.md` §14). The streams for that are in `../proof/proof-design.md` §27.
 
-### 15.2 Draws
+### 25.2 Draws
 
 | Concern | Number | Key | Draws, in order |
 |---|---|---|---|
-| `LATE_LOSS` | 17 | account, key day, candidate | `chance(late_answer_lost_permille)`; `chance(advice_lost_permille)`, both always (`NC-GYM-CARD-WORLD-553`) |
+| `LATE_LOSS` | 38 | account, key day, candidate | `chance(late_answer_lost_permille)`; `chance(advice_lost_permille)`, both always (`NC-GYM-CARD-WORLD-1435`) |
 
-It is drawn from in version 17 worlds only, so every other world keeps its draws. A purchase attempt keeps its account, time, merchant, amount and number when the version changes from 6 to 17 or one of the eight settings changes (`NC-GYM-CARD-WORLD-549`). A version 17 world with no silence and no answer above the timer has the ingress bytes of the version 6 world with the same settings (`NC-GYM-CARD-WORLD-550`).
+It is drawn from in version 17 worlds only, so every other world keeps its draws. A purchase attempt keeps its account, time, merchant, amount and number when the version changes from 6 to 17 or one of the eight settings changes (`NC-GYM-CARD-WORLD-1431`). A version 17 world with no silence and no answer above the timer has the ingress bytes of the version 6 world with the same settings (`NC-GYM-CARD-WORLD-1432`).
 
-**Silences.** `OUTAGE` is drawn as at version 6. A silence can cover a request when it began on the same day or on one of the five days before (`NC-GYM-CARD-WORLD-552`); at version 6, where no silence is longer than a day, one day before is enough.
+**Silences.** `OUTAGE` is drawn as at version 6. A silence can cover a request when it began on the same day or on one of the five days before (`NC-GYM-CARD-WORLD-1434`); at version 6, where no silence is longer than a day, one day before is enough.
 
-### 15.3 Late answers and reports
+### 25.3 Late answers and reports
 
-- **The late answer.** Every late request whose issuer answers at all has one, unless the first draw loses it (`NC-GYM-CARD-WORLD-554`). It stands at the request's time plus its `answer_ms` (`NC-GYM-CARD-WORLD-555`), after everything else of that millisecond (rank 8, by approval slot id, `NC-GYM-CARD-WORLD-556`). It is a message of one `LATE_ANSWER` leg with the request's amount and its payload (`NC-GYM-CARD-WORLD-557`). One at or after `end` is not written and counted in `late_answers_beyond_range` (`NC-GYM-CARD-WORLD-558`).
-- **The report.** Every late request with a log entry has one, whether the network approved or refused it, unless the second draw loses it (`NC-GYM-CARD-WORLD-559`). Its time is that of version 6: `1 + below(advice_delay_max_s)` seconds after the end of the silence, or after the request where the issuer was slow.
-- **What is lost** is counted (`NC-GYM-CARD-WORLD-560`). A generated world never writes a wrong amount, a repeat or a late answer without its request. Those are mutations.
+- **The late answer.** Every late request whose issuer answers at all has one, unless the first draw loses it (`NC-GYM-CARD-WORLD-1436`). It stands at the request's time plus its `answer_ms` (`NC-GYM-CARD-WORLD-1437`), after everything else of that millisecond (rank 13, by approval slot id, `NC-GYM-CARD-WORLD-1438`). It is a message of one `LATE_ANSWER` leg with the request's amount and its payload (`NC-GYM-CARD-WORLD-1439`). One at or after `end` is not written and counted in `late_answers_beyond_range` (`NC-GYM-CARD-WORLD-1440`).
+- **The report.** Every late request with a log entry has one, whether the network approved or refused it, unless the second draw loses it (`NC-GYM-CARD-WORLD-1441`). Its time is that of version 6: `1 + below(advice_delay_max_s)` seconds after the end of the silence, or after the request where the issuer was slow.
+- **What is lost** is counted (`NC-GYM-CARD-WORLD-1442`). A generated world never writes a wrong amount, a repeat or a late answer without its request. Those are mutations.
 
-**Breaks need no loss.** With both losses at 0 and `advice_delay_max_s = 1`, a world with silences still has blocks that end before their reports can arrive, and one without silences has none (`NC-GYM-CARD-WORLD-561`). For `standin-days` with those settings up to 2028-02-29 the oracle counts 13 breaks with its silences and 0 with `outage_permille = 0`.
+**Breaks need no loss.** With both losses at 0 and `advice_delay_max_s = 1`, a world with silences still has blocks that end before their reports can arrive, and one without silences has none (`NC-GYM-CARD-WORLD-1443`). For `standin-days` with those settings up to 2028-02-29 the oracle counts 13 breaks with its silences and 0 with `outage_permille = 0`.
 
-### 15.4 The manifest
+### 25.4 The manifest
 
-A version 17 manifest has `rules_version = 17`, the thirty-five lines of versions 2 to 6 and thirteen more (`NC-GYM-CARD-WORLD-570`):
+A version 17 manifest has `rules_version = 17`, the thirty-five lines of versions 2 to 6 and thirteen more (`NC-GYM-CARD-WORLD-1452`):
 
 | Directly after | Lines |
 |---|---|
@@ -1469,42 +1469,42 @@ A version 17 manifest has `rules_version = 17`, the thirty-five lines of version
 | `records_advice` | `records_late_answer` |
 | `advices_beyond_range` | `advices_lost`, `late_answers`, `late_answers_beyond_range`, `late_answers_lost` |
 
-Example S121 of `../rules/stand-in-complete-examples.md` has them with their default values. The reader refuses the thirteen at another version (`NC-GYM-CARD-WORLD-572`), and at version 17 their absence (`NC-GYM-CARD-WORLD-573`) and values that §15.1 does not accept (`NC-GYM-CARD-WORLD-574`), each with a message of its own (`NC-GYM-CARD-WORLD-575`). `WorldParams::lines` has the parameter lines (`NC-GYM-CARD-WORLD-571`), and an edited stream may have its records counted anew (`NC-GYM-CARD-WORLD-590`).
+Example S121 of `../rules/stand-in-complete-examples.md` has them with their default values. The reader refuses the thirteen at another version (`NC-GYM-CARD-WORLD-1454`), and at version 17 their absence (`NC-GYM-CARD-WORLD-1455`) and values that §25.1 does not accept (`NC-GYM-CARD-WORLD-1456`), each with a message of its own (`NC-GYM-CARD-WORLD-1457`). `WorldParams::lines` has the parameter lines (`NC-GYM-CARD-WORLD-1453`), and an edited stream may have its records counted anew (`NC-GYM-CARD-WORLD-1472`).
 
-### 15.5 Well-formed streams
+### 25.5 Well-formed streams
 
 | Id | Property at version 17 |
 |---|---|
-| W3, W15 | The known kinds are 1 to 7 and 17; `LATE_ANSWER` stands after `ADVICE` in the order (`NC-GYM-CARD-WORLD-576`, `NC-GYM-CARD-WORLD-578`) |
-| W9 | A message may be one `LATE_ANSWER` leg (`NC-GYM-CARD-WORLD-577`) |
-| W11 | A `LATE_ANSWER` names in `domain_id` the AUTH slot of its account, equal to its `account_slot`, an approval of that account, and its issuer (`NC-GYM-CARD-WORLD-580`) |
-| W16 | `late_answers` is the number of `LATE_ANSWER` legs in the file (`NC-GYM-CARD-WORLD-581`) |
-| W22 | Each `LATE_ANSWER` names a late request that stands before it and whose issuer answers at all, has its amount and its payload, is stamped with the request's time plus its answer time, and is the only one for it (`NC-GYM-CARD-WORLD-582`) |
+| W3, W15 | The known kinds are 1 to 7 and 17; `LATE_ANSWER` stands after `ADVICE` in the order (`NC-GYM-CARD-WORLD-1458`, `NC-GYM-CARD-WORLD-1460`) |
+| W9 | A message may be one `LATE_ANSWER` leg (`NC-GYM-CARD-WORLD-1459`) |
+| W11 | A `LATE_ANSWER` names in `domain_id` the AUTH slot of its account, equal to its `account_slot`, an approval of that account, and its issuer (`NC-GYM-CARD-WORLD-1462`) |
+| W16 | `late_answers` is the number of `LATE_ANSWER` legs in the file (`NC-GYM-CARD-WORLD-1463`) |
+| W37 | Each `LATE_ANSWER` names a late request that stands before it and whose issuer answers at all, has its amount and its payload, is stamped with the request's time plus its answer time, and is the only one for it (`NC-GYM-CARD-WORLD-1464`) |
 
-The records of kind 17 are counted by themselves and compared with `records_late_answer` (`NC-GYM-CARD-WORLD-579`). W21 holds as at version 6. An `ADVICE` for a request that the network refused keeps it. `check` judges no W22 below version 17 (`NC-GYM-CARD-WORLD-584`), and at version 17 reports every property that a stream breaks (`NC-GYM-CARD-WORLD-583`). It does not see `advices_lost`, `late_answers_lost` or `late_answers_beyond_range`: a late request without a late answer or a report may have been declined unlogged, lost, or been too near the end.
+The records of kind 17 are counted by themselves and compared with `records_late_answer` (`NC-GYM-CARD-WORLD-1461`). W21 holds as at version 6. An `ADVICE` for a request that the network refused keeps it. `check` judges no W37 below version 17 (`NC-GYM-CARD-WORLD-1466`), and at version 17 reports every property that a stream breaks (`NC-GYM-CARD-WORLD-1465`). It does not see `advices_lost`, `late_answers_lost` or `late_answers_beyond_range`: a late request without a late answer or a report may have been declined unlogged, lost, or been too near the end.
 
-### 15.6 Mutations
+### 25.6 Mutations
 
-Kinds 65 to 74 come after those of version 6 (`NC-GYM-CARD-WORLD-585`) and exist at version 17 alone (`NC-GYM-CARD-WORLD-586`). Late answers are messages, from which the older kinds choose as well (`NC-GYM-CARD-WORLD-587`). `unknown_kind` offers 0, 18 and 65,535 here (`NC-GYM-CARD-WORLD-588`). An edited stream keeps the settings and counts of its base (`NC-GYM-CARD-WORLD-589`).
+Kinds 164 to 173 come after those of version 6 (`NC-GYM-CARD-WORLD-1467`) and exist at version 17 alone (`NC-GYM-CARD-WORLD-1468`). Late answers are messages, from which the older kinds choose as well (`NC-GYM-CARD-WORLD-1469`). `unknown_kind` offers 0, 18 and 65,535 here (`NC-GYM-CARD-WORLD-1470`). An edited stream keeps the settings and counts of its base (`NC-GYM-CARD-WORLD-1471`).
 
 | No. | Name | Targets | Edit | Breaks |
 |---|---|---|---|---|
-| 65 | `late_answer_lost` | late answers | The record is removed (`NC-GYM-CARD-WORLD-591`) | W16 |
-| 66 | `late_answer_repeated` | late answers | A copy is inserted directly after it (`NC-GYM-CARD-WORLD-592`) | W9, W16, W22 |
-| 67 | `late_answer_after_step` | late answers | It moves to directly after the next TICK, contents unchanged (`NC-GYM-CARD-WORLD-593`) | W4, W5 |
-| 68 | `late_answer_before_request` | late answers | It moves to directly before its request, contents unchanged (`NC-GYM-CARD-WORLD-594`) | W4, W22 |
-| 69 | `late_answer_changed` | late answers | `primary_value` becomes 1, or 2 when it is 1 (`NC-GYM-CARD-WORLD-595`) | W22 |
-| 70 | `late_answer_other_issuer` | late answers | `issuer` becomes one higher, modulo 65,536 (`NC-GYM-CARD-WORLD-596`) | W11, W22 |
-| 71 | `late_answer_payload_nonzero` | late answers | Payload byte `20 + below(44)` becomes 1 (`NC-GYM-CARD-WORLD-597`) | W3, W22 |
-| 72 | `late_answer_bad_timestamp` | late answers | `timestamp_ns` becomes the drawn one of 0, `OPEN_NS − 1`, `END_NS` and the largest `u64` (`NC-GYM-CARD-WORLD-598`) | W5, W22 |
-| 73 | `late_answer_stray` | requests in time | A `LATE_ANSWER` with the request's message number, payload and amount, one nanosecond later, is inserted directly after its record leg (`NC-GYM-CARD-WORLD-599`) | W9, W16, W22 |
-| 74 | `late_answer_invented` | requests whose issuer never answers | The same (`NC-GYM-CARD-WORLD-600`) | W9, W16, W22 |
+| 164 | `late_answer_lost` | late answers | The record is removed (`NC-GYM-CARD-WORLD-1473`) | W16 |
+| 165 | `late_answer_repeated` | late answers | A copy is inserted directly after it (`NC-GYM-CARD-WORLD-1474`) | W9, W16, W37 |
+| 166 | `late_answer_after_step` | late answers | It moves to directly after the next TICK, contents unchanged (`NC-GYM-CARD-WORLD-1475`) | W4, W5 |
+| 167 | `late_answer_before_request` | late answers | It moves to directly before its request, contents unchanged (`NC-GYM-CARD-WORLD-1476`) | W4, W37 |
+| 168 | `late_answer_changed` | late answers | `primary_value` becomes 1, or 2 when it is 1 (`NC-GYM-CARD-WORLD-1477`) | W37 |
+| 169 | `late_answer_other_issuer` | late answers | `issuer` becomes one higher, modulo 65,536 (`NC-GYM-CARD-WORLD-1478`) | W11, W37 |
+| 170 | `late_answer_payload_nonzero` | late answers | Payload byte `20 + below(44)` becomes 1 (`NC-GYM-CARD-WORLD-1479`) | W3, W37 |
+| 171 | `late_answer_bad_timestamp` | late answers | `timestamp_ns` becomes the drawn one of 0, `OPEN_NS − 1`, `END_NS` and the largest `u64` (`NC-GYM-CARD-WORLD-1480`) | W5, W37 |
+| 172 | `late_answer_stray` | requests in time | A `LATE_ANSWER` with the request's message number, payload and amount, one nanosecond later, is inserted directly after its record leg (`NC-GYM-CARD-WORLD-1481`) | W9, W16, W37 |
+| 173 | `late_answer_invented` | requests whose issuer never answers | The same (`NC-GYM-CARD-WORLD-1482`) | W9, W16, W37 |
 
-What the oracle says of them over `standin-days`: a repeat and a stray leave every table as it is (`NC-GYM-CARD-WORLD-601`); 71 and 72 are dead letters with reason 11 (`NC-GYM-CARD-WORLD-602`); a late answer that is lost and one moved behind the step give the same tables (`NC-GYM-CARD-WORLD-603`); and an invented one is taken where the account has the credit (`../rules/stand-in-complete-design.md` §14).
+What the oracle says of them over `standin-days`: a repeat and a stray leave every table as it is (`NC-GYM-CARD-WORLD-1483`); 71 and 72 are dead letters with reason 11 (`NC-GYM-CARD-WORLD-1484`); a late answer that is lost and one moved behind the step give the same tables (`NC-GYM-CARD-WORLD-1485`); and an invented one is taken where the account has the credit (`../rules/stand-in-complete-design.md` §14).
 
-`GENERATOR_VERSION` stays 1: no stream of an older version changes. `standin-days` and its mutation with every kind of version 17 once are pinned like the sets of §3.4 (`NC-GYM-CARD-WORLD-547`, `NC-GYM-CARD-WORLD-548`).
+`GENERATOR_VERSION` stays 1: no stream of an older version changes. `standin-days` and its mutation with every kind of version 17 once are pinned like the sets of §3.4 (`NC-GYM-CARD-WORLD-1429`, `NC-GYM-CARD-WORLD-1430`).
 
-### 15.7 Decisions
+### 25.7 Decisions
 
 | Decision | Chosen | Rejected | Why |
 |---|---|---|---|

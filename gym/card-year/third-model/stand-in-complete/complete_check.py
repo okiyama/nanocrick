@@ -368,7 +368,7 @@ def misreadings(n, part=0, of=1, enough=10):
     return not missed
 
 
-# -- images that a checker of the invariants is given (proof-design.md, section 17) -----------------------------------------
+# -- images that a checker of the invariants is given (proof-design.md, section 27) -----------------------------------------
 PLANTED = [  # example, its first CHECKPOINT (0) or one after the TICK of this time, (slot, byte, size, planted), with ingress and egress, reported
     ('S102', 0, (1, 38, 1, 1 << 5 | 3), False, 'VS7'),
     ('S102', 0, (1, 38, 1, 3 << 5 | 2), False, 'VS7'),

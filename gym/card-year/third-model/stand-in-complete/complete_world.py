@@ -2,7 +2,7 @@
 named set `standin-days` before any code is written.
 
     python3 complete_world.py           the stream of `standin` is still that of version 6; the floor of `standin-days`, the
-                                        manifest lines of version 17, properties W21 and W22, the mutation kinds 65 to 74
+                                        manifest lines of version 17, properties W21 and W37, the mutation kinds 164 to 173
 
 The generator is that of ../stand-in/standin_world.py with the changes of EDITS, each put in place of one text there: silences of
 up to five days, a late answer that follows its request by its answer time, a report of every late request, and a draw that loses
@@ -131,9 +131,9 @@ def read(lines):
     return six.read(old)
 
 
-# -- properties W21 and W22 ---------------------------------------------------------------------------------------------
-def w22(p, recs):
-    """The positions of the late answers that break W22: each names a late request that stands before it and whose issuer answers
+# -- properties W21 and W37 ---------------------------------------------------------------------------------------------
+def w37(p, recs):
+    """The positions of the late answers that break W37: each names a late request that stands before it and whose issuer answers
     at all, has its amount and its payload, is stamped with the request's time plus the answer time, and is the only one for it."""
     asked, seen, bad = {}, set(), []
     for i, r in enumerate(recs):
@@ -201,9 +201,9 @@ def floor(p, made=None):
             'at the end': dict(sorted(states.items())), 'blocks open at the end': sum(m.block(m.auth(a)) > 0 for a in range(A))}
 
 
-# -- the mutation kinds 65 to 74 -------------------------------------------------------------------------------------------
-KINDS = {65: 'late_answer_lost', 66: 'late_answer_repeated', 67: 'late_answer_after_step', 68: 'late_answer_before_request', 69: 'late_answer_changed',
-         70: 'late_answer_other_issuer', 71: 'late_answer_payload_nonzero', 72: 'late_answer_bad_timestamp', 73: 'late_answer_stray', 74: 'late_answer_invented'}
+# -- the mutation kinds 164 to 173 -------------------------------------------------------------------------------------------
+KINDS = {164: 'late_answer_lost', 165: 'late_answer_repeated', 166: 'late_answer_after_step', 167: 'late_answer_before_request', 168: 'late_answer_changed',
+         169: 'late_answer_other_issuer', 170: 'late_answer_payload_nonzero', 171: 'late_answer_bad_timestamp', 172: 'late_answer_stray', 173: 'late_answer_invented'}
 
 
 def mutated(p, recs, k, value=None, pick=0):
@@ -214,9 +214,9 @@ def mutated(p, recs, k, value=None, pick=0):
     for i, r in enumerate(recs):
         if is_(r, 2): decide.setdefault(u(r, 68, 4), i)
     ms = lambda i: u(recs[i], 80, 4)
-    if k <= 72:
+    if k <= 171:
         targets = [i for i, r in enumerate(recs) if is_(r, V)]
-    elif k == 73:                                           # a request that its issuer answered in time
+    elif k == 172:                                           # a request that its issuer answered in time
         targets = [i for i in decide.values() if ms(i) <= p['timer']]
     else:                                                   # one that its issuer never answers
         targets = [i for i in decide.values() if ms(i) == NEVER]
@@ -229,19 +229,19 @@ def mutated(p, recs, k, value=None, pick=0):
         x = bytearray(r)
         x[off:off + len(b)] = b
         return seal(x)
-    if k == 65: del recs[i]
-    if k == 66: recs.insert(i + 1, r)
-    if k == 67:
+    if k == 164: del recs[i]
+    if k == 165: recs.insert(i + 1, r)
+    if k == 166:
         recs.insert(next(j for j in range(i, len(recs)) if recs[j][22] == 0xFC) + 1, r)
         del recs[i]
-    if k == 68:
+    if k == 167:
         del recs[i]
         recs.insert(decide[u(r, 68, 4)], r)
-    if k == 69: recs[i] = put(r, 24, (1 if u(r, 24, 8) != 1 else 2).to_bytes(8, 'little'))
-    if k == 70: recs[i] = put(r, 78, ((u(r, 78, 2) + 1) % 65_536).to_bytes(2, 'little'))
-    if k == 71: recs[i] = put(r, 84 + value, b'\1')
-    if k == 72: recs[i] = put(r, 8, value.to_bytes(8, 'little'))
-    if k >= 73: recs.insert(i + 2, LATE(u(r, 64, 4), u(r, 68, 4), u(r, 24, 8), u(r, 8, 8) + 1, answer_ms=u(r, 80, 4), issuer=u(r, 78, 2)))
+    if k == 168: recs[i] = put(r, 24, (1 if u(r, 24, 8) != 1 else 2).to_bytes(8, 'little'))
+    if k == 169: recs[i] = put(r, 78, ((u(r, 78, 2) + 1) % 65_536).to_bytes(2, 'little'))
+    if k == 170: recs[i] = put(r, 84 + value, b'\1')
+    if k == 171: recs[i] = put(r, 8, value.to_bytes(8, 'little'))
+    if k >= 172: recs.insert(i + 2, LATE(u(r, 64, 4), u(r, 68, 4), u(r, 24, 8), u(r, 8, 8) + 1, answer_ms=u(r, 80, 4), issuer=u(r, 78, 2)))
     return recs, len(targets)
 
 
@@ -258,17 +258,17 @@ def attacks(p, made):
     m0, t0 = run(recs)
     ok, end = True, (p['end'] + 1) * DAY * 10**6
     for k in KINDS:
-        for v in {71: (0, 43), 72: (p['start'] * DAY * 10**6 - DAY * 10**6 - 1, end)}.get(k, (None,)):
+        for v in {170: (0, 43), 171: (p['start'] * DAY * 10**6 - DAY * 10**6 - 1, end)}.get(k, (None,)):
             same = dead = breaks = 0
             for pick in range(8):
                 got, total = mutated(p, recs, k, v, pick * 11)
                 m, t = run(got)
                 same += t == t0 and m.egress == m0.egress
                 dead += len(m.dlq)
-                breaks += bool(w22(p, got))
-            ok &= total > 0 and dead == 8 * (k in (71, 72))
-            ok &= same == 8 if k in (66, 73) else same < 8
-            print('kind', k, KINDS[k], '' if v is None else v, 'targets', total, 'of 8: as the base', same, 'dead letters', dead, 'break W22', breaks)
+                breaks += bool(w37(p, got))
+            ok &= total > 0 and dead == 8 * (k in (170, 171))
+            ok &= same == 8 if k in (165, 172) else same < 8
+            print('kind', k, KINDS[k], '' if v is None else v, 'targets', total, 'of 8: as the base', same, 'dead letters', dead, 'break W37', breaks)
     return ok
 
 
@@ -287,12 +287,12 @@ def main():
     for what, v in got.items():
         print('standin-days:', what, v)
     low = [k for k, v in FLOOR.items() if got.get(k, 0) < v]
-    print('standin-days: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W21 at', six.w21(standin_days, recs), 'breaks W22 at', w22(standin_days, recs), 'below the floor', low)
+    print('standin-days: sha256', hashlib.sha256(b''.join(recs)).hexdigest(), 'breaks W21 at', six.w21(standin_days, recs), 'breaks W37 at', w37(standin_days, recs), 'below the floor', low)
     quiet = {**standin_days, 'answer_lost': 0, 'report_lost': 0, 'advice_s': 1, 'outage_permille': 0, 'end': day('2028-02-29')}
     still = floor({**quiet, 'outage_permille': standin_days['outage_permille']}).get('breaks')
     none = floor(quiet)
     print('no loss and a delay of a second: breaks', still, 'without a silence', none.get('breaks'), 'of blocks', none.get('a block ends after an answer in time on day 1'))
-    return a == b and none.get('breaks') == 0 < still and not low and not six.w21(standin_days, recs) and not w22(standin_days, recs) and attacks(standin_days, made)
+    return a == b and none.get('breaks') == 0 < still and not low and not six.w21(standin_days, recs) and not w37(standin_days, recs) and attacks(standin_days, made)
 
 
 if __name__ == '__main__':

@@ -276,7 +276,7 @@ Each side has its own figures for the block. The network's are `standin_count` a
 
 **Why at the end of a block, and not each midnight.** No report can arrive while the issuer is unreachable. A comparison on the second midnight of an outage would find every approval missing and say nothing that the outage did not say already. The end of a block is the first moment at which it can say something: either an answer in time has shown that the issuer is back, or four days are over.
 
-**It can still speak too early.** A mark ends the block at the first midnight after the issuer's return. Reports that arrive after that midnight are late and not lost, and the block counts as a break. The same holds when a silence outlasts its block: on day 4 no report has come, and none could. A generated world with no lost report and a delay of one second still has breaks as long as its issuers fall silent, and has none when they are only slow (`../world/world-design.md` §15.3). So a count above 0 is not a count of lost reports.
+**It can still speak too early.** A mark ends the block at the first midnight after the issuer's return. Reports that arrive after that midnight are late and not lost, and the block counts as a break. The same holds when a silence outlasts its block: on day 4 no report has come, and none could. A generated world with no lost report and a delay of one second still has breaks as long as its issuers fall silent, and has none when they are only slow (`../world/world-design.md` §25.3). So a count above 0 is not a count of lost reports.
 
 | | At the end of the block | Later |
 |---|---|---|
