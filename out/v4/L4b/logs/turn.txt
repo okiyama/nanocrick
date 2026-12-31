@@ -74,3 +74,6 @@ start plants5e 2026-12-31T18:20:39-05:00 head bfd3bdea dirty 19 suspends 18 load
 plants5e exit 0 117 s: 14 passed, 6 failed, 0 ignored
 end plants5e 2026-12-31T18:22:39-05:00 head bfd3bdea dirty 19 suspends 18 load 8.31
 start leg4 2026-12-31T18:23:02-05:00 head 9be97e59 dirty 0 suspends 18 load 9.41
+leg4 exit 0 1288 s: 3202 passed, 0 failed, 18 ignored
+end leg4 2026-12-31T18:44:32-05:00 head 9be97e59 dirty 0 suspends 18 load 6.75
+start final6 2026-12-31T18:44:36-05:00 head a58113c7 dirty 0 suspends 18 load 6.75
