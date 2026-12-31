@@ -1,6 +1,6 @@
 # Rules version 23, chargebacks (the network's side of a dispute): for the inspector
 
-Branch `cc/cb-text`, base `cc/v11-text` at `78a76198`, head @HEAD@, not pushed. Worktree `/home/julian/Projects/nanocrick-cb-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/chargebacks/`. Source text: `decisions/chargebacks.md` on `cc/sk-chargebacks` at `ef5c5167`. Rulings: `out/chargebacks/RULINGS-CHARGEBACKS.md`. Beside this page: `NOTES.md` (what was worked by hand before any model ran), `NEED-OF-DISPUTES.md` (for the author of version 11).
+Branch `cc/cb-text`, base `cc/v11-text` at `78a76198`, head `02cb8ab3`, not pushed. Worktree `/home/julian/Projects/nanocrick-cb-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/chargebacks/`. Source text: `decisions/chargebacks.md` on `cc/sk-chargebacks` at `ef5c5167`. Rulings: `out/chargebacks/RULINGS-CHARGEBACKS.md`. Beside this page: `NOTES.md` (what was worked by hand before any model ran), `NEED-OF-DISPUTES.md` (for the author of version 11).
 
 Read in this order: `rules/chargebacks-design.md` (§5, §8 and §9.2 carry the weight), `rules/chargebacks-examples.md`, `rules/chargebacks-specs.md`, `decisions/chargebacks.md`, the two pair files (`rules/chargebacks-refunds-examples.md`, `rules/chargebacks-acquirers-examples.md`); then engine §14, world §18, proof §20. Not under this branch: merchant refunds, acquirers, versions 6, 10 and 12 to 22.
 
@@ -14,7 +14,7 @@ Python 3, 30 December, `nice -n 15`, machine load about 50, so times mean nothin
 |---|---|
 | `chargebacks_check.py examples` | both models equal the examples on 56 of 56, 2,343 values each |
 | `chargebacks_check.py raised` | 1,924 numbers in the results raised by one, one at a time: 0 not noticed |
-| `chargebacks_check.py compare`, seeds from 400 and from 500 | @CMP@: 0 differences between the models, 0 violated invariants. A restart after every barrier and single restarts change nothing. Each stream of version 23, without its orders and answers, gives version 11's bytes as `CHARGEBACK-007` says |
+| `chargebacks_check.py compare`, seeds from 400 and from 500 | 316 streams, 84,372 records, 30,380 barriers (the seeds from 400 before the last change to the streams `edge`): 0 differences between the models, 0 violated invariants. A restart after every barrier and single restarts change nothing. Each stream of version 23, without its orders and answers, gives version 11's bytes as `CHARGEBACK-007` says |
 | `chargebacks_check.py misreadings 5`, in two halves | 63 planted misreadings. 61 are shown by a stream and an example. The two about stand-in approvals are shown by RB22 alone, on none of 342 streams. 29 of the 61 pass every invariant on the streams tried and stand in design §12.1 |
 | `chargebacks_check.py planted` | 20 of 20 planted images give what proof §20.4 says |
 | `chargebacks_check.py write 24`, `vectors` | 90 vectors, 50 of them examples; both models give them, 0 differences |
@@ -122,6 +122,8 @@ By search, not complete: `tests/run-start.rs:1513`, `tests/world-check.rs:575`, 
 - `CHARGEBACK-110` to `-120` were exercised by no stream.
 - The digest of the set `chargebacks` comes from the Python generator alone. Run times, the floors of the hostile sets and the kills were not computed.
 - Whether real issuers take the forks as written is not known.
+
+Some of my commits brought in compiled Python files (`__pycache__`); the last commit removes them, and they stay in the branch's history.
 
 One of my commands was refused by the permission system early on: it would have extracted a shell script from my own transcript and run it unseen. I did not run it and wrote the script openly instead.
 

@@ -27,3 +27,9 @@
 
 - **From the disputes text (30 December):** its author reports that one need of this area is not met there: when a dispute ends, what is left of the purchase must be checked again. This text states the rule it needs, in words the disputes text can take at its fix round, and writes none of that text. Its forks that touch this area: money withheld is never charged later; the past-due mark stays; a refund after a credit pays the cardholder twice until the two texts are merged.
 - **Series:** invariants VB1 on, house rules HR-B (checked against every text branch: `out/vfinal/ALLOCATION.md`, last section). Acquirers' series is VQ and HR-Q.
+
+## After the text (30 December, 20:35; coordinator's working readings, Julian has not seen them)
+
+- The branch was rewritten once before its first push to take compiled Python files out of its history: the author's head `02cb8ab3` is now `77cde989` (nine commits, the same tree).
+- **Fork 8, how much a later refund takes back: the surplus rule** (only what refunds and credits together are above the posting), as the text recommends, because it gives the same total whichever of refund and dispute credit comes first. The lesser rule is the other side of the fork. The disputes text takes the same rule in its fix round.
+- DISPUTE `32..40` and APPROVAL `44..48` go back, by the text. (APPROVAL `44..48` is held by kinds of authorization; the text says it takes no byte there.)

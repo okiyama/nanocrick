@@ -123,7 +123,7 @@ Both choices follow the cardholder's money. What the published rules say is in s
 
 **5. Cardholders' money equals version 9's where every record uses the right bank.** Confirmed on 300 own streams, byte for byte on every slot of version 9 but APPROVAL 40 and 41 (row 3 of the table above).
 
-**6. Orders with two banks on one approval.** I ran 21. My model gives the author's result wherever the text has the case, and the invariants hold in all.
+**6. Orders with two banks on one approval.** I ran 21 on my model and on both models of the author: 42 comparisons, 0 differ, and the invariants hold in all. The table shows the ones that say something.
 
 | Order | Account | Bank 1 | Bank 3 | Unassigned |
 |---|---|---|---|---|
@@ -198,7 +198,7 @@ Rust places that read or list versions, slot kinds or the end of the table: `src
 
 ## 10. What I did not verify
 
-- The unchanged lines of the four leaves were not all read in full, as the brief asks. Read in full: those of the refunds page. Read at least in their first 200 to 560 characters: the lines on bytes of the parts page, the engine lines that name a version from 7 on, the proof lines from 1311 to 1429, the world lines from 405 to 515, and the proof and engine-run lines that say "or higher". The rest was searched by script for versions, table size and reserved bytes. B1 and B2 came from this. A contradiction in a line that names no version could remain.
+- The unchanged lines of the four leaves were not all read in full, as the brief asks. Read in full, but for the ends of the longest: those of the refunds page. Read in their first 200 to 560 characters: the lines on bytes of the parts page, the engine lines that name a version from 7 on, the proof lines from 1311 to 1429, the world lines from 405 to 515, and the proof and engine-run lines that say "or higher". The rest was searched by script for versions, table size and reserved bytes. B1 and B2 came from this. A contradiction in a line that names no version could remain.
 - `docs/lid/workflow.md` and the inspection of version 7 were not read, and the disputes text (`cc/v11-text`) only where it touches this area.
 - The pairs with versions 6, 8 and 10 to 18 cannot be run on this tree.
 - The Settlement Manual, the clearing specifications and the Chargeback Guide were not opened.

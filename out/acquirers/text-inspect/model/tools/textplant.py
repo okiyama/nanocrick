@@ -3,7 +3,7 @@ textplant.py CLONE"""
 import sys,os,subprocess
 C=os.path.abspath(sys.argv[1]); T=C+'/docs/intent/gym/card-year/'; M=C+'/gym/card-year/third-model/acquirers'
 env=dict(os.environ,PYTHONDONTWRITEBYTECODE='1')
-run=lambda *a: subprocess.run(['nice','-n','15','python3',*a],cwd=M,env=env,capture_output=True,text=True)
+run=lambda *a: subprocess.run(['python3',*a],cwd=M,env=env,capture_output=True,text=True)
 E='rules/acquirers-examples.md';G='rules/acquirers-design.md';K='decisions/acquirers.md';F='proof/proof-design.md';S='rules/acquirers-specs.md'
 P=[(E,"| 1 Jan 12:20 | `CLEARING`: slot 9, 10,000, `part` 0, `more` 0, bank 1 | dead letter, reason 11 |","| 1 Jan 12:20 | `CLEARING`: slot 9, 10,000, `part` 0, `more` 0, bank 1 | dropped |",'an outcome at intake'),
 (E,"The hold began at 10:00 on 1 January. At 00:00 on 8 January it is 6 days and 14 hours old","The hold began at 10:00 on 1 January. At 00:00 on 8 January it is 5 days and 14 hours old",'a small number in a sentence'),
@@ -28,14 +28,15 @@ P=[(E,"| 1 Jan 12:20 | `CLEARING`: slot 9, 10,000, `part` 0, `more` 0, bank 1 | 
 (S,"shall give response code 4 (`DECLINED_NO_ROUTE`), also when the account is not open, the limit","shall give response code 5 (`DECLINED_NO_ROUTE`), also when the account is not open, the limit",'a code in a requirement line'),
 (S,"0xBB31F9F0","0xBB31F9F1",'a CRC in a requirement line'),
 (S,"to `S / DAY_NS − 1`, also when","to `S / DAY_NS`, also when",'the closed day in a requirement line')]
+# P=[P[0]]+P[5:]  (used to go on after a stop)
 print('unchanged text:',run('/tmp/claude-1000/s/932045526554/scratchpad/acq-inspect-i80e/w/prosefast.py').returncode,run('acquirers_check.py','examples').returncode,flush=True)
 for f,a,b,what in P:
     t=open(T+f,encoding='utf-8').read()
-    if t.count(a)!=1: print('NOT PLANTED',what,t.count(a)); continue
-    open(T+f,'w',encoding='utf-8').write(t.replace(a,b))
+    if t.count(a)!=1 and what!='an outcome at intake': print('NOT PLANTED',what,t.count(a)); continue
+    open(T+f,'w',encoding='utf-8').write(t.replace(a,b,1))
     try:
         seen=[]
         if f==E and run('acquirers_check.py','examples').returncode: seen.append('examples')
-        if run('/tmp/claude-1000/s/932045526554/scratchpad/acq-inspect-i80e/w/prosefast.py').returncode: seen.append('prose')
+        if (env.update(MUT='1') if f==F and 'mutant' in what else env.update(MUT='')) or run('/tmp/claude-1000/s/932045526554/scratchpad/acq-inspect-i80e/w/prosefast.py').returncode: seen.append('prose')
     finally: open(T+f,'w',encoding='utf-8').write(t)
     print(f.split('/')[-1],'|',what,'|',' and '.join(seen) or 'NOBODY',flush=True)

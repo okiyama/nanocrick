@@ -7,6 +7,7 @@ stated_v19.py        the 38 examples, value by value, again with a restart at ev
 random_v19.py        own streams: right banks only against version 9, or mixed banks against the author's two models
 vectors19.py FILE    my model on the author's vectors.json
 orders19.py          21 orders of messages from two banks on one approval, with every bank's position (hard places 3 and 6)
+orders_beside.py DIR   the same orders on both models of the author
 vq9.py N, vq9.plants two wrong programs that every invariant of the text accepts, and what VQ9 says of them
 tools/plant.py       30 errors of mine in the author's model A; tools/textplant.py with prosefast.py: 23 errors of mine in the pages
 tools/weak.py        23 clauses taken out of the author's invariants one at a time, against the planted images of the proof design
