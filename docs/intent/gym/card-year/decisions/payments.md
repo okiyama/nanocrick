@@ -12,7 +12,7 @@ Two things about cardholder payments are unfinished at the versions before this 
 
 **A payment cannot come back.** A cheque bounces, or a bank returns a debit. The issuer has credited money that it never gets. There is no record for it, so nothing raises the balance again, and nothing says what becomes of the minimum payment, the late fee and the period free of interest that the payment had secured. An account that sends a bad cheque for its whole balance each month owes 30,000 all year and pays nothing for it.
 
-This document decides both. The rules are in `../rules/payments-design.md`, whose §1 has the number of the version, `PV`.
+This document decides both. The rules are in `../rules/payments-design.md`.
 
 | What the regulations say | Source |
 |---|---|
@@ -28,7 +28,7 @@ None of them says for how long a payment may come back, how interest is worked o
 **Gates**
 
 - **G1, no change to the engine** (inherited, `intake-and-settlement.md`).
-- **G2, earlier versions keep every byte** (inherited). The window of payment numbers stays as it is at versions 2 up to the one before `PV`.
+- **G2, earlier versions keep every byte** (inherited). The window of payment numbers stays as it is at versions 2 to 14.
 
 **Weighted criteria**
 
@@ -105,7 +105,7 @@ In 6,000 drawn years, 639 end dearer for the account whose payments came back th
 
 ## Selection
 
-**Payments completed is the rules version `PV`**, with the marked option of each table. It stands on version 8 and holds for a whole run: the slots of payments and history change `slot_count`, so no run changes into it or out of it.
+**Payments completed is the rules version 15**, with the marked option of each table. It stands on version 8 and holds for a whole run: the slots of payments and history change `slot_count`, so no run changes into it or out of it.
 
 | Question | Answer |
 |---|---|

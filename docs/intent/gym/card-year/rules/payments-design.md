@@ -19,15 +19,15 @@ Up to the version before this one a payment is a sum on the account. One that ar
 - **A payment can come back** within 60 days of its credit, by a record of its own. It has then repaid nothing: what the account owes, its interest and its period free of interest become what they would have been without it.
 - **What a payment brings beyond what was owed is held** while the payment can still come back. It raises no room for purchases beyond the credit limit.
 
-**The number of this version is 15.** It is written in the title and in this paragraph and nowhere else. Every other text calls it `PV`, and every line that holds from it on says "`PV` or higher".
+**This is rules version 15.** It stands on version 8, and every line that holds from it on says "15 or higher".
 
 The version adds the record kind 20 `PAYMENT_RETURN`, the slot kinds PAYMENT and HISTORY and the run parameter `PLACES`. It gives the record `PAYMENT` another address and the bytes `32..40` of LEDGER another meaning. It adds no response code and no reason code, and no byte of an AUTH, an APPROVAL or a STATEMENT slot.
 
-**Beside version 8.** A payment has another address, so a stream of one version is no stream of the other. Take a version 8 stream in which each account's payment numbers are 0, 1, 2, … in order, no payment is more than what is owed when it is credited, and every number has a place. Address its payments to their places. The run at `PV` then agrees with that of version 8, byte for byte, in every AUTH, STATEMENT and APPROVAL slot, in LEDGER but for `32..40`, in WORLD but for `run_tag`, and in egress. The dead letters agree but for the addresses of payments.
+**Beside version 8.** A payment has another address, so a stream of one version is no stream of the other. Take a version 8 stream in which each account's payment numbers are 0, 1, 2, … in order, no payment is more than what is owed when it is credited, and every number has a place. Address its payments to their places. The run at version 15 then agrees with that of version 8, byte for byte, in every AUTH, STATEMENT and APPROVAL slot, in LEDGER but for `32..40`, in WORLD but for `run_tag`, and in egress. The dead letters agree but for the addresses of payments.
 
-**No run changes into it.** The new slots change `slot_count`, and a table of another size is no table of the run. A stream at `PV` is followed with `PV` from its first record to its last, and a stream of another version is never followed with it (§14).
+**No run changes into it.** The new slots change `slot_count`, and a table of another size is no table of the run. A stream at version 15 is followed with version 15 from its first record to its last, and a stream of another version is never followed with it (§14).
 
-**The window of payment numbers** (`rules-design.md` §5.6) stays as it is at versions 2 up to the one before `PV`, with every result.
+**The window of payment numbers** (`rules-design.md` §5.6) stays as it is at versions 2 to 14, with every result.
 
 ## 2. Terms
 
@@ -68,7 +68,7 @@ The sections are those of 12 CFR Part 1026 (§16), unless another part is named.
 
 ### 4.1 `PLACES`
 
-`PLACES` is a run parameter of `PV` and higher: the payment numbers of each account that have a place. It is accepted from `2 × C + 51` to 65,535, and any other value refuses the run. The default is the least. A manifest states it in the line `payment_places`.
+`PLACES` is a run parameter of version 15 and higher: the payment numbers of each account that have a place. It is accepted from `2 × C + 51` to 65,535, and any other value refuses the run. The default is the least. A manifest states it in the line `payment_places`.
 
 The least value lets every stream that the card year's own tools write have a place for each of its payments. A generated stream has at most two payments for each statement and eight that repeat a returned one. The tool that edits streams puts 43 payments behind another one, or moves a number ahead by up to 16; `43 + 8` places beyond `2 × C` hold the one, and `16 + 8` the other. What is left are the numbers that the tool makes unusable on purpose, and records written by hand. They are counted (§5.3).
 
@@ -142,7 +142,7 @@ An entry holds the last day, or the last statement, that fell on it.
 
 ### 4.6 LEDGER
 
-`32..40` is `returned_interest`, `i64`: the interest that returns added in the running cycle. The cycle close reads it for the minimum payment and sets it to 0. `payments_window`, `payments_owed` and `payment_next` do not exist at `PV`.
+`32..40` is `returned_interest`, `i64`: the interest that returns added in the running cycle. The cycle close reads it for the minimum payment and sets it to 0. `payments_window`, `payments_owed` and `payment_next` do not exist at version 15.
 
 ### 4.7 Ranges
 
@@ -184,7 +184,7 @@ A refused payment is no dead letter. Only the first operator of the chain reject
 
 **What the card year's own tools write.** A generated stream numbers the payments of an account in order and refuses none. Of the edits of `../world/world-design.md` §8:
 
-| The edited stream has | At versions 3 to the one before `PV` | At `PV` |
+| The edited stream has | At versions 3 to 14 | At version 15 |
 |---|---|---|
 | a payment six or more numbers behind | lost | credited |
 | a number moved ahead by up to 16, and the account's own payment of that number later | the second is lost | the second is counted as refused; which one is credited is decided by the order of arrival |
@@ -411,9 +411,9 @@ What a return needs is in slots: the payments with their days and cycles, a retu
 
 ## 12. Invariants
 
-V1 to V30, VL1 to VL5, VP1 to VP8 and VI1 to VI6 hold at `PV`, some in another form:
+V1 to V30, VL1 to VL5, VP1 to VP8 and VI1 to VI6 hold at version 15, some in another form:
 
-| Id | At `PV` |
+| Id | At version 15 |
 |---|---|
 | V2, V3, V4 | the amounts and the `interest_added` of the payments that came back are added, in the cycle of their return |
 | V13 | leaves out the bytes that §4 claims, and has the reserved bytes of the two new slot kinds |
@@ -466,13 +466,13 @@ The last three are one gap: `held` is written once, from what was owed at one mo
 
 | Area | Meeting point |
 |---|---|
-| Late fee | §7. The sentence that a fee never uses up a credit balance (`rules-design.md` §6.6) holds up to the version before `PV` |
+| Late fee | §7. The sentence that a fee never uses up a credit balance (`rules-design.md` §6.6) holds up to version 14 |
 | Payments out of turn | Every number with a place is credited on the day it arrives, however far behind (P39) |
 | Life of an approval | An open hold counts as owed (§9.1); one that expires gives back what the limit gave |
 | Request limit | Nothing. Neither a payment nor a return is a request |
 | Reversal and parts | They change what is owed, and the day figures with it. A part posted by a late step is left out of the days before it, as in version 8 |
 | Interest | §8 writes the results of its rules anew and changes none of them |
-| A change of version inside a run | None, in either direction. `--apply-rules` with any version on a stream at `PV`, and `--apply-rules` `PV` on a stream of another version, refuse the start (`SWITCH-037`). A manifest names `PV` in `rules_version` and `PLACES` in `payment_places` |
+| A change of version inside a run | None, in either direction. `--apply-rules` with any version on a stream at version 15, and `--apply-rules 15` on a stream of another version, refuse the start (`SWITCH-037`). A manifest names 15 in `rules_version` and `PLACES` in `payment_places` |
 
 **What areas that are not under this version need.** Nothing of it is written here.
 

@@ -16,7 +16,7 @@ Specs: `payments-specs.md`. Design: `payments-design.md`. Every value follows fr
 
 **The run of every example**, unless its line "Run" says otherwise:
 
-- `R` is the version of `payments-design.md` §1, `A = 2`, `N = 4`, `I = 4`, `HOLD_DAYS = 7`, `START_DAY = 21,184` (1 January 2028), `PLACES` the least that is allowed, `2 × C + 51`, and `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0. "Late fees 3,000 and 4,100" sets the two.
+- `R = 15`, `A = 2`, `N = 4`, `I = 4`, `HOLD_DAYS = 7`, `START_DAY = 21,184` (1 January 2028), `PLACES` the least that is allowed, `2 × C + 51`, and `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` 0. "Late fees 3,000 and 4,100" sets the two.
 - A TICK and a CHECKPOINT stand at 00:00 of every day from `START_NS` to `END_NS`, unless "No TICK" names a gap or "comes at" another time for one. All times are UTC, and a record stamped at the time of a TICK stands after it.
 - Account 0 is opened at 23:00 on the day before the range, with limit 1,000,000, cycle day 1 and the rate 3,650, 36.50%, at which 1,000 cent-days cost one cent. Account 1 is opened in the same way and has no movement.
 - Purchases: "`x` at `t`" is a request for `x` and its full clearing, both stamped `t`; "request `x` at `t`" is the request alone. They take the numbers 0, 1, 2, … as they are named.
