@@ -359,7 +359,7 @@ fn image_with(fields: &[(u32, usize, &[u8])]) -> Image {
 
 /// The largest amounts, a mark without a fee and a fee without a mark, bit 1 of the flags, and a minimum of 0. Account 1
 /// has the statements in slots 9 and 10, account 2 the one in slot 11.
-// @spec NC-GYM-CARD-PROOF-1052, NC-GYM-CARD-PROOF-1053, NC-GYM-CARD-PROOF-1170, NC-GYM-CARD-PROOF-580
+// @spec NC-GYM-CARD-PROOF-1052, NC-GYM-CARD-PROOF-1053, NC-GYM-CARD-PROOF-1170, NC-GYM-CARD-PROOF-580, NC-GYM-CARD-RULES-STMT-103
 #[test]
 fn a_statement_of_version_3_shows_the_fee_the_total_and_the_greater_amount_before_the_mark() {
     let image = image_with(&[(9, 42, &[0xFF, 0xFF]), (10, 42, &[0xFF, 0xFF]), (10, 41, &[3]), (10, 44, &2_500u32.to_le_bytes()), (11, 41, &[2])]);
