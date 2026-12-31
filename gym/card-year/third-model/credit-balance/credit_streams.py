@@ -6,7 +6,9 @@ make, by the last digit of the seed:
 2, 3  the same kind of stream with requests and take-backs between its records: early, late, repeated, malformed;
 4-9   `story`: written against the state of model A, on accounts with a small limit, so that amounts meet the edges: credit that
       open approvals claim to the cent and a cent beyond, approvals whose hold has ended, take-backs that end on the limit and a
-      cent over it, on day zero, one and two, after a payout; runs of two or three statements in credit, and holds around the limit at the close that would pay them; steps left out.
+      cent over it, on day zero, one and two, after a payout; runs of two or three statements in credit, and holds around the
+      limit at the close that would pay them; a statement refunded and taken back before its due day; a credit that four bytes do
+      not hold; steps left out, also between a pay day and a later refund.
 regular: a request stands behind the ACCOUNT_OPEN, a take-back within the day after its refund, whole and with a reason."""
 import os
 import random
@@ -79,7 +81,7 @@ def strewn(seed):
 def story(seed, tidy=False):
     rng, edge = random.Random(31 * 10**9 + seed), random.Random(37 * 10**9 + seed)
     par = dict(A=2, START_DAY=rng.choice((21_184, 21_215, 21_519)), DAYS=rng.choice((45, 100, 130)), N=rng.choice((8, 12)), I=2, R=14,
-               F=rng.choice((3, 6, 12)), RUN_TAG=5, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=rng.choice((1, 3, 7, 30)),
+               F=48 if seed % 40 == 14 and not tidy else rng.choice((5, 8, 14)), RUN_TAG=5, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=rng.choice((1, 3, 7, 30)),
                PAYOUT_DAYS=rng.choice((0, 1, 3, 5, 5, 6)), PAYOUT_CYCLES=rng.choice((0, 2, 2, 2, 3)))
     m, recs, epoch = Model(**par), [], 0
     limit = rng.choice((20_000, 100_000, 100_000))
@@ -96,10 +98,21 @@ def story(seed, tidy=False):
             send(REFUND(m.Q0, 1, 0, 30_000, m.START_NS - HOUR // 2))
             back[0] = 1
     send(TICK(t))
+    if m.F == 48:                                           # a credit that four bytes do not hold, and a request
+        for k in range(44):
+            send(REFUND(m.Q0 + k, 1, 0, MAX, t))
+        back[0] = 44
+        send(PAYOUT_REQUEST(m.Y0, 1, t))
     while t < m.END_NS:
         nxt = t + step
         if not tidy and rng.random() < .05:                 # steps left out, up to eight
             nxt = min(m.END_NS, t + rng.randrange(1, 9) * step)
+        for a in range(2 if not tidy else 0):               # one step that pays for a day and credits a refund of a later one
+            q = m.payout(a, 0)
+            if q.state == 1 and q.received_day + m.WAIT <= t // DAY_NS and back[a] < m.F and edge.random() < .15:
+                nxt = min(m.END_NS, max(nxt, t + 3 * DAY_NS))
+                send(REFUND(m.Q0 + a * m.F + back[a], a + 1, 0, 30_000, nxt - 1))
+                back[a] += 1
         for a in range(2):
             led, q = m.ledger(a), t
             clear = [n for n in range(asked[a]) if m.approval(a, n).state in (1, 4) and not m.approval(a, n).posted]
@@ -123,7 +136,7 @@ def story(seed, tidy=False):
                 elif k < .33 and clear and not tidy:
                     n = rng.choice(clear)
                     send(REVERSE(a + 1, m.P0 + a * m.N + n, m.approval(a, n).request_amount, q))
-                elif k < .55 and back[a] < m.F:             # a refund, for a purchase, for nothing, or a great one
+                elif k < .55 and back[a] < m.F - 2:             # a refund, for a purchase, for nothing, or a great one
                     posted = [n for n in range(asked[a]) if m.approval(a, n).posted]
                     n = rng.choice(posted) if posted and rng.random() < .7 else None
                     s = m.approval(a, n) if n is not None else None
@@ -162,6 +175,12 @@ def story(seed, tidy=False):
                     send(PAY(a + 1, 2, paid[a], max(1, min(MAX, x)), q))
                     paid[a] += 1
             c, room, credit = led.cycles_closed, m.room(a), -led.posted_balance
+            z = m.statement(a, c - 1) if c else None
+            if (z and z.minimum_due > led.cycle_payments and nxt // DAY_NS <= z.due_day + 1 <= nxt // DAY_NS + 1 and z.new_balance <= MAX
+                    and back[a] < m.F and edge.random() < .6):  # nothing is left of the statement, and the refund is taken back
+                h = m.Q0 + a * m.F + back[a]
+                back[a] += 1
+                send(REFUND(h, a + 1, 0, z.new_balance, nxt - 1)), send(TAKE_BACK(h, a + 1, z.new_balance, nxt - 1, 2))
             if (m.K and c >= m.K - 1 and all(m.statement(a, c - 1 - i).new_balance < 0 for i in range(m.K - 1)) and asked[a] < m.N
                     and any(dom(d) == m.auth(a).cycle_day for d in range(t // DAY_NS, nxt // DAY_NS)) and 1 < credit and 1 < room <= MAX
                     and edge.random() < .5):                # before the close of an aged payout: holds of the limit, a cent more, or all

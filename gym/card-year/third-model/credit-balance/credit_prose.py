@@ -6,7 +6,7 @@ python3 credit_prose.py   1 every equation between backticks holds, in the examp
                           3 the table of wrong programs in credit-balance-design.md section 11 has the values that the models give, and
                             no invariant is violated on the example;
                           4 each mutant in proof-design.md section 19.8 that has the name of a misreading breaks the case beside it,
-                            and every misreading has a row;
+                            and every misreading has a row but the two of a restart, which the table names as mutants of the memory;
                           5 the table of planted images in proof-design.md section 19.4 is the one credit_judge.py tries;
                           6 every example that a document of version 14 names exists;
                           then raises every number of 1, 2, 3 and 5 by one, one at a time: each has to be noticed.
@@ -70,9 +70,9 @@ def wrong_programs(text, quick=False):
 
 
 def mutants(text):
-    rows = re.findall(r'^\| ([^|]+) \| (C[BX]\d+)(?: in two lives)? \|$', text, re.M)
+    rows = re.findall(r'^\| ([^|]+) \| (C[BX]\d+) \|$', text, re.M)
     mine = [r for r in rows if plain(r[0]) in RULE]
-    return [r for r in mine if 'restart' not in r[0] and not breaks(*r)] + [r for r in RULE if r not in {plain(a) for a, _ in mine}]
+    return [r for r in mine if not breaks(*r)] + [r for r in RULE if 'restart' not in r and r not in {plain(a) for a, _ in mine}]
 
 
 ROW = r'^\| (CB\d+), epoch (\d+) \| ([^|]+) \| ([\d, ]+) \| ([^|]+) \| ([\d,− ]+) \| ([\d,− ]+) \| (\w+) \|'

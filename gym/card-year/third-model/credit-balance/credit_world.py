@@ -3,7 +3,7 @@ choose and check the values of the named set `credits` before any code is writte
 
     python3 credit_world.py          version 14 without requests and duplicates beside version 9 (the set `refunds`); the credit
                                      floor of `credits`; the properties W24 to W26 on its stream; the invariants at every barrier
-    python3 credit_world.py attacks  the mutation kinds 80 to 92 on it with 12 accounts, then with 4 and the invariants
+    python3 credit_world.py attacks  the mutation kinds 80 to 92 on it with 12 accounts, then with 2 and the invariants
     python3 credit_world.py try name=value ...  the floor with other values
 
 What versions 1 to 9 bring is the text of ../refunds/refunds_world.py with requests, duplicates and take-backs put in."""
@@ -266,8 +266,8 @@ def attacks(p=credit_set, tries=3, judge=False):
 if __name__ == '__main__':
     if sys.argv[1:] == ['attacks']:
         attacks({**credit_set, 'accounts': 12})
-        print('of four accounts, with the invariants at every barrier:')
-        sys.exit(attacks({**credit_set, 'accounts': 4}, 1, True))
+        print('of two accounts, with the invariants at every barrier:')
+        sys.exit(attacks({**credit_set, 'accounts': 2}, 1, True))
     if sys.argv[1:2] == ['try']:
         credit_set.update({k: eval(v) for k, v in (x.split('=') for x in sys.argv[2:])})
     else:

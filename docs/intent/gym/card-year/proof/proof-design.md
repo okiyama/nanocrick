@@ -2702,7 +2702,51 @@ The mutants of payouts and take-backs are made in `card.edge`, in `card.issuer` 
 
 | Mutant | Caught by |
 |---|---|
-@MUTANTS@
+| The day received is that of the stamp | CB3 |
+| The pay day is one day too early | CB1 |
+| The pay day is one day too late | CB1 |
+| A request is paid on its pay day alone, never on a later one | CB56 |
+| The amount is the credit of the day of the request | CB7 |
+| Open purchases keep nothing back | CB10 |
+| Every open purchase keeps its amount back | CB10 |
+| A request is paid in full or not at all | CB10 |
+| A payout below 100 cents is not made | CB49 |
+| A request waits until there is something to pay | CB6 |
+| An account that is not open is paid | CB48 |
+| Another request starts the waiting again | CB42 |
+| Only a request that was paid is counted | CB6 |
+| `HELD_BACK` stands on every payout with an open purchase | CB11 |
+| Payouts take the next free place | CB1 |
+| An aged payout after one statement less | CB58 |
+| An aged payout after one statement more | CB58 |
+| A statement of exactly 0 counts as one in credit | CB58 |
+| An aged payout pays a part | CB62 |
+| An aged payout is made after the statement is written | CB58 |
+| Nothing is paid without a request | CB58 |
+| A payout is taken off the payments | CB1 |
+| A payout counts as a purchase | CB1 |
+| The amount of a payout is cut to four bytes | CB50 |
+| A take-back is accepted on the second day after the credit | CB20 |
+| A take-back is accepted on the day of the credit alone | CB17 |
+| The day of a take-back is that of its stamp | CB20 |
+| A take-back may name another amount | CB29 |
+| The reason of a take-back is not looked at | CB31 |
+| A take-back waits for its refund | CB32 |
+| A take-back is accepted after a payout | CB22 |
+| A payout marks only refunds of its own day and before | CB47 |
+| A take-back may leave the account over its limit | CB25 |
+| A take-back does not look at open purchases | CB26 |
+| A take-back may not end on the limit exactly | CB27 |
+| A take-back counts as a purchase | CB18 |
+| A take-back is taken off the payments | CB36 |
+| A refund that was taken back asks for nothing less in the due test | CB18 |
+| A refund that was taken back still uses up its purchase | CB38 |
+| A refusal is final | CB20 |
+| A refusal leaves no mark | CB20 |
+| A take-back that waits is replaced by the next one | CB30 |
+| An accepted take-back is applied again when it comes again | CB34 |
+| A refund that was taken back frees its number | CB17 |
+| A take-back is judged before the refund of its window is credited | CB33 |
 | Another account's refund can be taken back | CX2 |
 | The zero bytes of the two payloads are not read | CX2 |
 | A request may name any amount | CX2 |
