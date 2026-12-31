@@ -1059,7 +1059,7 @@ Run: `R = 14`, `PAYOUT_DAYS = 0`.
 | 2 Jan 00:00 | 26 | `state` 1, `marks` 0, `cycle` 0, `day` 21,184, `amount` 10,000 |
 | end of the run | 5 | `payments` 10,000, `new_balance` 0 |
 
-The TICK of 1 January 00:00 ends the window. It is received on 31 December, day 21,183, which no step closes. The payout is made for the first closed day that is not before the pay day: 1 January. A rule that waits for the pay day itself would leave the request there for ever.
+The TICK of 1 January 00:00 ends the window. It is received on 31 December, day `21,184 − 1 = 21,183`, which no step closes. The payout is made for the first closed day that is not before the pay day: 1 January. A rule that waits for the pay day itself would leave the request there for ever.
 
 ## CB57: six days
 

@@ -132,15 +132,15 @@ def noticed(text, judge_, spots):
 
 
 def rows():
-    """For each misreading the first example that shows it, and the first on which no invariant is violated."""
+    """For each misreading the first example that shows it, and the first of three on which no invariant is violated."""
     for what, *_ in judge.W:
-        first = quiet = None
+        first, quiet, tried = None, None, 0
         for s in ex.sections():
             n = name_of(s)
             if n in SKIP or not breaks(what, n):
                 continue
-            first = first or n
-            if silent(what, n):
+            first, tried = first or n, tried + 1
+            if tried <= 3 and silent(what, n):
                 e = breaks(what, n)[0]
                 quiet = f'{n} | {e[0]} right {e[4]} wrong {e[2]}'
                 break
