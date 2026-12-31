@@ -43,3 +43,10 @@ First run of the models on the hand-worked examples (66): 64 of 66 right on mode
 - `kinds_prose.py` check 8 passed over numbers before a comma; corrected.
 - `moved.py`: on `cc/line` version 7's own lines have other numbers (OPS +32, TICK and SETTLE +22, RUN +43, PROOF +133, WORLD +126). A comparison by id alone gave wrong bounds for six lines in my first list.
 - Head `fa07907b`.
+
+## Second fix round, 31 December
+
+- ENGINE-SETTLE-098 exempts Convert beside Join (W36). `kinds_check.py due` shows no other rule left due; its first run named Post because it counted a repeated TICK as a step.
+- The wider rule for late reversals (LIFE-164 without EXPIRED) was tried in both models and not taken: VK10 breaks in all hand cases, and the slot of W37 cannot be told from that of W38.
+- `moved.py` repaired; default 30b58cd5.
+- Head `e26ff640`.

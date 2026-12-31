@@ -1,6 +1,6 @@
 # Rules version 13, estimates and extending requests: for the inspector
 
-Branch `cc/v13-text`, base `cc/v7-text` at `8836746e`, head `fa07907b`, not pushed. The section **Fix round** says what changed since `c73777bb`. Worktree `/home/julian/Projects/nanocrick-v13-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/approval-kinds/`. Source: `cc/sk-auth-kinds` at `12048751`.
+Branch `cc/v13-text`, base `cc/v7-text` at `8836746e`, head `e26ff640`, not pushed. The section **Fix round** says what changed from `c73777bb` to `fa07907b`, the section **Second fix round** what changed after it. The counts in "What was run" and in "Fix round" are those of `fa07907b`. Worktree `/home/julian/Projects/nanocrick-v13-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/approval-kinds/`. Source: `cc/sk-auth-kinds` at `12048751`.
 
 Read in this order: `rules/approval-kinds-design.md`, `rules/approval-kinds-examples.md` (E1, E2, E8, E17; W1, W2, W18, W20, W22, W31 to W35; R6; N1 to N7), `rules/approval-kinds-specs.md`, `decisions/authorization-kinds.md`; then engine §12, world §16, proof §18.
 
@@ -78,7 +78,10 @@ The reading taken is the one I recommend. The first four are for the payments sp
 9. **A change into this version inside a run is possible, and not offered**, as `cc/year-change-text` says. To reverse: streams, a comparison and planted faults of its own.
 10. **The announcement of a refund is left out** (2.13.1 and 3.14.1 differ on whether one is required).
 11. **A part that is claimed without a record closes its purchase, also a part that is not final** (example W23). Rests on: the record that may still come writes `request_amount`, and the account of what was moved between the numbers would be lost. Case: 400.00 are held under an extension, the record of the first request is lost, and a first part of 100.00 is claimed under its number. The whole hold is freed and the next part is late. Other reading, which the inspector would show the specialist: only a final part closes, and 300.00 stay held. No claim is lost either way. To reverse: one condition.
-12. **A reversal under a number that has ended takes nothing from a request that comes later** (changed in the fix round, examples W32 to W35 and R6). Case: 300.00 expired, taken back in full on 1 February, asked for anew on 2 February. Now 300.00 are held and the claim has no flag. Before, nothing was held and the claim was marked late and over. It costs a case: when the reversal and the new request come in one window, the table does not say which came first, and the hold stays. A merchant that meant the new request then has to name the total of both (W34). A reversal that comes in a later window than the new request still takes from its hold, because 2.11 has a merchant cancel under the first number (W11). Not seen by Julian. To reverse: one operand.
+12. **A reversal under a number that has expired takes nothing from a request that comes later; under a number that was used up, it does.** Not seen by Julian.
+    - *Expired* (examples W32 to W35, R6). 300.00 expired, taken back in full on 1 February, asked for anew on 2 February: 300.00 are held and the claim has no flag. Price: when the reversal and the new request come in one window, the table does not say which came first, and the hold stays. A merchant that meant the new request has to name the total of both (W34). In a later window than the request it still takes from the hold, because 2.11 has a merchant cancel under the first number (W11).
+    - *Used up*, that is `REVERSED` or `CLEARED`. 300.00 estimated, 100.00 claimed, 200.00 taken back, on day 6 the total raised to 300.00, on day 7 another 250.00 asked for and approved: 150.00 are held (W37). Price: the merchant was told 250.00.
+    - *Other reading of the second:* the ruling "a late reversal takes nothing from a later approval", taken as widely as it reads, holds 250.00. Its price: 300.00 estimated, 100.00 taken back, 250.00 claimed, 50.00 more asked to cover the claim (W38). The slot is the same as in the first case with other amounts, and 50.00 would stay held for up to 30 days beside a purchase that is claimed in full. The invariant VK10, that the requests of a purchase add up to what was approved, would have to go. To reverse: one condition in `LIFE-164`, and VK10.
 
 ## Shared-file changes to revisit
 
@@ -216,6 +219,64 @@ The joined line has its own upper bound on some of my bounded lines, and there t
 The debug check of `ENGINE-SETTLE-076` (`src/settle/settlement.rs:171`, `:194`, `src/settle/tests.rs:19` to `:41`, `tests/settle/index.rs:270`, `src/run/assemble/addressed.rs:138`), the noted-slot index, and the tests of `SETTLE-049` (`tests/settle.rs:1616`, `oracle/src/settle/tests.rs:1713`). The places are the inspector's. No Rust was run and none was read again.
 
 The two passages that Rust tests read, the table of "The suite must be able to fail" and the two world lines with "scale `release`", have the same SHA as on the base.
+
+## Second fix round (31 December)
+
+**The wider rule was not taken.** I worked it out, planted it in both models and stopped. The text keeps the rule and now says "expired" in design §7.4, §7.7 and §15, in decision question 15 and in fork 12.
+
+| Case, worked by hand first | Held now | With the wider rule |
+|---|---|---|
+| G3: 300.00, all taken back, total raised to 350.00, 250.00 asked | 200.00 | 250.00 |
+| G4: 300.00, part of 100.00, 200.00 back, total raised to 300.00, 250.00 asked (W37) | 150.00 | 250.00 |
+| M, mine: 300.00, 100.00 back, part of 250.00, 50.00 asked (W38) | 0 | **50.00 beside 250.00 posted, for 250.00 approved in all** |
+| R, mine: 300.00, all taken back, part of 100.00 claimed late, 250.00 asked | 150.00 | **250.00 beside 100.00 posted, for 250.00 approved in all** |
+
+- **What breaks, first:** VK10 is violated in every one of the four, and in 8 of the 9 streams of a pool of 90 on which the two rules differ. The rule adds the reversal to one number without taking it from another, so the requests of the purchase no longer add up to what the records asked. VK10 leaves out purchases with an expired number, because an end lowers `request_amount`. Here it would have to leave out every purchase with an excess that a reversal can explain.
+- **Second:** the slot cannot tell a history like G4 from M. A part of 250.00 in time, 50.00 back and then 100.00 in total gives the same amounts, state and flags as M, and only `settled_s` can differ. In M the new request is to cover the claim. No rule on this table can be right in both.
+- **Why it is different after an expiry:** there the new request is for the full amount. All claims are taken out of it first, so what is left of the excess can only come from reversals.
+- **A smaller rule is possible and I did not take it:** what is reversed above `request_amount` by itself is certainly no claim. To spare the hold for that much alone repairs G3 and not G4, and VK10 breaks for it as well.
+
+**Point 1, `ENGINE-SETTLE-098`.** Your case is right. By hand: `R = 13`, 300.00 final, claimed in full with `more` 1 in the last window of its term, 50.00 more asked in the same window. *Convert* passes over the open first approval, *Release* ends it, and `legs` goes from 3 to 67 one step later. The line and engine §12.3 now exempt *Join* and *Convert*. I kept the order of the rules: a second pass of *Convert* would give another table at the barrier between the two steps and save nothing, since no amount depends on it.
+
+- Example W36 has the case, and with it the vectors.
+- `kinds_streams.ending` makes streams for it, and `kinds_check.py due` applies the seven rules once more after every step and names the rule that would still change something. It fails for any other rule than *Join* and *Convert*, and when one stream of the kind `ending` leaves nothing for *Convert*. On the examples and 350 streams: 159,828 steps of an account, *Convert* left due in 99, *Join* in 30, no other rule. Each of the 50 `ending` streams reaches it, and W36. On its first run the check named *Post* in one mixed stream: a TICK that repeats the time of the one before it is no step, and my check took it for one. Corrected and run again.
+- No stream that I had before reached the case. A wrong program for it is planted too ("an approval that ends in the step of its extension is never converted").
+
+**Point 3.** `WORLD-556` counts as if every request were approved. `PROOF-1410` is about VK8 alone, and the new `-1426` about VK9 and VK10 without the ingress, each whatever else is given. Split: `WORLD-567` into `-567`, `-609`, `-610`; `ENGINE-RUN-242` into `-242` to `-245`; `RULES-LIFE-201` into `-201`, `-202`, without the half sentence on `settled_s`, which `LIFE-175` has. Seven new ids, 230 in all.
+
+**Point 4.** The pair B3 and B4 stands in design §7.7 with its times; both models give flags 0 and 2.
+
+**Point 5.** Before this round these eight of the misreadings that no invariant sees rested on one example each. No one may drop or shorten those examples:
+
+| Misreading | Example | Difference in holds, 90 streams | Second example |
+|---|---|---|---|
+| an extension in the last window of the term finds it over | E3 | 10,076.48 | **E18** |
+| an extension for 0 passes the request limit too | Q1 | 80.01 | **Q3** |
+| the greatest amount itself does not fit | E13 | 0.52 | **E19**, where 500,000.00 hang on it |
+| an extension for 0 is tested against the credit | E8 | 0.14 | — |
+| a reversal after the end puts a claim made in time over | R6 | 0, a flag | — |
+| a kind above 2 is a final request | X1 | 0 | — |
+| an extension for 0 of a final request counts as joined | E11 | 0, a flag | — |
+| the step posts before it joins | W24 | 0 | — |
+
+The sums are of the difference in `confirmed_holds` over all steps. They depend on the streams: a kind above 2 can hold a whole request, and my streams hardly make one.
+
+**Point 6.** `moved.py` now takes the first and the last line of an area that likeness finds, and moves every line between them. `PROOF-1327` goes to `-1460` and `WORLD-468` to `-594`. It prints the 34 pairs and the five moved ids that new lines cite. Run against `30b58cd5`, now its default: 34 of 174 changed lines moved, 93 of the 230 new ids are double. The joined line has one commit more in the meantime, `bfd00922`; against it one thing differs: `ENGINE-TICK-031` ends there at 5, so the earlier end wins over my 12.
+
+**Run at the end**, Python 3, on the text and scripts of this round; neither model changed:
+
+| Command | Result |
+|---|---|
+| `kinds_check.py examples` | 82 of 82 on both models, 8,596 values each. The six new ones (E18, E19, W36 to W38, Q3) were written by hand first and agreed at once |
+| `kinds_check.py raised` | 4,125 numbers raised by one, 0 not noticed |
+| `kinds_check.py write 160`, `vectors` | 160 vectors, 74,940 records, 0 differences for both models |
+| `kinds_check.py compare 200 2000` | 350 streams, 61,422 records, 15,353 barriers, 1,320 restarts: 0 differences, 0 violated invariants |
+| `kinds_check.py misreadings 60`, in two halves | 57 of 57 show on one of 105 streams and break an example; 21 pass every invariant |
+| `kinds_check.py due 200` | as above |
+| `kinds_lines.py 60` | 2,460 older lines in force at 13, none that the script tests is broken |
+| `kinds_prose.py`, `lines_check.py`, `sections_check.py` | right; 848 numbers raised by one, 0 not noticed; 230 new lines, no id lost or double, no marker of an old line changed |
+
+`planted` (19 of 19) ran in this round before the last wording. Not run again: `seven` and the world script. No Rust was run. The two passages that Rust tests read have the same SHA as on the base.
 
 ## The changed lines of versions 1 to 7, before and after
 
