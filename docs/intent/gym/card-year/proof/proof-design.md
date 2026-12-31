@@ -2764,6 +2764,133 @@ The allocation test of §11.4 also runs `disputes`, in the partitions `4` and `1
 | **The aimed run** | Over a dispute that lapses | Over one with a verdict | A lapse has no record in the window that ends it. Only the slot knows the day. |
 | **The examples with a refund** | No cases | Cases that are expected to fail | There are no rules yet that a program could be held to. |
 
+## 20. Rules Version 23: Chargebacks
+
+What this document says of a version-11 stream or image holds for one of version 23 as well, with what this section adds, also where it lists the versions. A *version-23 stream* is one whose manifest gives rules version 23 (`../rules/chargebacks-design.md`).
+
+### 20.1 Commands
+
+- `--rules-version 23` makes a stream of version 23 (`NC-GYM-CARD-PROOF-1461`). A set of a lower version gets the world leaf's defaults for what it lacks. The nine settings of `../world/world-design.md` §18.1 have flags of the same names with `-` for `_`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1462`).
+- `run` prints the line `chargebacks <n>, given up <g>, credited <c>, refused <r>` after the line `disputes` (`NC-GYM-CARD-PROOF-1463`). Below version 23 no text names a chargeback or one of VB1 to VB9 (`NC-GYM-CARD-PROOF-1464`).
+- `--apply-rules` with another version is refused over a version-23 stream, and 23 over any other (`NC-GYM-CARD-PROOF-1465`). The command ends with exit code 64 and the message of `../engine/engine-design.md` §14.4.
+- A run whose manifest says that an account has more orders than places is refused with exit code 65 (`NC-GYM-CARD-PROOF-1466`).
+
+**A statement line** has the text `, credits <c>` for the credit of an exchange too, and names no exchange (`NC-GYM-CARD-PROOF-1467`).
+
+### 20.2 Streams in the suites
+
+| Name | Stream |
+|---|---|
+| `chargebacks` | The world leaf's set `chargebacks`, its small world of rules version 23 (`NC-GYM-CARD-PROOF-1468`). Well formed; fourteen months |
+| `hostile-chargebacks` | `chargebacks` with every mutation kind of version 23 applied once (`NC-GYM-CARD-PROOF-1469`) |
+| `hostile-chargebacks-<kind>` | `chargebacks` with one of the twelve kinds that version 11 does not have, applied three times (`NC-GYM-CARD-PROOF-1470`) |
+
+| Suite | `fast` | `release` adds |
+|---|---|---|
+| `oracle` | `chargebacks`, `hostile-chargebacks`, every barrier; the chargeback cases and the comparison with version 11 (§20.3) | each `hostile-chargebacks-<kind>`, every barrier (`NC-GYM-CARD-PROOF-1471`) |
+| `invariants` | `chargebacks`, `hostile-chargebacks` | each `hostile-chargebacks-<kind>` (`NC-GYM-CARD-PROOF-1472`) |
+| `kills` | the stream of RB4: the fixed plans and the aimed one (§20.6) | `chargebacks`: 3 seeds with 25 kills each, some of them while an exchange is open (`NC-GYM-CARD-PROOF-1473`) |
+| `matrix`, `determinism` | — | `chargebacks` (`NC-GYM-CARD-PROOF-1474`) |
+
+`long` adds nothing, and the other suites run no version-23 stream.
+
+### 20.3 Chargeback cases
+
+The worked examples of `../rules/chargebacks-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **49 chargeback streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1475`). In RB22 the report of a stand-in approval has no record at this version, so its harness sets the bit of `legs` that the report would set. The other examples are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1476`). The examples with a merchant refund and those in the positions of the banks are no cases: they wait for rules that are not on this tree.
+
+- **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1477`).
+- **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1478`, `NC-GYM-CARD-PROOF-1479`).
+- **Stopped and resumed.** Each stream is also run in two lives, the first of which ends while an order waits or an exchange is open (`NC-GYM-CARD-PROOF-1480`).
+
+**The exchange that changes nothing.** The streams of RB1, RB2 and RB3 differ in the answer alone. The AUTH, LEDGER, STATEMENT and DISPUTE slots at their last barriers must be the same three times, and those of the same stream without order and answer too (`NC-GYM-CARD-PROOF-1481`).
+
+**Beside version 11.** The suite runs the records of `disputes` at version 11 and at version 23 and asks for equal sinks and for slots that differ only where `CHARGEBACK-007` allows it (`NC-GYM-CARD-PROOF-1482`). A stream with one order shows the check able to fail (`NC-GYM-CARD-PROOF-1483`).
+
+### 20.4 Invariants
+
+| Invariants | Need | Evaluated |
+|---|---|---|
+| VB1 to VB6 | one image | at every barrier of any version-23 stream, clean or not; the sum of a cycle in VB6 at clean ones |
+| VB7 | an image and the ingress | at every barrier, for a run directory |
+| VB8 | two images | wherever V18 is |
+| VB9 | an image at a clean barrier | where V8 is |
+
+V2, V3, V4, V13, V20, V24, V25, VI2, VI3, VI5 and DV1 have another form at version 23 (`NC-GYM-CARD-PROOF-1484`). What cannot be judged is named as skipped, a report names the slot, and below version 23 the checker names none of the nine (`NC-GYM-CARD-PROOF-1485`). The checker adds up what is given up, standing and left of a purchase with a program of its own (`NC-GYM-CARD-PROOF-1486`).
+
+In each image below the named fields are other ones than the example has, and every other byte is right. The checker must report what the row says and nothing else (`NC-GYM-CARD-PROOF-1487`). "None" marks what one table cannot show. Slot 1 is AUTH, 3 LEDGER, 11 purchase 0, 27 dispute 0 and 43 chargeback 0 of account 0 in RB4, which has three statements; in the other examples, with two, they are 1, 3, 9, 25 and 41:
+
+| Image | Judged with | Planted | Reported |
+|---|---|---|---|
+| RB1, 5 Feb | — | slot 41 `state` 9 | VB1 |
+| RB6, 5 Feb | — | slot 41 `marks` 16 | VB1 |
+| RB1, 6 Jan | — | slot 41 `answer_by` 3 | VB2 |
+| RB1, 5 Feb | — | slot 41 `ended_day` 33 | VB2 |
+| RB1, 6 Jan | — | slot 41 `answer_by` 35 | VB2 |
+| RB1, 7 Jan | its ingress | slot 41 `answer_by` 35 | VB7 |
+| RB1, 7 Jan | — | slot 41 `answer_by` 35 | none |
+| RB1, 6 Jan | — | slot 41 `amount` 60,001 | VB3 |
+| RB4, 5 Feb | — | slot 43 `credited` 59,999; slot 3 `posted_balance` 1; slot 1 `open_to_buy` 99,999,998 | VB4 |
+| RB4, 5 Feb | — | slot 3 `posted_balance` 1; slot 1 `open_to_buy` 99,999,998 | V2, V4 |
+| RB4, 25 Jan | — | slot 43 `left_out_0` 0, `left_of_0` 0 | V20, VI2 |
+| RB4, 25 Jan | — | slot 43 `left_out_0` 59,999 | V20, VI2 |
+| RB4, 20 Jan | — | slot 43 `left_out_0` 60,000, `left_of_0` 1 | VB5 |
+| RB4, 2 Jan | — | slot 11 `not_covered` 60,001 | VB6 |
+| RB4, 6 Jan | its ingress | slot 43 `sent_s` 1 | VB7 |
+| RB4, 6 Jan | — | slot 43 `sent_s` 1 | none |
+| RB1, 6 Feb | 5 Feb | slot 41 `sent_s` 1 | VB8 |
+| RB1, 6 Feb | — | slot 41 `sent_s` 1 | none |
+| RB1, 6 Jan | — | slot 41 `state` 0, `answer_by` 0 | VB9 |
+| RB38, 11 Feb | — | slot 25 `credited` 0, `state` 4; slot 3 `posted_balance` 60,000; slot 1 `open_to_buy` 99,939,999 | DV1, VB4 |
+
+### 20.5 Claims
+
+| Id | Claim | Attacks |
+|---|---|---|
+| R13, in part | At rules version 23 no order of claims, verdicts, chargebacks, answers and silences gives a cardholder more than was posted for a purchase, or leaves with the issuer what the merchant's side gave up. Each message counts up to the last day that the rules name and not after it. This holds also when TICKs are missing, when records are repeated, late or out of order, and when the run was killed between an order and its answer | the chargeback cases of §20.3, stopped and resumed as well; `chargebacks` and `hostile-chargebacks`; VB1 to VB9; the aimed kills and, from the scale `release` on, seeded kills over `chargebacks` |
+
+Not attacked, or known to be false:
+
+| Id | Claim | Why not |
+|---|---|---|
+| — | The card year follows a network's rules for chargebacks | **False**. The guide that has them is not public. `../rules/chargebacks-design.md` §15 lists the sources and the departures, and no text of a run may claim it (`CHARGEBACK-088`) |
+| — | The issuer gets back every credit | **False**. It bears what an answer takes again, what it ordered too late and what it never ordered |
+| — | The positions of the banks | Not claimed. They wait for acquirers |
+| — | A chargeback beside a merchant refund | Not claimed. The refund is not part of these rules here |
+| — | The invariants notice every wrong program | **False**, shown by the rows above that report none and by the table in `../rules/chargebacks-design.md` §12.1 |
+| — | Chargebacks under storage faults, lost writes, exhaustive kills and the engine attacks | **Not attacked**. `sim`, `power`, `errors`, `barriers`, `engine` and `external` run no version-23 stream |
+| — | A run that changes into version 23 | Not claimed. The rules refuse it |
+
+### 20.6 Kills while an exchange is open
+
+At every scale `attack kills` makes one run of explicit plans over the stream of RB4 (`NC-GYM-CARD-PROOF-1488`). A purchase of 60,000 cents that nobody requested is contested on 5 January and nobody answers. Five lives are killed, in this order:
+
+| Kill | Survivor | What the next life must do |
+|---|---|---|
+| when the handler returns from the TICK of 6 January 00:00 | 4 | apply the order again, with the same last day |
+| right after the commit of epoch 5 | 5 | go on from an exchange that only its slot knows |
+| when the handler returns from the TICK of 25 January 00:00 | 23 | leave 60,000 out of the due test again, once |
+| when the handler returns from the TICK of 5 February 00:00 | 34 | end the exchange again and credit 60,000 once |
+| right after the commit of epoch 35 | 35 | credit nothing more |
+
+Sinks and last barrier are compared with the oracle, and slots 3 and 43 with the values of the example; the checks are shown able to fail (`NC-GYM-CARD-PROOF-1489`, `NC-GYM-CARD-PROOF-1490`).
+
+### 20.7 Mutants and allocations
+
+The mutants of chargebacks are made in `card.edge`, in `card.issuer` and in settlement (`NC-GYM-CARD-PROOF-1491`). "RB" names a chargeback case; where several fail, the first is named:
+
+%MUTANTS%
+| Which exchanges are open is kept beside the table | the aimed kills of §20.6. The same stream without a stop is run on it as well and is expected to pass |
+
+The allocation test of §11.4 also runs `chargebacks`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1492`).
+
+### 20.8 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **The aimed run** | Over an exchange that ends in silence and meets a due test | Over one with an answer | Its end has no record. Only the slot knows the day, and what was left out. |
+| **What an answer changes for the account** | Four streams that must end alike | The values of three examples alone | The rule says that nothing changes, which a comparison states without a number. |
+| **The examples that wait** | No cases | Cases that are expected to fail | There are no rules yet that a program could be held to. |
+
 ## References
 
 - `docs/intent/gym/card-year/card-year-design.md`: architecture, landing order, vocabulary

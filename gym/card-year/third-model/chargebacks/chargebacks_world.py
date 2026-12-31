@@ -21,7 +21,8 @@ from disputes_world import D, DAY, put
 CHARGEBACKS = dict(ground=4, tip=1, charge=800, answer=400, partly=250)
 OWN = dict(SEND_DAYS=60, ANSWER_DAYS=30, TIP_PERCENT=30)
 quiet = {**dw.disputed, **CHARGEBACKS, **OWN, 'R': 23, 'H': 48, 'ground': 0, 'tip': 0, 'charge': 0}
-contested = {**dw.disputed, **CHARGEBACKS, **OWN, 'R': 23, 'H': 48, 'ground': 80, 'tip': 40, 'answer': 500, 'partly': 300}
+contested = {**dw.disputed, **CHARGEBACKS, **OWN, 'R': 23, 'D': 60, 'H': 64, 'claimed': 100,
+             'limit_bands': ((1, 150_000, 400_000),), 'ground': 150, 'tip': 40, 'answer': 500, 'partly': 300}
 
 
 def irregular(g, ground, way, x, t, T, hold):

@@ -22,7 +22,7 @@ A cardholder can say that a posting on the account is wrong. Version 11 is versi
 
 Version 11 adds two record kinds, one slot kind with a run parameter, and one bit of `STATEMENT.flags`. It takes no byte of APPROVAL, AUTH, LEDGER or STATEMENT. "Version 11" as a mark means every run with `R >= 11`, as `rules-design.md` §1 says for the other versions.
 
-**Only the issuer's side exists.** Nobody recovers a credit from the merchant or the merchant's bank, so the issuer bears it. Bytes 32 to 39 of the new slot are kept free for a version that does (§13).
+**Only the issuer's side is here.** Nobody recovers a credit from the merchant or the merchant's bank in version 11, so the issuer bears it. In version 23 the issuer can take it back (`chargebacks-design.md`). Bytes 32 to 39 of the new slot are free (§13).
 
 **Beside version 8.** A stream without a claim and a verdict gives the same egress, dead letters and slots under both versions, except that the table of version 11 has further slots at its end, all zero (`DISP-007`; E61).
 
@@ -128,7 +128,7 @@ A repeated record changes nothing. A second, different one for the same place is
 | 26 | `shown_on` | intake |
 | 27 | `marks`: bit 0 `SET_ASIDE`, bit 1 `TAKEN_UP`, bit 2 `AGAIN` | settlement |
 | 28 to 31 | `disputed` | settlement |
-| 32 to 39 | reserved for the network's side | — |
+| 32 to 39 | reserved | — |
 | 40 to 47 | `interest_credited`, an `i64` | settlement |
 | 48 | `state` | settlement |
 | 49 | `closed_cycle`, the cycle in which the dispute ended | settlement |
@@ -435,7 +435,7 @@ Each of them is shown by an example. A comparison with a program that was writte
 **What later areas need.** Nothing of it is written here.
 
 - **Merchant refunds.** A refund and a dispute can concern one purchase, and the same money must come off once. What is left of an approval (`DISP-052`) has to be less by what was refunded; a statement that leaves out a refund takes off only the part of the disputed amount that lies above it; and an open dispute that is overtaken by a refund ends with less to credit (comment 13(c)(2)-2 speaks of the merchant's credit). `disputes-refunds-examples.md` has the cases. A refund that nobody posted is claimed with `reason` 4.
-- **The network's side** recovers a credit from the merchant's bank. A credit is given back by nothing in this version. What a rule book for that side needs from this one:
+- **The network's side** recovers a credit from the merchant's bank: rules version 23 (`chargebacks-design.md`). A credit is given back by nothing in this version. What that side needs from this one:
 
   | Need | In version 11 |
   |---|---|
@@ -445,7 +445,7 @@ Each of them is shown by an example. A comparison with a program that was writte
   | No later rule lowers a credit; the credit of charges stays | Given. An ended dispute changes in one way only: its credit of charges may grow (§9) |
   | What an open dispute takes off a due test can be read for each purchase | Given in part. The slot names the approval and has `disputed`, so the amounts can be grouped by purchase; no field has the sum |
 
-  Bytes 32 to 39 and bits 3 to 7 of `marks` are free for it.
+  It uses neither bytes 32 to 39 nor bits 3 to 7 of `marks`, which stay free.
 - **A statement that is corrected** could count as met after a credit. The past-due mark is where it would show (§6.3).
 - **A second rate** needs the rate of the disputed amount in the kept book and the order of comment 53-3 written out: undisputed amounts first, then by rate.
 - **Returned payments.** A payment that comes back after a credit was in the total that judged the statements again. The cycle total it is taken from has to be the one it was in, and the kept book has to be worked out anew.

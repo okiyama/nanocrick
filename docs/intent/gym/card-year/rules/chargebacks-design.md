@@ -240,7 +240,7 @@ A purchase can be disputed, contested, answered and refunded, in any order. Ever
 
 **A denied claim can end with a credit** for the same reason: the issuer finds no error, but the merchant's side has given the money up, and it is not the issuer's (RB38). The slot keeps the verdict beside the credit.
 
-The table has every order that was worked out. The statement is 100,000: a purchase of 60,000, and 40,000 that nobody questions. Nothing is paid, and all happens between the cut and the due day. *Balance* is what the account owes, *asked* what the due test would ask for in full, *bank* what the issuer owes the merchant's bank for the purchase, *issuer* what the issuer has lost on it so far. All in thousands. The orderings with a refund wait for merchant refunds.
+The table has every order that was worked out. The statement is 100,000: a purchase of 60,000, and 40,000 that nobody questions. Nothing is paid, and all happens between the cut and the due day. *Balance* is what the account owes, *asked* what the due test would ask for in full (a denied amount is still left out of the test after its notice, `disputes-design.md` §6), *bank* what the issuer owes the merchant's bank for the purchase, *issuer* what the issuer has lost on it so far. All in thousands. The orderings with a refund wait for merchant refunds.
 
 | Ordering | Event | Balance | Asked | Bank | Issuer |
 |---|---|---|---|---|---|
@@ -290,7 +290,7 @@ The table has every order that was worked out. The statement is 100,000: a purch
 |  | denied: 20 credited | 40 | 40 | 0 | 0 |
 | **O19** | want of approval 60, claim 60 | 100 | 40 | 0 | −60 |
 |  | answer 25: 35 given up, nothing credited | 100 | 40 | 25 | −35 |
-|  | denied: 35 credited | 65 | 65 | 25 | 0 |
+|  | denied: 35 credited | 65 | 40 | 25 | 0 |
 
 The 40 that nobody questions are asked for in every row. The issuer has lost only what an answer took (O2, O8), or what it credited and could not get back in full (O10).
 
@@ -532,7 +532,7 @@ The lines are in `chargebacks-specs.md`; the numbers stand for `NC-GYM-CARD-RULE
 | §13 | 110 to 113, 117 to 120 |
 | §15 | 088 |
 
-Lines of the other rules files that end at version 22 because of version 23: %BOUND%. The lines of this file stand in their place.
+Lines of the other rules files that end at version 22 because of version 23: `DISP-011`, `DISP-027`, `DISP-042`, `DISP-046`, `DISP-052`, `DISP-061`, `DISP-062`, `DISP-079`, `DISP-084`, `DISP-097`, `DISP-098`, `DISP-102`, `DISP-113`, `DISP-114`, `DISP-115`, `DISP-116`, `DISP-118`, `DISP-119`, `DISP-120`, `DISP-121`, `DISP-122`, `DISP-124`, `DISP-133`, `DISP-134` and `INTEREST-068`. The lines of this file stand in their place.
 
 ## 18. Open Questions
 

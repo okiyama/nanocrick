@@ -1158,3 +1158,72 @@ and exit code 64. A manifest with too few places is refused as well (`NC-GYM-CAR
 | **Who writes a claim** | `card.issuer` | An operator of its own; `card.network` | The bytes lie in its zone, and a claim goes to the issuer. |
 | **Where the kept book lives** | In the memory of a step | In slots | Every value follows from the slots. A copy could disagree with them after a kill. |
 | **What a step visits** | Every slot with a claim | Those with an open dispute | An ended dispute still counts for the statement that was open when it ended. |
+
+## 14. Rules Version 23
+
+Chargebacks are the rules of `../rules/chargebacks-design.md`. They bring two record kinds, a slot kind and work of settlement. The chain and the partitions are those of version 11, and nothing is asked of the engine.
+
+### 14.1 Operators
+
+`card.edge` checks an order and an answer as `../rules/chargebacks-specs.md` lists it, and a record of any other kind on a CHARGEBACK slot (`NC-GYM-CARD-ENGINE-OPS-104`). `card.issuer` writes the leg into bytes `0..32` of the slot, which lie in its zone on every slot (`NC-GYM-CARD-ENGINE-OPS-105`). `card.network` and `card.limit` pass both kinds untouched, no operator writes a byte in `32..64`, and records of the other kinds have the effect of version 11 (`NC-GYM-CARD-ENGINE-OPS-106`, `NC-GYM-CARD-ENGINE-OPS-107`). A record that passes is dropped, like a payment.
+
+The answer comes from the merchant's bank and is written by `card.issuer` all the same: the issuer's desk receives it, and the slot is the issuer's file of the exchange.
+
+### 14.2 Settlement
+
+A step follows the order of `CHARGEBACK-049` (`NC-GYM-CARD-ENGINE-TICK-059`).
+
+| Slot | Also written at `R >= 23` |
+|---|---|
+| APPROVAL | `32..40`, 51, bit 6 of 50 |
+| CHARGEBACK | `32..64` |
+
+- **Which slots a step visits.** An order can wait for a dispute, and an open exchange ends on a day on which nothing came. A step therefore visits every CHARGEBACK slot that waits or is open, whether or not a record of this process addressed it (`NC-GYM-CARD-ENGINE-TICK-061`). A list of them is no state and is made again after a restart (`NC-GYM-CARD-ENGINE-SETTLE-101`).
+- **What is given up and what is left of a purchase** is added up from the exchanges and disputes of its account. The order of the additions has no effect, so a step may keep the sums while it runs.
+- **After a restart** nothing but the slots is needed (`NC-GYM-CARD-ENGINE-SETTLE-100`).
+- **Accounts without an exchange** take the path of version 11, but for the fields of a posting (`NC-GYM-CARD-ENGINE-TICK-062`).
+- **Damaged tables.** For any content of the CHARGEBACK slots a step returns without a panic (`NC-GYM-CARD-ENGINE-TICK-063`). It writes nothing outside the table above (`NC-GYM-CARD-ENGINE-TICK-060`).
+
+### 14.3 Interface
+
+```rust
+// consts, from rules version 23 on
+pub const SEND_DAYS: u32 = 60;                   // the defaults of the run parameters
+pub const ANSWER_DAYS: u32 = 30;
+pub const TIP_PERCENT: u32 = 30;
+pub mod chargeback_state { /* 0 to 7 as ../rules/chargebacks-design.md §4.3 */ }
+pub mod chargeback_marks { pub const ANSWER_LATE: u8 = 1; pub const ANSWER_ABOVE: u8 = 2; pub const ANSWER_ELSEWHERE: u8 = 4; pub const AFTER_TEST: u8 = 8; }
+pub mod approval_flags { /* 1 to 32 */ pub const FINAL_COMPLETE: u8 = 64; }
+
+// record
+/// Sealed records of the kinds 18 and 19.
+pub fn chargeback(sequence_id: u64, timestamp_ns: u64, slot: u32, amount: i64, order: Order) -> WireRecord;
+pub fn second_presentment(sequence_id: u64, timestamp_ns: u64, slot: u32, account_slot: u32, approval_slot: u32, amount: i64) -> WireRecord;
+pub struct Order { pub account_slot: u32, pub approval_slot: u32, pub dispute_slot: u32, pub reason: u8 }
+
+// layout, from rules version 23 on
+pub struct ChargebackSlot<S>;                    // one function for each field of ../rules/chargebacks-design.md §4.3
+impl RunConstants { pub fn chargebacks_per_account(&self) -> u32; pub fn chargeback(&self, a: u32, k: u32) -> u32; }
+```
+
+- **Kinds.** Codes 18 and 19 are known at version 23 and at no lower one (`NC-GYM-CARD-ENGINE-RUN-247`).
+- **Slots.** The slot of a chargeback follows from the id plan (`NC-GYM-CARD-ENGINE-RUN-250`). `fields`, `field`, `reserved` and `byte_name` know the new kind, the fields of APPROVAL and the bit (`NC-GYM-CARD-ENGINE-RUN-248`).
+- **Parameters.** `RunConstants::new` takes the four of `../rules/chargebacks-design.md` §4.1 and refuses what `CHARGEBACK-002` refuses (`NC-GYM-CARD-ENGINE-RUN-249`).
+
+### 14.4 A process that applies another version
+
+No change of version to or from 23 is defined, since the tables have another number of slots. Under a manifest that names 23 every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-251`), and 23 is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-252`). `unchecked_change` switches off neither refusal. An operator who tries to bring chargebacks into a running year sees, before a file of the run is changed,
+
+```
+CARD-E-VERSION: the stream is of rules version 11; rules version 23 applies to a whole run
+```
+
+and exit code 64. A manifest with too few places is refused with exit code 65 (`NC-GYM-CARD-ENGINE-RUN-253`).
+
+### 14.5 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **Who writes an answer** | `card.issuer` | `card.network`, for a message of the merchant's bank | Both legs lie in one zone. Another operator would need a mask for this slot kind alone. |
+| **What a step visits** | Every order that waits and every open exchange | The slots that records of the window address | The end of an exchange has no record, and a list kept from earlier windows is lost with the process. |
+| **Where the sums of a purchase live** | In the memory of a step | On the APPROVAL slot | They follow from the slots, and a copy could disagree with them after a kill. |

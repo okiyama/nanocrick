@@ -100,7 +100,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7, 8 or 11 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 7, 8, 11 or 23 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -117,7 +117,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Posting and holds | built | per account, at each settlement step |
 | Payment by the cardholder | simplified (version 2) | one leg to the account's books, credited at the next settlement step; received until the end of the UTC day; more than is owed becomes a credit balance |
 | Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, and in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; no second rate and no other fees |
-| Disputes | simplified (version 11) | a cardholder's billing error claim, what need not be paid while it is open, and the issuer's credit or denial; nobody recovers the money from the merchant, and irregular clearings are posted and flagged |
+| Disputes | simplified (version 11) | a cardholder's billing error claim, what need not be paid while it is open, and the issuer's credit or denial; irregular clearings are posted and flagged; in version 23 the issuer takes a credited or an irregular purchase back from the merchant's bank, which can take it again once; no arbitration |
 
 ## 6. Landing Order
 
@@ -142,7 +142,7 @@ Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal a
 
 Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`).
 
-Area 8 lands in parts too: the issuer's side, between the cardholder and the issuer, is rules version 11 (`rules/disputes-design.md`, `decisions/disputes.md`). The other side, in which the issuer recovers the amount from the merchant's bank, needs two parties with an account each and stands with acquirers.
+Area 8 lands in parts too: the issuer's side, between the cardholder and the issuer, is rules version 11 (`rules/disputes-design.md`, `decisions/disputes.md`). The network's side, in which the issuer takes a purchase back from the merchant's bank, is rules version 23 (`rules/chargebacks-design.md`, `decisions/chargebacks.md`). It states what each exchange moves between the two banks; the positions on which it is booked stand with acquirers.
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record.
 

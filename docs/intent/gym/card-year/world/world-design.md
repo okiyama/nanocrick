@@ -1658,3 +1658,137 @@ pub const MUTATION_KINDS: [&str; 82];
 | **A missing payment** | One that is left out of the stream | A claim of a payment that never was | The account then misses a statement that it meant to pay, which is what the rule is for. |
 | **`disputes_most_per_account`** | A line of the manifest | A count by the program that runs the stream | A program would have to read the whole stream before its first record. |
 | **The same money claimed twice** | Not generated | A second claim after a denial | The worked examples and the streams of the models have it. |
+
+## 18. Rules Version 23
+
+A version 23 world is a version 11 world in which some purchases are claimed outside their approval, the issuer takes money back from the merchant's bank, and the bank answers (`../rules/chargebacks-design.md`). Where a passage above lists rules versions with 11 among them, or says "version 11 stream", it means version 23 as well, with what this section adds.
+
+### 18.1 Parameters
+
+Version 23 parameters have these nine settings beside those of version 11, and no other parameters have one (`NC-GYM-CARD-WORLD-630`). The first four are the run parameters of `../rules/chargebacks-design.md` §4.1; the rules read none of the others.
+
+| Name | Default | Accepted values | Meaning |
+|---|---|---|---|
+| `chargebacks_per_account` | `disputes_per_account` + 8 | `0 … 65,535` | Places for chargebacks of an account |
+| `chargeback_send_days` | 60 | `1 … 366` | Days to send an order |
+| `chargeback_answer_days` | 30 | `1 … 50` | Days to answer it |
+| `chargeback_tip_percent` | 30 | `0 … 100` | The excess over an approval that is let pass |
+| `irregular_permille` | 4 | `0 … 1000` | Requests per 1,000 whose merchant claims outside the approval, or claims a declined purchase |
+| `tip_permille` | 1 | `0 … 1000` | Of the other approved purchases per 1,000, those cleared with a tip |
+| `chargeback_permille` | 800 | `0 … 1000` | Causes per 1,000 for which the issuer's desk sends an order |
+| `answer_permille` | 400 | `0 … 1000` | Applied orders per 1,000 that the merchant's bank answers |
+| `answer_part_permille` | 250 | `0 … 1000` | Answers per 1,000 that take only a part |
+
+The numbers are the card year's own invention and describe no issuer and no merchant. `set_rules_version` adds the defaults when it makes version 23 of parameters without them, changes nothing at version 23 and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-631`). Values outside the table are refused (`NC-GYM-CARD-WORLD-632`).
+
+**The set `chargebacks`** is `disputes` (§17.1) with `rules_version = 23`, `disputes_per_account = 60`, `dispute_permille = 100`, the one row (1, 150,000, 400,000) of `limit_bands`, `chargebacks_per_account = 64`, `irregular_permille = 150`, `tip_permille = 40`, `answer_permille = 500` and `answer_part_permille = 300` (`NC-GYM-CARD-WORLD-629`). It is small enough to be compared at every barrier.
+
+What the oracle shows for this stream is the *chargebacks floor*. It stays when the values of the set change (`NC-GYM-CARD-WORLD-633`):
+
+| Situation | What there is |
+|---|---|
+| Endings | an exchange in each of the states 1, 2, 3 and 4, and an order that came too late |
+| Grounds | an order for a dispute, and one for want of approval |
+| Purchases | one posted after a decline, one for more than its approval and the tip, one posted late that the account could honour and one that it could not, and one with a part after a complete final part |
+| Credits | an exchange that credits the cardholder, with a new part, and after the due test of its cycle |
+| Both sides of the last day | an answer on it, and one after it |
+| Due tests | an exchange of which one test left something out, and one of which two did |
+| Beside a dispute | an exchange for want of approval of a purchase that is disputed as well, and a dispute that ends with more than its verdict |
+| Twice | two exchanges of one purchase |
+
+Orders without a right or for too much, answers that do not fit and refused claims are not in it, since a well-formed stream has none. The worked examples have them.
+
+### 18.2 Claims outside the approval, orders and answers
+
+| Concern | No. | Key | Draws |
+|---|---|---|---|
+| `IRREGULAR` | 22 | account, attempt | `below(1000)` for `irregular_permille`; `below(3)` for the way; of a declined request that is claimed `below(5)`; otherwise, of an approved one that is not irregular, `below(1000)` for `tip_permille`; then the draws of the table below |
+| `ORDER` | 23 | account, 1, number of the dispute; or account, 2, request number, number of parts posted | `below(1000)`; when an order is sent `below(71)` for the days and `below(86,400,000)` for the milliseconds after |
+| `ANSWER` | 24 | account, number of the order | `below(1000)`; when it is answered `below(1000)` for a part, `below(36)`, `below(1000)` for the edge; `below(2)` at the edge and `below(86,400,000)` otherwise; `below(x − 1)` for a part |
+
+- **An irregular purchase** of `x` cents is cleared, in place of what §4.4 and §15.2 would write, in one of these ways (`NC-GYM-CARD-WORLD-634`). `T` is the time of its clearing.
+
+  | Way | What the merchant sends | Draws |
+  |---|---|---|
+  | 0, and every way when `x` is 1 | one clearing for 31% to 60% more, rounded up to a cent | `below(30)` |
+  | 1 | one clearing `HOLD_DAYS` + 2 to `HOLD_DAYS` + 11 days after the request | `below(10)` |
+  | 2 | a final part of `y = 1 + below(x − 1)`, and 1 to 5 days later part 1 with the rest | `below(x − 1)`, `below(5)` |
+  | tip | one clearing for 1% to 30% more, rounded down | `below(30)` |
+  | declined | one clearing for `x`, 1 to 5 days after the request | `below(5)` |
+
+- **Orders.** After each settlement step the generator looks at its reference model. A credited purchase dispute and a purchase with a contestable amount are causes, a purchase again when another part is posted. For a cause that is taken up an order follows 0 to 70 days later, so that some come too late. It asks for the most that is applied at that moment, waits a day while an earlier order for the purchase waits, and is left out when there is nothing to ask for (`NC-GYM-CARD-WORLD-635`). Orders of an account take its places in the order of their times.
+- **Answers.** An order that a step has applied is answered 0 to 35 days later, or with `edge_permille` in the last millisecond of its last day or in the first after it, in full or for `1 + below(x − 1)` cents (`NC-GYM-CARD-WORLD-636`).
+- **Claims** of a cardholder leave out a purchase of which less is left than they would name (`NC-GYM-CARD-WORLD-637`).
+- **Too few places** for the busiest account are found when its orders have been made, and `generate` refuses with a message that names `chargebacks_per_account` (`NC-GYM-CARD-WORLD-638`).
+
+With `irregular_permille`, `tip_permille` and `chargeback_permille` at 0 the ingress has the bytes of the version 11 world (`NC-GYM-CARD-WORLD-639`). The digests of the set `chargebacks`, and of the set mutated with every kind once, are pinned like those of the other sets (`NC-GYM-CARD-WORLD-640`).
+
+### 18.3 Manifest
+
+A version 23 manifest has `rules_version = 23`, the lines of version 11, and nine parameter lines more, directly after `verdict_weights` (`NC-GYM-CARD-WORLD-641`). With the defaults they are:
+
+```
+chargebacks_per_account = 16
+chargeback_send_days = 60
+chargeback_answer_days = 30
+chargeback_tip_percent = 30
+irregular_permille = 4
+tip_permille = 1
+chargeback_permille = 800
+answer_permille = 400
+answer_part_permille = 250
+```
+
+Its counts have three lines more: `records_chargeback` and `records_second_presentment` directly after `records_dispute_verdict`, and `chargebacks_most_per_account`, the number of orders of the account that has most of them, directly after `disputes_most_per_account` (`NC-GYM-CARD-WORLD-642`). `slot_count` is that of `CHARGEBACK-011` (`NC-GYM-CARD-WORLD-643`).
+
+The reader refuses these lines at another version, their absence at version 23, and values outside §18.1 (`NC-GYM-CARD-WORLD-644`). It refuses a manifest whose `chargebacks_most_per_account` is above its `chargebacks_per_account` (`NC-GYM-CARD-WORLD-645`). An edited stream keeps the count of its base, as at version 11.
+
+### 18.4 Well-formed streams
+
+The properties of a version 11 stream hold for one of version 23, but for W19 and W21 on irregular purchases: a clearing may stand after the term of its request, a part after the final one, a sum of parts above what is approved, and a declined request may have a clearing (`NC-GYM-CARD-WORLD-647`). In the order of W15 an order follows the verdicts of its timestamp, and an answer the orders. W3 and W4 cover the records of the two new kinds (`NC-GYM-CARD-WORLD-646`), and there are two properties more (`NC-GYM-CARD-WORLD-648`, `NC-GYM-CARD-WORLD-649`):
+
+| # | Property |
+|---|---|
+| W26 | An order stands after the step that gave its cause, and asks for at most what `CHARGEBACK-058` or `CHARGEBACK-059` allows at that moment. It can come too late |
+| W27 | An answer stands after the step that applied its order, names the purchase of the order and at most its amount. It can come after the last day |
+
+### 18.5 Mutation kinds
+
+Version 23 has the 82 kinds of version 11 and twelve more (`NC-GYM-CARD-WORLD-650`), which have no target in a stream of a lower version. The columns are those of §8.3:
+
+| No. | Kind | Targets | Edit | Breaks |
+|---|---|---|---|---|
+| 83 | `order_repeated` | orders | A copy directly after the next TICK | W4 |
+| 84 | `order_repeated_other_amount` | orders | A copy with one cent more, 1 for 99,999,999, directly after the next TICK | W4 |
+| 85 | `order_beyond_places` | orders | `domain_id` becomes that of the same place of the next account, or `slot_count` for the last account | W3 |
+| 86 | `order_reason_unknown` | orders | `reason` becomes 3 | W3 |
+| 87 | `order_one_cent_more` | orders | The amount rises by 1, or becomes 1 for 99,999,999 | W26 |
+| 88 | `order_other_purchase` | orders | `approval_slot` becomes that of the next request number of the account, 0 after the last | W26 |
+| 89 | `answer_repeated_other_amount` | answers | A copy with one cent more, 1 for 99,999,999, directly after the next TICK | W4 |
+| 90 | `answer_other_purchase` | answers | `approval_slot` changes as in 88 | W27 |
+| 91 | `answer_before_order` | answers | The answer is moved directly before its order | W27 |
+| 92 | `answer_lost` | answers | The answer is removed | nothing |
+| 93 | `answer_above_order` | answers | The amount becomes 99,999,999 | W27 |
+| 94 | `answer_of_one_cent` | answers | The amount becomes 1 | nothing |
+
+Each kind makes the edit of its row and no other (`NC-GYM-CARD-WORLD-651`), and breaks what the last column says (`NC-GYM-CARD-WORLD-652`). A kind that leaves an answer without its order breaks W27 as well: 85, 86 and 88 do where the order is answered, and 87 with them. A kind that changes how an exchange ends (90 to 94) can break W24 or W26 of what comes later for the same purchase. What the kinds do to a table is in `NC-GYM-CARD-WORLD-653`.
+
+### 18.6 Interface
+
+```rust
+pub enum Rules { /* V1 to V11, Unknown */ V23(PaymentParams, LateFeeParams, HoldParams, LimitParams, PartParams, InterestParams, DisputeParams, ChargebackParams) }
+pub struct ChargebackParams { pub chargebacks_per_account: u32, pub chargeback_send_days: u32, pub chargeback_answer_days: u32, pub chargeback_tip_percent: u32,
+    pub irregular_permille: u32, pub tip_permille: u32, pub chargeback_permille: u32, pub answer_permille: u32, pub answer_part_permille: u32 }
+impl Rules { pub fn chargebacks(&self) -> Option<&ChargebackParams>; }
+impl WorldParams { pub fn chargebacks() -> Self; }
+pub const MUTATION_KINDS: [&str; 94];
+```
+
+### 18.7 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **How much an order asks for** | The most that is applied at that moment, read from the reference model | An amount drawn at random | Most random amounts would be refused, and the exchange would never begin. Refusals are in the worked examples and in the mutations. |
+| **Irregular purchases** | A share of all requests, declined ones among them | A mutation kind | Want of approval would then have no ordinary stream at all. |
+| **When orders and answers come** | Some after their last day | All in time | A deadline that nobody misses is not tested. |
+| **`chargebacks_most_per_account`** | A line of the manifest | A count by the program that runs the stream | As for disputes (§17.7). |

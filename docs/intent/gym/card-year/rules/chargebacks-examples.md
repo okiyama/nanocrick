@@ -243,7 +243,7 @@ Run: rate 7,300, `DAYS = 45`.
 
 LEDGER at the end: `posted_balance` 3,721, `past_due` 0, `grace` 1, `interest_sum` 168,373.
 
-The minimum is met and the 40,000 are not, so grace is lost. The contested amount was owed on every day and bears interest: `60,001 × 23 = 1,380,023` for the days from the cut, `60,001 × 8 = 480,008` to 1 February, together 1,860,031, which is 3,720. The credit of 4 February leaves `63,721 − 60,000 = 3,721`: the interest stays. The running sum is `2 × 63,721 + 11 × 3,721 = 168,373`, for the day of the credit is already without it.
+The minimum is met and the 40,000 are not, so grace is lost. The contested amount was owed on every day and bears interest: `60,001 × 23 = 1,380,023` for the days from the cut, `60,001 × 8 = 480,008` to 1 February, together `1,380,023 + 480,008 = 1,860,031`, which is 3,720. The credit of 4 February leaves `63,721 − 60,000 = 3,721`: the interest stays. The running sum is `2 × 63,721 + 11 × 3,721 = 168,373`, for the day of the credit is already without it.
 
 ## RB9: a minimum of what is left
 
@@ -400,7 +400,7 @@ Run: rate 0, `DAYS = 65`.
 
 LEDGER at the end: `posted_balance` 106,025, `past_due` 0, `grace` 1, `interest_sum` 424,100.
 
-Both were posted by the step of 2 January 00:00, which closed 1 January. The second before that step lies on 1 January, day 0, and day 60 is 1 March. The fees are those of a bill that nobody pays: 2,500, then `1,025 + 2,500 = 3,525`; the third minimum is `1,060 + 3,525`. The sum is `4 × 106,025`.
+Both were posted by the step of 2 January 00:00, which closed 1 January. The second before that step lies on 1 January, day 0, and day 60 is 1 March. The fees are those of a bill that nobody pays: 2,500, then `1,025 + 2,500 = 3,525`; the third minimum is `1,060 + 3,525 = 4,585`. The sum is `4 × 106,025`.
 
 ## RB15: an order found behind missing TICKs
 
@@ -475,7 +475,7 @@ Run: rate 7,300, `DAYS = 45`. No TICK after 3 Feb 00:00 and before 7 Feb 00:00.
 
 LEDGER at the end: `posted_balance` 48,740, `past_due` 0, `grace` 1, `interest_sum` 753,620.
 
-S0 asks for 40,000, its minimum is missed, and the fee is 2,500. The sum of the cycle is `100,000 × 23 + 102,500 × 8 = 3,120,000`, 6,240; S1 is `100,000 + 2,500 + 6,240 = 108,740` and asks for `1,087 + 2,500 + 6,240`. One step closes 3 to 6 February. The exchange ends on the 4th and not on the last day of the step: 2 and 3 February have 108,740 each, 4 to 14 February `48,740 × 11`, together `217,480 + 536,140`.
+S0 asks for 40,000, its minimum is missed, and the fee is 2,500. The sum of the cycle is `100,000 × 23 + 102,500 × 8 = 3,120,000`, 6,240; S1 is `100,000 + 2,500 + 6,240 = 108,740` and asks for `1,087 + 2,500 + 6,240 = 9,827`. One step closes 3 to 6 February. The exchange ends on the 4th and not on the last day of the step: 2 and 3 February have `108,740 × 2 = 217,480`, 4 to 14 February `48,740 × 11 = 536,140`, together `217,480 + 536,140 = 753,620`.
 
 ## RB18: an order waits for a dispute that lapses, over a restart
 
@@ -932,7 +932,7 @@ Run: rate 0, `DAYS = 10`.
 
 LEDGER at the end: `posted_balance` 60,000, `grace` 0.
 
-`60,000 − 20,000 = 40,000` are still approved. The excess of 20,000 is more than 30% of that, 12,000.
+`60,000 − 20,000 = 40,000` are still approved. The excess of 20,000 is more than 30% of that, `40,000 / 100 × 30 = 12,000`.
 
 ## RB33: answers that do not fit
 
@@ -1203,7 +1203,7 @@ Run: rate 0, `DAYS = 45`.
 
 LEDGER at the end: `posted_balance` 20,000, `past_due` 0, `grace` 1, `interest_sum` 260,000.
 
-`60,000 − 25,000 = 35,000` are given up, less than the 40,000 that the cardholder has. Of the purchase 20,000 are still owed, S0 asked for `100,000 − 40,000 = 60,000`, and 40,000 do not pay that. The issuer bears 5,000. The sum is `13 × 20,000`.
+`60,000 − 25,000 = 35,000` are given up, less than the 40,000 that the cardholder has. Of the purchase 20,000 are still owed, S0 asked for `100,000 − 40,000 = 60,000`, and 40,000 do not pay that. The issuer bears `40,000 − 35,000 = 5,000`. The sum is `13 × 20,000`.
 
 ## RB41: denied first, contested after
 
@@ -1289,7 +1289,7 @@ Run: rate 7,300, `DAYS = 45`, `ANSWER_DAYS = 7`.
 
 LEDGER at the end: `posted_balance` 961, `past_due` 0, `grace` 1, `interest_sum` 12,493.
 
-S0 never asked for the 60,000, so the credit takes nothing off it: 40,000 were due, and a cent is missing. The purchase stood in the sum of the free cycle for 10 to 17 January, `8 × 60,000 = 480,000`, and no longer from the day of its credit. With `1 × 23` for the unpaid cent and `1 × 8` to the cut the sum is 480,031, 960 of interest. The running sum is `13 × 961`.
+S0 never asked for the 60,000, so the credit takes nothing off it: 40,000 were due, and a cent is missing. The purchase stood in the sum of the free cycle for 10 to 17 January, `8 × 60,000 = 480,000`, and no longer from the day of its credit. With `1 × 23` for the unpaid cent and `1 × 8` to the cut the sum is `480,000 + 23 + 8 = 480,031`, 960 of interest. The running sum is `13 × 961`.
 
 ## RB44: an old part and a new part
 
@@ -1496,7 +1496,7 @@ Run: rate 0, `DAYS = 45`.
 
 LEDGER at the end: `posted_balance` 0, `past_due` 0, `grace` 0, `interest_sum` 0.
 
-Answer 0 takes the 20,000 of its order and not the 30,000 that it names, so nothing is given up there. The silence on chargeback 1 gives up `20,000 − 20,000 + 40,000 = 40,000`, and all of it is credited. A program that counts the 30,000 gives up `20,000 − 30,000 + 40,000 = 30,000`, and the cardholder goes on owing 10,000 that the merchant's side has let go. S0 asks for `60,000 − 40,000 = 20,000`.
+Answer 0 takes the 20,000 of its order and not the 30,000 that it names, so nothing is given up there. The silence on chargeback 1 gives up `20,000 − 20,000 + 40,000 = 40,000`, and all of it is credited. A program that counts the 30,000 gives up `20,000 − 30,000 + 40,000 = 30,000`, and the cardholder goes on owing `40,000 − 30,000 = 10,000` that the merchant's side has let go. S0 asks for `60,000 − 40,000 = 20,000`.
 
 ## RB53: contested and disputed; partly answered, then denied
 

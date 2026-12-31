@@ -82,7 +82,7 @@ Everything else is accepted, and §6 and §7 say what it does: a repeated part, 
 | 56 | u32 | `posted` | S | the part of `clearing_amount` that is posted |
 | 60 | u32 | `settled_s` | S | while `OPEN`: the step that confirmed. Otherwise: the last step that changed `state` or `posted` |
 
-The other fields keep their meaning. Bit 2 of `legs` is held for stand-in and stays 0, like bits 6 and 7. Bytes 1, 32 to 47 and 51 stay reserved and zero. The new bytes lie in the zone that intake writes (`rules-design.md` §4.1).
+The other fields keep their meaning. Bit 2 of `legs` is held for stand-in and stays 0, like bits 6 and 7. Bytes 1, 32 to 47 and 51 stay reserved and zero, until version 23 writes 32 to 39 and 51 (`chargebacks-design.md` §4.4). The new bytes lie in the zone that intake writes (`rules-design.md` §4.1).
 
 `OPEN` can move to `CLEARED`, `EXPIRED` and `REVERSED`. These three and `DECLINED` are final: a message that comes later can be posted, can raise the reversed total and can set flags. It never brings back a hold.
 
