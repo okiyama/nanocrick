@@ -6,10 +6,10 @@ python3 -B pay_prose.py       1 every equation between backticks holds, with a d
                               3 every example that a document of this version names exists, and every requirement line;
                               4 the table of wrong programs in payments-design.md section 13 names examples that the planted misreading
                                 breaks, and the invariants are silent on them;
-                              5 the table of planted images in proof-design.md section 19.4 is the one pay_check.py tries, the table of
-                                mutants in section 19.7 names every planted misreading, each with an example that it breaks, and the
+                              5 the table of planted images in proof-design.md section 25.4 is the one pay_check.py tries, the table of
+                                mutants in section 25.7 names every planted misreading, each with an example that it breaks, and the
                                 number of streams there is that of the examples with a line "Run";
-                              6 the settings in world-design.md section 17.1 are those of pay_world.py;
+                              6 the settings in world-design.md section 23.1 are those of pay_world.py;
                               7 the bounds of payments-design.md sections 4.7 and 8.3, by going through every closing day;
                               8 the sums of the year in section 7.3 are those of the examples;
                               then raises every number of 1 by one, one at a time: each has to be noticed.
@@ -29,7 +29,7 @@ read = lambda *p: open(os.path.join(LEAF, *p), encoding='utf-8').read()
 num = lambda s: int(s.replace(',', ''))
 EXAMPLES, DESIGN, DECISION, SPECS = (read(*p) for p in (('rules', 'payments-examples.md'), ('rules', 'payments-design.md'), ('decisions', 'payments.md'), ('rules', 'payments-specs.md')))
 PROOF, WORLD, ENGINE = (read(d, d + '-design.md') for d in ('proof', 'world', 'engine'))
-PROOF_N, WORLD_N, ENGINE_N = PROOF[PROOF.index('\n## 19. '):PROOF.index('\n## References')], WORLD[WORLD.index('\n## 17. '):], ENGINE[ENGINE.index('\n## 13. '):]
+PROOF_N, WORLD_N, ENGINE_N = PROOF[PROOF.index('\n## 25. '):PROOF.index('\n## References')], WORLD[WORLD.index('\n## 23. '):], ENGINE[ENGINE.index('\n## 19. '):]
 DOCS = {'examples': EXAMPLES, 'design': DESIGN, 'decision': DECISION, 'specs': SPECS, 'proof': PROOF_N, 'world': WORLD_N, 'engine': ENGINE_N}
 
 

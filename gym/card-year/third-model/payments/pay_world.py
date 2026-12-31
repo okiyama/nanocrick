@@ -1,9 +1,9 @@
-"""The world generator of world-design.md for payments completed (its section 17) in Python, with model A in place of the oracle, to
+"""The world generator of world-design.md for payments completed (its section 23) in Python, with model A in place of the oracle, to
 choose and check the values of the named set `returns` before any code is written.
 
     python3 -B pay_world.py           no payment comes back: every payment of the set `interest` at this version and at version 8;
-                                      the floor of `returns`; property W24 on its stream
-    python3 -B pay_world.py attacks   the mutation kinds 73 to 82 on it, and the kinds of the versions before that move payments
+                                      the floor of `returns`; property W35 on its stream
+    python3 -B pay_world.py attacks   the mutation kinds 149 to 158 on it, and the kinds of the versions before that move payments
 
 It writes ingress bytes only, no manifest. What versions 1 to 8 bring is taken from ../approval-parts/parts_world.py and
 ../interest/interest_world.py; here an opening has a rate, a payment has a place, and a payment can come back and be paid again."""
@@ -30,7 +30,7 @@ EIGHT = {**returns, 'accounts': 8}
 
 def after_payment(p, a, n, t):
     """(time of the return or None, time of the new payment or None) for payment n of account a, stamped t; always all six draws."""
-    r = D(p['seed'], 19, a, n)
+    r = D(p['seed'], 35, a, n)
     back, dy, ms, again, wait, late = (r.chance(p['back']), 1 + r.below(p['back_days']), r.below(DAY),
                                        r.chance(p['again']), 1 + r.below(p['again_days']), r.below(DAY))
     q = (t // DAY + dy) * DAY + ms
@@ -69,7 +69,7 @@ generate = changed()
 
 
 def unpaired(recs, par):
-    """Returns that name no earlier payment of their account by number, amount and time, or one that has come back: property W24."""
+    """Returns that name no earlier payment of their account by number, amount and time, or one that has come back: property W35."""
     paid, gone, bad = {}, set(), []
     for i, r in enumerate(recs):
         k = u(r, 20, 2) if r[22] == 1 else 0
@@ -89,7 +89,7 @@ def places(m, a):
 
 def floor(p):
     recs, par, count = generate(p)
-    out, found = dict(count, records=len(recs), W24=len(unpaired(recs, par))), collections.Counter()
+    out, found = dict(count, records=len(recs), W35=len(unpaired(recs, par))), collections.Counter()
     m, again = pa.Model(**par), set()
     came = {}
     for r in recs:
@@ -140,7 +140,7 @@ def put(r, *edits):
 
 
 def attacks(p, only=()):
-    """The kinds 73 to 82 of world-design.md section 17.5, and 24 to 34 as they work here, each over four targets, in the set `returns` with eight accounts.
+    """The kinds 149 to 158 of world-design.md section 23.5, and 24 to 34 as they work here, each over four targets, in the set `returns` with eight accounts.
     only: the kinds to run."""
     recs, par, _ = generate(p)
     g = pa.Model(**par)
@@ -210,7 +210,7 @@ def attacks(p, only=()):
             for name, x, y in zip(('payments refused', 'returns refused', 'taken back', 'returns that wait'), now, base):
                 seen[name] += x - y
             seen['marked too late'] += late
-            seen['W24 broken'] += bool(unpaired(new, par))
+            seen['W35 broken'] += bool(unpaired(new, par))
         print(k, dict(seen), flush=True)
 
 

@@ -75,7 +75,7 @@ Each operator declares ABI version 1, layout `0xA0` and profile `0x8020`. It hol
 | 2, at `R >= 5` | `card.limit` | `40..48` | `0x0000_FF00_0000_0000` | byte 2 | `PASS` |
 | 2, at `R >= 5` 3 | `card.issuer` | `0..32` | `0x0000_0000_FFFF_FFFF` | none | `EMIT`, `DROP` |
 
-A mask holds for every slot of the table, whatever the slot's kind, so the masks follow the zoning that AUTH, APPROVAL and LEDGER share (`rules-design.md` §4.1). They are pairwise disjoint, which pipeline construction checks (`NC-CORE-RT-001`). Bytes `48..64` belong to no operator: they are settlement's in APPROVAL and LEDGER and held in AUTH. Nor do `40..48` in a chain without `card.limit`. Ownership verification therefore reports any operator that writes there. Bytes `0..32` of a LEDGER slot lie in the mask of `card.issuer`, which never writes them; there the guard is `NC-GYM-CARD-ENGINE-OPS-043`, not the engine's check. At version 15 no accepted record addresses a LEDGER slot, and `card.issuer` writes `0..32` of a PAYMENT slot (`NC-GYM-CARD-ENGINE-OPS-098`). In the same way bytes `40..48` of APPROVAL and LEDGER slots lie in the mask of `card.limit`, which writes on AUTH alone. Ownership verification cannot see a write to the wrong kind of slot, so a line of its own forbids it, `NC-GYM-CARD-ENGINE-OPS-064`, and the proof leaf has a test for it (`../proof/proof-design.md` §9.6).
+A mask holds for every slot of the table, whatever the slot's kind, so the masks follow the zoning that AUTH, APPROVAL and LEDGER share (`rules-design.md` §4.1). They are pairwise disjoint, which pipeline construction checks (`NC-CORE-RT-001`). Bytes `48..64` belong to no operator: they are settlement's in APPROVAL and LEDGER and held in AUTH. Nor do `40..48` in a chain without `card.limit`. Ownership verification therefore reports any operator that writes there. Bytes `0..32` of a LEDGER slot lie in the mask of `card.issuer`, which never writes them; there the guard is `NC-GYM-CARD-ENGINE-OPS-043`, not the engine's check. At version 15 no accepted record addresses a LEDGER slot, and `card.issuer` writes `0..32` of a PAYMENT slot (`NC-GYM-CARD-ENGINE-OPS-302`). In the same way bytes `40..48` of APPROVAL and LEDGER slots lie in the mask of `card.limit`, which writes on AUTH alone. Ownership verification cannot see a write to the wrong kind of slot, so a line of its own forbids it, `NC-GYM-CARD-ENGINE-OPS-064`, and the proof leaf has a test for it (`../proof/proof-design.md` §9.6).
 
 ### 3.1 `card.edge`
 
@@ -94,7 +94,7 @@ They are two tests in the code as well, and `card.edge` has no third one on `acc
 
 On `AUTH_DECIDE` it compares `issuer` with the account's issuer and writes the result to `op_scratch[1]`: 1 when they agree, 2 when they do not. On every other record, also one of no known kind, it writes nothing. It always returns `PASS`.
 
-At `R >= 2`, up to version 14 (§13.1), it also takes payments in. On a `PAYMENT` it does what `rules-design.md` §5.6 prescribes to `payments_window` and `payment_next` of the addressed LEDGER slot, which fill its eight bytes. Whether a payment is taken depends on these bytes and the record alone, so it reads nothing outside its mask; in a debug build a field accessor that did would panic (`NC-CORE-RT-038`). The sum of a window can exceed `2^32`, which 43 payments of the greatest amount do, so it is formed in at least the 48 bits of the field and in nothing narrower. `payments_window` wraps modulo `2^48` and `payment_next` modulo `2^16`. The second can happen only on a direct call with payment number 65,535, which `card.edge` rejects. `R >= 3` changes the first of these (below). The chain delivers only a `PAYMENT` that has passed every application check. For a direct call with another one it is specified only that the operator does not panic and writes nothing outside its mask, not what it writes inside.
+At `R >= 2`, up to version 14 (§19.1), it also takes payments in. On a `PAYMENT` it does what `rules-design.md` §5.6 prescribes to `payments_window` and `payment_next` of the addressed LEDGER slot, which fill its eight bytes. Whether a payment is taken depends on these bytes and the record alone, so it reads nothing outside its mask; in a debug build a field accessor that did would panic (`NC-CORE-RT-038`). The sum of a window can exceed `2^32`, which 43 payments of the greatest amount do, so it is formed in at least the 48 bits of the field and in nothing narrower. `payments_window` wraps modulo `2^48` and `payment_next` modulo `2^16`. The second can happen only on a direct call with payment number 65,535, which `card.edge` rejects. `R >= 3` changes the first of these (below). The chain delivers only a `PAYMENT` that has passed every application check. For a direct call with another one it is specified only that the operator does not panic and writes nothing outside its mask, not what it writes inside.
 
 At `R >= 3` the same eight bytes also hold `payments_owed`, in the bits 43 to 47 of the integer at 32, and `rules-design.md` §4.4 and §5.6 say what each payment does to them. Everything needed for that is in these bytes and the record, so the mask stays as it is and the operator keeps no state of its own. With `s = m + 1 − payment_next`, taken before `payment_next` is written:
 
@@ -170,11 +170,11 @@ At an effective TICK the handler visits the accounts in ascending order. For eac
 - takes the two amounts from the run constants;
 - writes `cycle_late_fee` and `posted_balance` of the account's LEDGER slot. It writes no AUTH slot: the pass at the end of the step derives `open_to_buy` from the new balance.
 
-What the requirement lines bound is the influence of the slots (`NC-GYM-CARD-ENGINE-SETTLE-080` to `NC-GYM-CARD-ENGINE-SETTLE-083`, at version 15 `NC-GYM-CARD-ENGINE-SETTLE-101` in place of the last): the fee is the same whatever any other statement holds. The number of reads follows from this design and has no line, because no output shows it.
+What the requirement lines bound is the influence of the slots (`NC-GYM-CARD-ENGINE-SETTLE-080` to `NC-GYM-CARD-ENGINE-SETTLE-083`, at version 15 `NC-GYM-CARD-ENGINE-SETTLE-234` in place of the last): the fee is the same whatever any other statement holds. The number of reads follows from this design and has no line, because no output shows it.
 
 The next cycle close copies `cycle_late_fee` into `late_fee` of the statement it cuts, computes `minimum_due` with it, and sets it to 0 on LEDGER. The due tests of a day look at one statement for each account, and only those that fail look at up to five more, so the charge adds a cost per missed minimum and none per account, day or TICK.
 
-**Holds at their end (`R >= 4`).** An approval expires by the passage of time and not through a leg (`../rules/approval-life-design.md` §5), so no source can announce it. At an effective TICK that closes at least one day the handler therefore looks at each of the `N` approvals of each account, after the account's confirm and post rules (`NC-GYM-CARD-ENGINE-TICK-032`). It skips an approval to which the confirm or the post rule applies. Of the others it reads `state` and `settled_s`, and applies the expiry rule to those that are `OPEN` and at their end by the second of the step. At a TICK that closes no day it does not look, and nothing expires. The table it leaves is the one that the rules give for the manifest's term (`NC-GYM-CARD-ENGINE-TICK-031`, at version 15 `NC-GYM-CARD-ENGINE-TICK-053`); at `R <= 3` nothing expires at any TICK (`NC-GYM-CARD-ENGINE-TICK-034`).
+**Holds at their end (`R >= 4`).** An approval expires by the passage of time and not through a leg (`../rules/approval-life-design.md` §5), so no source can announce it. At an effective TICK that closes at least one day the handler therefore looks at each of the `N` approvals of each account, after the account's confirm and post rules (`NC-GYM-CARD-ENGINE-TICK-032`). It skips an approval to which the confirm or the post rule applies. Of the others it reads `state` and `settled_s`, and applies the expiry rule to those that are `OPEN` and at their end by the second of the step. At a TICK that closes no day it does not look, and nothing expires. The table it leaves is the one that the rules give for the manifest's term (`NC-GYM-CARD-ENGINE-TICK-031`, at version 15 `NC-GYM-CARD-ENGINE-TICK-181`); at `R <= 3` nothing expires at any TICK (`NC-GYM-CARD-ENGINE-TICK-034`).
 
 - The look applies the expiry rule and no other, and it is no visit in the sense of the paragraphs below. Only a defect of the index leaves it an approval that the confirm or the post rule would change. Such an approval stays as it is in every byte, also when it is `OPEN`, has a clearing that is not posted and is past its term: expiring it would turn a clearing in time into a late one and hide the defect. A build with debug assertions stops before the look (the check on the index, below). A release build leaves the approval to the next full scan, and until then `NC-GYM-CARD-RULES-INV-016` shows it (`NC-GYM-CARD-ENGINE-SETTLE-087`).
 - It needs no memory. What it decides from is the table, the TICK and the constant `HOLD_DAYS`, so a hold ends at the same step in a run that was resumed on any day of its term as in one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-088`).
@@ -235,7 +235,7 @@ It reads and writes any slot through `StateTable`; operator masks do not apply t
 | STATEMENT | `0..41` | `41` (`flags`), `44..56` (`minimum_due`, `payments`) | `42..44` (`late_fee`) | — |
 | APPROVAL | `48..64` except the reserved byte 51 | — | — | — |
 
-What version 8 adds is in §12, what version 15 adds in §13.2. `R = 4` adds no byte: an expiry writes `state`, `hold` and `settled_s` of its approval and `confirmed_holds` of the account, and a late clearing the fields that every posting writes.
+What version 8 adds is in §12, what version 15 adds in §19.2. `R = 4` adds no byte: an expiry writes `state`, `hold` and `settled_s` of its approval and `confirmed_holds` of the account, and a late clearing the fields that every posting writes.
 
 At `R >= 5` a cycle close also writes 0 into `cycle_requests` of the account's AUTH slot (`NC-GYM-CARD-ENGINE-TICK-035`, `NC-GYM-CARD-ENGINE-TICK-036`). It does so without reading the field: what the handler writes does not depend on bytes `40..48` of any AUTH slot (`NC-GYM-CARD-ENGINE-TICK-037`). The field is written by an operator and by the handler, like `payments_window` and for the same reason never at the same time. Everything else a step does is what it does at `R = 4` (`NC-GYM-CARD-ENGINE-TICK-038`). At `R <= 4` the handler leaves these bytes as they are, whatever they hold. What `R >= 8` adds is in §12.2.
 
@@ -487,7 +487,7 @@ pub fn start<W: Wrappers>(
 
 **Versions 5, 7 and 8** have no run parameter of their own, so nothing travels but `R`. Limits, parts and reversals come as records.
 
-**Version 15** (`../rules/payments-design.md`) has the run parameter `PLACES`, which travels as §13.4 says.
+**Version 15** (`../rules/payments-design.md`) has the run parameter `PLACES`, which travels as §19.4 says.
 
 A `Manifest` with rules version 2 or higher always carries its payment settings, one with rules version 3 or higher also its fee amounts, one with rules version 4 or higher also its term of a hold, and no other does: the type `world::Rules` has no value for any other combination, and every `Manifest` has a text (`../world/world-design.md` §11, `NC-GYM-CARD-WORLD-303`). This leaf relies on both, since `RUN_TAG` is taken from a hash of that text before its last line. Two manifests of one stream under two versions therefore differ in the line `rules_version`, in the lines that only one of the two has and in the line `identity`, never in the first alone. A `Manifest` of a version without rules, which `run_constants` refuses, is one whose `params.rules` is `Rules::of(6)`, for example.
 
@@ -495,7 +495,7 @@ A `Manifest` with rules version 2 or higher always carries its payment settings,
 
 ```rust
 // consts
-pub const RULES_VERSIONS: [u32; 8] = [1, 2, 3, 4, 5, 7, 8, RULES_VERSION_PLACES]; // the last is 15: §13.3
+pub const RULES_VERSIONS: [u32; 8] = [1, 2, 3, 4, 5, 7, 8, RULES_VERSION_PLACES]; // the last is 15: §19.3
 pub const REQUEST_LIMITS: RangeInclusive<i64> = 1..=65_535; // primary_value of a LIMIT_SET
 pub mod response { /* 1 to 4, 15 */ pub const DECLINED_LIMIT: u8 = 5; } // from rules version 5 on
 pub const MAX_PAYMENT_NUMBER: u16 = 65_534;
@@ -930,46 +930,46 @@ Some lines state a property of the source text and are tested by a scan of it in
 
 ## 11. Rules Version 7
 
-Reversal and clearing in parts are the rules of `../rules/approval-parts-design.md`. They change three places of the program: one check more at `card.edge`, another intake at `card.issuer`, and three rules in place of one in settlement. The chain, the partitions, the masks and the scratch bytes are those of version 5. Version 6 is no version of the program: `run_constants` refuses it like any other unknown number (`NC-GYM-CARD-ENGINE-RUN-231`).
+Reversal and clearing in parts are the rules of `../rules/approval-parts-design.md`. They change three places of the program: one check more at `card.edge`, another intake at `card.issuer`, and three rules in place of one in settlement. The chain, the partitions, the masks and the scratch bytes are those of version 5. Version 6 is no version of the program: `run_constants` refuses it like any other unknown number (`NC-GYM-CARD-ENGINE-RUN-274`).
 
 ### 11.1 Operators
 
 | Operator | `CLEARING` | `REVERSAL` |
 |---|---|---|
-| `card.edge` | the checks of version 5, but `part` can be 0 to 31 and `more` 0 or 1 (`NC-GYM-CARD-ENGINE-OPS-079`) | the checks of an `AUTH_RECORD` |
-| `card.network`, `card.limit` | nothing (`NC-GYM-CARD-ENGINE-OPS-085`) | nothing |
-| `card.issuer` | `../rules/approval-parts-design.md` §6 (`NC-GYM-CARD-ENGINE-OPS-082`), `DROP` | §6 there (`NC-GYM-CARD-ENGINE-OPS-083`), `DROP` (`NC-GYM-CARD-ENGINE-OPS-084`) |
+| `card.edge` | the checks of version 5, but `part` can be 0 to 31 and `more` 0 or 1 (`NC-GYM-CARD-ENGINE-OPS-111`) | the checks of an `AUTH_RECORD` |
+| `card.network`, `card.limit` | nothing (`NC-GYM-CARD-ENGINE-OPS-117`) | nothing |
+| `card.issuer` | `../rules/approval-parts-design.md` §6 (`NC-GYM-CARD-ENGINE-OPS-114`), `DROP` | §6 there (`NC-GYM-CARD-ENGINE-OPS-115`), `DROP` (`NC-GYM-CARD-ENGINE-OPS-116`) |
 
-For every other kind the four do what they do at `R = 5` (`NC-GYM-CARD-ENGINE-OPS-080`, `NC-GYM-CARD-ENGINE-OPS-086`). Below version 7 kind 8 and a clearing with one of the two bytes set are rejected at index 0 (`NC-GYM-CARD-ENGINE-OPS-081`).
+For every other kind the four do what they do at `R = 5` (`NC-GYM-CARD-ENGINE-OPS-112`, `NC-GYM-CARD-ENGINE-OPS-118`). Below version 7 kind 8 and a clearing with one of the two bytes set are rejected at index 0 (`NC-GYM-CARD-ENGINE-OPS-113`).
 
-The new fields `parts` and `reversed_amount` lie in bytes `24..32` of APPROVAL, inside the mask of `card.issuer`. No operator owns more than before. Because the mask covers these bytes at every version, ownership verification does not see a write to them below version 7, and a line forbids it (`NC-GYM-CARD-ENGINE-OPS-087`).
+The new fields `parts` and `reversed_amount` lie in bytes `24..32` of APPROVAL, inside the mask of `card.issuer`. No operator owns more than before. Because the mask covers these bytes at every version, ownership verification does not see a write to them below version 7, and a line forbids it (`NC-GYM-CARD-ENGINE-OPS-119`).
 
-- **The bit of a part.** `card.issuer` reads the bit of the record's `part` in `parts`. When it is set, the leg changes nothing. The shift is made only for a `part` of 31 or less, since a shift by 32 or more panics in a debug build. `card.edge` has checked the number, and a direct call with a greater one has no effect (`NC-GYM-CARD-ENGINE-OPS-089`).
+- **The bit of a part.** `card.issuer` reads the bit of the record's `part` in `parts`. When it is set, the leg changes nothing. The shift is made only for a `part` of 31 or less, since a shift by 32 or more panics in a debug build. `card.edge` has checked the number, and a direct call with a greater one has no effect (`NC-GYM-CARD-ENGINE-OPS-121`).
 - **No look at the state.** `state`, `response`, `posted` and `hold` are settlement's bytes, outside the mask. The issuer takes a part or a reversal in the same way before the request, while the approval is open and after its end.
-- **Nothing remembered.** Which parts were taken stands in the slot, so a repeat is recognised after a restart as before it, also when no TICK stood between the first record and the CHECKPOINT (`NC-GYM-CARD-ENGINE-OPS-088`).
+- **Nothing remembered.** Which parts were taken stands in the slot, so a repeat is recognised after a restart as before it, also when no TICK stood between the first record and the CHECKPOINT (`NC-GYM-CARD-ENGINE-OPS-120`).
 
 ### 11.2 Settlement
 
-`Settlement` applies *Confirm*, *Post*, *Release*, *Over-clearing* and *Expire* to an approval in this order (`NC-GYM-CARD-ENGINE-TICK-039`). At `R <= 5` it applies the two rules of `rules-design.md` §6.3 and the expiry, and what version 7 adds to the slot has no influence (`NC-GYM-CARD-ENGINE-TICK-042`).
+`Settlement` applies *Confirm*, *Post*, *Release*, *Over-clearing* and *Expire* to an approval in this order (`NC-GYM-CARD-ENGINE-TICK-061`). At `R <= 5` it applies the two rules of `rules-design.md` §6.3 and the expiry, and what version 7 adds to the slot has no influence (`NC-GYM-CARD-ENGINE-TICK-064`).
 
-It writes the bytes that it writes at `R = 5`: `state`, `response`, `flags`, `hold`, `posted` and `settled_s` of an approval, and the fields of LEDGER that a posting writes. It never writes `parts`, `reversed_amount` or a bit of `legs` (`NC-GYM-CARD-ENGINE-TICK-040`). Byte 51 is reserved up to version 8, so it is left alone (`NC-GYM-CARD-ENGINE-TICK-041`).
+It writes the bytes that it writes at `R = 5`: `state`, `response`, `flags`, `hold`, `posted` and `settled_s` of an approval, and the fields of LEDGER that a posting writes. It never writes `parts`, `reversed_amount` or a bit of `legs` (`NC-GYM-CARD-ENGINE-TICK-062`). Byte 51 is reserved up to version 8, so it is left alone (`NC-GYM-CARD-ENGINE-TICK-063`).
 
-- **Exact differences.** `clearing_amount − posted` and `request_amount − reversed_amount − posted` are formed in 64 bits, where neither can overflow. A table that no stream produces, for example one with `posted` above `clearing_amount`, gives no posting and no panic (`NC-GYM-CARD-ENGINE-TICK-043`).
+- **Exact differences.** `clearing_amount − posted` and `request_amount − reversed_amount − posted` are formed in 64 bits, where neither can overflow. A table that no stream produces, for example one with `posted` above `clearing_amount`, gives no posting and no panic (`NC-GYM-CARD-ENGINE-TICK-065`).
 - **The amount a step posts.** The post rule holds the difference `d` in a local variable. It is the value that later areas need (`../rules/approval-parts-design.md` §11), and nothing in the table keeps it.
 
 ### 11.3 Which approvals can be due
 
-At `R >= 7` an approval is due when one of the first four rules would change it (`NC-GYM-CARD-ENGINE-SETTLE-090`). What §4.1 says of the index carries over:
+At `R >= 7` an approval is due when one of the first four rules would change it (`NC-GYM-CARD-ENGINE-SETTLE-112`). What §4.1 says of the index carries over:
 
 - After a step none is due. An open approval then has nothing unposted, no final part, and a `hold` equal to its rest. An ended one has nothing unposted, and `OVER_CLEARED` where it belongs. An expiry makes none due: the hold it ends was above 0, so the approval is not over-cleared.
 - Until the next step an approval becomes due only by an `AUTH_RECORD`, a `CLEARING` or a `REVERSAL` addressed to it, or because the step closes a window that contains its number.
 
-So the wrapper around the source notes the slots of kind 8 as well (`NC-GYM-CARD-ENGINE-SETTLE-089`). A reversal is often the only record of a window for its approval, and a source that does not note it leaves the hold as it was until the next full scan (`NC-GYM-CARD-ENGINE-SETTLE-091`).
+So the wrapper around the source notes the slots of kind 8 as well (`NC-GYM-CARD-ENGINE-SETTLE-111`). A reversal is often the only record of a window for its approval, and a source that does not note it leaves the hold as it was until the next full scan (`NC-GYM-CARD-ENGINE-SETTLE-113`).
 
-- **The look for holds at their end** passes over an approval to which one of the four rules applies, as at version 4, so a defect of the index does not turn a release into an expiry (`NC-GYM-CARD-ENGINE-SETTLE-092`).
-- **The check on the index** in a build with debug assertions covers the four rules (`NC-GYM-CARD-ENGINE-SETTLE-093`). The exemption for a posted clearing of 0 cents is not needed: such a clearing makes no difference between `clearing_amount` and `posted`.
+- **The look for holds at their end** passes over an approval to which one of the four rules applies, as at version 4, so a defect of the index does not turn a release into an expiry (`NC-GYM-CARD-ENGINE-SETTLE-114`).
+- **The check on the index** in a build with debug assertions covers the four rules (`NC-GYM-CARD-ENGINE-SETTLE-115`). The exemption for a posted clearing of 0 cents is not needed: such a clearing makes no difference between `clearing_amount` and `posted`.
 - **Parts in a queue.** Several parts of one approval in one pull note one slot several times. The approval is visited once.
-- **Restarts.** The set of the parts, the reversed total, the hold and the confirming step are all in the slot, so a run resumed between two parts goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-094`).
+- **Restarts.** The set of the parts, the reversed total, the hold and the confirming step are all in the slot, so a run resumed between two parts goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-116`).
 
 ### 11.4 Interface
 
@@ -1003,14 +1003,14 @@ impl<S: SlotRead> ApprovalSlot<S> { // from rules version 7 on
 
 `LegFields` stands for the five fields that the payment legs share: `account_slot`, `approval_slot`, `merchant`, `mcc` and `issuer`.
 
-- **Kinds.** Code 8 names `Reversal` for version 7, code 7 no kind at any version (`NC-GYM-CARD-ENGINE-RUN-234`). `Reversal` is addressed to `SlotKind::Approval` and its name is `REVERSAL`. `RecordKind::all(7)` holds the six kinds of version 5 and `Reversal`.
+- **Kinds.** Code 8 names `Reversal` for version 7, code 7 no kind at any version (`NC-GYM-CARD-ENGINE-RUN-277`). `Reversal` is addressed to `SlotKind::Approval` and its name is `REVERSAL`. `RecordKind::all(7)` holds the six kinds of version 5 and `Reversal`.
 - **Payload.** `reserved_is_zero()` of a `LegPayload` looks at payload bytes 16 to 63 at every version. For a `CLEARING` at version 7 `card.edge` looks at 18 to 63 and at the two values.
-- **Slots.** At version 7 `fields`, `field`, `reserved` and `byte_name` know the two new fields of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-235`).
-- **Parameters.** The bound on `N` depends on `R` (`NC-GYM-CARD-ENGINE-RUN-228`, `NC-GYM-CARD-ENGINE-RUN-229`, `NC-GYM-CARD-ENGINE-RUN-230`). A refusal of `N` keeps its place, before that of `R`.
+- **Slots.** At version 7 `fields`, `field`, `reserved` and `byte_name` know the two new fields of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-278`).
+- **Parameters.** The bound on `N` depends on `R` (`NC-GYM-CARD-ENGINE-RUN-271`, `NC-GYM-CARD-ENGINE-RUN-272`, `NC-GYM-CARD-ENGINE-RUN-273`). A refusal of `N` keeps its place, before that of `R`.
 
 ### 11.5 A process that applies another version
 
-No change of version to or from 7 is defined, so under a manifest that names 7 every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-232`), and 7 is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-233`). `unchecked_change` switches off neither refusal. `start` with `apply_version` 7 under a manifest of version 7 is a run like any other.
+No change of version to or from 7 is defined, so under a manifest that names 7 every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-275`), and 7 is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-276`). `unchecked_change` switches off neither refusal. `start` with `apply_version` 7 under a manifest of version 7 is a run like any other.
 
 ### 11.6 Decisions & Alternatives
 
@@ -1027,27 +1027,27 @@ Interest is the rules of `../rules/interest-design.md`. It is work of settlement
 
 ### 12.1 Operators
 
-`card.edge` checks the rate of an opening (`NC-GYM-CARD-ENGINE-OPS-090`), and `card.issuer` writes it into AUTH `6..8` when it opens the account (`NC-GYM-CARD-ENGINE-OPS-092`). A repeated opening changes nothing (`NC-GYM-CARD-ENGINE-OPS-093`). For every other record the four operators do what they do at `R = 7` (`NC-GYM-CARD-ENGINE-OPS-091`), and the credit decision does not read the rate (`NC-GYM-CARD-ENGINE-OPS-095`).
+`card.edge` checks the rate of an opening (`NC-GYM-CARD-ENGINE-OPS-131`), and `card.issuer` writes it into AUTH `6..8` when it opens the account (`NC-GYM-CARD-ENGINE-OPS-133`). A repeated opening changes nothing (`NC-GYM-CARD-ENGINE-OPS-134`). For every other record the four operators do what they do at `R = 7` (`NC-GYM-CARD-ENGINE-OPS-132`), and the credit decision does not read the rate (`NC-GYM-CARD-ENGINE-OPS-136`).
 
-- **Bytes that a mask covers and no operator may write.** The mask of `card.limit` is `40..48` for every kind of slot. On LEDGER these bytes are `interest_sum`. Ownership verification sees no write of `card.limit` to them, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-094`). The operator addresses AUTH slots alone, and a `PAYMENT`, the one record addressed to LEDGER, passes it untouched.
-- **A rate that the edge did not check** can come only in a direct call. It has no effect beyond the slot's issuer bytes (`NC-GYM-CARD-ENGINE-OPS-096`).
+- **Bytes that a mask covers and no operator may write.** The mask of `card.limit` is `40..48` for every kind of slot. On LEDGER these bytes are `interest_sum`. Ownership verification sees no write of `card.limit` to them, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-135`). The operator addresses AUTH slots alone, and a `PAYMENT`, the one record addressed to LEDGER, passes it untouched.
+- **A rate that the edge did not check** can come only in a direct call. It has no effect beyond the slot's issuer bytes (`NC-GYM-CARD-ENGINE-OPS-137`).
 
 ### 12.2 Settlement
 
-A step follows the order of `../rules/interest-design.md` §6.1 (`NC-GYM-CARD-ENGINE-TICK-044`). For each account it has the amounts `d` of the post rule already in a local variable (§11.2). Their sum over the account's approvals is what is *fresh*, and it lives until the step has closed its last day (`NC-GYM-CARD-ENGINE-TICK-047`). It is no state: at the next TICK it starts at 0 (`NC-GYM-CARD-ENGINE-SETTLE-096`).
+A step follows the order of `../rules/interest-design.md` §6.1 (`NC-GYM-CARD-ENGINE-TICK-071`). For each account it has the amounts `d` of the post rule already in a local variable (§11.2). Their sum over the account's approvals is what is *fresh*, and it lives until the step has closed its last day (`NC-GYM-CARD-ENGINE-TICK-074`). It is no state: at the next TICK it starts at 0 (`NC-GYM-CARD-ENGINE-SETTLE-132`).
 
 | Slot | Also written at `R >= 8` |
 |---|---|
 | LEDGER | `40..48` (`interest_sum`), `57..58` (`grace`) |
 | STATEMENT | `56..64` (`interest_sum`) |
 
-No other byte is added (`NC-GYM-CARD-ENGINE-TICK-045`), and below version 8 none of them has an influence (`NC-GYM-CARD-ENGINE-TICK-046`).
+No other byte is added (`NC-GYM-CARD-ENGINE-TICK-072`), and below version 8 none of them has an influence (`NC-GYM-CARD-ENGINE-TICK-073`).
 
-- **Every account on every closed day.** The addition reads LEDGER, AUTH and the last statement of the account, and no approval. An account without a record in the window is not skipped (`NC-GYM-CARD-ENGINE-TICK-049`). A step visits the approvals that it visits at version 7, and which ones it visits changes no sum (`NC-GYM-CARD-ENGINE-SETTLE-097`).
-- **The division.** The product can need 77 bits and is formed in `u128`, or by the two terms of `../rules/interest-design.md` §5. Either gives the value (`NC-GYM-CARD-ENGINE-TICK-048`). Nothing here uses a floating-point number (`NC-GYM-CARD-ENGINE-TICK-052`).
-- **The order of a day** shows in no stream when a due day meets a cycle day, because the two never do. A table that no stream produces shows it (`NC-GYM-CARD-ENGINE-TICK-050`).
-- **Damaged tables** within the bounds give no panic (`NC-GYM-CARD-ENGINE-TICK-051`). A sum or balance beyond them is outside the rules.
-- **Restarts.** The sum, the two marks and the rate are in slots, so a run resumed between two days of a cycle goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-095`).
+- **Every account on every closed day.** The addition reads LEDGER, AUTH and the last statement of the account, and no approval. An account without a record in the window is not skipped (`NC-GYM-CARD-ENGINE-TICK-076`). A step visits the approvals that it visits at version 7, and which ones it visits changes no sum (`NC-GYM-CARD-ENGINE-SETTLE-133`).
+- **The division.** The product can need 77 bits and is formed in `u128`, or by the two terms of `../rules/interest-design.md` §5. Either gives the value (`NC-GYM-CARD-ENGINE-TICK-075`). Nothing here uses a floating-point number (`NC-GYM-CARD-ENGINE-TICK-079`).
+- **The order of a day** shows in no stream when a due day meets a cycle day, because the two never do. A table that no stream produces shows it (`NC-GYM-CARD-ENGINE-TICK-077`).
+- **Damaged tables** within the bounds give no panic (`NC-GYM-CARD-ENGINE-TICK-078`). A sum or balance beyond them is outside the rules.
+- **Restarts.** The sum, the two marks and the rate are in slots, so a run resumed between two days of a cycle goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-131`).
 
 ### 12.3 Interface
 
@@ -1073,13 +1073,13 @@ impl<S: SlotRead> StatementSlot<S> { pub fn interest_sum(&self) -> i64; }     //
 pub fn interest(sum: i64, rate: u16) -> i64;
 ```
 
-- **Kinds.** Version 8 has the record kinds of version 7 (`NC-GYM-CARD-ENGINE-RUN-236`).
-- **Slots.** `fields`, `field`, `reserved` and `byte_name` know the four new fields (`NC-GYM-CARD-ENGINE-RUN-237`). STATEMENT has no reserved byte left.
+- **Kinds.** Version 8 has the record kinds of version 7 (`NC-GYM-CARD-ENGINE-RUN-291`).
+- **Slots.** `fields`, `field`, `reserved` and `byte_name` know the four new fields (`NC-GYM-CARD-ENGINE-RUN-292`). STATEMENT has no reserved byte left.
 - **Parameters.** The run parameters and their bounds are those of version 7.
 
 ### 12.4 A process that applies another version
 
-No change of version to or from 8 is defined. Under a manifest that names 8 every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-238`), and 8 is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-239`). `unchecked_change` switches off neither refusal.
+No change of version to or from 8 is defined. Under a manifest that names 8 every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-293`), and 8 is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-294`). `unchecked_change` switches off neither refusal.
 
 ### 12.5 Decisions & Alternatives
 
@@ -1090,20 +1090,20 @@ No change of version to or from 8 is defined. Under a manifest that names 8 ever
 | **The mask of `card.limit`** | As it is, with a line that forbids a write to LEDGER | A mask for each kind of slot | A mask covers every kind of slot. Another one is a request to the engine for a write that no code makes. |
 | **Accounts with a rate of 0** | Treated like the others | Skipped | Their sums and marks are part of the outcome (`../rules/interest-design.md` §14). |
 
-## 13. The Version with a Place for Each Payment
+## 19. The Version with a Place for Each Payment
 
 Rules version 15 is that of `../rules/payments-design.md`, and `PLACES` is its run parameter. Payments leave the window of numbers in the LEDGER slot and get slots of their own, and a payment can be taken back. At intake that is one record more and other bytes; the rest is work of settlement. The chain, the partitions, the masks and the scratch bytes are those of version 8, and nothing is asked of the engine.
 
-### 13.1 Operators
+### 19.1 Operators
 
-`card.edge` checks a `PAYMENT` and a `PAYMENT_RETURN` (`NC-GYM-CARD-ENGINE-OPS-097`, `NC-GYM-CARD-ENGINE-OPS-103`) and lets no other record name one of the new slots (`NC-GYM-CARD-ENGINE-OPS-104`). `card.issuer` writes both into `0..32` of the PAYMENT slot (`NC-GYM-CARD-ENGINE-OPS-098`), and the chain drops them (`NC-GYM-CARD-ENGINE-OPS-099`). The network's operator, which writes the window of payment numbers up to version 14, has no payment at version 15 (`NC-GYM-CARD-ENGINE-OPS-100`). For every other record the four operators do what they do at `R = 8` (`NC-GYM-CARD-ENGINE-OPS-101`).
+`card.edge` checks a `PAYMENT` and a `PAYMENT_RETURN` (`NC-GYM-CARD-ENGINE-OPS-301`, `NC-GYM-CARD-ENGINE-OPS-307`) and lets no other record name one of the new slots (`NC-GYM-CARD-ENGINE-OPS-308`). `card.issuer` writes both into `0..32` of the PAYMENT slot (`NC-GYM-CARD-ENGINE-OPS-302`), and the chain drops them (`NC-GYM-CARD-ENGINE-OPS-303`). The network's operator, which writes the window of payment numbers up to version 14, has no payment at version 15 (`NC-GYM-CARD-ENGINE-OPS-304`). For every other record the four operators do what they do at `R = 8` (`NC-GYM-CARD-ENGINE-OPS-305`).
 
-- **Bytes that a mask covers and no operator may write.** On a PAYMENT slot settlement's `held` at `32..36` lies in the mask of the network's operator and `interest_added` at `40..48` in that of `card.limit`; on a HISTORY slot the masks cover the bytes up to 48. Ownership verification sees no write there, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-102`).
+- **Bytes that a mask covers and no operator may write.** On a PAYMENT slot settlement's `held` at `32..36` lies in the mask of the network's operator and `interest_added` at `40..48` in that of `card.limit`; on a HISTORY slot the masks cover the bytes up to 48. Ownership verification sees no write there, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-306`).
 - **One slot is enough.** What `card.issuer` decides, whether a record fits the place, needs the bytes of that slot and of the record. It cannot know whether a payment has been credited, and does not ask.
 
-### 13.2 Settlement
+### 19.2 Settlement
 
-A step follows the order of `../rules/payments-design.md` §6.1 (`NC-GYM-CARD-ENGINE-TICK-053`).
+A step follows the order of `../rules/payments-design.md` §6.1 (`NC-GYM-CARD-ENGINE-TICK-181`).
 
 | Slot | Also written at version 15 |
 |---|---|
@@ -1111,17 +1111,17 @@ A step follows the order of `../rules/payments-design.md` §6.1 (`NC-GYM-CARD-EN
 | PAYMENT | `32..36`, `40..60` |
 | HISTORY | all |
 
-No other byte is added (`NC-GYM-CARD-ENGINE-TICK-054`).
+No other byte is added (`NC-GYM-CARD-ENGINE-TICK-182`).
 
-- **Which places a step visits.** A payment is credited once and can come back once, so most places need nothing at a step. The open-to-buy needs the held money of the last 60 days, and a return the payments of the statement it touches. A step may read every place or keep a list; the table is the same (`NC-GYM-CARD-ENGINE-SETTLE-100`), also in the first step after a restart, when no record of the process has touched a place (`NC-GYM-CARD-ENGINE-TICK-056`).
-- **The kept figures are in the table alone** (`NC-GYM-CARD-ENGINE-SETTLE-099`). A handler that keeps them beside it gives every right number until a process ends.
-- **Every account on every closed day.** The two figures of a day are written also for an account that nothing has touched (`NC-GYM-CARD-ENGINE-TICK-055`).
-- **Interest of a closed cycle** is formed with one division from a product that can need more than 64 bits, as in version 8 (`NC-GYM-CARD-ENGINE-TICK-057`).
-- **The test of the minimum** compares in 64 bits, as at the versions before (`NC-GYM-CARD-ENGINE-TICK-059`), and brings the same fees where no return has charged one in the cycle (`NC-GYM-CARD-ENGINE-TICK-060`). A step that takes nothing back needs only the last statement for it (`NC-GYM-CARD-ENGINE-SETTLE-101`); a return can need the four before.
-- **Damaged tables** within the bounds give no panic (`NC-GYM-CARD-ENGINE-TICK-058`).
-- **Restarts.** A run resumed on any day between a credit and its return goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-098`).
+- **Which places a step visits.** A payment is credited once and can come back once, so most places need nothing at a step. The open-to-buy needs the held money of the last 60 days, and a return the payments of the statement it touches. A step may read every place or keep a list; the table is the same (`NC-GYM-CARD-ENGINE-SETTLE-233`), also in the first step after a restart, when no record of the process has touched a place (`NC-GYM-CARD-ENGINE-TICK-184`).
+- **The kept figures are in the table alone** (`NC-GYM-CARD-ENGINE-SETTLE-232`). A handler that keeps them beside it gives every right number until a process ends.
+- **Every account on every closed day.** The two figures of a day are written also for an account that nothing has touched (`NC-GYM-CARD-ENGINE-TICK-183`).
+- **Interest of a closed cycle** is formed with one division from a product that can need more than 64 bits, as in version 8 (`NC-GYM-CARD-ENGINE-TICK-185`).
+- **The test of the minimum** compares in 64 bits, as at the versions before (`NC-GYM-CARD-ENGINE-TICK-187`), and brings the same fees where no return has charged one in the cycle (`NC-GYM-CARD-ENGINE-TICK-188`). A step that takes nothing back needs only the last statement for it (`NC-GYM-CARD-ENGINE-SETTLE-234`); a return can need the four before.
+- **Damaged tables** within the bounds give no panic (`NC-GYM-CARD-ENGINE-TICK-186`).
+- **Restarts.** A run resumed on any day between a credit and its return goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-231`).
 
-### 13.3 Interface
+### 19.3 Interface
 
 ```rust
 // consts, for rules version 15 and higher
@@ -1146,16 +1146,16 @@ pub struct PaymentSlot<S>(S);   // a reader for every field of ../rules/payments
 pub struct HistorySlot<S>(S);   // balance(d), purchases(d), missing(c), charged(c), next_charged(c), and their writers
 ```
 
-- **Kinds.** Code 20 is `PAYMENT_RETURN` at version 15 and no kind at a lower version (`NC-GYM-CARD-ENGINE-RUN-243`).
-- **Slots.** The kind of a slot follows from its id and the run constants (`NC-GYM-CARD-ENGINE-RUN-242`). `fields`, `field`, `reserved` and `byte_name` know the two new kinds and the other meaning of `32..40` of a LEDGER slot (`NC-GYM-CARD-ENGINE-RUN-244`).
+- **Kinds.** Code 20 is `PAYMENT_RETURN` at version 15 and no kind at a lower version (`NC-GYM-CARD-ENGINE-RUN-404`).
+- **Slots.** The kind of a slot follows from its id and the run constants (`NC-GYM-CARD-ENGINE-RUN-403`). `fields`, `field`, `reserved` and `byte_name` know the two new kinds and the other meaning of `32..40` of a LEDGER slot (`NC-GYM-CARD-ENGINE-RUN-405`).
 
-### 13.4 Parameters and start
+### 19.4 Parameters and start
 
-`PLACES` comes from the line `payment_places` of the manifest (`NC-GYM-CARD-ENGINE-RUN-240`). `RunConstants::new` refuses a value outside its range (`NC-GYM-CARD-ENGINE-RUN-241`), and a table that does not fit (`NC-GYM-CARD-ENGINE-RUN-247`). `PLACES` decides `slot_count`, so an image made with another value has another size and is refused at start like every image of another run (§5.4).
+`PLACES` comes from the line `payment_places` of the manifest (`NC-GYM-CARD-ENGINE-RUN-401`). `RunConstants::new` refuses a value outside its range (`NC-GYM-CARD-ENGINE-RUN-402`), and a table that does not fit (`NC-GYM-CARD-ENGINE-RUN-408`). `PLACES` decides `slot_count`, so an image made with another value has another size and is refused at start like every image of another run (§5.4).
 
-No change of version to or from version 15 is defined. Under a manifest that names it every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-245`), and it is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-246`). `unchecked_change` switches off neither refusal: a table of version 8 has no slot for a payment, and a year cannot grow one in the middle.
+No change of version to or from version 15 is defined. Under a manifest that names it every other `apply_version` is refused (`NC-GYM-CARD-ENGINE-RUN-406`), and it is refused under every other manifest (`NC-GYM-CARD-ENGINE-RUN-407`). `unchecked_change` switches off neither refusal: a table of version 8 has no slot for a payment, and a year cannot grow one in the middle.
 
-### 13.5 Decisions & Alternatives
+### 19.5 Decisions & Alternatives
 
 | Decision | Chosen | Alternatives | Reason |
 |---|---|---|---|
