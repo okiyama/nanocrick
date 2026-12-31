@@ -28,3 +28,6 @@ Worktree `/home/julian/Projects/nanocrick-numbers-text`, branch `cc/numbers-text
 - Three misreadings about creations and two about the form of a request showed on no stream: stream `forms` in `numbers_kills.py`.
 - "14 among the values in rule 2.7.1" in the draft is right (I had doubted it); the nearer place is the section on declined purchases without a card.
 - 30 Dec 18:53: all runs of `FOR-INSPECTOR.md` finished; no suspend since 15:12.
+- 30 Dec 19:30 to 21:43 and 31 Dec from 13:48: fix round, see `FOR-INSPECTOR.md`. Stopped once by a usage limit; nothing was lost.
+- The rule of the front page changed under this text: a refused leg is a dead letter. `Closed` in `numbers_a.py` is version 12 with that rule, until the base has it.
+- `PROOF-050` promised 0 dead letters for a good stream; at 21 there are some. Found while the front rule was carried over (`PROOF-1538`).

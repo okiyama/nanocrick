@@ -50,6 +50,7 @@ for n in ('011', '023', '037', '038', '047', '053', '057', '059', '060', '061', 
 rep('es', 'A line that names no value of `R` holds for all eight.', 'A line that names no value of `R` holds for all nine.')
 bound('es', 'TICK', '042', 6)
 rep('es', '`card.network` shall return `PASS` for every record it receives.', 'Where `R` is 19 or lower, `card.network` shall return `PASS` for every record it receives.', 'OPS-013**')
+rep('es', 'carries an issuer other than the one that holds the account it names (`rules-design.md` §2.4), then', 'carries an issuer other than the one that holds the account it names (`rules-design.md` §2.4), and `NC-GYM-CARD-ENGINE-OPS-149` does not drop it, then', 'OPS-011**')
 rep('es', 'for request number 65,535 that is not below `network_next`, it shall', 'for request number 65,535 that is not below `network_next` and that `NC-GYM-CARD-ENGINE-OPS-149` does not drop, it shall', 'OPS-087**')
 rep('ed', '`0x0000_00FF_0000_0000`; at `R >= 12` `0x00FF_00FF_0000_0000` | byte 1 | `PASS` |', '`0x0000_00FF_0000_0000`; at `R >= 12` `0x00FF_00FF_0000_0000` | byte 1 | `PASS`; at `R >= 20` also `DROP` (§13.1) |')
 rep('ed', 'it ends here because `card.network` always passes a record on.', 'it ends here because `card.network` always passes a `PAYMENT` on.')

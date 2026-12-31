@@ -23,7 +23,7 @@ ex('A part of it is reversed, the rest is charged','30 come back with the revers
 2 Jan 10:00 | step | 5,000 | 1 | 5,000 | 0
 3 Jan 09:30 | part 0: 0, 5,000, final | 5,000 | | |
 3 Jan 10:00 | step | 5,000 | 2 | 0 | 5,000''')
-ex('Reversed before it is confirmed','One step confirms the whole amount and releases it. The confirmation moves nothing, the release gives 80 back. The reversal does not prevent the mark when it comes before the record leg: it is no charge.','''1 Jan 09:30 | approved 0: 8,000 | 2,000 | | |
+ex('Reversed before it is confirmed','One step confirms the whole amount and releases it. The confirmation moves nothing, the release gives 80 back. The reversal does not prevent the mark when it comes before the record leg: `posted` stays 0.','''1 Jan 09:30 | approved 0: 8,000 | 2,000 | | |
 1 Jan 09:40 | reversal 0: 8,000 | 2,000 | | |
 1 Jan 10:00 | step | 10,000 | 5 | 0 | 0''')
 ex('Two parts, together less than the approval','After the first part 30 are posted and 50 held: the use is still 80. The final part ends the hold, and the 10 that nobody claimed come back.','''1 Jan 09:30 | approved 0: 8,000 | 2,000 | | |
@@ -82,8 +82,8 @@ TAIL='''## What the merge has to settle
 
 - **How often W07 can be repeated.** The credit limit bounds each approval, and what is charged counts against it. A claimed purchase also uses points: with 100 points a merchant gets at most 100 rounds of 99.99 dollars in a cycle, 9,999 dollars, or 50 rounds of 100.00. A purchase with a confirmed online authentication uses none, and then only the number of steps and of request numbers bounds the rounds. The figure of `entry-limits-design.md` §5.3 holds without reversals.
 - **Rule 3 and the state 5.** Only an approval that was open is reversed, and its answer is on it already. So a window close never meets a marked approval in state 5 whose answer it still has to write, and `ENTRY-031` needs no change.
-- **The mark and the parts.** Bit 1 of `legs` says in version 7 that a part was taken. The first part that comes before the record leg prevents the mark, as the one charge does here.
-- **A reversal alone in front of the record leg** sets bit 5 of `legs` and not bit 1. The mark is set (W03).
+- **The mark and the parts.** Bit 1 of `legs` says in version 7 that a part was taken. The mark does not look at it but at `posted`, the sum of the parts that a step has posted: one of them before the record leg prevents the mark, as the one charge does here.
+- **A reversal alone in front of the record leg** leaves `posted` at 0. The mark is set (W03).
 '''
 if __name__=='__main__':
     open(OUT,'w').write(HEAD+'\n'.join(X)+'\n'+TAIL)

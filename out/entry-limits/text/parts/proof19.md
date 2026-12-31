@@ -36,7 +36,7 @@ What `limited` has to hold is required by the world leaf (`../world/world-design
 
 ### 19.3 Entry cases
 
-The worked examples of `../rules/entry-limits-examples.md` are cases of `attack oracle`, at every scale. E13 and E35 are tables of pairs and of parameters and are asked of the two programs directly (`NC-GYM-CARD-PROOF-1503`). The others are one stream each, E34 at rules version 12 and all others at 20, so the suite has **43 entry cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1499`). `../rules/entry-limits-waiting-examples.md` has no case.
+The worked examples of `../rules/entry-limits-examples.md` are cases of `attack oracle`, at every scale. E13 and E35 are tables of pairs and of parameters and are asked of the two programs directly (`NC-GYM-CARD-PROOF-1503`). The others are one stream each, E34 at rules version 12 and all others at 20, so the suite has **44 entry cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-1499`). `../rules/entry-limits-waiting-examples.md` has no case.
 
 - **Streams.** The attack writes each stream itself, as for the credential cases of §18.3. At a row that says the process is killed and resumed, the life ends there and the next begins from the last image.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1500`).
@@ -53,7 +53,7 @@ The worked examples of `../rules/entry-limits-examples.md` are cases of `attack 
 
 The first shows that a run without the limits is a run of version 12, the second that a year in which every purchase proves itself, or is refused, does not notice them. Both checks are shown able to fail with `presented` as it is and the defaults (`NC-GYM-CARD-PROOF-1507`).
 
-**Single steps.** The two tests of §18.3 also run over the entry cases and `hostile-limited`, with what the lines of version 20 let each operator change (`NC-GYM-CARD-PROOF-1508`). They have the slots of an account before and after each record, and so they also evaluate VE7, VE8 and VE9 (`NC-GYM-CARD-PROOF-1526`). `card.network` may now change byte 39, and `card.issuer` bit 7 of byte 1 of an approval.
+**Single steps.** The two tests of §18.3 also run over the entry cases and `hostile-limited`, with what the lines of version 20 let each operator change (`NC-GYM-CARD-PROOF-1508`). They have the slots before and after each record, and so they also evaluate VE7, VE8 and VE9 for a data record, and VE7 for a TICK on every account (`NC-GYM-CARD-PROOF-1526`). `card.network` may now change byte 39, and `card.issuer` bit 7 of byte 1 of an approval.
 
 **Kills around the points and around what comes back.** At every scale `attack kills` makes two runs of explicit plans, with these lives killed in this order (`NC-GYM-CARD-PROOF-1509`):
 
@@ -91,7 +91,7 @@ In each image below one field is another one than the example gives, and every o
 | E02 | 14, `presentation` | 0 | 128 | — | VE1 | the mark is set by the request and not by the record leg |
 | E02 | 1, `entry_points` | 29 | 28 | its ingress | VE3 | a begun request costs one point too few |
 | E30 | 7, `presentation` | 198 | 70 | its ingress | VE2 | the mark is set only for a card that was issued |
-| E24 | 7, `presentation` | 70 | 198 | its ingress | VE2 | the mark stands although the charge came first |
+| E24 | 7, `presentation` | 70 | 198 | its ingress | VE2 | the mark stands although the charge was posted first |
 | E21 | 1, `card_left` | 2,000 | 2,001 | its ingress | VE5 | a cent too many comes back |
 | E20 | 2, `card_left` | −500 | 0 | its ingress | VE5 | the amount stops at 0 |
 | E25 | 8, `response` | 7 | 11 | its ingress | VE4 | the limits bind the network for a late issuer |
@@ -179,7 +179,8 @@ The mutants are made in `card.network`, `card.issuer` and settlement (`NC-GYM-CA
 | A request refused by the entry limits holds credit | E32. The invariant checker misses it |
 | The mark says that the request carried any number | E15 |
 | The mark comes from the request and not from the record leg | E24 |
-| The mark stands also when a charge came first | E24 |
+| The mark stands also when a charge was posted first | E24 |
+| A charge that has only arrived prevents the mark | E24 |
 | Confirming takes the amount a second time | E33 |
 | The amount left stops at 0 | E20 |
 | The amount left wraps at the lowest value | E26 |

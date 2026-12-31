@@ -318,7 +318,7 @@ card 0 10,000
 1 Jan 10:30 | = AUTH 1: `card_left` 2,000
 1 Jan 11:00 | = AUTH 1: `card_left` 6,000; APPROVAL 7: `state` 2, `response` 1, `hold` 0
 ''')
-ex('The charge comes first', 'A charge that comes before the record leg leaves the approval without a mark, and nothing is ever given back for it. For account 0, whose merchant charges before asking, the amount left is right. For account 1 the 30 that were not charged stay used up.', '''
+ex('The charge comes first', 'Account 0: the merchant charges, a step posts it, and only then he asks. The approval gets no mark, the 40 of the decision stay taken, and 60 are left. Account 1: the charge has arrived before the record leg, and no step lies between them. The mark stands, the step counts the 10 that were charged, and 90 are left.', '''
 open 0 100,000
 open 1 100,000
 card 0 10,000
@@ -327,7 +327,7 @@ card 1 10,000
 1 Jan 09:31 | `AUTH_DECIDE` account 1, request 0, 4,000, online, virtual card > e
 1 Jan 09:32 | `CLEARING` account 1, request 0, 1,000 > d
 1 Jan 09:33 | `AUTH_RECORD` account 1, request 0, 4,000, online, virtual card > d
-1 Jan 10:00 | = AUTH 1: `card_left` 10,000; AUTH 2: `card_left` 6,000; APPROVAL 27: `state` 2, `flags` 0, `posted` 1,000, `presentation` 70
+1 Jan 10:00 | = AUTH 1: `card_left` 10,000; AUTH 2: `card_left` 9,000; APPROVAL 27: `state` 2, `flags` 0, `posted` 1,000, `presentation` 198
 1 Jan 10:30 | request: account 0, request 0, 4,000, online, virtual card > e
 1 Jan 11:00 | = AUTH 1: `card_left` 6,000; APPROVAL 7: `state` 2, `response` 1, `presentation` 70
 ''')
@@ -554,13 +554,13 @@ card 0 10,000
 1 Jan 10:30 | `CLEARING` account 0, request 0, 4,000 > d
 1 Jan 11:00 | = AUTH 1: `card_left` 11,000; APPROVAL 7: `state` 2, `posted` 4,000
 ''')
-ex('A higher charge before the record leg', 'The other half of the price of E24. The charge of 95 stands on the approval before the record leg, so there is no mark, and the 15 above the approval are not taken from the card.', '''
+ex('A higher charge before the record leg', 'The charge of 95 arrives before the record leg, in the same hour. The step finds the mark and takes the 15 above the approval as well: 5 are left.', '''
 open 0 100,000
 card 0 10,000
 1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 8,000, online, virtual card > e
 1 Jan 09:31 | `CLEARING` account 0, request 0, 9,500 > d
 1 Jan 09:32 | `AUTH_RECORD` account 0, request 0, 8,000, online, virtual card > d
-1 Jan 10:00 | = AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 2, `flags` 2, `posted` 9,500, `presentation` 70
+1 Jan 10:00 | = AUTH 1: `card_left` 500; APPROVAL 7: `state` 2, `flags` 2, `posted` 9,500, `presentation` 198
 ''')
 ex('The reach without any limit', 'No ceiling and no points: how far an unproven request may leap over numbers does not hang on them. After request 0, request 17 is out of reach, and request 1 is approved whatever its amount.', '''
 open 0 1,000,000
@@ -570,5 +570,19 @@ open 0 1,000,000
 1 Jan 09:32 | request: account 0, request 1, 300,000, on file > e
 1 Jan 09:32 | = AUTH 1: `network_next` 2, `window_next` 2, `entry_points` 0, `decision_log` `0x11`
 ''', '`N = 40`, `ENTRY_MAX_SWIPED = 0`, `ENTRY_MAX_KEYED = 0`, `ENTRY_MAX_ON_FILE = 0`, `ENTRY_MAX_ONLINE = 0`, `ENTRY_POINTS = 0`')
+ex('A step between the charge and the record leg', 'Both charges are posted at 10:00, when nothing says yet which number was used. The record legs come after that, so there is no mark and nothing is made good: 20 are left on both cards. After 50 charged, 50 would be right, and after 95 charged, 5.', '''
+open 0 100,000
+open 1 100,000
+card 0 10,000
+card 1 10,000
+1 Jan 09:30 | `AUTH_DECIDE` account 0, request 0, 8,000, online, virtual card > e
+1 Jan 09:31 | `AUTH_DECIDE` account 1, request 0, 8,000, online, virtual card > e
+1 Jan 09:32 | `CLEARING` account 0, request 0, 5,000 > d
+1 Jan 09:33 | `CLEARING` account 1, request 0, 9,500 > d
+1 Jan 10:00 | = AUTH 1: `card_left` 2,000; AUTH 2: `card_left` 2,000; APPROVAL 7: `state` 2, `posted` 5,000, `presentation` 0; APPROVAL 27: `state` 2, `posted` 9,500, `presentation` 0
+1 Jan 10:30 | `AUTH_RECORD` account 0, request 0, 8,000, online, virtual card > d
+1 Jan 10:31 | `AUTH_RECORD` account 1, request 0, 8,000, online, virtual card > d
+1 Jan 11:00 | = AUTH 1: `card_left` 2,000; AUTH 2: `card_left` 2,000; APPROVAL 7: `state` 2, `presentation` 70; APPROVAL 27: `state` 2, `presentation` 70
+''')
 if __name__ == '__main__':
     open(OUT, 'w', encoding='utf-8').write(HEAD + '\n'.join(S).rstrip('\n') + '\n')
