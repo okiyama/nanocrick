@@ -1037,7 +1037,7 @@ An account whose limits change during the year follows the rules of `../rules/ac
 
 For every other kind `card.edge`, `card.network` and `card.issuer` do what they do at `R = 7` (`NC-GYM-CARD-ENGINE-OPS-094`). Below version 24 `card.edge` rejects kind 21 at index 0 (`NC-GYM-CARD-ENGINE-OPS-091`).
 
-- **The mask.** The first 16 bytes of a CHANGE slot lie in `0..32`, which `card.issuer` owns on every kind of slot. No operator owns more than before. No operator writes `16..64` of a CHANGE slot (`NC-GYM-CARD-ENGINE-OPS-095`).
+- **The mask.** The first 16 bytes of a CHANGE slot lie in `0..32`, which `card.issuer` owns on every kind of slot. No operator owns more than before. No operator writes `16..64` of a CHANGE slot for a record that `card.edge` accepts (`NC-GYM-CARD-ENGINE-OPS-095`).
 - **The check on the value.** `card.edge` tests an amount of every other kind for at least 1. A credit limit of 0 passes, a negative one does not: the value is compared as an `i64`.
 - **The limit test.** `card.limit` treats a `request_limit` of 65,535 as it treats 0 (`NC-GYM-CARD-ENGINE-OPS-096`). Below version 24 it goes on counting under it.
 - **A count above the limit** is an ordinary table here. The test is `cycle_requests < request_limit` (`NC-GYM-CARD-ENGINE-OPS-060`). A test for equality passes every stream below version 24 and lets a cardholder through whose limit was lowered below the count.
@@ -1116,4 +1116,4 @@ No change into or out of version 24 is defined (`../rules/account-changes-design
 | **Who takes the change in** | `card.issuer` | An operator of its own; `card.limit`, whose bytes are `40..48` | The bytes lie in the issuer's mask, and the issuer is the sender. `card.limit` would have eight bytes for a record that needs thirteen. |
 | **Who applies it** | Settlement | An operator at the next request of the account | An operator sees the addressed slot alone, and the change is in another. |
 | **How waiting changes are found** | Every place is read at every step | A note of the records of kind 21 | §12.3. |
-| **Where `held_before` lies** | `40..48` of CHANGE, among the bytes that settlement writes | `16..24`, beside the bytes of the issuer | The mask of `card.issuer` covers `16..24`, so ownership verification could not see an operator write to it. |
+| **Where `held_before` lies** | `40..48` of CHANGE, among the bytes that settlement writes | `16..24`, beside the bytes of the issuer | Bytes `16..39` stay free in one piece. The masks do not decide it: `card.issuer` covers `16..24` and `card.limit` `40..48` on every kind of slot, so ownership verification sees neither a write of `card.issuer` to the first place nor one of `card.limit` to the second. What keeps `held_before` from `card.limit` is `NC-GYM-CARD-ENGINE-OPS-064`, and from every operator `NC-GYM-CARD-ENGINE-OPS-095`. |

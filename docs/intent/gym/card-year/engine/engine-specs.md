@@ -487,7 +487,7 @@ Design: `engine-design.md` §12.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-092** — Where `R` is 24 or higher, when `card.issuer` receives an `ACCOUNT_CHANGE` leg, it shall change the addressed CHANGE slot exactly as `../rules/account-changes-design.md` §5 prescribes, whatever bytes `16..64` of the slot hold, and return `DROP`.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-093** — Where `R` is 24 or higher, `card.network` and `card.limit` shall leave every slot byte and every scratch byte as they find it when they receive an `ACCOUNT_CHANGE` leg.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-094** — Where `R` is 24 or higher, the operators shall write for every record with a `category_code` other than 21 the slot bytes, scratch bytes, egress and dead letters that they write at `R` = 7 for the same record and the same slots, except for an `AUTH_DECIDE` that finds a `request_limit` of 65,535.
-- [ ] **NC-GYM-CARD-ENGINE-OPS-095** — No operator shall write a byte in `16..64` of a CHANGE slot.
+- [ ] **NC-GYM-CARD-ENGINE-OPS-095** — Where `R` is 24 or higher, when `card.edge` accepts a record, no operator shall write a byte in `16..64` of a CHANGE slot.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-096** — Where `R` is 24 or higher, when `card.limit` receives an `AUTH_DECIDE` leg for an AUTH slot with a `request_limit` of 65,535, it shall write the slot bytes and scratch bytes that it writes for the same leg and the same slot with a `request_limit` of 0, and leave bytes `40..48` of the slot unchanged.
 - [ ] **NC-GYM-CARD-ENGINE-OPS-097** — Where `R` is 24 or higher, when a CHECKPOINT commits after an accepted `ACCOUNT_CHANGE`, with no TICK between the two, the savepoint image shall hold the CHANGE slot as `../rules/account-changes-design.md` §5 leaves it, `CHANGE.state` 0 for a place that was empty.
 

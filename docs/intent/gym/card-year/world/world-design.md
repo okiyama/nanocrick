@@ -1475,14 +1475,14 @@ What the oracle shows for this stream is the *changes floor*. It stays when the 
 
 ### 16.2 What an issuer sends
 
-All changes of an account are drawn before its first record, from one stream keyed by the account (`NC-GYM-CARD-WORLD-560`):
+All changes of an account are drawn before its first record, from one stream keyed by the account (`NC-GYM-CARD-WORLD-560`); at another rules version nothing is drawn from it (`NC-GYM-CARD-WORLD-615`):
 
 | Concern | No. | Key | Draws |
 |---|---|---|---|
 | `CHANGE` | 16 | account | `chance(credit_change_permille)`; `chance(request_change_permille)`; `below(changes_max)`; then for each change the time, and in the order of the times `below(2)`, `chance(cut_permille)`, `below(100)`, `below(4)` and `below(request_limit_max − request_limit_min + 1)` |
 
 1. **How many.** When one of the two chances hits, the account has 1 more change than the third draw says, otherwise none (`NC-GYM-CARD-WORLD-561`).
-2. **When.** Each time is a millisecond of the range, evenly drawn: from `start` on, or, for an account whose request limit is changed and that is given one by a `LIMIT_SET` (§4.7) inside the range, from the millisecond after that record on (`NC-GYM-CARD-WORLD-562`). The changes are numbered in the order of their times, equal ones in the order of the draws.
+2. **When.** Each time is a millisecond of the range, evenly drawn: from `start` on, or, for an account whose request limit is changed and that is given one by a `LIMIT_SET` (§4.7) inside the range, from the millisecond after that record on (`NC-GYM-CARD-WORLD-562`). The changes are numbered in the order of their times, equal ones in the order of the draws (`NC-GYM-CARD-WORLD-616`).
 3. **Which term.** The one that hit; where both did, the credit limit for a 0 of `below(2)` and the request limit for a 1 (`NC-GYM-CARD-WORLD-563`).
 4. **A credit limit** `x`, the last one named before or that of the opening, falls to `x · h / 100` when `chance(cut_permille)` hits, with `h` the draw `below(100)`. Otherwise it rises by `x0 · (h + 1) / 100`, with `x0` the limit of the opening, to at most `MAX_AMOUNT`. Where `x` is 0 it always rises, and where it is `MAX_AMOUNT` it always falls (`NC-GYM-CARD-WORLD-564`).
 5. **A request limit** that is in force is removed when `below(4)` is 0. In every other case the new limit is `request_limit_min` plus the last draw; where that is 65,535 or the limit in force, the next lower number, or 2 where there is none (`NC-GYM-CARD-WORLD-565`).
@@ -1538,7 +1538,7 @@ Their edits are `NC-GYM-CARD-WORLD-599` to `NC-GYM-CARD-WORLD-609`, and what the
 For the kinds 1 to 68 a change is one more message and its leg one more data record (`NC-GYM-CARD-WORLD-596`). `unknown_kind` offers 22, one above the highest kind. Over bases with equal records every other kind makes the same bytes at versions 7 and 24 (`NC-GYM-CARD-WORLD-597`), but for the two that draw a slot id: `wrong_slot_kind` and `slot_out_of_plan` see a greater table. The settings stay as they are (`NC-GYM-CARD-WORLD-578`), and the choice `file` of §8.4 counts changes as a kind (`NC-GYM-CARD-WORLD-598`).
 
 - **Repeats (69, 70).** The place is taken. The first content holds, and 70 leaves the mark `CONTRADICTED`, unless the change already had it (`NC-GYM-CARD-WORLD-611`).
-- **Out of order (71, 72, 73).** When the two of 71 stand in different windows the lower one is overtaken for good, provided both are of one kind. A dropped change alone refuses nothing. A number three ahead leaves three places empty, and the change is refused, unless a change that stands above it is taken as well.
+- **Out of order (71, 72, 73).** When the two of 71 stand in different windows the lower one is overtaken for good, provided both are of one kind. A dropped change alone refuses nothing. A number three ahead leaves three places empty, and the change is refused, unless the account's next change, or the one after that, waits at the same step: it has the lower number, so it is judged first, and at most two places are then empty.
 - **Before the opening (78).** The change waits in its place and is judged by the first step (`NC-GYM-CARD-WORLD-612`).
 - **Rejected records (74 to 77, 79).** Each is dead-lettered with reason 11 (`NC-GYM-CARD-WORLD-613`).
 

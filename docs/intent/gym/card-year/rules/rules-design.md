@@ -516,7 +516,7 @@ At an accepted TICK with timestamp `S`:
    4. for every account, `AUTH.open_to_buy = credit_limit − posted_balance − confirmed_holds`;
    5. on WORLD, `last_settle_ns = S` and `windows_settled += 1`.
 
-An effect of a leg on any slot but its own is therefore seen from the settlement step that ends its window, not before. In particular a hold is released and a clearing is posted up to one window after the clearing arrives, and a payment frees open-to-buy up to one window after it arrives.
+An effect of a leg on any slot but its own is therefore seen from the settlement step that ends its window, not before; a change that waits for its account to open (version 24) is seen later. In particular a hold is released and a clearing is posted up to one window after the clearing arrives, and a payment frees open-to-buy up to one window after it arrives.
 
 ### 6.2 Window close of account `a`
 

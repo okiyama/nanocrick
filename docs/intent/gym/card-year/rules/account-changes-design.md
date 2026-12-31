@@ -17,9 +17,9 @@ Below version 24 an account keeps the credit limit of its opening to the last da
 
 Such a message replaces a value. Every other message is added to a sum, where order does not matter, or moves something forward once. Two changes in the wrong order would leave the wrong limit for good, and every later approval would depend on it. The issuer therefore numbers the changes of an account, and each number has a slot of its own:
 
-- **The highest number holds.** A change that arrives behind a higher one of its kind is overtaken and has no effect (example N2).
-- **A repeated change has no effect** (N5), and one number with two contents keeps the first and a mark (N6, N22).
-- **A change that runs too far ahead is refused.** Otherwise one wrong high number would end the changes of the account for the year (N14).
+- **The highest number holds** (HR-G1, HR-G2). A change that arrives behind a higher one of its kind is overtaken and has no effect (example N2).
+- **A repeated change has no effect** (N5), and one number with two contents keeps the first and a mark (HR-G4; N6, N22).
+- **A change that runs too far ahead is refused.** Otherwise one wrong high number would end the changes of the account for the year (HR-G3; N14).
 
 Version 24 is version 7 with one record kind, `ACCOUNT_CHANGE`, one slot kind, CHANGE, one run parameter, `Q`, and one more case in the test of the request limit. It adds no response code, no reason code, no approval state and no flag, and claims no byte of an existing slot. "Version 24" as a mark means every run with `R >= 24`, as `rules-design.md` §1 says for the other versions. The numbers 6 and 8 to 23 name no rules here, and a run that asks for one of them is refused (X1).
 
@@ -44,13 +44,13 @@ Version 24 is version 7 with one record kind, `ACCOUNT_CHANGE`, one slot kind, C
 
 ## 3. The Run Parameter and the Slot Ids
 
-`Q` is the number of changes an account can have in a run, `0 ..= 255`, by default 8. The slots stand behind the approvals:
+`Q` is the number of changes an account can have in a run, `0 ..= 255`, by default 8 (HR-G10). The slots stand behind the approvals:
 
 `change(a, j) = 1 + 2A + A × C + A × N + a × Q + j` for `j` in `0 ..= Q − 1`, and `slot_count = 1 + A × (2 + C + N + Q)`.
 
 With `C = 12`, `N = 1,024` and `Q = 8` an account has 1,046 slots instead of 1,038. `N` keeps the bound of version 7, 2,047.
 
-**Eight is a guess.** No source was found that says how often an issuer changes a limit. It is a setting, so another number costs nothing but slots.
+**Eight is a guess.** No source was found that says how often an issuer changes a limit. It is a setting, so another number costs nothing but slots. An issuer that moves both limits of an account every quarter uses all eight in a year; whoever models one has to set `Q` higher for a ninth.
 
 **The places never run out in silence.** An account that has used all its numbers gets no further change. The issuer's next record names a place that belongs to the next account or, for the last account, a slot behind the table. It is a dead letter, with reason 11 in the first case and 8 in the second (N18). A generator refuses a `Q` below the greatest number of changes that it plans for one account (§10).
 
@@ -68,7 +68,7 @@ An `ACCOUNT_CHANGE` is accepted when the tests of `rules-design.md` §3.4 that c
 
 - `domain_id` is a CHANGE slot, and `account_slot` is the AUTH slot of the account to which it belongs.
 - `kind` is 1 or 2.
-- The value is in `0 ..= 99,999,999` for kind 1 and in `1 ..= 65,535` for kind 2. A credit limit of 0 is allowed (L12). The rule that an amount is at least 1 does not hold for this record kind.
+- The value is in `0 ..= 99,999,999` for kind 1 and in `1 ..= 65,535` for kind 2. A credit limit of 0 is allowed (HR-G7; L12). The rule that an amount is at least 1 does not hold for this record kind.
 - The other 59 bytes of the payload are zero.
 
 Otherwise it is a dead letter with reason 11 and leaves its place empty, so that the number can be used again (L20, R14). A request limit of 0 is refused because 0 is the value of an account that never had one (§7).
@@ -111,15 +111,15 @@ Nothing else happens at intake. The record reaches one slot, and neither the lim
 
 An effective TICK does its work in the order of `rules-design.md` §6.1 and `approval-parts-design.md` §7. The changes come after everything it does for its closed days and before it writes `open_to_buy`. For every account that is open:
 
-1. **The waiting changes are judged in ascending number.** `top` is the greatest number taken so far, by this step or an earlier one, or −1. Change `j` is refused when more than 2 places between `top` and `j` are empty. Otherwise it is taken, and `top` becomes the greater of `top` and `j`.
+1. **The waiting changes are judged in ascending number.** `top` is the greatest number taken so far, by this step or an earlier one, or −1. Change `j` is refused when more than 2 places between `top` and `j` are empty (HR-G3). Otherwise it is taken, and `top` becomes the greater of `top` and `j`.
 2. **For each kind the highest of the changes taken by this step is applied** when its number is above every applied one of its kind. The others are overtaken.
 
 Every judged change gets its `state` and its `day`, `(S − 1) / DAY_NS`: the day in which the window ends, by the rule that gives a payment its day of receipt. An applied one also gets `old_value` and, for kind 1, `held_before`, the `confirmed_holds` that the approvals of the same step have left.
 
 - **A place counts as empty when nothing was received for it.** That of a refused change is not empty, but a refused change does not raise `top` either (N9).
 - **A change behind `top` is never refused.** It is overtaken, or applied when no higher one of its own kind is (N13). One step applies the highest of each kind (N21).
-- **A judgement is final.** A refused change is not applied when its gap is filled later, nor when it is sent again. A change that waited for the gap to fill would act long after it was sent.
-- **An account that is not open** has its changes wait, however many steps pass. The first step that finds it open judges all of them at once, and an applied one replaces the limit of the opening (O1 to O3).
+- **A judgement is final** (HR-G3). A refused change is not applied when its gap is filled later, nor when it is sent again. A change that waited for the gap to fill would act long after it was sent. The issuer sends the value again under its next number.
+- **An account that is not open** has its changes wait, however many steps pass (HR-G11). The first step that finds it open judges all of them at once, and an applied one replaces the limit of the opening (O1 to O3).
 - **A repeated `ACCOUNT_OPEN`** has no effect, so it does not bring the old limit back (O1).
 - **The value that is in force already** can be set by a change. It is applied and uses its number (N16).
 - **Of two changes of one kind in one step** only the higher is ever in force. `old_value` of the applied one is the value before both (N3).
@@ -169,9 +169,9 @@ The limit test of `mid-year-rule-design.md` §5.2 reads in version 24:
 
 Two cells are new.
 
-**65,535 means "no limit".** Below version 24 it is a limit that nobody can use up, but it is a limit: a request that a later one has overtaken is refused with code 5, so that reordering cannot evade a limit (R7). A cardholder whose limit was removed is not to be told "over the limit" because two requests changed places. From version 24 on such a request is decided on its amount (R8, R9). This holds for a 65,535 that a `LIMIT_SET` wrote too, since the slot does not say who wrote it.
+**65,535 means "no limit"** (HR-G8). Below version 24 it is a limit that nobody can use up, but it is a limit: a request that a later one has overtaken is refused with code 5, so that reordering cannot evade a limit (R7). A cardholder whose limit was removed is not to be told "over the limit" because two requests changed places. From version 24 on such a request is decided on its amount (R8, R9). This holds for a 65,535 that a `LIMIT_SET` wrote too, since the slot does not say who wrote it.
 
-**The count can be above the limit.** Below version 24 the count stops at the limit, and "equal to" would do in the fourth row. After a limit is lowered below the count it does not (R1): a program that tests for equality lets every further request through.
+**The count can be above the limit** (HR-G9). Below version 24 the count stops at the limit, and "equal to" would do in the fourth row. After a limit is lowered below the count it does not (R1): a program that tests for equality lets every further request through.
 
 A change sets `request_limit` and nothing else. `cycle_requests` and `limit_next` stay:
 
@@ -199,11 +199,11 @@ What each event does after a cut, for an account that owes 60,000 and holds 20,0
 | The cycle closes | The statement is that of an account whose limit never changed. The minimum follows from the balance | L16, L17 |
 | The limit is raised again | The approvals of before were never touched, so nothing has to be restored | L15 |
 
-**No fee is charged for being above the limit**, and there is no penalty rate. An issuer may pay such a transaction without the cardholder's consent when it charges no fee for it (12 CFR 1026.56(b)(2)). A cut therefore needs no notice under Regulation Z (§13.1).
+**No fee is charged for being above the limit** (HR-G6), and there is no penalty rate. An issuer may pay such a transaction without the cardholder's consent when it charges no fee for it (12 CFR 1026.56(b)(2)). A cut therefore needs no notice under Regulation Z (1026.9(c)(2)(v) and (vi), comment 9(c)(2)(v)-1.i; §13.1).
 
 **A limit of 0** stops all new credit without closing the account. A cardholder with a credit balance can still spend it (L12, L13).
 
-**When a cut begins to hold.** From the settlement step that ends its window, whether the change stands before or after a request in that window (L9, L10). With an hourly TICK that is at most an hour after it arrives; where TICKs are missing it is later. Until then the account can borrow what was left under the old limit and no more. A raise is late in the same way, and a purchase declined in the window stays declined (L11).
+**When a cut begins to hold** (HR-G5). From the settlement step that ends its window, whether the change stands before or after a request in that window (L9, L10). With an hourly TICK that is at most an hour after it arrives; where TICKs are missing it is later. Until then the account can borrow what was left under the old limit and no more. A raise is late in the same way, and a purchase declined in the window stays declined (L11).
 
 **What a statement shows of a change.** Nothing. A text form of the table can list the applied changes by their `day`.
 
@@ -231,7 +231,7 @@ Three invariants of version 5 have another form, because a limit can change:
 | VL4 | A request limit that is not 0 never becomes 0; `limit_next` never falls, and the count falls only at a cycle close |
 | VL5 | The replay takes the changes in at the steps that applied them and leaves requests under 0 and 65,535 out |
 
-In a run with `R <= 23` a checker neither evaluates nor names VG1 to VG7. One that has a single table names VG5 and VG6 as skipped, one that lacks the ingress VG7, and one that does not know whether the barrier is clean VG2.
+In a run with `R <= 23` a checker neither evaluates nor names VG1 to VG7. One that has a single table names VG5 and VG6 as skipped, one that lacks the ingress VG7, and one that does not know that the barrier is clean VG2.
 
 **No run changes into version 24.** The CHANGE slots enlarge the table, so a savepoint of another version does not have its size; with `Q = 0` it has, and a stored request limit of 65,535 would change its meaning in the middle of the run. The change is refused like every other but that from 4 to 5 (`NC-GYM-CARD-RULES-SWITCH-037`). A run that changes from 4 to 5 has no CHANGE slots on either side, and numbered changes in its stream are dead letters throughout (X2).
 
@@ -251,7 +251,7 @@ In such a stream no change is refused, none has bit 1 of `legs`, and none is ove
 - **Which of two contents was meant.** The mark says that there were two, not what the second one was.
 - **Whether a missing number was ever sent.** An empty place looks the same after a loss and after a slip of the issuer's counting.
 - **Whether a change was authorised.** §6.2.
-- **Whether `held_before` is right,** in part. VG1 bounds it; that it was the sum of the open holds at that step only a comparison with a second program shows.
+- **Whether `held_before` is right,** in part. VG1 bounds it. That it was the sum of the open holds at that step no invariant of §9 says; the comparison with a second program shows it. A checker with two images could say it when exactly one step stands between them and the later barrier is clean: `held_before` of a change of kind 1 that was applied since equals `LEDGER.confirmed_holds` of the later image. It would see both programs of the table below in some streams, and neither in the examples named there.
 
 **Wrong programs that satisfy every invariant.** The comparison with the oracle finds these, and the examples named state the right values:
 
@@ -264,12 +264,13 @@ In such a stream no change is refused, none has bit 1 of `legs`, and none is ove
 
 | Area | Meeting point |
 |---|---|
-| Payments, minimum payment, late fee | None of their rules reads a limit |
+| Payments, minimum payment, late fee | None of their rules reads a limit. Where a payment can be taken back, a bound on debt and holds that is a multiple of the limit has to take the greatest limit the account has had, and what was owed and held at a cut: L3 owes 80,000 under a limit of 70,000 without any payment |
+| Late charges of a merchant | A charge that is allowed only while it fits into `open_to_buy` can stop fitting because the issuer cut the limit, and the merchant then bears it. That area says whether an account above its limit is one that cannot pay |
 | Expiry, reversal, parts | None changes (§8) |
-| Stand-in | **The limits of the network are not those of the account.** A change that arrives during an outage is stored and applied like any other, and the network goes on answering by its own limits until the issuer is back. An advice of an approval above the new limit is booked, as a purchase that was approved is; `open_to_buy` is then lower. The limit test runs for a request that the issuer answers. Whether an advice counts is that area's to say, with a count that can stand above the limit |
+| Stand-in | **The limits of the network are not those of the account.** A change that arrives during an outage is stored and applied like any other, and the network goes on answering by its own limits until the issuer is back. An advice of an approval above the new limit is booked, as a purchase that was approved is; `open_to_buy` is then lower. The limit test runs for a request that the issuer answers. Whether an advice counts is that area's to say. The count can stand above the limit (R1: 7 under a limit of 5), so an answer that comes late is refused where the count is at or above the limit; a test for equality confirms it |
 | Kinds of authorization | **A request that raises an earlier approval asks for new credit** and is decided on `open_to_buy`, by the new limit after a cut. In L3, with −10,000 left, an extension of the held 20,000 by 10,000 is declined and the 20,000 stay approved. One that asks for no new credit is not decided by the credit limit |
 | Merchant refunds | A refund lowers the debt before it frees anything, like the payment in L2. A rule that measures a corrected refund by the limit meets a lower one after a cut, and more corrections fail |
-| Credit balance | **A cut is not to keep a cardholder from the cardholder's own money** (12 CFR 1026.11(a)(2)). A payout measured by `open_to_buy` alone is 0 in L21, where 5,000 are in credit and −5,000 are left. The need: a payout is the lesser of the credit balance and `open_to_buy` plus an allowance. The allowance is the greatest over the applied cuts no older than the longest life of a hold, of the least of three amounts: the open holds now, `held_before`, and `old_value` less the limit in force. In L21 that is 20,000, so 5,000 are paid. In L22 it is 100,000: 100,000 are paid, as if there had been no cut, and the account owes that much once its hold has cleared. A refund is measured when it is due, and debits that have arrived by then count (comment 11(a)-2); an open hold is not yet a debit |
+| Credit balance | **A cut is not to keep a cardholder from the cardholder's own money** (12 CFR 1026.11(a)(2)). A payout measured by `open_to_buy` alone is 0 in L21, where 5,000 are in credit and −5,000 are left. The need: a payout is the lesser of the credit balance and `open_to_buy` plus an allowance. The allowance is the greatest over the applied cuts no older than the longest life of a hold, of the least of three amounts: the open holds now, `held_before`, and `old_value` less the limit in force. In L21 that is 20,000, so 5,000 are paid. In L22 it is 100,000: 100,000 are paid, as if there had been no cut, and the account owes that much once its hold has cleared. **Two sums do not say whose holds they are.** Limit 100,000, 60,000 held, cut to 10,000; that hold is reversed, 50,000 come into credit, and new requests take 60,000. The allowance is 60,000 again, 50,000 are paid, and 60,000 are owed under a limit of 10,000, for holds that are all younger than the cut. **This is not settled, and no requirement line states a payout after a cut.** The line belongs to the version that holds both areas A refund is measured when it is due, and debits that have arrived by then count (comment 11(a)-2); an open hold is not yet a debit |
 | Accounts opened during the year | A change for an account that is not open waits (§6). The step that finds the account judges it, so the first limit of the table after the opening can be the changed one. The first statement is not affected |
 | Interest, second rate, disputes | None of their rules reads a limit |
 | Limits by entry method | They are terms of their own. Removing the request limit removes none of them. A change of one of them is a further `kind`, and its numbers are those of the account's one series |
@@ -284,7 +285,7 @@ An area that adds a fee of any other kind has to look at a cut in the first year
 |---|---|---|
 | HR-G1 | Numbering of changes | by the issuer, 0, 1, 2 and so on for each account; one series for both kinds |
 | HR-G2 | Which change holds | the highest number of its kind, whatever the order of arrival |
-| HR-G3 | Places that may be empty before a change | 2. **A guess without a source**, fixed by the version |
+| HR-G3 | Places that may be empty before a change | 2. **A guess without a source**, fixed by the version. A change refused for it stays refused |
 | HR-G4 | One number with two contents | the first to arrive holds; the slot is marked |
 | HR-G5 | When a change takes effect | at the settlement step that ends its window |
 | HR-G6 | A credit limit below debt and holds | approvals stand, new requests are declined, no fee |
@@ -303,10 +304,10 @@ Regulation Z and Regulation B are read in the eCFR issue of 2026-12-22 (`../card
 | Clause | Substance |
 |---|---|
 | 12 CFR 1026.9(c)(2)(v); comment 9(c)(2)(v)-1.i | A change of the credit limit is not among the changes that need 45 days' advance notice |
-| 1026.9(c)(2)(vi) | When an issuer lowers a limit and an over-the-limit fee or a penalty rate would be charged only for exceeding the new limit, it gives 45 days' notice before it charges either |
+| 1026.9(c)(2)(vi), (g)(4) | When an issuer lowers a limit and an over-the-limit fee or a penalty rate would be charged only for exceeding the new limit, it gives 45 days' notice before it charges either |
 | 1026.56(b)(2); comment 56(b)(2)-1 | An issuer may pay a transaction above the limit without the cardholder's consent if it charges no fee for it |
 | 1026.51(a)(1)(i) | Before it raises a limit an issuer considers the consumer's ability to make the required minimum payments |
-| 1026.52(a)(1), (a)(2)(i); comment 52(a)(1)-3.ii | In the first year of an account the fees it has to pay are limited to 25% of the credit limit. When the limit is lowered within that year, fees above 25% of the lower one are waived or credited. Late fees do not count |
+| 1026.52(a)(1), (a)(2)(i); comment 52(a)(1)-3.ii | In the first year of an account the fees it has to pay are limited to 25% of the credit limit in effect when it is opened. When the limit is lowered within that year, fees above 25% of the lower one are waived or credited. Late fees do not count |
 | 1026.11(a)(2); comment 11(a)-2 | A credit balance is refunded within seven business days of a written request, in the amount that stands when the refund is due |
 | 1026.55(b)(2), (b)(4) | An issuer may raise a rate that follows a public index, and the rate of an account more than 60 days late. Neither paragraph obliges it to |
 | Regulation B, 12 CFR 1002.2(c), 1002.9(a) | An unfavorable change of the terms of one account is an adverse action, with exceptions. The issuer tells the applicant within 30 days after it, with the reasons or the right to ask for them |
@@ -358,10 +359,10 @@ The lines are in `account-changes-specs.md`; the numbers stand for `NC-GYM-CARD-
 | §3, the run parameter and the slot ids | 001 to 008 |
 | §4, the record | 009 to 019 |
 | §5, the slot | 020 to 023 |
-| §5, intake | 024 to 028 |
-| §6, settlement | 029 to 041 |
+| §5, intake | 024 to 028, 061 |
+| §6, settlement | 029 to 041, 062, 063 |
 | §6.1, the order of arrival | 045 |
 | §7, the request limit | 042, 043 |
-| §9, VG1 to VG7 | 046 to 052 |
+| §9, VG1 to VG7 | 046, 064 to 066 (VG1), 047 to 052 |
 | §9, VL2, VL4 and VL5 | 053 to 055 |
-| §9, the checker | 056 to 060 |
+| §9, the checker | 056 to 060, 067 |

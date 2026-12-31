@@ -2419,7 +2419,7 @@ The worked examples of `../rules/account-changes-examples.md` are cases of `atta
 | VG5, VG6 | two images | wherever V18 is (`NC-GYM-CARD-PROOF-1405`) |
 | VG7 | an image and the ingress | at every barrier, clean or not, for a run directory (`NC-GYM-CARD-PROOF-1406`) |
 
-The invariants of version 7 hold in the form they have there, but VL2, VL4 and VL5 (`NC-GYM-CARD-PROOF-1407`), and V13 covers the reserved bytes of CHANGE slots. What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1408`). A report names the CHANGE slot and a field, or the AUTH slot and the limit for VG6 (`NC-GYM-CARD-PROOF-1409`). Below version 24 the checker names none of the seven (`NC-GYM-CARD-PROOF-1410`).
+The invariants of version 7 hold in the form they have there, but VL2, VL4 and VL5 (`NC-GYM-CARD-PROOF-1407`), and V13 covers the reserved bytes of CHANGE slots. What cannot be judged is named as skipped (`NC-GYM-CARD-PROOF-1408`). A report names the CHANGE slot and a field, or the AUTH slot and the limit where the term itself is wrong, which is VG6 and one part of VG3 (`NC-GYM-CARD-PROOF-1409`). Below version 24 the checker names none of the seven (`NC-GYM-CARD-PROOF-1410`).
 
 For VG7 the checker replays records and TICKs: which record came first to each place, and at which step each account was open. It takes nothing of a judgement from the image, so it is a third statement of the numbering beside pipeline and oracle.
 
@@ -2530,7 +2530,7 @@ The mutants of a change are made in `card.edge`, in `card.issuer`, in `card.limi
 | A place is not checked against the account | N18 |
 | Settlement keeps the highest applied numbers in its own memory | `N7-aimed` of the suite `kills`. N2 without a stop is run on it as well and is expected to pass (`NC-GYM-CARD-PROOF-1418`) |
 
-The allocation test of §11.4 also runs `changes`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1419`).
+The allocation test of §11.4 also runs `changes`, in the partitions `4` and `1,1,1,1` with verification on and off (`NC-GYM-CARD-PROOF-1419`), and fails when one of the four was not run (`NC-GYM-CARD-PROOF-1423`).
 
 ### 18.8 Decisions & Alternatives
 

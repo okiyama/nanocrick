@@ -95,9 +95,12 @@ The area of the credit balance pays out what the cardholder asks for as long as 
 |---|---|---|---|
 | Limit 100,000, credit 5,000, held 20,000; cut to 10,000; the cardholder asks | left −5,000: pays 0 | pays 5,000 | pays 5,000 |
 | Limit 100,000, credit 5,000,000, held 5,000,000; cut to 0; the cardholder asks | pays 0 | pays 100,000 and later owes 100,000, as if there had been no cut | the same |
-| Cut to 10,000 first; then credit 50,000 and new approvals of 60,000 | pays 0 | pays 0 | **pays 50,000 and owes 60,000 on a limit of 10,000** |
+| Cut to 10,000 with nothing held; then credit 50,000 and new approvals of 60,000 | pays 0 | pays 0 | **pays 50,000 and owes 60,000 on a limit of 10,000** |
+| The same, but 60,000 were held at the cut and are reversed after it | pays 0 | the holds are new, so 0; **by the two stored amounts 50,000**, and 60,000 are owed on a limit of 10,000 | the same |
 
 The second option is taken, as a need on that area. A change's slot keeps the two amounts for it: the open holds at the cut and the limit before it. The price is the second case. An issuer that cuts a limit because it fears a loss still pays out what the old limit covered.
+
+**The last case is open.** The two amounts are sums, and a sum does not say which holds it counted. For as long as a hold from before the cut could have lived, holds that are gone make room for new ones, up to the old limit and no further. Which rule closes it, or whether it is accepted, belongs to the version that has both a payout and a cut. No requirement line states a payout after a cut before that.
 
 ### 6. What does it mean to remove a request limit?
 
