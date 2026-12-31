@@ -397,7 +397,7 @@ Answers *Second look* in `out/v11/text-inspect/INSPECT.md`. Head `da318e69` (two
 
 **Why not your replacement for `141`.** It is right on every one of your 567 streams: my two models give the bytes of your model with `fix2.py` on all of them. But the same fault also sat in `DISP-071`, which it leaves: 120,000 claimed as 60,000 and 60,000, both ended, then 60,000 upheld. Both earlier claims gave way to the same 60,000, so S0 left out 60,000 and not 120,000, and a fee stayed that should come back (E88). On 140 of my new streams the two rules agree on 12 kinds of 14. They differ on the 10 streams of the kind of E88, and on 8 of the 10 of the kind of E91: one claim, then two at once, then the whole. There your rule reads the order of the two middle claims from marks that both of them have.
 
-**Every way in which two or three claims on one purchase can meet.** At most two claims about one part are open at once, one of each reason, and a claim followed by another of its reason was withdrawn. That bounds the list. Each was worked by hand before a model ran it; the table is in design §5.2. The generator is `disputes_streams.overlap(seed)`, kind `seed % 14`, so each kind has the same count.
+**Every way in which two or three claims on one purchase can meet.** At most two claims about one part are open at once, one of each reason, and a claim followed by another of its reason was withdrawn. That bounds the list. Each was worked by hand before a model ran it, but for E79: there I had seen your 119,360 and the models' result first. The table is in design §5.2. The generator is `disputes_streams.overlap(seed)`, kind `seed % 14`, so each kind has the same count.
 
 | Kind | Example | Streams in `compare` |
 |---|---|---|

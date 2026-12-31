@@ -37,3 +37,7 @@ Done since the limit reset: version 3 closed and merged (`cc/card-year` `84593f6
 ## Asked by Julian (15:20, 31 December)
 
 A Sonnet agent checks each lane against the six phases of `docs/lid/workflow.md` and reports the gaps, when a slot frees (he said: "yeah run the Sonnet LID check when a slot frees"). Report to `out/vfinal/LID-CHECK.md`. Not yet started.
+
+## Pace raised (15:22, 31 December)
+
+Julian: "You can go ahead and double your number of agents / usage. You're only at 2% after 3 hours". About six agents at a time from now. Running: the fresh reader of steps 12 to 21; the version 4 checker lane (part 2); the LID check (Sonnet); the disputes inspector (third look, `da318e69`); the version 13 author and the acquirers author (fix rounds). Next in turn as slots free: the statement and openings inspectors (second looks); the first inspections of 14, 15, 23, 24; the version 5 joining author's report; the register's fourth issue; the joined-model task for the line.
