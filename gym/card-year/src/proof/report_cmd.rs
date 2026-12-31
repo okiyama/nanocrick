@@ -3,7 +3,7 @@
 
 use super::args::{ImageSource, ReportArgs, ReportKind};
 use super::common::print;
-use super::digest::{StateCounts, FLAGS};
+use super::digest::{flags_of, StateCounts};
 use super::image::{check_belongs, choose, Choice, Image, RunTag, Standing, Wanted, UNTAGGED};
 use super::{CommandEnd, ProofError};
 use super::rundir::EPOCHS;
@@ -90,10 +90,10 @@ pub fn report(args: &ReportArgs, out: &mut dyn Write) -> Result<CommandEnd, Proo
 }
 
 /// A line for each cut statement of the account. Amounts are cents. From rules version 2 on it has payments, the minimum
-/// payment and the past-due mark, at version 3 also the late fee, the fees of the calendar year of the closing day, and
+/// payment and the past-due mark, from version 3 on also the late fee, the fees of the calendar year of the closing day, and
 /// the most that a late payment can cost.
 // @spec NC-GYM-CARD-PROOF-578, NC-GYM-CARD-PROOF-579, NC-GYM-CARD-PROOF-580, NC-GYM-CARD-PROOF-1052, NC-GYM-CARD-PROOF-1053
-// @spec NC-GYM-CARD-PROOF-1054, NC-GYM-CARD-PROOF-1170, NC-GYM-CARD-RULES-STMT-063, NC-GYM-CARD-RULES-STMT-064, NC-GYM-CARD-RULES-STMT-103
+// @spec NC-GYM-CARD-PROOF-1054, NC-GYM-CARD-PROOF-1170, NC-GYM-CARD-PROOF-1196, NC-GYM-CARD-RULES-STMT-063, NC-GYM-CARD-RULES-STMT-064, NC-GYM-CARD-RULES-STMT-103
 pub fn statements(image: &Image, constants: &RunConstants, account: u32, text: &mut String) {
     // Late fees by the year of the closing day.
     let mut of_year: BTreeMap<u32, u64> = BTreeMap::new();
@@ -135,7 +135,7 @@ fn decisions(image: &Image, constants: &RunConstants, account: u32, text: &mut S
             continue;
         }
         let a = ApprovalSlot(slot);
-        let flags: String = FLAGS.iter().filter(|(bit, _)| a.flags() & bit != 0).map(|(_, name)| format!(" {name}")).collect();
+        let flags: String = flags_of(constants.rules_version()).iter().filter(|(bit, _)| a.flags() & bit != 0).map(|(_, name)| format!(" {name}")).collect();
         *text += &format!(
             "request account {account} number {number} {} {} requested {} held {} posted {}{flags}\n",
             response::name(a.response()),

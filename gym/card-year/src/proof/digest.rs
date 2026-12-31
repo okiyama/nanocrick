@@ -130,13 +130,14 @@ impl StateCounts {
     pub fn of(image: &Image, constants: &RunConstants) -> StateCounts {
         let mut responses = [0u64; 256];
         let mut states = [0u64; 256];
-        let mut flagged = [0u64; FLAGS.len()];
+        let known_flags = flags_of(constants.rules_version());
+        let mut flagged = vec![0u64; known_flags.len()];
         let mut counts = StateCounts::default();
         for slot in slots_of(image, constants, SlotKind::Approval).filter(|slot| slot.iter().any(|&b| b != 0)) {
             let approval = ApprovalSlot(slot);
             add_one(&mut responses[usize::from(approval.response())]);
             add_one(&mut states[usize::from(approval.state())]);
-            for ((bit, _), count) in FLAGS.iter().zip(&mut flagged) {
+            for ((bit, _), count) in known_flags.iter().zip(&mut flagged) {
                 if approval.flags() & bit != 0 {
                     add_one(count);
                 }
@@ -157,8 +158,8 @@ impl StateCounts {
         let world = WorldSlot(image.slot(0));
         (counts.recon_breaks, counts.ticks_ignored) = (world.recon_breaks(), world.ticks_ignored());
         counts.responses = named(&responses, &RESPONSES, response::name);
-        counts.states = named(&states, &STATES, state::name);
-        counts.flags = FLAGS.iter().zip(flagged).map(|((_, name), count)| (*name, count)).collect();
+        counts.states = named(&states, states_of(constants.rules_version()), state::name);
+        counts.flags = known_flags.iter().zip(flagged).map(|((_, name), count)| (*name, count)).collect();
         counts
     }
     /// The lines as §4 prints them, each with its LF; also the text of `report summary` (PROOF-012).
@@ -187,10 +188,20 @@ impl StateCounts {
 /// The response codes of the rules, in the order of the codes.
 const RESPONSES: [u8; 6] =
     [response::NONE, response::APPROVED, response::DECLINED_FUNDS, response::DECLINED_NOT_OPEN, response::DECLINED_NO_ROUTE, response::UNLOGGED];
-/// The approval states, in the order of the codes.
-const STATES: [u8; 4] = [state::PENDING, state::OPEN, state::CLEARED, state::DECLINED];
-/// The bits of `APPROVAL.flags`, in bit order.
-pub(super) const FLAGS: [(u8, &str); 2] = [(flags::NO_APPROVAL, "NO_APPROVAL"), (flags::OVER_CLEARED, "OVER_CLEARED")];
+
+/// The states an approval can have at a rules version, in the order of the codes.
+// @spec NC-GYM-CARD-PROOF-1194, NC-GYM-CARD-PROOF-1195
+fn states_of(rules_version: u32) -> &'static [u8] {
+    const ALL: [u8; 5] = [state::PENDING, state::OPEN, state::CLEARED, state::DECLINED, state::EXPIRED];
+    if rules_version >= 4 { &ALL } else { &ALL[..4] }
+}
+
+/// The bits of `APPROVAL.flags` that a rules version sets, in bit order.
+// @spec NC-GYM-CARD-PROOF-1194, NC-GYM-CARD-PROOF-1195
+pub(super) fn flags_of(rules_version: u32) -> &'static [(u8, &'static str)] {
+    const ALL: [(u8, &str); 3] = [(flags::NO_APPROVAL, "NO_APPROVAL"), (flags::OVER_CLEARED, "OVER_CLEARED"), (flags::AFTER_END, "AFTER_END")];
+    if rules_version >= 4 { &ALL } else { &ALL[..2] }
+}
 
 /// The slots of one kind, in order.
 fn slots_of<'a>(image: &'a Image, constants: &RunConstants, kind: SlotKind) -> impl Iterator<Item = &'a [u8; 64]> {

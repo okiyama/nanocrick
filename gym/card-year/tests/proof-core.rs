@@ -32,5 +32,7 @@ mod pipeline;
 mod support;
 #[path = "version-3/mod.rs"]
 mod version_3;
+#[path = "version-4/mod.rs"]
+mod version_4;
 #[path = "proof-core/versions.rs"]
 mod versions;

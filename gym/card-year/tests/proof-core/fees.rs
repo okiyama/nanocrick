@@ -349,7 +349,7 @@ fn constants(rules_version: u32, late_fee_first: u32, late_fee_repeat: u32) -> R
     RunConstants::new(&RunParams { accounts: 3, start_day: 21_184, days: 40, approvals: 4, issuers: 2, rules_version, late_fee_first, late_fee_repeat, hold_days: 0, run_tag: 1 }).unwrap()
 }
 /// An image of `inputs::slots` with these fields added; no slot is new.
-fn image_with(fields: &[(u32, usize, &[u8])]) -> Image {
+pub fn image_with(fields: &[(u32, usize, &[u8])]) -> Image {
     let mut all = slots(1);
     for (id, offset, bytes) in fields {
         put(&mut all.iter_mut().find(|(have, _)| have == id).unwrap().1, *offset, bytes);
