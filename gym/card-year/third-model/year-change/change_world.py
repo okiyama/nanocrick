@@ -253,7 +253,7 @@ LIMITS = '09e71b758550ade4e348a5b7874e45c25383f33392806e00420f5efea64d1556', '2a
 
 
 def edge(p, E):
-    """WORLD-547: a first limit on the first day of the second part, number E - 1, is taken and stands behind E; a day earlier is refused."""
+    """WORLD-562: a first limit on the first day of the second part, number E - 1, is taken and stands behind E; a day earlier is refused."""
     recs, _, _ = generate({**p, 'limit_first': E - 1}, E)
     at = cut(recs, E)
     where = [i for i, r in enumerate(recs) if r[22] == 1 and u(r, 20, 2) == 6]

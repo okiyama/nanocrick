@@ -526,18 +526,18 @@ Each issuer is silent for all of its accounts at once, as a system that is down 
 
 ### 4.10 A year that changes its version
 
-`../rules/year-change-design.md` defines a year whose first part is applied with one rules version and whose second part with the next. The stream of its second run is generated from the parameters of the newer version and an epoch `E` (`NC-GYM-CARD-WORLD-544`). It begins, byte for byte, with the stream that the same parameters give at the older version, up to and including CHECKPOINT `E`, and goes on as the newer version draws it (`NC-GYM-CARD-WORLD-545`).
+`../rules/year-change-design.md` defines a year whose first part is applied with one rules version and whose second part with the next. The stream of its second run is generated from the parameters of the newer version and an epoch `E` (`NC-GYM-CARD-WORLD-559`). It begins, byte for byte, with the stream that the same parameters give at the older version, up to and including CHECKPOINT `E`, and goes on as the newer version draws it (`NC-GYM-CARD-WORLD-560`).
 
 **No draw moves.** Every draw is made, and has the value, that it has without a change. What only the newer version knows is left out of the first part:
 
 | Change | In the first part | Refused |
 |---|---|---|
-| from 4 to 5 | nothing is left out: the stream is that of version 5 | an `E` after which a limit could already have been set: `request_limit_first_day` below `E − 1` (`NC-GYM-CARD-WORLD-547`) |
-| from 5 to 6 | every answer time is 0, silences or not, so no request is late and none has an advice (`NC-GYM-CARD-WORLD-546`) | — |
+| from 4 to 5 | nothing is left out: the stream is that of version 5 | an `E` after which a limit could already have been set: `request_limit_first_day` below `E − 1` (`NC-GYM-CARD-WORLD-562`) |
+| from 5 to 6 | every answer time is 0, silences or not, so no request is late and none has an advice (`NC-GYM-CARD-WORLD-561`) | — |
 
-From the CHECKPOINT on, a silence that began before it counts, as one that began before the range does. The reference model knows both versions and `E`. So the approvals, and what follows from them, are those of the changed year, and the counts of the manifest are too (`NC-GYM-CARD-WORLD-548`). The stream keeps every property that `check` judges (`NC-GYM-CARD-WORLD-555`).
+From the CHECKPOINT on, a silence that began before it counts, as one that began before the range does. The reference model knows both versions and `E`. So the approvals, and what follows from them, are those of the changed year, and the counts of the manifest are too (`NC-GYM-CARD-WORLD-563`). The stream keeps every property that `check` judges (`NC-GYM-CARD-WORLD-570`).
 
-`E` counts midnights, since a well-formed stream has no other CHECKPOINT: CHECKPOINT `E` ends the day `E − 1` of the range, and `E` lies in `1 ..= D`. The last one of the file is no change, because nothing follows it (`NC-GYM-CARD-WORLD-549`). `E` counts from 1 and the days of a parameter such as `request_limit_first_day` from 0, so the first day of the second part has the number `E − 1`: a first limit on that day is accepted and one a day earlier refused.
+`E` counts midnights, since a well-formed stream has no other CHECKPOINT: CHECKPOINT `E` ends the day `E − 1` of the range, and `E` lies in `1 ..= D`. The last one of the file is no change, because nothing follows it (`NC-GYM-CARD-WORLD-564`). `E` counts from 1 and the days of a parameter such as `request_limit_first_day` from 0, so the first day of the second part has the number `E − 1`: a first limit on that day is accepted and one a day earlier refused.
 
 The settings of the generator may differ between the two parts of a year. Then the streams differ before `E`, and whoever makes the second directory finds it (`../engine/engine-design.md` §5.8). `card-year succeed` takes over every setting of the first manifest and lets only those of the newer version be given (`../proof/proof-design.md` §2.4).
 
@@ -549,7 +549,7 @@ The settings of the generator may differ between the two parts of a year. Then t
 | `changed-standin` | `standin` at version 5 | 29, 29 January | 1,652 of 4,244 |
 | `changed-noon` | the same, with a CHECKPOINT after each TICK in both parts | 62, 31 January at noon | 1,853 of 4,313 |
 
-The first two are pinned by the `ingress_sha256` and the identity of both manifests (`NC-GYM-CARD-WORLD-554`). They are the values that the generator and the manifest writer of `gym/card-year/third-model/year-change/change_world.py` give. For `limits` as an ordinary year the same writer gives the text that the program writes. The stream of the second part of `changed-limits` is the stream of `limits` itself, since a change from 4 to 5 leaves nothing out:
+The first two are pinned by the `ingress_sha256` and the identity of both manifests (`NC-GYM-CARD-WORLD-569`). They are the values that the generator and the manifest writer of `gym/card-year/third-model/year-change/change_world.py` give. For `limits` as an ordinary year the same writer gives the text that the program writes. The stream of the second part of `changed-limits` is the stream of `limits` itself, since a change from 4 to 5 leaves nothing out:
 
 | Year | Manifest | `ingress_sha256` | Identity |
 |---|---|---|---|
@@ -818,7 +818,7 @@ The counts from `requests` to the line before `ingress_bytes` describe the world
 
 ### 6.4 The successor manifest
 
-A year that changes its version (`../rules/year-change-design.md`) has a manifest for each part. That of the first is an ordinary one. That of the second is a *successor manifest*: the manifest of the whole stream at the newer version, in every line of §6.1 and §6.2, but for two things. Its first line is `format = 2` (`NC-GYM-CARD-WORLD-539`), and it has ten lines more, directly before `identity` (`NC-GYM-CARD-WORLD-540`). For `changed-standin` they are:
+A year that changes its version (`../rules/year-change-design.md`) has a manifest for each part. That of the first is an ordinary one. That of the second is a *successor manifest*: the manifest of the whole stream at the newer version, in every line of §6.1 and §6.2, but for two things. Its first line is `format = 2` (`NC-GYM-CARD-WORLD-554`), and it has ten lines more, directly before `identity` (`NC-GYM-CARD-WORLD-555`). For `changed-standin` they are:
 
 ```
 predecessor_rules_version = 5
@@ -846,11 +846,11 @@ change_dlq_sha256 = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852
 
 The grammar is that of §6.1: the four numbers are decimal integers, `change_epoch` and `change_records` from 1, and the five hashes and the identity 64 hexadecimal digits. The hash of no bytes at all, for a year without a dead letter, is the SHA-256 of the empty text.
 
-**What the reader judges.** The form alone: the ten lines are all there, in this order and at this place, under `format = 2`, and none is there under `format = 1`; else it refuses with exit 65 and a message of its own (`NC-GYM-CARD-WORLD-541`, `NC-GYM-CARD-WORLD-542`, `NC-GYM-CARD-WORLD-543`). Whether the two versions may follow each other, and whether the lines are true of a directory, is the engine leaf's (`../engine/engine-design.md` §5.8). The identity covers all ten, so the run tag of the second part depends on where and from what the year changed.
+**What the reader judges.** The form alone: the ten lines are all there, in this order and at this place, under `format = 2`, and none is there under `format = 1`; else it refuses with exit 65 and a message of its own (`NC-GYM-CARD-WORLD-556`, `NC-GYM-CARD-WORLD-557`, `NC-GYM-CARD-WORLD-558`). Whether the two versions may follow each other, and whether the lines are true of a directory, is the engine leaf's (`../engine/engine-design.md` §5.8). The identity covers all ten, so the run tag of the second part depends on where and from what the year changed.
 
 **An ordinary manifest does not change.** It says nothing of a predecessor or a successor, and its text, its identity and every tag and digest derived from it are what they are without this section. A program that knows only `format = 1` refuses a successor manifest at its first line.
 
-**Kinds.** A successor manifest is `well-formed` when both streams come from the generator, and `edited` when the second is an edited stream (§8.4), as the streams of the worked examples are. `mutate` takes no stream with a successor manifest as its base (65, `NC-GYM-CARD-WORLD-553`): the edit would have to spare the first part, and the first run would have to be told. `manifest_for_edited` takes and gives ordinary manifests (65 for any other base, `NC-GYM-CARD-WORLD-550`), and `successor` puts the ten lines on any of them. As a target a directory with a successor manifest never holds the requested stream, also when every parameter agrees: `generate` and `mutate` refuse it with 64 and change nothing (`NC-GYM-CARD-WORLD-556`).
+**Kinds.** A successor manifest is `well-formed` when both streams come from the generator, and `edited` when the second is an edited stream (§8.4), as the streams of the worked examples are. `mutate` takes no stream with a successor manifest as its base (65, `NC-GYM-CARD-WORLD-568`): the edit would have to spare the first part, and the first run would have to be told. `manifest_for_edited` takes and gives ordinary manifests (65 for any other base, `NC-GYM-CARD-WORLD-565`), and `successor` puts the ten lines on any of them. As a target a directory with a successor manifest never holds the requested stream, also when every parameter agrees: `generate` and `mutate` refuse it with 64 and change nothing (`NC-GYM-CARD-WORLD-571`).
 
 ## 7. Well-Formed Streams
 
@@ -887,7 +887,7 @@ W14 compares the whole payload up to version 5 (`NC-GYM-CARD-WORLD-127`), where 
 
 `check` gives a stream one reading, however damaged it is. It judges complete records only; the bytes of an incomplete last record are W1's business.
 
-- **W22.** "Up to it" means by position: the first `change_records` records of the file, whatever they hold. When the file has fewer, W22 is broken and nothing more is judged for it (`NC-GYM-CARD-WORLD-551`). Under an ordinary manifest it is not judged (`NC-GYM-CARD-WORLD-552`). `check` does not see the first run, so it says nothing about the other seven lines.
+- **W22.** "Up to it" means by position: the first `change_records` records of the file, whatever they hold. When the file has fewer, W22 is broken and nothing more is judged for it (`NC-GYM-CARD-WORLD-566`). Under an ordinary manifest it is not judged (`NC-GYM-CARD-WORLD-567`). `check` does not see the first run, so it says nothing about the other seven lines.
 - **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5, with `rules_version` 5 also 5 and 6, with `rules_version` 6 also 5, 6 and 7 (`NC-GYM-CARD-WORLD-507`, `NC-GYM-CARD-WORLD-508`, `NC-GYM-CARD-WORLD-509`, `NC-GYM-CARD-WORLD-510`, `NC-GYM-CARD-WORLD-511`; for version 5 `NC-GYM-CARD-WORLD-432`, `NC-GYM-CARD-WORLD-433`, `NC-GYM-CARD-WORLD-434`, `NC-GYM-CARD-WORLD-435`, `NC-GYM-CARD-WORLD-436`). A stream of a rules version other than 1, 2, 3, 4, 5 and 6 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13, W14, W15 and W17 to W21 pass over it.
 - **W1 on a mutated stream.** The manifest counts a damaged record under the kind it had in the base (§6.2), `check` by what it looks like now. A mutation that changes a kind therefore breaks W1 as well.
 - **W5.** The TICK of boundary `start + k·P` is the `k`-th TICK of the file, whatever its timestamp says.

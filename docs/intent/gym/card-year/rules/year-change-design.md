@@ -239,7 +239,7 @@ VL5 compares the request limit with the `LIMIT_SET` records of the stream. After
 - *a process that begins at E does not know that no TICK has come* (J23);
 - *a TICK that is rejected levels* (J32).
 
-Two of the nine do not get that far in a program. A second part with the tag of the first writes savepoints that the next start and `check` refuse as foreign (`NC-GYM-CARD-ENGINE-RUN-247`, `NC-GYM-CARD-PROOF-537`). One whose epochs begin again commits a CHECKPOINT that is not behind `E`, and `run` fails on it (`NC-GYM-CARD-PROOF-066`). For the other seven the oracle is all there is.
+Two of the nine do not get that far in a program. A second part with the tag of the first writes savepoints that the next start and `check` refuse as foreign (`NC-GYM-CARD-ENGINE-RUN-252`, `NC-GYM-CARD-PROOF-537`). One whose epochs begin again commits a CHECKPOINT that is not behind `E`, and `run` fails on it (`NC-GYM-CARD-PROOF-066`). For the other seven the oracle is all there is.
 
 A tenth is all but silent: *the first CHECKPOINT levels, not the first TICK*. At every barrier the numbers are then right, and VS6 finds the late repeat that was let through between the two only where one stands there.
 
