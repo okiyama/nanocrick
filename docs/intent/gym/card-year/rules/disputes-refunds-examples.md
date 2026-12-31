@@ -80,7 +80,7 @@ If the refund does arrive on 20 January, S0 asks for `150,000 − 100,000 = 50,0
 | 30,000 | `30,000 + 30,000 − 60,000 = 0` | 60,000 | 30,000 | 30,000 |
 | 40,000 | `40,000 + 30,000 − 60,000 = 10,000` | 60,000 | 30,000 | 40,000 |
 
-The refund and the credit may be for two faults of one purchase. No record says, so in doubt the cardholder keeps both up to what was paid. The two forms agree in RD5, where the credit was for the whole purchase.
+The refund and the credit may be for two faults of one purchase, and no record says. The surplus is what T1 and T3 give in the other order: if the refund of 30,000 comes first, `60,000 − 30,000 = 30,000` is left, the dispute credits 30,000, and the cardholder has 60,000 as well. With the lesser of the two it would be 30,000 or 60,000, depending on which came first. The two forms agree in RD5, where the credit was for the whole purchase.
 
 ## RD10: the refund comes between the claim and the silence
 

@@ -351,7 +351,7 @@ The account has one balance and one rate, so no payment is marked with what it r
 
 - **In time** is decided by the day of the verdict (§5.5). A verdict in time ends the dispute at the step that takes it in, before that step closes any day.
 - **For the cardholder.** The credit is the amount of the verdict, at most the disputed amount, and at most what is left of the purchase at that moment (`DISP-143`). The state says what the issuer found, also when less than that is left to credit.
-- **Against, or withdrawn.** Nothing is credited.
+- **Against, or withdrawn.** Nothing is credited. A later version can give such an ending a credit, or an upheld one more than its verdict, at most the disputed amount and what is left (`DISP-061`, `DISP-062`).
 - **Silence.** When `resolve_on` closes on an open dispute, the disputed amount is credited, as far as it is left, after the due tests of that day. Comment 13(c)(2)-2 makes a creditor credit that did not comply in time, and takes away the way back. A verdict that comes later is kept in the slot and changes nothing (E36).
 - **An ending is final.** Three bytes of an ended dispute can still change: the mark `TAKEN_UP`, and the two credited charges when a payment of the same cycle meets a smaller minimum (`DISP-069`).
 
@@ -450,7 +450,7 @@ Each of them is shown by an example. A comparison with a program that was writte
 - **Merchant refunds.** A refund and a dispute can concern one purchase, and the same money must come off once. Three rules join the two:
   1. A refund lowers what is left of the approval (`DISP-142`), and with it what a claim can be about and what an ending credits. Until refunds exist the term is 0.
   2. A due test takes the refund off first, and then for the disputes no more than the statement still charges for the purchase.
-  3. A refund that comes after a credit takes back what refunds and credits together are above the posting, at most the credit, and no charge (comment 13(c)(2)-2 speaks of the merchant's credit). The other form, the lesser of refund and credit, takes back more when the credit was for a part: a refund may be for another fault, and no record says.
+  3. A refund that comes after a credit takes back what refunds and credits together are above the posting, at most the credit, and no charge (comment 13(c)(2)-2 speaks of the merchant's credit). This is the figure of the first rule read in the other order: a dispute that ends after a refund credits at most what is left, and a refund after a credit has to leave the same total. Otherwise the cardholder's money depends on which came first.
 
   `disputes-refunds-examples.md` has the cases. A refund that nobody posted is claimed with `reason` 4.
 - **The network's side** recovers a credit from the merchant's bank. A credit is given back by nothing in this version. What a rule book for that side needs from this one:
@@ -542,6 +542,7 @@ What was decided about the area as a whole is in `../decisions/disputes.md`.
 | **Money disputed twice** | Marks on both slots, and an order: the later dispute takes over, on statements and in sums | The second claim refused; the first dispute rewritten | The regulation asks for the second. An ended dispute keeps its amounts, so that what it withheld can still be worked out. A whole day left out of a sum, and not the amount, would keep interest on what the later claim has more |
 | **Division of a shared fee** | By the order of the endings | In proportion | The sum is what the account is owed. A proportion needs a rounding rule and moves when a third dispute ends |
 | **Later payment that meets a smaller minimum** | Added to the credited dispute with the lowest number | A credit of its own, without a dispute | Every credit then stands in a DISPUTE slot, and DV4 can add them up |
+| **A refund after a credit for a part** (needed when refunds exist, §13) | The credit is taken back only as far as refunds and credits together are above the posting | The lesser of refund and credit is taken back | 60,000 posted, 30,000 credited, then a refund of 40,000: the first takes 10,000 back, the second 30,000. For the second speaks that the merchant may have paid for the same error (comment 13(c)(2)-2). But no record says so, and with a refund of 30,000 the cardholder would have 60,000 if it came before the dispute ended and 30,000 if it came after |
 | **Two equal payments of one day** | The second claim refused as the same error | An ordinal in the claim and in the slot, for which two bytes are free | It is rare, and nothing that a cardholder has on paper gives an ordinal. The money of the second payment stays missing. An area that next changes the claim record should add it |
 | **Files** | A design, a specs and two examples files of its own | Sections in those of version 3 | The version reads as one piece |
 
