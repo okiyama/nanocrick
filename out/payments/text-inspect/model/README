@@ -1,0 +1,79 @@
+The inspector's model of rules version 15 (payments completed), on top of the inspector's models of versions 1 to 5, 7 and 8. The rules of version 15 were written from the documents alone, before the author's models and page were read.
+Python 3, no packages. Documents are read from /home/julian/Projects/nanocrick-pay-text.
+
+cardrules/pay.py     the model of version 15
+stated_v15.py        the 55 examples: every value; again with a restart at every barrier
+vectors_v15.py FILE  the author's vectors.json
+random_v15.py STREAMS SEED [--author DIR]
+                     own streams against a ghost in exact fractions, restarts, and the same stream without the bad payments; with DIR (gym/card-year/third-model/payments) also against both models of the author; seeds from 9000 on are aimed at three closes
+author15.py          the bridge to the author's models
+plants_v15.py [N] [--only TEXT]
+                     29 wrong readings of the added interest: which examples, vectors and streams notice each
+heldcheck_v15.py STREAMS SEED
+                     two cheap checks (HELD, MARK) on the four wrong programs that pass every invariant
+cases_v15.py names | held | whose | first | late | stamp
+                     hand-built cases: the time stamp, the room, who carries the added interest, an account opened late
+bound_v15.py N       greedy accounts against the bound of one credit limit for each returned payment
+years_v15.py N [FIRST] | variants | variants2
+                     drawn years with bad cheques beside the same years without them, under three minimum payments; the worked cases of part 5
+plants_author.py models | examples | prose
+                     39 errors in the author's model A, examples and pages, asked of the author's scripts; needs two scratch copies of the tree, tree/ and tree2/, beside it
+tools/pay_lines.py pay_unch.py pay_unchwp.py pay_xlines.py pay_edge.py
+                     the requirement lines against the base, the unchanged lines on payments, the built lines without an upper bound, and the draw of the edge audit (absolute paths of the scratch directory; pay_edge.py reads pay_lines.py as lines.py)
+
+The rest is the older part, for version 8 and before:
+
+The inspector's model of rules version 8 (interest), on top of the inspector's models of versions 1 to 5 and 7. The rules of version 8 were written from the documents alone, before the author's models were read.
+Python 3, no packages. Documents are read from /home/julian/Projects/nanocrick-v8-text.
+
+cardrules/           the model (model.py), the invariants with the recount of VI5 (invariants.py), records and CRC (records.py)
+stated_v8.py [-q]    the 68 examples: every value; again with a restart at every barrier
+random_v8.py STREAMS SEED [--author] [--seven]
+                     own streams against my invariants, exact fractions and restarts; --author also against interest_a and interest_b;
+                     --seven compares versions 7 and 8 at a rate of 0
+vectors_v4.py FILE   a vectors.json, also that of version 8
+cases_v8.py          the cases of the three forks, E54's restarts, the repeated opening with another rate, the bound of a year
+lines_v8.py          the value lists inside INTEREST-043 and -055, worked with my model
+plants_v8.py DIR     27 misreadings of mine, run through the author's `misreadings` (DIR: gym/card-year/third-model/interest)
+plant_docs_v8.py TREE   25 errors of mine in the pages of a scratch copy (number 8 is an empty edit): which author's script notices them
+plant_flags_v8.py DIR  images with a wrong flag on a statement, judged by the author's invariants
+vectors_vs_plants.py DIR NAME...  which vectors show one of the misreadings of plants_v8.py
+plant_inv_v8.py      16 weakened conditions of the invariants against the author's `planted`
+tools/lines.py ch.py coll.py seven.py ws7.py untrue.py
+                     line counts, changed lines, collisions, lines bounded to version 7, unchanged lines, sentences untrue beside version 6
+(The tools hold absolute paths of the scratch directory they ran in; tools/plant.py, silent.py and plant_docs.py are those of version 7.)
+
+The rest is the older part, for version 7 and before:
+
+The inspector's model of rules version 7, on top of the inspector's model of versions 1 to 5. The rules were written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v7-text.
+
+cardrules/           the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated_v7.py [FILE] [-q]
+                     the 47 examples: every value, state name, reason and outcome; again with a restart at every barrier; the two known records
+random_v7.py STREAMS SEED [--author DIR] [--plain]
+                     own streams (23 stories aimed at the hard places, damage, restarts, a change from 4 to 5) against my invariants and,
+                     with DIR (the directory approval-parts), against parts_a and parts_b; --plain leaves out reversals and parts
+world_v7.py DIR      the author's generated set `parts` and each mutation kind 54 to 68 through my model, with my own W21 and W22
+planted_v7.py        the 11 planted images of proof-design section 17.4, judged by my invariants
+tools/plant.py       28 errors of mine in parts_a.py: what notices them; tools/silent.py: which of them pass every invariant
+tools/plant_docs.py  23 errors of mine in the pages: which of the author's scripts notices them
+tools/coll.py        what versions 6 and 7 both took; tools/untrue.py: lines of version 7 that speak of versions; tools/lines.py: the line counts
+(The tools hold absolute paths of the scratch directory they ran in.)
+
+The rest is the older part, for versions 4 and 5:
+
+The inspector's model of rules version 5 and of a run that changes from version 4 to 5. Written from the documents alone, before the author's models were read.
+Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches. Documents are read from /home/julian/Projects/nanocrick-v5-text.
+
+cardrules/          the model (model.py), the invariants (invariants.py), records and CRC (records.py)
+stated.py [DOCS]    the values the older rules documents state
+stated_v4.py        the examples of version 4 (one row of X2 differs, see INSPECT.md, finding 1)
+stated_v5.py [-q]   the examples K1 to K31 and Y1 to Y16
+vectors_v4.py FILE  a vectors.json, of version 4 or of version 5
+random_v5.py N SEED [--author DIR] [--all] [--edges]
+                    random streams against my own invariants and changed runs, and against limit_a and limit_b in DIR (the directory mid-year-rule);
+                    --all changes at every early barrier; --edges adds what no example, vector or stream of the author has
+mutants_v5.py       35 mutants of proof-design section 11.2, each against the example the table names
+planted_v5.py [DIR] the planted images of proof-design section 9.6; with DIR also the stream of `limits`
+streams.py, random_v4.py, mutants_v4.py   what the files above import

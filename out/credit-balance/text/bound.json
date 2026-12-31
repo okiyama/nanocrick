@@ -1,6 +1,18 @@
 [
  [
   "docs/intent/gym/card-year/engine/engine-specs.md",
+  "NC-GYM-CARD-ENGINE-TICK-001",
+  "When the runtime calls `Settlement` with a TICK that is effective (`rules-design.md` §6.1), `Settlement` shall leave the slot table exactly as `rules-design.md` §6.1 to §6.6 prescribe for the TICK's `timestamp_ns` and the run constants, `R` and, where `R` is 3 or higher, the two late fee amounts among them.",
+  "Where `R` is 3 or lower, when the runtime calls `Settlement` with a TICK that is effective (`rules-design.md` §6.1), `Settlement` shall leave the slot table exactly as `rules-design.md` §6.1 to §6.6 prescribe for the TICK's `timestamp_ns` and the run constants, `R` and, where `R` is 3, the two late fee amounts among them."
+ ],
+ [
+  "docs/intent/gym/card-year/engine/engine-specs.md",
+  "NC-GYM-CARD-ENGINE-TICK-031",
+  "Where `R` is 4 or higher, when the runtime calls `Settlement` with an effective TICK, `Settlement` shall leave the slot table exactly as `rules-design.md` §6 together with `../rules/approval-life-design.md` §5 prescribe for the TICK's `timestamp_ns` and the run constants, `HOLD_DAYS` included; for a `Settlement` made by `assemble`, where since its last effective TICK only the operators, on records of its source, have changed the table.",
+  "Where `R` is 4 or 5, when the runtime calls `Settlement` with an effective TICK, `Settlement` shall leave the slot table exactly as `rules-design.md` §6 together with `../rules/approval-life-design.md` §5 prescribe for the TICK's `timestamp_ns` and the run constants, `HOLD_DAYS` included, bytes `42..44` of AUTH slots excepted where `R` is 5; for a `Settlement` made by `assemble`, where since its last effective TICK only the operators, on records of its source, have changed the table."
+ ],
+ [
+  "docs/intent/gym/card-year/engine/engine-specs.md",
   "NC-GYM-CARD-ENGINE-RUN-144",
   "When the rules version in `ingress.manifest` is 1, 2, 3, 4, 5, 7 or 9, `Options::apply_version` is `None` and no start check fails, `start` shall run the stream with that version as `R`.",
   "When the rules version in `ingress.manifest` is 1, 2, 3, 4, 5, 7, 9 or 14, `Options::apply_version` is `None` and no start check fails, `start` shall run the stream with that version as `R`."
@@ -22,6 +34,12 @@
   "NC-GYM-CARD-ENGINE-RUN-148",
   "If `check_images` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5, 7 and 9, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists.",
   "If `check_images` is given a `Manifest` whose rules version is none of 1, 2, 3, 4, 5, 7, 9 and 14, then it shall refuse with `CARD-E-MANIFEST` (exit code 65), whether or not a savepoint image file exists."
+ ],
+ [
+  "docs/intent/gym/card-year/engine/engine-specs.md",
+  "NC-GYM-CARD-ENGINE-RUN-004",
+  "No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `HOLD_DAYS`, `C` or `RUN_TAG`, except that `Options::apply_version` may carry the version that `NC-GYM-CARD-ENGINE-RUN-211` admits for `R`.",
+  "No parameter of `assemble`, `check_images` or `start` other than the `Manifest` or the run directory shall carry a value of `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `HOLD_DAYS`, `F`, `PAYOUT_DAYS`, `PAYOUT_CYCLES`, `C` or `RUN_TAG`, except that `Options::apply_version` may carry the version that `NC-GYM-CARD-ENGINE-RUN-211` admits for `R`."
  ],
  [
   "docs/intent/gym/card-year/engine/engine-specs.md",
@@ -288,6 +306,36 @@
   "Where a program records the version of the rules it follows, in a manifest, a report or its output, it shall record the rules version that the run follows, the run parameter `R` (1, 2, 3, 4, 5, 7, 9 or 14), in a manifest as the value of its line `rules_version`, except that the record of one life of a run whose lives apply different versions names the version that this life applied (`SWITCH-018`)."
  ],
  [
+  "docs/intent/gym/card-year/rules/rules-specs.md",
+  "NC-GYM-CARD-RULES-WIRE-017",
+  "When two streams are equal except for the `timestamp_ns` (`u64` at record byte 8) and the recomputed `record_crc32` (`u32` at record byte 40) of one data record that is accepted in both, the card year shall produce equal slots, equal egress and equal dead letters for both, except record bytes 8 to 15 and 40 to 43 of the egress record that comes from that record, and `APPROVAL.request_s` (`u32` at byte 8) and `APPROVAL.clearing_s` (`u32` at byte 20) of the slot it addresses.",
+  "When two streams are equal except for the `timestamp_ns` (`u64` at record byte 8) and the recomputed `record_crc32` (`u32` at record byte 40) of one data record that is accepted in both, the card year shall produce equal slots, equal egress and equal dead letters for both, except record bytes 8 to 15 and 40 to 43 of the egress record that comes from that record, and the stored second of the slot it addresses: `APPROVAL.request_s` (`u32` at byte 8), `APPROVAL.clearing_s` (`u32` at byte 20) or, where the run parameter `R` is 9 or higher, `REFUND.refund_s` (`u32` at byte 12) or, where `R` is 14 or higher, `REFUND.take_back_s` (`u32` at byte 20) or `PAYOUT.request_s` (`u32` at byte 4)."
+ ],
+ [
+  "docs/intent/gym/card-year/rules/rules-specs.md",
+  "NC-GYM-CARD-RULES-WIRE-020",
+  "The card year shall store and sum the `primary_value` (`i64` at record byte 24) of every accepted data record but a `LIMIT_SET` (`category_code` 6, which exists where the run parameter `R` is 5 or higher) as the integer the record holds, one unit being one US cent.",
+  "The card year shall store and sum the `primary_value` (`i64` at record byte 24) of every accepted data record but a `LIMIT_SET` (`category_code` 6, which exists where the run parameter `R` is 5 or higher) and a `PAYOUT_REQUEST` (`category_code` 14, which exists where `R` is 14 or higher) as the integer the record holds, one unit being one US cent."
+ ],
+ [
+  "docs/intent/gym/card-year/rules/rules-specs.md",
+  "NC-GYM-CARD-RULES-STMT-015",
+  "When a cycle closes for account `a` on closed day `d` in the settlement step of an effective TICK (an accepted TICK whose timestamp `S` satisfies `START_NS <= S <= END_NS` and `S > last_settle_ns`, the `u64` at byte 8 of the WORLD slot before the TICK), with `c` the value of `LEDGER.cycles_closed` (`u16` at byte 24) before this close, the card year shall leave `LEDGER.posted_balance` (`i64` at byte 0) and `LEDGER.confirmed_holds` (`i64` at byte 8) unchanged.",
+  "Where the run parameter `R` is 13 or lower, when a cycle closes for account `a` on closed day `d` in the settlement step of an effective TICK (an accepted TICK whose timestamp `S` satisfies `START_NS <= S <= END_NS` and `S > last_settle_ns`, the `u64` at byte 8 of the WORLD slot before the TICK), with `c` the value of `LEDGER.cycles_closed` (`u16` at byte 24) before this close, the card year shall leave `LEDGER.posted_balance` (`i64` at byte 0) and `LEDGER.confirmed_holds` (`i64` at byte 8) unchanged."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-005",
+  "If `world::generate` refuses a parameter as outside its accepted values, then its error message shall contain the name of the parameter in whose row of `world-design.md` §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1 or §16.1 the broken bound stands.",
+  "If `world::generate` refuses a parameter as outside its accepted values, then its error message shall contain the name of the parameter in whose row of `world-design.md` §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1, §16.1 or §17.1 the broken bound stands."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-007",
+  "If the parameters of `world::generate` give `slot_count = 1 + accounts × (2 + C + approvals_per_account)`, with `C` the number of calendar months the date range touches, above `2^32 − 1`, then `world::generate` shall fail with exit code 64.",
+  "If parameters of `world::generate` of rules version 7 or lower give `slot_count = 1 + accounts × (2 + C + approvals_per_account)`, with `C` the number of calendar months the date range touches, above `2^32 − 1`, then `world::generate` shall fail with exit code 64."
+ ],
+ [
   "docs/intent/gym/card-year/world/world-specs.md",
   "NC-GYM-CARD-WORLD-243",
   "If `WorldParams::set_rules_version` is called with a value other than 1, 2, 3, 4, 5, 7 and 9, then it shall fail with exit code 64 and change nothing.",
@@ -304,6 +352,12 @@
   "NC-GYM-CARD-WORLD-303",
   "For every value of type `Manifest` that the public interface of module `world` can build, `Manifest::to_bytes` shall return a text without a panic; the text of a value that comes from `Manifest::parse`, `Manifest::read`, `world::generate`, `world::mutate` or `world::manifest_for_edited`, and so every manifest that a command writes, shall have the seven payment settings and the lines `records_payment`, `payments` and `payments_beyond_range` when the rules version is 2, 3, 4, 5, 7 or 9, and none of them when it is any other number, shall have the lines `late_fee_first` and `late_fee_repeat` when the rules version is 3, 4, 5, 7 or 9, and neither of them when it is any other number, and shall have the hold settings and the line `approvals_never_cleared` when the rules version is 4, 5, 7 or 9, and none of them when it is any other number.",
   "For every value of type `Manifest` that the public interface of module `world` can build, `Manifest::to_bytes` shall return a text without a panic; the text of a value that comes from `Manifest::parse`, `Manifest::read`, `world::generate`, `world::mutate` or `world::manifest_for_edited`, and so every manifest that a command writes, shall have the seven payment settings and the lines `records_payment`, `payments` and `payments_beyond_range` when the rules version is 2, 3, 4, 5, 7, 9 or 14, and none of them when it is any other number, shall have the lines `late_fee_first` and `late_fee_repeat` when the rules version is 3, 4, 5, 7, 9 or 14, and neither of them when it is any other number, and shall have the hold settings and the line `approvals_never_cleared` when the rules version is 4, 5, 7, 9 or 14, and none of them when it is any other number."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-304",
+  "`Rules::of` shall return `V1` for 1, `V2` with the default payment settings of `world-design.md` §2.4 for 2, `V3` with the same payment settings and the default late fee amounts of §2.5 there for 3, `V4` with the same payment settings, the same late fee amounts and the default hold settings of §2.6 there for 4, and for 0, 6 and any number above 7 an `Unknown` whose `Rules::version` is that number.",
+  "`Rules::of` shall return `V1` for 1, `V2` with the default payment settings of `world-design.md` §2.4 for 2, `V3` with the same payment settings and the default late fee amounts of §2.5 there for 3, `V4` with the same payment settings, the same late fee amounts and the default hold settings of §2.6 there for 4, and for any number that is none of 1 to 5, 7, 9 and 14 an `Unknown` whose `Rules::version` is that number."
  ],
  [
   "docs/intent/gym/card-year/world/world-specs.md",
@@ -379,6 +433,12 @@
  ],
  [
   "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-068",
+  "`world::generate` shall number the messages of a stream (openings, authorization requests, clearings, payments) `1, 2, 3, …` in stream order and carry a message's number in `sequence_id` of each of its legs.",
+  "`world::generate` shall number the messages of a stream (openings, authorization requests, clearings, payments and, where the rules version defines them, limits, reversals, refunds, payout requests and take-backs) `1, 2, 3, …` in stream order and carry a message's number in `sequence_id` of each of its legs."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
   "NC-GYM-CARD-WORLD-085",
   "If the target directory of `world::generate` holds a manifest of another `kind` than `well-formed`, or with another parameter value than requested, another rules version than that of the requested parameters (1, 2, 3, 4, 5, 7 or 9), or another generator version than the program's, then `world::generate` shall fail with exit code 64.",
   "If the target directory of `world::generate` holds a manifest of another `kind` than `well-formed`, or with another parameter value than requested, another rules version than that of the requested parameters (1, 2, 3, 4, 5, 7, 9 or 14), or another generator version than the program's, then `world::generate` shall fail with exit code 64."
@@ -394,6 +454,18 @@
   "NC-GYM-CARD-WORLD-091",
   "The card year's manifest writer shall write the lines of a `well-formed` manifest with the names and in the order of the example in `world-design.md` §6.1, and at rules versions 2 to 5, 7 and 9 with the additional lines at the places given there.",
   "The card year's manifest writer shall write the lines of a `well-formed` manifest with the names and in the order of the example in `world-design.md` §6.1, and at rules versions 2 to 5, 7, 9 and 14 with the additional lines at the places given there."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-100",
+  "The card year's manifest shall carry `slot_count` as `1 + accounts × (2 + statements_per_account + approvals_per_account)`.",
+  "Where the rules version is 7 or lower, the card year's manifest shall carry `slot_count` as `1 + accounts × (2 + statements_per_account + approvals_per_account)`."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-216",
+  "If a manifest has a parameter outside the accepted values of `world-design.md` §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1 or §16.1, or parameters that give a `slot_count` above `2^32 − 1`, then the manifest reader shall refuse it with exit code 65.",
+  "If a manifest has a parameter outside the accepted values of `world-design.md` §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §15.1, §16.1 or §17.1, or parameters that give a `slot_count` above `2^32 − 1`, then the manifest reader shall refuse it with exit code 65."
  ],
  [
   "docs/intent/gym/card-year/world/world-specs.md",
@@ -547,6 +619,12 @@
  ],
  [
   "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-127",
+  "Where the manifest's rules version is neither 7 nor 9, if the nearest message whose first leg stands before a `CLEARING` leg and is an `AUTH_DECIDE` or `AUTH_RECORD` with that leg's `approval_slot`, the message that holds the `CLEARING` leg included, does not exist, does not have a smaller timestamp, differs from the leg in amount or payload, or is also the one an earlier `CLEARING` leg names, then `world::check` shall report property W14.",
+  "Where the manifest's rules version is none of 7, 9 and 14, if the nearest message whose first leg stands before a `CLEARING` leg and is an `AUTH_DECIDE` or `AUTH_RECORD` with that leg's `approval_slot`, the message that holds the `CLEARING` leg included, does not exist, does not have a smaller timestamp, differs from the leg in amount or payload, or is also the one an earlier `CLEARING` leg names, then `world::check` shall report property W14."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
   "NC-GYM-CARD-WORLD-128",
   "Where the manifest's rules version is none of 5, 7 and 9, if, in a stream taken without its data records of no known kind (`category_code` neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5), a record and the record directly before it have equal timestamps and do not stand in the order TICK, CHECKPOINT, `ACCOUNT_OPEN` by `domain_id` as a number, whatever slot that names, authorization request legs by `approval_slot`, `CLEARING` by `approval_slot`, `PAYMENT` by `account_slot` and then `payment_number`, END_OF_STREAM, then `world::check` shall report property W15; records with equal keys in that order do not break it.",
   "Where the manifest's rules version is none of 5, 7, 9 and 14, if, in a stream taken without its data records of no known kind (`category_code` neither 1 to 4 nor, where the manifest's rules version is 2, 3 or 4, 5), a record and the record directly before it have equal timestamps and do not stand in the order TICK, CHECKPOINT, `ACCOUNT_OPEN` by `domain_id` as a number, whatever slot that names, authorization request legs by `approval_slot`, `CLEARING` by `approval_slot`, `PAYMENT` by `account_slot` and then `payment_number`, END_OF_STREAM, then `world::check` shall report property W15; records with equal keys in that order do not break it."
@@ -649,6 +727,12 @@
  ],
  [
   "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-287",
+  "`world::mutation_kinds` shall return the kinds 1 to 33 of the table in `world-design.md` §8.3 for rules version 1, the kinds 1 to 45 for rules versions 2 and 3, the kinds 1 to 46 for rules version 4 and none for any other value but 5, in table order.",
+  "`world::mutation_kinds` shall return the kinds 1 to 33 of the table in `world-design.md` §8.3 for rules version 1, the kinds 1 to 45 for rules versions 2 and 3, the kinds 1 to 46 for rules version 4 and none for any other value but 5, 7, 9 and 14, in table order."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
   "NC-GYM-CARD-WORLD-289",
   "Where the base stream has rules version 2, 3, 4, 5, 7 or 9, `world::mutate` shall count payments among the messages, and their legs among the data records, from which the kinds described as choosing any message or a data record draw their targets.",
   "Where the base stream has rules version 2, 3, 4, 5, 7, 9 or 14, `world::mutate` shall count payments among the messages, and their legs among the data records, from which the kinds described as choosing any message or a data record draw their targets."
@@ -727,6 +811,12 @@
  ],
  [
   "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-506",
+  "If a manifest whose `rules_version` is neither 7 nor 9 has a line of a part setting, `records_reversal`, `reversals_beyond_range`, `approvals_reversed` or `approvals_split`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line.",
+  "If a manifest whose `rules_version` is none of 7, 9 and 14 has a line of a part setting, `records_reversal`, `reversals_beyond_range`, `approvals_reversed` or `approvals_split`, then the manifest reader shall refuse it with exit code 65, whatever the value of the line."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
   "NC-GYM-CARD-WORLD-507",
   "If a manifest whose `rules_version` is 7 or 9 lacks a line of a part setting, `records_reversal`, `reversals_beyond_range`, `approvals_reversed` or `approvals_split`, then the manifest reader shall refuse it with exit code 65.",
   "If a manifest whose `rules_version` is 7, 9 or 14 lacks a line of a part setting, `records_reversal`, `reversals_beyond_range`, `approvals_reversed` or `approvals_split`, then the manifest reader shall refuse it with exit code 65."
@@ -766,6 +856,12 @@
   "NC-GYM-CARD-WORLD-520",
   "Where the manifest's rules version is 7 or 9, if a `REVERSAL` leg names no earlier request, or differs from it in one of the payload bytes 0 to 15, or has an amount that is not above that of every `REVERSAL` of the request that stands before it, or that is above the request's amount less the amounts of its `CLEARING` legs that stand before it, then `world::check` shall report property W22.",
   "Where the manifest's rules version is 7, 9 or 14, if a `REVERSAL` leg names no earlier request, or differs from it in one of the payload bytes 0 to 15, or has an amount that is not above that of every `REVERSAL` of the request that stands before it, or that is above the request's amount less the amounts of its `CLEARING` legs that stand before it, then `world::check` shall report property W22."
+ ],
+ [
+  "docs/intent/gym/card-year/world/world-specs.md",
+  "NC-GYM-CARD-WORLD-521",
+  "Where the manifest's rules version is neither 7 nor 9, `world::check` shall report neither property W21 nor property W22.",
+  "Where the manifest's rules version is none of 7, 9 and 14, `world::check` shall report neither property W21 nor property W22."
  ],
  [
   "docs/intent/gym/card-year/world/world-specs.md",

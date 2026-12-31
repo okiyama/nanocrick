@@ -82,3 +82,7 @@ From the credit balance inspection: charges posted after their hold has ended: e
 ## Version 13 passed its third look (17:08, 31 December): for join step 13
 
 MERGE at `cc/v13-text` `e26ff640`; the text is final. For the join: the start of term (arrives with version 7's fix on the line), moved ids and double ids (`moved.py` beside `out/v13/text/FOR-INSPECTOR.md` is safe; pass it the head of `cc/line`, its default is older). One wording for the joining agent to carry: fork 12 says invariant VK10 "would have to go" under the wider late-reversal rule; the inspector says VK10 could be weakened to bounds instead, so the sentence is too strong. The owner's paragraph is in the inspector's "Third look".
+
+## Payments (15) and the statement (22), for the last join (17:13, 31 December)
+
+From the payments inspection: if a corrected payment comes back (is returned), neither text says what happens to the interest given back; and HISTORY is too short once a payment is moved three days or more. The payments author writes both as open questions with their smallest cases.
