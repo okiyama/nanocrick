@@ -403,3 +403,79 @@ The second inspection of the statement text says that the line cannot carry a pa
 | Rust | The run of 31 December, 11:53 to 11:57, began after the suspend had ended (11:15), so it counts. At `d68ac8cf`: `--lib` 826 passed, `proof-core` 234, `proof-errors` 74, 0 failed, 4 ignored. This replaces "not run" in the two looks above. No new run for `da318e69`: no `.rs` or `.toml` file changed, `world-specs.md` did not, and the changes in `proof-design.md` start at line 2604, outside the part that `proof-errors` reads (lines 907 to 929) |
 
 **Not verified:** the author's `twins` and `idle` runs and the reordered lists of misreadings in `proof-design.md` §19; `disputes-refunds-examples.md` beyond its changed lines; any program that joins versions 9 and 11. The new model is in `model/third/`.
+
+# Fourth look: `df5829d6`
+
+**MERGE.** Nothing blocks. Both holes that the author found are real, my mark left them open, and the two numbers in the slot close them. Three sentences can be mended when convenient: the range of `turn` (section 2), one reference (section 2), and a correction about money that is in dispute (section 6).
+
+Inspected: `da318e69..df5829d6` on `cc/v11-text`, only what changed. My model was changed from the lines, not from the author's model.
+
+## 1. The two holes
+
+Both are real, and my mark of the third look closes neither. I built each at `da318e69` with my mark (`model/third/fix3/`), by hand first. 160,000 and 50,000 are bought on 1 January, rate 7,300, `DAYS = 50`.
+
+| Hole | Case | Old text with my mark | Right | Now |
+|---|---|---|---|---|
+| Two claims on one day, the second with the earlier time | E93 | 60,000: claim 0 seems to come second, neither takes over, S0 leaves out 160,000, and the payment of 50,000 seems to meet the rest | 63,720 | 63,720 |
+| A withdrawal that arrives late | 60,000 claimed on 5 January, withdrawn on 3 February by a record that names 6 January; 160,000 claimed on 10 February, upheld on the 15th; nothing paid | 52,500: 60,000 × 31 = 1,860,000 cent-days too much come off, more than the 1,570,000 that S1 keeps | 55,640, as if never bought | 55,640 |
+
+**Is the order decided by the text alone now? Yes.** `turn` is written when a claim is opened and `beside` in the same act, so no later record, time or restart can change what they say. I drew 400 streams with two to four claims on one part that meet on one day, with 1 to 5 TICKs on it, slot numbers and times in any order, withdrawals that name any day, and in three of ten one step over two days. The order was worked out from the steps alone, outside the model.
+
+| 400 streams | |
+|---|---|
+| Pairs of claims | 1,350: 929 one after another, 421 open at once; 347 against the order of their times |
+| `turn`, and who takes over from whom, against the steps | 0 wrong |
+| My model against both of the author's, in every slot, egress and dead letters; their invariants | 0 differences, silent |
+| A restart at every CHECKPOINT | changes nothing |
+| All credited in the end, beside the year without the purchase | 200 the same, 200 owe less, 0 more. At the credit itself 354 are the same and 46 owe less. The author's `twins` finds a reason of design §7.4 for each of the 13 among the first 150. Of the 354, 154 part later. In the two that I followed, the claim had held back earlier charges, so the next fee was smaller (3,631 for 4,100), which is point 5 of §7.4 and not new |
+
+## 2. The layout
+
+- **Stated once.** `DISP-031` gives `turn` (`u16`, byte 32) and `beside` (`u16`, byte 34); `DISP-057` and `DISP-153` each write one of them, and nothing else does. `DISP-046`, `-069`, `-116`, `-131` and `ENGINE-TICK-054` bound the bytes to match.
+- **The top of the range holds, but the text does not say so.** `turn` counts opened disputes, of which an account has at most `D <= 65,535`, so its largest value is exactly the largest `u16`; `beside` is at least one lower. Add one sentence to design §4 beside the one on `fee_credited`. Not blocking.
+- **Older lines.** I searched the specs, designs, examples and models of this tree for `TAKEN_UP`, `AGAIN`, `32..40`, "32 to 39" and `27..32`. No line about a DISPUTE slot still has the old layout. `ENGINE-RUN-241` has `36..40`. `ENGINE-OPS-101` already forbade operators all of `27..64`.
+- **One slip.** The table of lines in design §17 has "057 to 153, 059" for §5.2. It should be "057, 059, 138, 142, 153".
+
+**For the join with `cc/cb-text` (listed only).** The old layout stands there in `DISP-031`, `-033`, `-057`, `-069`, `-116`, `-126`, `-131`; in `disputes-design.md` (the slot table, V13, DV3, "An ending is final", and what is left free); in `engine-design.md` §13 (masks and `dispute_marks`); in `ENGINE-TICK-054` and `ENGINE-RUN-241`; and in the row "No area; free for any" of `rules-design.md`. **Of these the author's list lacks** `disputes-design.md`, the masks of engine §13, and also: `chargebacks-design.md` ("Bytes 32 to 39 of the DISPUTE slot are not needed here. They are free for another use"), the older `DISP-071` and `-096`, and the code `chargebacks_invariants.py` and `chargebacks_old_lines.py`, which import or test the two marks. `CHARGEBACK-052` and `ENGINE-TICK-060` name bytes 32 to 39 of APPROVAL, which is no conflict. `CHARGEBACK-057` reads `credited_on` only for an order whose cause is a credit; that stays right, because a withdrawal has none.
+
+## 3. `DISP-138`, `-153`, `-154` and the reworded lines
+
+| Line | Behaviours | Readings | Edges looked at |
+|---|---|---|---|
+| `DISP-138` | one | one | The last clause repeats the condition and does not add to it. Any lower `turn` that is not `beside` had ended, since at most one other can be open. A dispute credited in full changes nothing either way |
+| `DISP-057` | one | one | Refused claims do not count. Two claims in one step go by `k` (`DISP-042`, `-043`) |
+| `DISP-153` | one | one | At most one can be open: one of each reason 1 and 3, and one for a payment (`DISP-049`). An open dispute whose verdict waits in the same step still counts as open |
+| `DISP-154` | one | one | "The day of its verdict in the step" is the term of the head of the file: its stored second, held inside the step. A verdict that came before its claim gets a day of the step that ends the dispute. A withdrawal on `START_DAY` leaves 0, which `DISP-124` allows in state 6. On the day of the claim, or before it in a long step, no day is set aside |
+| `DISP-140`, `-141` | one | one | `turn` never ties, so the sum has one order |
+| `DISP-125` | one | one | `closed_cycle` is taken before the step closes a day and `credited_on` lies inside the step, so a step over a cut fits |
+| `DISP-126` | one | one | It cannot see a wrong 0 in `beside`; the text says so (planted image of E92), and `DISP-152` sees it at the step |
+
+## 4. Examples and streams
+
+- **E92 by hand from the text:** `turn` 1, 2, 3, 4 and `beside` 0, 0, 2, 0. S1 is `70,000 × 23 + 72,500 × 2 + 132,500 × 6 = 2,550,000`; the credit takes off `20,000 × 25 + 80,000 × 6 = 980,000`; 1,570,000 stay, 3,140 cents. 1,960 come back, and the account ends at 55,640. The text has the same. This is my four-claim case.
+- **E94** agreed by hand at 119,360. **E93 did not at first:** I had 65,520. I charged the 50,000 that were paid on 20 January for the 18 days before. `DISP-102` counts the payments of the cycle from its first day when grace is lost on the due day, so S1 is `60,000 × 31 = 1,860,000`, 3,720 cents, and 63,720 is right. The slip was mine.
+- **All 94 examples:** 89 streams with 4,192 values, each also restarted at every barrier; E57 to E60 with 87 values; E61 after each of its 250 records. 0 differences.
+- **630 streams:** the author's pool of 440 (`compare 100 4000`) and 190 more of `overlap`, ten of each kind. My model equals both of theirs; 208 of them restarted at every barrier. 0 differences.
+- **The stated counts are right.** On the pool my model counts 123,958 records, 385 claims on money claimed before and 145 opened beside another, as the author says. Each of the 19 kinds comes equally often.
+
+## 5. Misreadings
+
+**Can the other 67 be affected? By the rule hardly, by the check yes, so I ran all 82.** The new lines change three places of the model in which misreadings are planted: the order of two claims, the day of a withdrawal, and what is written when a claim is opened. The 15 that the author reran are the ones about the order of claims. For the rest the rule gives the same money as before. But `overlap` went from 14 kinds to 19, so the drawn streams on which every misreading is tried are other ones, and DV3, DV7, DV8 and DV11 read new bytes. The old run does not carry over by itself.
+
+| `disputes_check.py misreadings 40`, two halves, on a copy | |
+|---|---|
+| Shown by a stream and by an example | 82 of 82 |
+| Pass every invariant | 3, the number that the author gave at `da318e69`: "the running sum keeps the days of the credited amount", "the days that come back leave out the unpaid part", "what a payment brings back goes to the last credited dispute" |
+| Shown by the very example that its row in `proof-design.md` §19 names | 82 of 82 (`rows.py`) |
+
+Three are rare in drawn streams, with one hit in about 1,500: the repeat fee seven statements back, and the last two in the row above. Their examples E71, E72 and E73 carry them.
+
+## 6. `DISP-145`
+
+**It now promises only what it does for a payment.** A payment that had entered is left to the later text, "a payment that was never entered" stands in design §7.1, and `DISP-119` is on the list.
+
+One case is still open, and only the author's page to me says so. The line sends a correction to every line that uses the sets of `DISP-071`, so to `DISP-141`, which now orders by `turn`. A correction that is no dispute has no `turn`. Where it is a money of its own this does not matter. Where it is about the money of a dispute, `H` has no answer. Add to `DISP-145`: "Such a correction is a money of its own in `DISP-141`; a text that brings one about the money of a dispute states where it stands in the order." Not blocking: version 11 has none.
+
+## 7. What was not run
+
+Rust: no new run. No `.rs` or `.toml` file changed, `world-specs.md` did not, and the changes in `proof-design.md` start at line 2604, outside the part that `proof-errors` reads. The run at `d68ac8cf` stands. The mutation kinds were not repeated, since no record changed. Not looked at: any program that joins versions 9, 11, 22 or 23. The new model is in `model/fourth/`.
