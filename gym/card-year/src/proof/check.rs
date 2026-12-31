@@ -8,7 +8,7 @@ use super::{pool, rundir, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{files, run_constants};
 use crate::wire::{
     dom, fields, flags, legs, log_entry, record, reserved, response, state, statement_flags, ApprovalSlot, AuthSlot, LedgerSlot, PaymentPayload,
-    RecordKind, RunConstants, SlotKind, StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, LOG_ENTRIES, MAX_AMOUNT, MAX_PAYMENT_NUMBER,
+    RecordKind, RunConstants, SlotKind, StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, SECOND_NS, LOG_ENTRIES, MAX_AMOUNT, MAX_PAYMENT_NUMBER,
     MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, ACCOUNT_IS_PAST_DUE, STATEMENT_IS_CUT,
 };
 use crate::world::{mutation_kinds, Kind, Manifest};
@@ -38,7 +38,8 @@ const LAST: u8 = 30;
 /// What the checker evaluates (§8, first table).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Invariant {
-    /// `V1` to `V25` of `rules-design.md` §7, by number; `V19` to `V23` need rules version 2, `V24` and `V25` version 3.
+    /// `V1` to `V25` of `rules-design.md` §7 and `V26` to `V30` of `approval-life-design.md` §6, by number; `V19` to `V23`
+    /// need rules version 2, `V24` and `V25` version 3, `V26` to `V30` version 4.
     V(u8),
     /// `window_next >= window_base`, `INV-029` of the rules leaf, which has no V number (PROOF-545).
     WindowOrder,
@@ -51,7 +52,7 @@ pub enum Invariant {
 }
 
 impl Invariant {
-    /// The name every output uses: `V1` to `V25`, `INV-029`, `recon_breaks`, `ticks_ignored`, `approval_flags`.
+    /// The name every output uses: `V1` to `V30`, `INV-029`, `recon_breaks`, `ticks_ignored`, `approval_flags`.
     pub fn name(self) -> String {
         match self {
             Invariant::V(n) => format!("V{n}"),
@@ -104,7 +105,7 @@ pub struct CheckInput<'a> {
     pub clean: Option<bool>,
     /// The egress file, at least up to the header's offset; for V17.
     pub egress: Option<&'a [u8]>,
-    /// The slot region of the latest image of an earlier epoch; for V18 and V23.
+    /// The slot region of the latest image of an earlier epoch; for V18, V23, V29 and V30.
     pub previous: Option<&'a [u8]>,
     /// The accepted PAYMENTs of the whole ingress, from [`stream_notes`]; for V22.
     pub payments: Option<&'a [PaymentNote]>,
@@ -172,12 +173,18 @@ impl Finder {
     }
 }
 
+/// Seconds a hold lives, by the run parameters.
+fn term(constants: &RunConstants) -> i64 {
+    i64::from(constants.params().hold_days) * (DAY_NS / SECOND_NS) as i64
+}
+
 /// Evaluates the invariants over one image. Reads no file; accepts any slot bytes. Sums and bounds are
 /// computed in a width that cannot overflow (`rules-design.md` §2.3).
 // @spec NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-175, NC-GYM-CARD-PROOF-176, NC-GYM-CARD-PROOF-179, NC-GYM-CARD-PROOF-186, NC-GYM-CARD-PROOF-187, NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-545
 // @spec NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-588, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-592
-// @spec NC-GYM-CARD-PROOF-591, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-1057
+// @spec NC-GYM-CARD-PROOF-591, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-1057, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-1199, NC-GYM-CARD-PROOF-1200
 // @spec NC-GYM-CARD-RULES-INV-019, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-INV-035, NC-GYM-CARD-RULES-INV-038
+// @spec NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIFE-035, NC-GYM-CARD-RULES-LIFE-036
 pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
     let mut report = CheckReport::default();
     if input.constants.rules_version() > FOLLOWED {
@@ -187,7 +194,7 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
     }
     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };
     let clean = input.clean == Some(true);
-    let (version_2, version_3) = (input.constants.rules_version() >= 2, input.constants.rules_version() >= 3);
+    let [version_2, version_3, version_4] = [2, 3, 4].map(|version| input.constants.rules_version() >= version);
 
     world(input, &mut f);
     for account in 0..input.constants.accounts() {
@@ -200,6 +207,9 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
             late_fees(input, account, &mut f);
         }
         approvals(input, account, clean, &mut f);
+        if version_4 {
+            expiries(input, account, &mut f);
+        }
     }
     reserved_bytes(input, &mut f);
     report.evaluated.extend((1..=13).map(Invariant::V));
@@ -208,6 +218,9 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
     }
     if version_3 {
         report.evaluated.extend([24, 25].map(Invariant::V));
+    }
+    if version_4 {
+        report.evaluated.extend([26, 27, 28].map(Invariant::V));
     }
 
     let when_clean = (14..=16).chain(version_2.then_some(21)).map(Invariant::V);
@@ -223,7 +236,7 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
         }
         None => report.skipped.push((Invariant::V(17), "no egress file")),
     }
-    let between = [Some(18), version_2.then_some(23)].into_iter().flatten().map(Invariant::V);
+    let between = [Some(18), version_2.then_some(23), version_4.then_some(29), version_4.then_some(30)].into_iter().flatten().map(Invariant::V);
     match input.previous {
         Some(previous) => {
             f.violations.extend(transitions(input, previous));
@@ -599,6 +612,40 @@ fn approvals(input: &CheckInput<'_>, account: u32, clean: bool, f: &mut Finder) 
     }
 }
 
+/// What one table shows of the holds of one account that end by time, from rules version 4 on: V26, V27 and V28.
+// @spec NC-GYM-CARD-RULES-LIFE-029, NC-GYM-CARD-RULES-LIFE-030, NC-GYM-CARD-RULES-LIFE-031, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1201
+fn expiries(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+    let c = input.constants;
+    let last = WorldSlot(slot(input.slots, 0)).last_settle_ns();
+    let p = if last == 0 { c.start_ns() } else { last };
+    // The stored second at which the last closed day ended. A table of any bytes may put it before the first one.
+    let ended = (i128::from(p / DAY_NS) * i128::from(DAY_NS) - i128::from(c.open_ns())).div_euclid(SECOND_NS.into());
+    let over = ended - i128::from(term(c));
+    for n in 0..c.approvals() {
+        let id = c.approval(account, n);
+        let a = ApprovalSlot(slot(input.slots, id));
+        let expired = a.state() == state::EXPIRED;
+        if a.state() == state::OPEN {
+            f.require(i128::from(a.settled_s()) > over, Invariant::V(26), id, "settled_s", format_args!("more than {over}"), a.settled_s());
+        }
+        let late = expired && a.posted() != 0;
+        let expected = if late { "AFTER_END set" } else { "AFTER_END clear" };
+        f.require((a.flags() & flags::AFTER_END != 0) == late, Invariant::V(27), id, "flags", expected, a.flags());
+        if expired {
+            let v28 = Invariant::V(28);
+            if a.legs() & legs::AUTH_RECORD == 0 {
+                f.require(false, v28, id, "legs", "bit 0 set", a.legs());
+            } else if a.response() != response::APPROVED {
+                f.require(false, v28, id, "response", response::APPROVED, a.response());
+            } else if a.hold() != 0 {
+                f.require(false, v28, id, "hold", 0, a.hold());
+            } else {
+                f.require(a.flags() & flags::NO_APPROVAL == 0, v28, id, "flags", "NO_APPROVAL clear", a.flags());
+            }
+        }
+    }
+}
+
 /// V13 over every slot.
 // @spec NC-GYM-CARD-RULES-INV-013
 fn reserved_bytes(input: &CheckInput<'_>, f: &mut Finder) {
@@ -658,8 +705,9 @@ fn egress_records(input: &CheckInput<'_>, egress: &[u8], f: &mut Finder) {
     }
 }
 
-/// V18, and from rules version 2 on V23, between an image and one of an earlier epoch: nothing but what changed without leave.
+/// V18, from rules version 2 on V23 and from version 4 on V29 and V30, between an image and one of an earlier epoch: nothing but what changed without leave.
 // @spec NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-RULES-LIFE-028, NC-GYM-CARD-PROOF-644
+// @spec NC-GYM-CARD-RULES-LIFE-032, NC-GYM-CARD-RULES-LIFE-033, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-1201
 pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {
     if input.constants.rules_version() > FOLLOWED {
         return Vec::new();
@@ -682,7 +730,8 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
     }
     for id in input.constants.slots(SlotKind::Approval) {
         let id = id as u32;
-        let (from, to) = (ApprovalSlot(slot(previous, id)).state(), ApprovalSlot(slot(input.slots, id)).state());
+        let (before, now) = (ApprovalSlot(slot(previous, id)), ApprovalSlot(slot(input.slots, id)));
+        let (from, to) = (before.state(), now.state());
         let allowed = match from {
             _ if from == to => true,
             state::PENDING => matches!(to, state::OPEN | state::CLEARED | state::DECLINED) || to == state::EXPIRED && rules_version >= 4,
@@ -690,6 +739,12 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
             _ => false,
         };
         f.require(allowed, v18, id, "state", format_args!("{from} or a state that may follow it"), to);
+        if rules_version >= 4 && from == state::OPEN {
+            let (confirmed, second) = (i64::from(before.settled_s()), i64::from(now.settled_s()));
+            let end = confirmed + term(input.constants);
+            f.require(to != state::EXPIRED || second >= end, Invariant::V(29), id, "settled_s", format_args!("at least {end}"), second);
+            f.require(to != state::OPEN || second == confirmed, Invariant::V(30), id, "settled_s", confirmed, second);
+        }
     }
     for id in input.constants.slots(SlotKind::Ledger).filter(|_| rules_version >= 2) {
         let id = id as u32;
