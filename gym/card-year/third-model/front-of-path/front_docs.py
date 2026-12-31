@@ -153,7 +153,7 @@ def facts():
     says(W_, r'The concerns (\d+) to (\d+) are those of version 10', w.SITE, w.FORGERY)
     says(W_, r'Version 10 adds the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     says(W_, r'Version 10 has the (\d+) kinds of version 6 and (\w+) more', min(w.KINDS) - 1, WORDS[len(w.KINDS)])
-    says(W_, r'the first (\d+) those of 10\.', max(w.KINDS))
+    says(W_, r'the first (\d+) those of 10\b', max(w.KINDS))
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
         if k in w.OFFERS:
