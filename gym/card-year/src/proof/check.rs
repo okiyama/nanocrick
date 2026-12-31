@@ -22,17 +22,17 @@ use std::path::Path;
 use std::process::Command;
 
 /// The highest rules version whose invariants the checker evaluates. At a higher one it evaluates none of them and names
-/// each as skipped: at version 4 some of those it knows have another form, and V26 to V30 are not written.
-const FOLLOWED: u32 = 3;
+/// each as skipped, since those it knows may have another form there.
+const FOLLOWED: u32 = 4;
 /// Why every invariant is skipped above [`FOLLOWED`].
-pub const NOT_FOLLOWED: &str = "the checker follows rules versions 1 to 3 alone";
+pub const NOT_FOLLOWED: &str = "the checker follows rules versions 1 to 4 alone";
 
 /// What a command that was asked for the invariants could not do in a run of this rules version, for its `not done` line.
 // @spec NC-GYM-CARD-PROOF-188
 pub(crate) fn not_followed(rules_version: u32) -> Option<String> {
     (rules_version > FOLLOWED).then(|| format!("V1 to V{LAST}, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: {NOT_FOLLOWED}"))
 }
-/// The last numbered invariant of rules version 4.
+/// The last numbered invariant the checker knows, that of rules version 4.
 const LAST: u8 = 30;
 
 /// What the checker evaluates (§8, first table).
