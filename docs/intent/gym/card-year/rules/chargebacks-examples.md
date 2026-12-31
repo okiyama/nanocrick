@@ -15,6 +15,7 @@ Specs: `chargebacks-specs.md`. Design: `chargebacks-design.md`. Every value foll
 | RB43 to RB46 | the new part of a credit, and a later claim that looks back |
 | RB47 to RB51 | records, one place, bytes, the comparison with version 11, run parameters |
 | RB52 to RB56 | an answer above its order beside another exchange; a denied claim after a partial answer; a claim after a part has come back; two amounts held on one due day; a chargeback for a dispute on a due day |
+| RB57 to RB60 | a withdrawn claim made again; a late part on a due day after a missed one; two parts of one cycle in one credit; a purchase reversed in full and claimed |
 
 `chargebacks-refunds-examples.md` and `chargebacks-acquirers-examples.md` have the examples in which a merchant refund or a bank's position is part of the case.
 
@@ -1373,10 +1374,14 @@ The test of S0 left the 60,000 out and asked for 40,000. The credit of 28 Januar
 
 ## RB47: records
 
-Every row changes a well-formed record for account 0 and computes its CRC again. "Refused" is a dead letter with reason 11 at operator 0, "beyond the table" one with reason 8 at operator 255. The unchanged records stand in RB49. With these parameters the APPROVAL slots are 11 to 18 for account 0 and 19 to 26 for account 1, the DISPUTE slots 27 to 34 and 35 to 42, the CHARGEBACK slots 43 to 58 and 59 to 74.
+Every row changes a well-formed record for account 0 and computes its CRC again. "Refused" is a dead letter with reason 11 at operator 0, "beyond the table" one with reason 8 at operator 255. The unchanged records stand in RB49. Bytes 8 to 15 are the time in nanoseconds: a record is taken from one day before the range, 31 December 2027 at 00:00, up to the last nanosecond before its end, 2 March 2028 at 00:00. With these parameters the APPROVAL slots are 11 to 18 for account 0 and 19 to 26 for account 1, the DISPUTE slots 27 to 34 and 35 to 42, the CHARGEBACK slots 43 to 58 and 59 to 74.
 
 | Record | Changed | Outcome |
 |---|---|---|
+| chargeback | bytes 8 to 15 = 1,830,211,199,999,999,999 | refused |
+| chargeback | bytes 8 to 15 = 1,830,211,200,000,000,000 | accepted |
+| chargeback | bytes 8 to 15 = 1,835,567,999,999,999,999 | accepted |
+| chargeback | bytes 8 to 15 = 1,835,568,000,000,000,000 | refused |
 | chargeback | bytes 16 to 19 = 58 | accepted |
 | chargeback | bytes 16 to 19 = 59 | refused |
 | chargeback | bytes 16 to 19 = 42 | refused |
@@ -1401,6 +1406,10 @@ Every row changes a well-formed record for account 0 and computes its CRC again.
 | chargeback | byte 76 = 2, bytes 72 to 75 = 0 | accepted |
 | chargeback | byte 77 = 1 | refused |
 | chargeback | byte 127 = 1 | refused |
+| answer | bytes 8 to 15 = 1,830,211,199,999,999,999 | refused |
+| answer | bytes 8 to 15 = 1,830,211,200,000,000,000 | accepted |
+| answer | bytes 8 to 15 = 1,835,567,999,999,999,999 | accepted |
+| answer | bytes 8 to 15 = 1,835,568,000,000,000,000 | refused |
 | answer | bytes 16 to 19 = 58 | accepted |
 | answer | bytes 16 to 19 = 59 | refused |
 | answer | bytes 16 to 19 = 75 | beyond the table |
@@ -1613,3 +1622,117 @@ Run: rate 0, `DAYS = 45`.
 LEDGER at the end: `posted_balance` 20,000, `past_due` 0, `grace` 1, `interest_sum` 260,000.
 
 The verdict has credited 30,000, and S0 asks for the other `60,000 − 30,000 = 30,000` on 24 January although the exchange is open that day. The cardholder has no quarrel about them. The payment of 10,000 covers the minimum and not that, so the grace is lost, and 2 to 14 February bear interest on 20,000: `20,000 × 13 = 260,000`. Silence gives the issuer the 30,000 that it has credited, and nobody is credited again.
+
+## RB57: a claim that was withdrawn, made again
+
+Run: rate 0, `DAYS = 45`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | part 0 of purchase 0, 60,000, the last |
+| 1 Jan 12:00 | purchase 1 of 40,000 |
+| 5 Jan 12:00 | chargeback 0: purchase 0, 60,000, no approval |
+| 8 Jan 12:00 | claim 0: purchase 0, 60,000, unauthorized, posted 1 Jan, statement 0 |
+| 10 Jan 12:00 | payment of 10,000 |
+| 12 Jan 12:00 | answer 0: purchase 0, 25,000 |
+| 16 Jan 12:00 | verdict 0: withdrawn 60,000 |
+| 10 Feb 12:00 | claim 1: purchase 0, 25,000, unauthorized, posted 1 Jan, statement 0 |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 100,000 | 0 | 0 | 0 | 100,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 0 | 10,000 | 0 | 0 | 55,000 | 2,500 | 2 |
+
+| Dispute | `state` | `disputed` | `credited` | `fee_credited` | `interest_credited` | `credited_on` | `closed_cycle` |
+|---|---|---|---|---|---|---|---|
+| 0 | 3 `CREDITED_PART` | 60,000 | 35,000 | 0 | 0 | 16 Jan | 1 |
+| 1 | 1 `OPEN` | 25,000 | 0 | 0 | 0 | — | 0 |
+
+| Chargeback | `state` | `amount` | `credited` | `new_part` | `answer_by` | `ended_day` | `ended_cycle` | `marks` | *left out* |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 4 `ANSWERED_PART` | 60,000 | 0 | 0 | 4 Feb | 12 Jan | 1 | 0 | 0 |
+
+LEDGER at the end: `posted_balance` 55,000, `past_due` 0, `grace` 1, `interest_sum` 715,000.
+
+The answer leaves `60,000 − 25,000 = 35,000` given up, and the withdrawal credits them. The claim is withdrawn all the same, so it bars nothing: claim 1 is for the same part and the same reason and is opened for what is left, `60,000 − 35,000 = 25,000`. Nothing is set aside for claim 0 after its end, also not the 25,000 that it did not credit. S0 asks on 24 January for the other 40,000; the payment of 10,000 covers the minimum and not that, so the grace is lost. S1 bears interest on `100,000 − 35,000 − 10,000 = 55,000` for the 23 days from its cut to the due day and the 8 days after it, and 2 to 14 February give `55,000 × 13 = 715,000`. Claim 1 finds an account without grace, and its amount goes on bearing interest.
+
+## RB58: a late part on the due day after a missed one
+
+Run: rate 0, limit 100,000, `DAYS = 56`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | purchase 0 of 30,000 |
+| 5 Jan 12:00 | request 1 of 60,000 |
+| 20 Jan 12:00 | purchase 2 of 20,000 |
+| 10 Feb 12:00 | payment of 5,000 |
+| 24 Feb 12:00 | part 0 of purchase 1, 60,000, the last |
+| 25 Feb 12:00 | chargeback 0: purchase 1, 60,000, no approval |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 30,000 | 0 | 0 | 0 | 30,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 20,000 | 0 | 2,500 | 0 | 52,500 | 3,025 | 3 |
+
+| Chargeback | `state` | `amount` | `credited` | `new_part` | `answer_by` | `ended_day` | `ended_cycle` | `marks` | *left out* |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 60,000 | 0 | 0 | 26 Mar | — | 0 | 0 | 0 |
+
+| Purchase | `posted` | `not_covered` | `flags` |
+|---|---|---|---|
+| 1 | 60,000 | 60,000 | 68 |
+
+LEDGER at the end: `posted_balance` 107,500, `past_due` 0, `grace` 3, `interest_sum` 1,300,000.
+
+S0 was missed on 24 January, and S1 carries the mark. The step that takes the late part in begins on 24 February, the due day of S1. That day is not closed yet, so the last due test before the step is still that of S0: the account is not in good standing, although the payment of 5,000 covers what S1 asks for and the mark of the ledger is clear. Free are `100,000 − 47,500 = 52,500`, less than 60,000, so nothing is covered and the order is applied. A program that reads the ledger's mark on the due day itself finds a clean account and no right.
+
+## RB59: two parts of one cycle, given back with an older one
+
+Run: rate 0, `DAYS = 45`, `ANSWER_DAYS = 7`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | part 0 of purchase 0, 10,000 |
+| 3 Jan 12:00 | part 1 of purchase 0, 20,000 |
+| 4 Jan 12:00 | part 2 of purchase 0, 30,000, the last |
+| 5 Jan 12:00 | chargeback 0: purchase 0, 60,000, no approval |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 10,000 | 0 | 0 | 0 | 10,000 | 2,500 | 0 |
+| S1 (closes 1 Feb) | 50,000 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Chargeback | `state` | `amount` | `credited` | `new_part` | `answer_by` | `ended_day` | `ended_cycle` | `marks` | *left out* |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 2 `UNANSWERED` | 60,000 | 60,000 | 50,000 | 12 Jan | 12 Jan | 1 | 0 | 10,000 of S0 |
+
+LEDGER at the end: `posted_balance` 0, `past_due` 0, `grace` 0, `interest_sum` 0.
+
+Two steps have posted to the purchase in the cycle of S1, and `last_cycle_posted` is their sum, `20,000 + 30,000 = 50,000`. So 10,000 of the purchase are old, and the credit of 60,000 has a new part of `60,000 − 10,000 = 50,000`. A program that keeps the last posting alone says 30,000, and takes 30,000 off S0 where only 10,000 stand.
+
+## RB60: reversed in full, and claimed all the same
+
+Run: rate 0, `DAYS = 10`.
+
+| Time | Record |
+|---|---|
+| 1 Jan 12:00 | request 0 of 60,000 |
+| 2 Jan 12:00 | reversal of request 0, 60,000 |
+| 4 Jan 12:00 | part 0 of purchase 0, 60,000, the last |
+| 5 Jan 12:00 | chargeback 0: purchase 0, 60,000, no approval |
+
+| Statement | `purchases` | `payments` | `late_fee` | *interest* | `new_balance` | `minimum_due` | `flags` |
+|---|---|---|---|---|---|---|---|
+| S0 (closes 1 Jan) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+| Chargeback | `state` | `amount` | `credited` | `new_part` | `answer_by` | `ended_day` | `ended_cycle` | `marks` | *left out* |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1 `OPEN` | 60,000 | 0 | 0 | 4 Feb | — | 0 | 0 | 0 |
+
+| Purchase | `posted` | `not_covered` | `flags` |
+|---|---|---|---|
+| 0 | 60,000 | 0 | 70 |
+
+LEDGER at the end: `posted_balance` 60,000, `grace` 0, `interest_sum` 420,000.
+
+Nothing of the approval is left after the reversal, so all of the posting is above it and can be taken back. It is not late: the approval ended two days before. `flags` is `AFTER_END` + `OVER_CLEARED`, as on every reversed approval with a posting, and `FINAL_COMPLETE`: `4 + 2 + 64 = 70`. The sum of the free days is `60,000 × 7` for 4 to 10 January.

@@ -197,6 +197,9 @@ LEFT = "off += max(o - later, min(o, self.back_since(i, item)))"
 AUTH = "open_auth=sum(x.amount for x in xs if x.state == OPEN and x.reason == 2)"
 CAME = "if x.item in done or not (came or x.state == OPEN and x.reason == 2):"
 
+BACK = "given = [k for k, e in self.cases(a).items() if self.R >= 23 and e.verdict == 3 and e.state in (2, 3)]"
+SUM = "            more += self.g(h, 32, 4)\n"
+
 W = [  # what is misread, then pairs of text of chargebacks_b.py and text put in its place
     ("the money comes back from the dispute and from the chargeback", (CREDIT, "credit = min(b.gone, b.posted - b.back)")),
     ("silence pays what an open dispute still holds", (CREDIT, CREDIT.replace(" - b.claims", ""))),
@@ -262,6 +265,11 @@ W = [  # what is misread, then pairs of text of chargebacks_b.py and text put in
     ("an order for want of approval may name a dispute", ("rec[76] == 2 and case == 0 or", "rec[76] == 2 or")),
     ("a place beyond the last of the account is the next account's", ("account != a + 1 or ", "")),
     ("50 days to answer are not allowed", ("p.answer_days <= 50", "p.answer_days < 50")),
+    ("a withdrawn claim that credited a part bars the same claim", (BACK, "given = []")),
+    ("what a withdrawn claim did not credit goes on being set aside", ("given_back = lambda c: c.verdict == 3 and c.state == 3", "given_back = lambda c: False")),
+    ("good standing on the due day is that of the ledger", ("32, 4) >= self.lo:", "32, 4) > self.lo:")),
+    ("only the last posting of a cycle is kept", (SUM, "            pass\n")),
+    ("an answer at the end of the range is taken", ("< self.end_ns:", "<= self.end_ns:")),
 ]
 
 

@@ -1716,9 +1716,10 @@ Orders without a right or for too much, answers that do not fit and refused clai
   | tip | one clearing for 1% to 30% more, rounded down | `below(30)` |
   | declined | one clearing for `x`, 1 to 5 days after the request | `below(5)` |
 
+- **Flags.** Every purchase whose final part has come without a gap has `FINAL_COMPLETE` set. The other bits are set only on irregular purchases and on those with a tip (`NC-GYM-CARD-WORLD-654`).
 - **Orders.** After each settlement step the generator looks at its reference model. A credited purchase dispute and a purchase with a contestable amount are causes, a purchase again when another part is posted. For a cause that is taken up an order follows 0 to 70 days later, so that some come too late. It asks for the most that is applied at that moment, waits a day while an earlier order for the purchase waits, and is left out when there is nothing to ask for (`NC-GYM-CARD-WORLD-635`). Orders of an account take its places in the order of their times.
 - **Answers.** An order that a step has applied is answered 0 to 35 days later, or with `edge_permille` in the last millisecond of its last day or in the first after it, in full or for `1 + below(x − 1)` cents (`NC-GYM-CARD-WORLD-636`).
-- **Claims** of a cardholder leave out a purchase of which less is left than they would name (`NC-GYM-CARD-WORLD-637`).
+- **Claims** of a cardholder are left out, not lowered, when less is left of the purchase than they would name (`NC-GYM-CARD-WORLD-637`).
 - **Too few places** for the busiest account are found when its orders have been made, and `generate` refuses with a message that names `chargebacks_per_account` (`NC-GYM-CARD-WORLD-638`).
 
 With `irregular_permille`, `tip_permille` and `chargeback_permille` at 0 the ingress has the bytes of the version 11 world (`NC-GYM-CARD-WORLD-639`). The digests of the set `chargebacks`, and of the set mutated with every kind once, are pinned like those of the other sets (`NC-GYM-CARD-WORLD-640`).
@@ -1739,7 +1740,7 @@ answer_permille = 400
 answer_part_permille = 250
 ```
 
-Its counts have three lines more: `records_chargeback` and `records_second_presentment` directly after `records_dispute_verdict`, and `chargebacks_most_per_account`, the number of orders of the account that has most of them, directly after `disputes_most_per_account` (`NC-GYM-CARD-WORLD-642`). `slot_count` is that of `CHARGEBACK-011` (`NC-GYM-CARD-WORLD-643`).
+Its counts have three lines more: `records_chargeback` and `records_second_presentment` directly after `records_dispute_verdict`, and `chargebacks_most_per_account`, the number of orders of the account that has most of them, directly after `disputes_most_per_account` (`NC-GYM-CARD-WORLD-642`, `NC-GYM-CARD-WORLD-655`). `slot_count` is that of `CHARGEBACK-011` (`NC-GYM-CARD-WORLD-643`, `NC-GYM-CARD-WORLD-656`).
 
 The reader refuses these lines at another version, their absence at version 23, and values outside §18.1 (`NC-GYM-CARD-WORLD-644`). It refuses a manifest whose `chargebacks_most_per_account` is above its `chargebacks_per_account` (`NC-GYM-CARD-WORLD-645`). An edited stream keeps the count of its base, as at version 11.
 

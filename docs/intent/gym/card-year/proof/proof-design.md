@@ -2771,7 +2771,7 @@ What this document says of a version-11 stream or image holds for one of version
 ### 20.1 Commands
 
 - `--rules-version 23` makes a stream of version 23 (`NC-GYM-CARD-PROOF-1461`). A set of a lower version gets the world leaf's defaults for what it lacks. The nine settings of `../world/world-design.md` §18.1 have flags of the same names with `-` for `_`, which are usage errors at every other version (`NC-GYM-CARD-PROOF-1462`).
-- `run` prints the line `chargebacks <n>, given up <g>, credited <c>, refused <r>` after the line `disputes` (`NC-GYM-CARD-PROOF-1463`). Below version 23 no text names a chargeback or one of VB1 to VB9 (`NC-GYM-CARD-PROOF-1464`).
+- `run` prints the line `chargebacks <n>, given up <g>, credited <c>, refused <r>` after the line `disputes` (`NC-GYM-CARD-PROOF-1463`). The line `flags` ends with `FINAL_COMPLETE` after `AFTER_END` (`NC-GYM-CARD-PROOF-1496`, `NC-GYM-CARD-PROOF-1497`). Below version 23 no text names a chargeback or one of VB1 to VB9 (`NC-GYM-CARD-PROOF-1464`).
 - `--apply-rules` with another version is refused over a version-23 stream, and 23 over any other (`NC-GYM-CARD-PROOF-1465`). The command ends with exit code 64 and the message of `../engine/engine-design.md` §14.4.
 - A run whose manifest says that an account has more orders than places is refused with exit code 65 (`NC-GYM-CARD-PROOF-1466`).
 
@@ -2796,7 +2796,7 @@ What this document says of a version-11 stream or image holds for one of version
 
 ### 20.3 Chargeback cases
 
-The worked examples of `../rules/chargebacks-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **51 chargeback streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1475`). In RB22 the report of a stand-in approval has no record at this version, so its harness sets the bit of `legs` that the report would set. The other examples are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1476`). The examples with a merchant refund and those in the positions of the banks are no cases: they wait for rules that are not on this tree.
+The worked examples of `../rules/chargebacks-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **55 chargeback streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1475`). In RB22 the report of a stand-in approval has no record at this version, so its harness sets the bit of `legs` that the report would set. The other examples are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1476`). The examples with a merchant refund and those in the positions of the banks are no cases: they wait for rules that are not on this tree.
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1477`).
 - **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1478`, `NC-GYM-CARD-PROOF-1479`).
@@ -2815,7 +2815,7 @@ The worked examples of `../rules/chargebacks-examples.md` are cases of `attack o
 | VB8 | two images | wherever V18 is |
 | VB9 | an image at a clean barrier | where V8 is |
 
-V2, V3, V4, V13, V20, V24, V25, VI2, VI3, VI5 and DV1 have another form at version 23 (`NC-GYM-CARD-PROOF-1484`). What cannot be judged is named as skipped, a report names the slot, and below version 23 the checker names none of the nine (`NC-GYM-CARD-PROOF-1485`). The checker adds up what is given up, standing and left of a purchase with a program of its own (`NC-GYM-CARD-PROOF-1486`).
+V2, V3, V4, V13, V20, V24, V25, VI2, VI3, VI5 and DV1 have another form at version 23 (`NC-GYM-CARD-PROOF-1484`). In a well-formed stream `FINAL_COMPLETE` is an ordinary flag. The check `approval_flags` asks that no other stands where the generator made no irregular purchase and no tip, and is skipped where it did (`NC-GYM-CARD-PROOF-1493` to `NC-GYM-CARD-PROOF-1495`). What cannot be judged is named as skipped, a report names the slot, and below version 23 the checker names none of the nine (`NC-GYM-CARD-PROOF-1485`). The checker adds up what is given up, standing and left of a purchase with a program of its own (`NC-GYM-CARD-PROOF-1486`).
 
 In each image below the named fields are other ones than the example has, and every other byte is right. The checker must report what the row says and nothing else (`NC-GYM-CARD-PROOF-1487`). "None" marks what one table cannot show. Slot 1 is AUTH, 3 LEDGER, 11 purchase 0, 27 dispute 0 and 43 chargeback 0 of account 0 in RB4, which has three statements; in the other examples, with two, they are 1, 3, 9, 25 and 41:
 

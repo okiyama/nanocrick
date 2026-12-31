@@ -1,5 +1,5 @@
 """The invariants of rules version 23 as predicates over a table of model A at a barrier: those of version 11, some of them in a
-form of version 23, and VB1 to VB9.
+form of version 23, and VB1 to VB13.
 
 Version 11's code (../disputes/disputes_invariants.py) judges a table to whose balances the credits of exchanges are added again,
 without the bytes this version writes on an approval, and with this version's kept book. An account with an exchange is judged as
@@ -8,9 +8,9 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'disputes'))
 import disputes_invariants as eleven
-from chargebacks_a import (AFTER_TEST, ANSWERED, ANSWERED_PART, ANSWER_ABOVE, ANSWER_ELSEWHERE, ANSWER_LATE, Book, DAY_NS, FINAL, FINAL_COMPLETE,
-                           FOR_APPROVAL, FOR_DISPUTE, LAPSED, NOT_CREDITED, NOTHING, NO_RIGHT, OPENED, OPEN_EXCHANGE, Purchase, REPLIED, SENT,
-                           SET_ASIDE, SILENT, TOO_MUCH, UPHELD, u)
+from chargebacks_a import (F, AFTER_TEST, AGAIN, ANSWERED, ANSWERED_PART, ANSWER_ABOVE, ANSWER_ELSEWHERE, ANSWER_LATE, Book, DAY_NS, FINAL, FINAL_COMPLETE,
+                           FOR_APPROVAL, FOR_DISPUTE, LAPSED, NOT_CREDITED, NOTHING, NO_RIGHT, OPENED, OPEN_EXCHANGE, Purchase, REPLIED, REVERSED, SENT,
+                           SET_ASIDE, SILENT, TAKEN_UP, TOO_MUCH, UPHELD, WITHDRAWN, error_place, u, withdrawn)
 
 ORDERED = 'reason', 'approval_slot', 'dispute_slot', 'amount', 'sent_s'
 REPLY_FIELDS = 'answer_amount', 'answer_approval_slot', 'answer_s'
@@ -20,7 +20,7 @@ notes = lambda x: [(getattr(x, 'left_of_%d' % j), getattr(x, 'left_out_%d' % j))
 
 class Credit:
     """What an exchange gave, in the shape in which version 11's count reads a credit."""
-    marks, shown_on, reason, state, fee_credited, interest_credited = 0, 10**6, NOT_CREDITED, 2, 0, 0
+    marks, shown_on, reason, state, verdict, fee_credited, interest_credited = 0, 10**6, NOT_CREDITED, 2, 0, 0, 0
 
     def __init__(self, x):
         self.credited, self.closed_cycle = x.credited, x.ended_cycle
@@ -42,6 +42,16 @@ class History(eleven.History):
         else:
             self.replies.setdefault(h, ((u(r, 24, 8), u(r, 68, 4), s), n))
 
+    def aside(self, a, d, step, c, own, table):             # a withdrawn claim is set aside to its end, whatever it credited
+        back = [(e, e.state) for e in table if withdrawn(e)] if self.m.R >= 23 else []
+        for e, _ in back:
+            e.state = WITHDRAWN
+        try:
+            return super().aside(a, d, step, c, own, table)
+        finally:
+            for e, state in back:
+                e.state = state
+
     def sums_with(self, a, ds):
         xs = [x for x in self.m.exchanges(a) if x.credited] if self.m.R >= 23 else []
         return super().sums_with(a, list(ds) + [Credit(x) for x in xs])
@@ -52,16 +62,7 @@ class Some(list):
 
 
 def old_check(m, earlier, history, call):
-    """Version 11's code on the table that it knows."""
-    keep = {}
-    for a in range(m.A):
-        for n in range(m.N):
-            h = m.P0 + a * m.N + n
-            if h in m.slots:
-                s = m.slots[h]
-                keep[h] = bytes(s.b)
-                s.last_cycle_posted = s.not_covered = s.last_cycle = 0
-                s.flags &= ~FINAL_COMPLETE
+    """Version 11's code on the table of version 23, with what this version writes on an approval left where it is."""
     was = eleven.Book, eleven.without_credits, eleven.opened
 
     def without(m):
@@ -87,8 +88,6 @@ def old_check(m, earlier, history, call):
     finally:
         eleven.Book, eleven.without_credits, eleven.opened = was
         m.slot_count = top
-        for h, b in keep.items():
-            m.slots[h].b[:] = b
 
 
 def check(m, earlier=(), history=None):
@@ -160,6 +159,17 @@ def check(m, earlier=(), history=None):
                 raised.add(h)
                 need(d.reason != NOT_CREDITED and d.credited <= d.disputed and Purchase(m, a, d.approval_slot).given_up >= d.credited
                      and (d.state == 2) == (d.credited == d.disputed), 'VB4', h)
+        # DV3: no more in dispute than was posted, and no error claimed twice but one that was withdrawn
+        ds, sums, keys = [d for d in m.disputes(a) if OPENED <= d.state <= WITHDRAWN], {}, []
+        for d in ds:
+            if d.reason != NOT_CREDITED:
+                sums[d.approval_slot] = sums.get(d.approval_slot, 0) + (d.disputed if d.state == OPENED else d.credited)
+            if not withdrawn(d):
+                keys.append((d.reason, error_place(d)))
+        need(all(x <= m.slot(h).posted for h, x in sums.items()) and len(keys) == len(set(keys))
+             and all(d.reason == NOT_CREDITED or m.slot(d.approval_slot).parts >> d.part & 1 for d in ds), 'DV3', a)
+        for bit, other in ((AGAIN, TAKEN_UP), (TAKEN_UP, AGAIN)):
+            need(all(any(e is not d and e.marks & other and error_place(e) == error_place(d) for e in ds) for d in ds if d.marks & bit), 'DV3', a)
         # VB6: what an approval keeps
         total = 0
         for n in range(m.N):
@@ -168,13 +178,18 @@ def check(m, earlier=(), history=None):
                 continue
             whole = bool(s.legs & FINAL and s.parts and s.parts & s.parts + 1 == 0)
             need(s.last_cycle_posted <= s.posted and s.not_covered <= s.posted and s.last_cycle <= v and bool(s.last_cycle_posted) == bool(s.posted), 'VB6', m.P0 + a * m.N + n)
-            need(not s.flags & 128 and (not s.flags & FINAL_COMPLETE or s.legs & FINAL and s.parts & 1 and s.posted)
+            need(not s.flags & 0b10111000 and not s.b[1], 'V13', m.P0 + a * m.N + n)
+            need(s.state != REVERSED or s.legs & 1 and s.response == 1 and s.reversed_amount >= s.request_amount
+                 and s.flags & ~FINAL_COMPLETE == (6 if s.posted else 0), 'VP2', m.P0 + a * m.N + n)
+            need((not s.flags & FINAL_COMPLETE or s.legs & FINAL and s.parts & 1 and s.posted)
                  and (not m.clean or not whole or s.flags & FINAL_COMPLETE), 'VB6', m.P0 + a * m.N + n)
             total += s.last_cycle_posted if s.last_cycle == v else 0
         need(total == led.cycle_purchases, 'VB6', a)
     for i, x in enumerate(old_check(m, earlier, history, lambda: eleven.check(m, [e[0] for e in earlier], history))):
         name, _, where = x.partition(' ')
         if name == 'DV1' and int(where) in raised or name == 'VI5' and eleven.of(x) in both:
+            continue
+        if name in ('flags', 'VP2', 'DV3') or name == 'INV-013' and where.count(',') == 2:    # the lines of version 23 on an approval are judged above
             continue
         bad.append(x)
     # VB7: the slots against the records
@@ -195,8 +210,11 @@ def check(m, earlier=(), history=None):
                     need(history.steps[back[1]][0] // DAY_NS - m.START_DAY > x.answer_by, 'VB7', h)      # it came behind the last day
                 if x.state in (ANSWERED, ANSWERED_PART):
                     need(history.steps[back[1]][0] // DAY_NS - m.START_DAY <= x.answer_by, 'VB7', h)
+    for *_, whole in earlier:
+        if w.windows_settled == u(whole[0], 16, 4) + 1:
+            bad += one_step(m, whole)
     # VB8: against earlier barriers
-    for _, slots, kept in earlier:
+    for _, slots, kept, _ in earlier:
         for h, b in slots.items():
             now = bytes(m.slot(h).b)
             need(not b[0] & 1 or now[0] & 1 and now[1:16] + now[24:28] == b[1:16] + b[24:28], 'VB8', h)
@@ -222,8 +240,79 @@ def check(m, earlier=(), history=None):
     return bad
 
 
+def one_step(m, whole):
+    """VB10 to VB13: what one step did, worked out again from the tables on both sides of it. whole: the table before, {slot: bytes}."""
+    bad = []
+    old = lambda h, f: eleven.u(whole.get(h, bytes(64)), *F[m.kind(h)][f][:2])
+    signed = lambda h, f: int.from_bytes(whole.get(h, bytes(64))[F[m.kind(h)][f][0]:][:8], 'little', signed=True)
+    p, S = old(0, 'last_settle_ns') or m.START_NS, m.slot(0).last_settle_ns
+    first, last = p // DAY_NS, (S - 1) // DAY_NS
+    closed = range(first, S // DAY_NS)
+    keep = {h: bytes(s.b) for h, s in m.slots.items()}
+    for a in range(m.A):
+        led = 1 + m.A + a
+        v, stands = old(led, 'cycles_closed'), m.ledger(a).cycles_closed
+        due = old(m.S0 + a * m.C + v - 1, 'due_day') if 0 < v <= m.C else None
+        good = not v or not (old(led, 'past_due') if due < first else old(m.S0 + a * m.C + v - 1, 'flags') & 1)
+        # VB11: what a posting added to not_covered
+        for h in range(m.P0 + a * m.N, m.P0 + (a + 1) * m.N):
+            if h not in m.slots:
+                continue
+            q, more, state = m.slots[h], m.slots[h].posted - old(h, 'posted'), old(h, 'state')
+            late = state == 4 or state in (2, 5) and (p - m.OPEN_NS) // 10**9 - old(h, 'settled_s') >= m.HOLD * 86_400
+            wrong = late and not good and more > signed(1 + a, 'open_to_buy') or old(h, 'flags') & FINAL_COMPLETE
+            if q.not_covered - old(h, 'not_covered') != (more if wrong else 0):
+                bad.append('VB11 %d' % h)
+        xs = [(m.X0 + a * m.H + k, m.exchange(a, k)) for k in range(m.H) if m.X0 + a * m.H + k in m.slots]
+        ended = [(h, x) for h, x in xs if SILENT <= x.state <= ANSWERED_PART and old(h, 'state') <= OPEN_EXCHANGE]
+        judged = [(h, x) for h, x in xs if x.state and not old(h, 'state')]
+        over = {d.approval_slot for k in range(m.D) for d in [m.dispute(a, k)] if d.state > OPENED and old(m.Q0 + a * m.D + k, 'state') <= OPENED}
+        lapsed = {d.approval_slot for d in m.disputes(a) if d.state == LAPSED and m.START_DAY + d.credited_on in closed}
+        # VB10: the finding on an order
+        for i, (h, x) in enumerate(judged):
+            d = m.slot(x.dispute_slot) if x.reason == FOR_DISPUTE else None
+            if d and d.state == OPENED and d.approval_slot == x.approval_slot:
+                bad.append('VB10 %d' % h)
+            if x.approval_slot in lapsed or x.approval_slot in {e.approval_slot for _, e in ended}:
+                continue
+            later = [(y, y.state) for _, y in judged[i:]]
+            for y, _ in later:
+                y.state = NOTHING
+            want = m.judge(a, x, d, first)
+            for y, state in later:
+                y.state = state
+            if want != x.state:
+                bad.append('VB10 %d' % h)
+        # VB12: what the due test of the one closed day left out
+        if v and v == stands and len(closed) == 1 and due == first and not lapsed:
+            mine = {}
+            for _, x in xs:
+                for j in range(3):
+                    if getattr(x, 'left_of_%d' % j) == v:
+                        mine[x.approval_slot] = getattr(x, 'left_out_%d' % j)
+                        setattr(x, 'left_of_%d' % j, 0), setattr(x, 'left_out_%d' % j, 0)
+            m.leave_out(a, v - 1)
+            again = {x.approval_slot: getattr(x, 'left_out_%d' % j) for _, x in xs for j in range(3) if getattr(x, 'left_of_%d' % j) == v}
+            for h, x in xs:
+                x.b[:] = keep[h]
+            if mine != again:
+                bad.append('VB12 %d' % a)
+        # VB13: the new part of a credit, and whether it came after the test
+        for h, x in ended:
+            if v != stands or x.approval_slot in over or sum(e.approval_slot == x.approval_slot for _, e in ended) > 1:
+                continue
+            x.credited = x.new_part = 0
+            part = max(0, eleven.u(keep[h], 56, 4) - Purchase(m, a, x.approval_slot).left_old)
+            x.b[:] = keep[h]
+            tested = bool(x.credited and v and due < (m.START_DAY + x.ended_day if x.state == SILENT else first))
+            if x.new_part != part or bool(x.marks & AFTER_TEST) != tested:
+                bad.append('VB13 %d' % h)
+    return bad
+
+
 def snap(m):
     if m.R < 23:
-        return eleven.snap(m), None, None
+        return eleven.snap(m), None, None, None
     return (old_check(m, (), None, lambda: eleven.snap(m)), {h: bytes(m.slots[h].b) for h in range(m.X0, m.slot_count) if h in m.slots},
-            {h: (s.not_covered, s.flags & FINAL_COMPLETE, s.last_cycle) for h, s in list(m.slots.items()) if m.P0 <= h < m.Q0})
+            {h: (s.not_covered, s.flags & FINAL_COMPLETE, s.last_cycle) for h, s in list(m.slots.items()) if m.P0 <= h < m.Q0},
+            {h: bytes(s.b) for h, s in m.slots.items()})

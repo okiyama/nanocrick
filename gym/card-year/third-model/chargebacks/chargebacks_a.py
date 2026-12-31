@@ -79,6 +79,10 @@ class Purchase:
         return max(0, self.given_up - self.standing)
 
 
+def withdrawn(d):                                           # also one that credited what the merchant's side had given up
+    return d.verdict == WITHDRAW and d.state in (CREDITED, CREDITED_PART, WITHDRAWN)
+
+
 def taken(x):
     return min(x.answer_amount, x.amount) if x.state in (ANSWERED, ANSWERED_PART) else 0
 
@@ -292,7 +296,12 @@ class Model(eleven.Model):
     # -- settlement: disputes beside exchanges
     def open(self, a, d):
         before = [(e, e.marks) for e in self.disputes(a)]
+        back = [(e, e.state) for e in self.disputes(a) if self.R >= 23 and withdrawn(e)]
+        for e, _ in back:                                   # none of them stands in the way of the same claim: CHARGEBACK-128
+            e.state = WITHDRAWN
         super().open(a, d)
+        for e, state in back:
+            e.state = state
         if self.R < 23 or d.state != OPENED or d.reason == NOT_CREDITED:
             return
         given = sum(x.credited for x in self.exchanges(a) if x.approval_slot == d.approval_slot)
@@ -313,6 +322,9 @@ class Model(eleven.Model):
         super().end(a, d, state, x, day, summed)
 
     # -- settlement: a closed day
+    def kept_aside(self, a, d, e):                          # CHARGEBACK-129
+        return 0 if self.R >= 23 and withdrawn(e) else super().kept_aside(a, d, e)
+
     def net(self, a, d, wanted, limit):
         """What is set aside on day d for the disputes that `wanted` takes; of a purchase with a credit of this area at most `limit`."""
         total, groups = 0, {}

@@ -199,7 +199,13 @@ class Card(eleven.Card):
         self.add(led, 0, 8, -credit)
 
     def verdict_on_claim(self, a, h, c):
+        given = [k for k, e in self.cases(a).items() if self.R >= 23 and e.verdict == 3 and e.state in (2, 3)]
+        kept = [self.g(k, 48, 1) for k in given]            # version 11 passes over a claim that stands as withdrawn, and over no other
+        for k in given:
+            self.s(k, 48, 1, 6)
         new = super().verdict_on_claim(a, h, c)
+        for k, state in zip(given, kept):
+            self.s(k, 48, 1, state)
         if self.R < 23 or new['state'] != 1 or c.reason == 4:
             return new
         b = self.purse(a, c.item)
@@ -219,10 +225,11 @@ class Card(eleven.Card):
     def off_sum(self, a, d):
         """As in version 11, but what is set aside for a purchase that this area has credited ends where nothing is left of it."""
         paid = {x.item for x in self.deals(a).values() if x.credit}
-        if not paid:
+        given_back = lambda c: c.verdict == 3 and c.state == 3
+        if not paid and not any(given_back(c) for c in self.cases(a).values()):
             return super().off_sum(a, d)
         s0, v, cs = self.p.start_day, self.g(self.ledger(a), 24, 2), list(self.cases(a).values())
-        lasts = lambda c: c.state == 1 or c.state in (3, 4) and (c.closed == v or d <= self.g(self.stmt(a, c.closed), 32, 4))
+        lasts = lambda c: c.state == 1 or c.state in (3, 4) and not given_back(c) and (c.closed == v or d <= self.g(self.stmt(a, c.closed), 32, 4))
         still = [c for c in cs if c.aside & 1 and s0 + c.opened <= d and lasts(c)]
         whole = lambda c: c.disputed if c in still else c.credited
         hold = eleven.shares([c for c in cs if c in still or c.credited], whole, whole)

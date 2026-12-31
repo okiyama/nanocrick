@@ -1171,7 +1171,7 @@ The answer comes from the merchant's bank and is written by `card.issuer` all th
 
 ### 14.2 Settlement
 
-A step follows the order of `CHARGEBACK-049` (`NC-GYM-CARD-ENGINE-TICK-059`).
+A step follows the order of `CHARGEBACK-049` (`NC-GYM-CARD-ENGINE-TICK-059`). On an approval it runs the five rules of version 7 in their order as before (`NC-GYM-CARD-ENGINE-TICK-064`).
 
 | Slot | Also written at `R >= 23` |
 |---|---|
@@ -1182,7 +1182,7 @@ A step follows the order of `CHARGEBACK-049` (`NC-GYM-CARD-ENGINE-TICK-059`).
 - **What is given up and what is left of a purchase** is added up from the exchanges and disputes of its account. The order of the additions has no effect, so a step may keep the sums while it runs.
 - **After a restart** nothing but the slots is needed (`NC-GYM-CARD-ENGINE-SETTLE-100`).
 - **Accounts without an exchange** take the path of version 11, but for the fields of a posting (`NC-GYM-CARD-ENGINE-TICK-062`).
-- **Damaged tables.** For any content of the CHARGEBACK slots a step returns without a panic (`NC-GYM-CARD-ENGINE-TICK-063`). It writes nothing outside the table above (`NC-GYM-CARD-ENGINE-TICK-060`).
+- **Damaged tables.** For any content of the CHARGEBACK slots a step returns without a panic (`NC-GYM-CARD-ENGINE-TICK-063`). It writes nothing outside the table above (`NC-GYM-CARD-ENGINE-TICK-060`). The bytes that intake writes in an approval stay as they are, and so do bytes 40 to 47 (`NC-GYM-CARD-ENGINE-TICK-065`).
 
 ### 14.3 Interface
 

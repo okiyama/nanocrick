@@ -18,7 +18,7 @@ Design: `approval-life-design.md`. Worked examples: `approval-life-examples.md`.
 ## LIFE: the APPROVAL slot
 
 - [x] **NC-GYM-CARD-RULES-LIFE-007** — Where the run parameter `R` is 4 to 6, the card year shall encode `APPROVAL.state` (`u8` at byte 48) as 0 `PENDING`, 1 `OPEN`, 2 `CLEARED`, 3 `DECLINED` or 4 `EXPIRED`, and never hold another value there.
-- [x] **NC-GYM-CARD-RULES-LIFE-008** — Where the run parameter `R` is 4 or higher, the card year shall use bit 0 of `APPROVAL.flags` (`u8` at byte 50) for `NO_APPROVAL`, bit 1 for `OVER_CLEARED` and bit 2 for `AFTER_END`, and keep bits 3 to 7 zero.
+- [x] **NC-GYM-CARD-RULES-LIFE-008** — Where the run parameter `R` is 4 to 22, the card year shall use bit 0 of `APPROVAL.flags` (`u8` at byte 50) for `NO_APPROVAL`, bit 1 for `OVER_CLEARED` and bit 2 for `AFTER_END`, and keep bits 3 to 7 zero.
 
 ## LIFE: the expiry rule
 

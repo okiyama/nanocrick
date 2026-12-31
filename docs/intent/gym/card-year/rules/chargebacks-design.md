@@ -19,7 +19,7 @@ An issuer that has credited a disputed purchase can take the money back from the
 - The **answer** of the merchant's bank takes the money again, in whole or in part. Silence until the last day loses it.
 - For a disputed purchase nothing changes for the cardholder, who has the credit already. For a purchase that the issuer contests by itself, the cardholder is credited when the merchant's side has given it up, and a due day in between does not ask for it.
 
-Version 23 adds two record kinds, one slot kind, four run parameters, one field and one bit on APPROVAL, and nine invariants. It adds no response code and no byte of WORLD, AUTH, LEDGER, STATEMENT or DISPUTE. "Version 23" as a mark means every run with `R >= 23`, as `rules-design.md` §1 says for the other versions.
+Version 23 adds two record kinds, one slot kind, four run parameters, one field and one bit on APPROVAL, and thirteen invariants. It adds no response code and no byte of WORLD, AUTH, LEDGER, STATEMENT or DISPUTE. "Version 23" as a mark means every run with `R >= 23`, as `rules-design.md` §1 says for the other versions.
 
 **Beside version 11.** A stream without an order and an answer gives the same egress and dead letters under both. The slots are equal but for what a posting writes on its approval (§4.4), and the table is longer by slots that are all zero (`CHARGEBACK-007`; RB50).
 
@@ -76,7 +76,7 @@ The guide in which the network keeps its rules for chargebacks is open to member
 
 A manifest of version 23 always states all four, and one of a lower version has none of them. The manifest also states `chargebacks_most_per_account`, the number of orders of the account that has most, and a run with fewer places than that is refused before its first record (`CHARGEBACK-009`). An order that all the same goes beyond the last place is a dead letter: nothing is taken back, and the issuer bears the loss.
 
-**Why at most 50 days to answer.** What a due test leaves out for an open exchange has to be kept (§9.2), and the slot has three places for it. Due days of an account are at least 28 days apart. An exchange that is open for 50 days or fewer meets at most two of them, and its credit can fall into the cycle of a third (RB20).
+**Why at most 50 days to answer.** What a due test leaves out for an open exchange has to be kept (§9.2), and the slot has three places for it. Due days of an account are at least 28 days apart. An exchange that is open for 50 days or fewer meets at most two of them, and its credit can fall into the cycle of a third (RB20). With missing TICKs the step that applies an order also closes the days before it, and their due tests find the exchange open. That adds no fourth: `answer_by` is counted from the last of these days, and a step tests one statement of an account for each of its due days, of which the exchange then has fewer ahead of it.
 
 The table: `chargeback(a, k) = X0 + a × H + k` and `slot_count = X0 + A × H`, with `X0` the number of slots of the versions below. On version 11 that is `X0 = 1 + A × (2 + C + N + D)`. With the parameters of the examples the table grows from 43 slots to 75.
 
@@ -139,6 +139,8 @@ Intake writes bytes 0 to 31 and settlement the rest. A repeated order or answer 
 | 32 to 35, 51 | `last_cycle_posted`, `last_cycle`: what was posted in the cycle named there | by every step that posts; they are the fields of merchant refunds |
 | 36 to 39 | `not_covered`: what was posted late and not honoured, or after a complete final part | by the step that posts it |
 | 50, bit 6 | `FINAL_COMPLETE`: the final part is there, and no number below the highest is missing | by the step that posts |
+
+A step writes these bytes, `state` and what stands behind it, and no other byte of the slot (`CHARGEBACK-125`). `FINAL_COMPLETE` is on every purchase that was cleared in the ordinary way, so a `flags` of 64 is the rule and not a fault. Bits 3 to 5 and 7 stay zero (`CHARGEBACK-121`).
 
 None of the three can be worked out later. `posted` is a sum, and the state of the account on the day of the posting is gone.
 
@@ -240,6 +242,10 @@ A purchase can be disputed, contested, answered and refunded, in any order. Ever
 
 **A denied claim can end with a credit** for the same reason: the issuer finds no error, but the merchant's side has given the money up, and it is not the issuer's (RB38). The slot keeps the verdict beside the credit.
 
+**Its fee and its interest come back with it,** also after a denied or a withdrawn claim, as with every credit of a dispute. So a claim that failed decides about more than one that was never made. A purchase of 60,000 at 24.99%, of which nothing is paid, is contested and won in silence: without a claim 13,207 of fees and interest stay on the account, and with a claim that is denied, or made and withdrawn, nothing stays (§18).
+
+**A claim that was withdrawn bars nothing, whatever it credited.** The cardholder can make the same claim again, for the same part and the same reason, and it is opened for what is left (`CHARGEBACK-128`; RB57). What was credited is not claimed twice, because the new claim is cut at what is left (`CHARGEBACK-074`). So a program looks at the `verdict` and not at the state: a withdrawal that found money given up ends in state 2 or 3 and not in 6. The withdrawn claim holds nothing back after its end either, not even the part that it did not credit (`CHARGEBACK-129`).
+
 The table has every order that was worked out. The statement is 100,000: a purchase of 60,000, and 40,000 that nobody questions. Nothing is paid, and all happens between the cut and the due day. *Balance* is what the account owes, *asked* what the due test would ask for in full (a denied amount is still left out of the test after its notice, `disputes-design.md` §6), *bank* what the issuer owes the merchant's bank for the purchase, *issuer* what the issuer has lost on it so far. All in thousands. The orderings with a refund wait for merchant refunds.
 
 | Ordering | Event | Balance | Asked | Bank | Issuer |
@@ -292,6 +298,8 @@ The table has every order that was worked out. The statement is 100,000: a purch
 |  | answer 25: 35 given up, nothing credited | 100 | 40 | 25 | −35 |
 |  | denied: 35 credited | 65 | 40 | 25 | 0 |
 
+**The bank can win although the merchant has refunded.** 60,000 are posted, 30,000 are credited after a dispute and charged back, the merchant refunds 30,000 and the bank answers with 30,000. Nothing is above 60,000, so there is no debit: the cardholder has all 60,000 back and the issuer bears 30,000. That is right when refund and dispute were about two halves of the purchase, and wrong when they were about the same one. The table has the amounts and not what they were for, so it cannot tell.
+
 The 40 that nobody questions are asked for in every row. The issuer has lost only what an answer took (O2, O8), or what it credited and could not get back in full (O10).
 
 ## 9. The Cardholder
@@ -304,7 +312,7 @@ An order for a dispute, its answer and its silence change no byte of AUTH, LEDGE
 
 ### 9.2 Contested without a complaint
 
-The cardholder goes on owing the purchase while the exchange is open, and it bears interest like any other (`CHARGEBACK-083`). When the exchange ends, what was given up is credited. The credit is no payment and returns neither a late fee nor interest (`CHARGEBACK-072`).
+The cardholder goes on owing the purchase while the exchange is open, and it bears interest like any other (`CHARGEBACK-083`). When the exchange ends, what was given up is credited. The credit is no payment and returns neither a late fee nor interest (`CHARGEBACK-072`). It is no correction of what a cut statement asked for either: no earlier statement is judged again for it, as after the credit of a dispute, and what a due test left out is kept on the exchange instead.
 
 **A due day in between does not ask for it.** The minimum and the full-balance test leave out what is contested, as far as it stood on the statement (`CHARGEBACK-078`):
 
@@ -352,7 +360,7 @@ These rules wait for acquirers. `chargebacks-acquirers-examples.md` has the case
 
 ## 11. The Step
 
-For each account, in this order (`CHARGEBACK-049`):
+For each account, in this order (`CHARGEBACK-049`, `CHARGEBACK-135` to `CHARGEBACK-137`):
 
 1. window close, approvals, payments, claims, verdicts, as in version 11. A posting also writes the fields of §4.4;
 2. its CHARGEBACK slots in ascending number: a waiting order is judged, then its answer is read.
@@ -377,12 +385,13 @@ The invariants of version 11 hold, these in another form:
 | Id | In version 23 |
 |---|---|
 | V2, V3, V4 | the credits of exchanges are taken off the balance |
-| V13 | the new fields of APPROVAL are not reserved |
+| V13, VP2 | the new fields of APPROVAL are not reserved, and `FINAL_COMPLETE` may stand beside every other flag |
 | V20, V24, V25, VI2, VI3 | what the due tests left out is taken off |
 | VI5 | the credits are left out of the recount, which is a bound in the cycle of a credit |
+| DV3 | a withdrawn claim does not stand in the way of the same one, whatever it credited |
 | DV1 | a dispute can have a credit above its verdict, as far as the merchant's side gave the money up |
 
-Nine are new:
+Thirteen are new:
 
 | Id | Read from | Holds at | Invariant |
 |---|---|---|---|
@@ -395,12 +404,18 @@ Nine are new:
 | VB7 | one table and the ingress before the barrier | every barrier | a slot holds what its records say, and its last day follows from the step that applied it |
 | VB8 | two tables | every pair of barriers | an ended exchange does not change, but for a mark and an empty place for a due test |
 | VB9 | one table | clean barriers | nothing waits but an order for an open dispute |
+| VB10 | two tables with one step between them | every such pair | an order was judged as the later table says |
+| VB11 | the same | the same | `not_covered` rose by what was posted late and not honoured, or after the final part, and by nothing else |
+| VB12 | the same | when the step closed one day, a due day | the due test left out what the later table says |
+| VB13 | the same | when the step closed no cycle | the new part of a credit and `AFTER_TEST` are right |
+
+VB10 to VB13 work the step out again from the tables on its two sides. They pass over a purchase for which more than one thing ended in the step, because the later table does not say in which state the first of them found it.
 
 ### 12.1 What No Check Can See
 
-- **Whether an order had a ground when it was applied.** The report of an approval may have come since, and a posting or a reversal may have changed the excess. The oracle judges it.
-- **Whether an account was in good standing on the day of a posting,** and what was free then. `not_covered` says only how it was judged.
-- **That a due test should have left something out and did not,** as far as the later tests agree with it. The marks and the fee are checked against what the slot says was left out.
+- **Whether an order had a ground when it was applied,** if more than one step lies between the tables. The report of an approval may have come since, and a posting or a reversal may have changed the excess. The oracle judges it.
+- **Whether an account was in good standing on the day of a posting,** and what was free then, in the same case. `not_covered` says only how it was judged.
+- **That a due test should have left something out and did not,** when the step closed more than that day, as far as the later tests agree with it. The marks and the fee are checked against what the slot says was left out.
 - **That the issuer forgot an order.** A credit without an exchange is allowed.
 - **Whether an answer was right.** Every answer in time wins.
 - **Why a time ran out.** A lost message and one never sent look alike.
@@ -448,7 +463,7 @@ Each is shown by an example, and by a comparison with a program that was written
 |---|---|
 | Payments, due day, late fee | Both due tests ask for less while an exchange for want of approval is open. No payment is changed |
 | Life of an approval | Only what is posted can be taken back. An approval can go on, and what is posted later is contestable by itself |
-| Reversal and clearing in parts | A reversal after the posting can create an excess (RB32). It starts no new time to send an order |
+| Reversal and clearing in parts | A reversal after the posting can create an excess (RB32). For an approval that is cleared it starts no new time to send an order. One that ends a standing hold is a change of the approval, and the time runs from it |
 | Request limit | None |
 | Interest | §9.2 |
 | Disputes | §8, §9.1 |
@@ -468,10 +483,12 @@ Bytes 32 to 39 of the DISPUTE slot are not needed here. They are free for anothe
 **What waits for other areas.** The lines are the last section of `chargebacks-specs.md`.
 
 - **Merchant refunds** (version 9). A refund is credited in full. If refunds and standing credit are then more than was posted, the same step takes the surplus off the standing credit, as a `debit` in bytes 28 to 31 of the REFUND slot (`CHARGEBACK-110` to `CHARGEBACK-113`). A refund lowers a statement by its amount less its debit.
-- **Stand-in** (version 6). Bit 2 of `legs` for a reported approval, also when the report comes after the posting.
+- **Stand-in** (version 6). Bit 2 of `legs` for a reported approval, also when the report comes after the posting. No record of this version can set the bit. That a real report sets it is open until both areas stand on one tree; RB22 shows only what a set bit does.
 - **Kinds of authorization** (version 13). Three kinds of claim would be taken for late and are not: one within the term of an extension whose record came late, one whose approval the network reported late, and one within the 90 days of an estimate (`CHARGEBACK-118`, `CHARGEBACK-119`).
 - **Credit balances** (version 14). A refund and its debit are booked before a payout. A refund with a debit, or one for a purchase with an ended exchange, is not taken back (`CHARGEBACK-117`).
 - **Acquirers** (version 19). §10. The bank of every posted purchase stands in `APPROVAL.acquirer`. Of the PARTY slot this area moves `position` and `day_net`, in the steps that §10 names, and no other field.
+- **Payments completed.** A payment can come back unpaid after the due day that counted it. Good standing on the day of a posting, and what a due test left out, were then judged on money that never came. Both stay as they were judged: `not_covered` is a finding of its day, and the due test is made again by the rules of that area, with the stored amount left out again.
+- **Account changes.** When the closing day or the due day of an account moves, two due days can lie closer than 28 days while an exchange is open, and the three places need not suffice (§4.1). That area has to keep due days 28 days apart, move no day while an exchange is open, or bring a fourth place.
 - **Complete statements** (version 22). An account whose statement was tested and does not count as missed is in good standing, whatever the mark says (`CHARGEBACK-120`). The record with which an issuer returns a late fee needs one more reason, a contested purchase that was credited, with interest that can reach back to the first statement that shows the purchase.
 
 **What a later area could add.** One round more after an answer has room in the slot: bytes 2, 3, 47 and 51, and more states.
@@ -522,7 +539,7 @@ Bytes 32 to 39 of the DISPUTE slot are not needed here. They are free for anothe
 | Manual 3.3.1: a tip for named kinds of purchase, and not after a final approval | for every purchase | HR-B4 |
 | Manual 3.15.1 has two conditions and defines neither | §5.2 defines both | HR-B5 |
 | Manual 2.20: the bank that bears the loss asks for it | the books return it unasked | HR-B10 |
-| Overview 6.1: a cardholder who is credited twice is no case for compliance; how it is put right is not said | the issuer takes its own credit back, once merchant refunds are on the tree | `CHARGEBACK-110` |
+| Overview 6.1: a cardholder who is credited twice is no case for compliance; how it is put right is not said | the issuer takes its own credit back, once merchant refunds are on the tree. Comment 13(c)(2)-2 allows that after the time limit on two conditions: the credits that remain cover the whole error, and no charge comes from the time between the two. Both hold, since the debit is at most the surplus and falls into the step of the refund | `CHARGEBACK-110` |
 
 ## 16. Decisions & Alternatives
 
@@ -546,26 +563,27 @@ The lines are in `chargebacks-specs.md`; the numbers stand for `NC-GYM-CARD-RULE
 
 | Section | Lines |
 |---|---|
-| §1 | 004, 006 to 008 |
-| §4.1 | 001 to 005, 009 to 011 |
+| §1 | 004, 006 to 008, 132 to 134 |
+| §4.1 | 001 to 005, 009 to 011, 131 |
 | §4.2 | 012 to 026 |
 | §4.3 | 027 to 030, 034 to 037 |
-| §4.4 | 031, 032, 042 to 046 |
+| §4.4 | 031, 032, 042 to 046, 121 to 125, 139 |
 | §5 | 042 to 048 |
 | §6 | 053 to 061 |
 | §7 | 062 to 068, 073 |
-| §8 | 038 to 041, 069, 074, 075 |
-| §9 | 033, 070 to 072, 076 to 085, 087 |
+| §8 | 038 to 041, 069, 074, 075, 128 to 130 |
+| §9 | 033, 070 to 072, 076 to 085, 087, 126, 127 |
 | §10 | 114 to 116 |
-| §11 | 049 to 052, 086 |
-| §12 | 089 to 109 |
-| §13 | 110 to 113, 117 to 120 |
+| §11 | 049 to 052, 086, 135 to 137 |
+| §12 | 089 to 109, 140 to 145 |
+| §13 | 110 to 113, 117 to 120, 138 |
 | §15 | 088 |
 
-Lines of the other rules files that end at version 22 because of version 23: `DISP-011`, `DISP-027`, `DISP-042`, `DISP-046`, `DISP-052`, `DISP-061`, `DISP-062`, `DISP-079`, `DISP-084`, `DISP-097`, `DISP-098`, `DISP-102`, `DISP-113`, `DISP-114`, `DISP-115`, `DISP-116`, `DISP-118`, `DISP-119`, `DISP-120`, `DISP-121`, `DISP-122`, `DISP-124`, `DISP-133`, `DISP-134` and `INTEREST-068`. The lines of this file stand in their place.
+Lines of the other rules files that end at version 22 because of version 23: `LIFE-008`, `LIFE-054`, `LIFE-079`, `LIFE-105`, `LIFE-112`, `SETTLE-049`, `DISP-011`, `DISP-027`, `DISP-036`, `DISP-042`, `DISP-045`, `DISP-046`, `DISP-049`, `DISP-052`, `DISP-061`, `DISP-062`, `DISP-079`, `DISP-084`, `DISP-096`, `DISP-097`, `DISP-098`, `DISP-102`, `DISP-108`, `DISP-113`, `DISP-114`, `DISP-115`, `DISP-116`, `DISP-118`, `DISP-119`, `DISP-120`, `DISP-121`, `DISP-122`, `DISP-124`, `DISP-126`, `DISP-133`, `DISP-134` and `INTEREST-068`. The lines of this file stand in their place.
 
 ## 18. Open Questions
 
 1. Whether issuers credit a purchase that they contested without a complaint, and when. No published text says so.
 2. Whether a second ground may reopen money that an answer has taken again.
-3. Whether the time to send an order should differ by ground and have a least number of days.
+3. Whether a claim that was denied or withdrawn should bring back the late fee and the interest of the purchase when the merchant's side has let the money go, while an account without a claim keeps them (§8).
+4. Whether the time to send an order should differ by ground and have a least number of days.
