@@ -494,7 +494,7 @@ fn each_program_is_held_to_the_expiry_cases_by_itself() {
 #[test]
 fn a_run_that_differs_from_the_oracle_fails_its_expiry_case() {
     let differs = Twin { pipeline: |_, ran| ran.comparison.difference = Some(super::super::super::Difference::StateRoot { epoch_id: 2 }), ..SOUND };
-    let fewer = Twin { pipeline: |_, ran| drop(ran.comparison.compared.pop()), ..SOUND };
+    let fewer = Twin { pipeline: |_, ran| ran.comparison.compared.retain(|epoch_id| *epoch_id != 2), ..SOUND };
     let sinks = Twin { pipeline: |_, ran| ran.comparison.sinks_whole = Some(false), ..SOUND };
     for id in EXPIRY_IDS.into_iter().chain(["L1-versions-3-4", "F0-versions-3-4"]) {
         for damaged in [&differs, &fewer, &sinks] {
