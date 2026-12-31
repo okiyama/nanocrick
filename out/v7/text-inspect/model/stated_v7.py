@@ -6,11 +6,12 @@ sys.dont_write_bytecode = True
 from cardrules import *
 from cardrules.records import *
 FILE = '/home/julian/Projects/nanocrick-v7-text/docs/intent/gym/card-year/rules/approval-parts-examples.md'
-H = 3600 * 10 ** 9; MIN = 60 * 10 ** 9; MON = dict(Jan=1, Feb=2, Mar=3)
+H = 3600 * 10 ** 9; MIN = 60 * 10 ** 9; MON = dict(Jan=1, Feb=2, Mar=3, Dec=0)
 num = lambda s: int(s.replace(',', '').replace('−', '-'))
 def when(s):
-    d, mo, h, mi = re.match(r'(\d+) (\w{3}) (\d\d):(\d\d)$', s).groups()
-    return (epoch_day(2028, MON[mo], int(d)) * 86400 + int(h) * 3600 + int(mi) * 60) * 10 ** 9
+    d, mo, h, mi, se = re.match(r'(\d+) (\w{3}) (\d\d):(\d\d)(?::(\d\d))?$', s).groups()
+    day = epoch_day(2027, 12, int(d)) if mo == 'Dec' else epoch_day(2028, MON[mo], int(d))
+    return (day * 86400 + int(h) * 3600 + int(mi) * 60 + int(se or 0)) * 10 ** 9
 def tables(body):
     cur = []
     for l in body.splitlines() + ['']:
@@ -19,6 +20,8 @@ def tables(body):
 def seal2(b): b = bytearray(b); seal(b); return bytes(b)
 def build(p, w, t):
     w = w.replace('`', ''); kw = dict(merchant=77, mcc=5411)
+    z = re.search(r', stamped (\d+ \w{3} [\d:]{5,8}(?=:))', w)      # the timestamp where it is not the place
+    if z: t = when(z[1]); w = w.replace(z[0], '')
     m = re.match(r'(?:(\d+) × )?(AUTH_DECIDE, then AUTH_RECORD|CLEARING|REVERSAL|LIMIT_SET|PAYMENT)(.*): (?:slot (\d+), |number (\d+), )?([\d,]+)$', w)
     if not m: raise SystemExit('cannot read ' + w)
     many, k, mod, slot, no, x = m.groups(); x = num(x); n = int(slot) - p.approval(0, 0) if slot else None
@@ -47,7 +50,7 @@ def stream(p, run, body, cyc, lim):
     for h, rows in tables(body):
         if h[0] == 'Record at':
             for t, w, o in rows:
-                for i, b in enumerate(build(p, w, when(t))): ev.append((struct.unpack_from('<Q', b, 8)[0], 1, b, (w, o)))
+                for i, b in enumerate(build(p, w, when(t))): ev.append((when(t) + (i * MIN if ' × ' in w else 0), 1, b, (w, o)))
     ev.sort(key=lambda e: e[:2]); return ev
 def work(name, body, switch=None, live=None):
     run = re.search(r'^Run: (.*)$', body, re.M)[1]; R, p, cyc, lim = params(run, body); n = 0; bad = []

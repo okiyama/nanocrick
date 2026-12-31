@@ -1,0 +1,120 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 5 tests
+test expiry::no_invariant_is_broken_where_holds_end_by_time ... FAILED
+test expiry::below_version_4_v11_allows_the_state_cleared_alone ... ok
+test expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired ... FAILED
+test expiry::v18_reports_any_changed_byte_of_a_cut_statement_at_version_4 ... ok
+test expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only ... FAILED
+
+failures:
+
+---- expiry::no_invariant_is_broken_where_holds_end_by_time stdout ----
+
+thread 'expiry::no_invariant_is_broken_where_holds_end_by_time' (3329160) panicked at gym/card-year/tests/proof-check/expiry.rs:65:13:
+assertion `left == right` failed: L1, epoch 9
+  left: [("V18", 7, "state", "1 or a state that may follow it", "4")]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired stdout ----
+
+thread 'expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired' (3329161) panicked at gym/card-year/tests/proof-check/expiry.rs:93:9:
+assertion `left == right` failed
+  left: [(11, "state", "2", "0")]
+ right: [(11, "state", "2 or 4", "0")]
+
+---- expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only stdout ----
+
+thread 'expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only' (3329162) panicked at gym/card-year/tests/proof-check/expiry.rs:127:17:
+assertion `left == right` failed: version 4, 0 to 4
+  left: [(9, "state")]
+ right: []
+
+
+failures:
+    expiry::no_invariant_is_broken_where_holds_end_by_time
+    expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired
+    expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only
+
+test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-check`

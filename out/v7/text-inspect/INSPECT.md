@@ -215,3 +215,72 @@ The page names one place, `src/run/inputs.rs:55`, which prints the versions as a
 - Version 6 beyond what the merge needs: I read its stand-in design, its lines and its world tables, and did not judge them.
 - The epochs of `P21-aimed`: I read the count and did not run a kill.
 - The four Rust tests marked as ignored, which need a release build or a long run.
+
+---
+
+# Second look, 31 December 2026: `cc/v7-text` at `de7851bc`
+
+## Verdict: MERGE
+
+The one blocking finding is closed. Nothing on the joined line has to change because of my first look. The verdict covers the text of version 7 at `de7851bc`, and on the joined line `cc/line` (read at `19c16cfe`) only the rule for a part or a reversal that overtakes the advice.
+
+## 1. The blocking finding
+
+**Closed: the start of an approval's term.** The new line `LIFE-117` says that at version 7 or higher the confirm rule sets `settled_s` to the second of the step, for an approval that becomes `OPEN` and for one that becomes `DECLINED`. The *Words* now count it to the confirm rule, `LIFE-095` excepts every use of that rule, and the index in design §14 names it. `SETTLE-047` keeps its bound, so the two lines together cover every version. The joined line has `LIFE-117` with the same words.
+
+I worked the case again with my model. A program whose confirm rule leaves `settled_s` alone fails 29 examples, P1 first: 122,400 is right, 0 is wrong. One that forgets only the declined request fails four: P17, P20, B13 and B14. On 75 streams of version 7 the first breaks V26. No invariant sees the second, and design §9 now says so.
+
+The stamps outside the range were finding 3, which did not block. They are closed as well, see below.
+
+## 2. The findings that did not block
+
+| Finding | At `de7851bc` |
+|---|---|
+| 2. `STMT-025` against the count of purchases | Taken. It now says one for each approval the step posts to |
+| 3. No stamp outside the range | Taken, and more than I asked for. X1 has a part and a reversal stamped one step too late and one second too early, which are refused, and one of each at the last accepted edge. Five wrong programs, my two among them, now fail X1 and only X1 |
+| 4. False sentence in world design §7.2 | Taken |
+| 5. Wrong programs that pass every invariant | Taken. The table has my three and a fourth, the declined request; twelve in all |
+| 6. Two sentences of rules design §6.3 | Taken |
+| 7. The page says `WORLD` 465 to 553 | **Left**, on the author's page and in the notes. The highest id is 548. It concerns no builder |
+| 8. Wording | Taken, all of it |
+| 9. Omissions about the source | Taken. I compared the new rows on 2.7, 2.11.1 and 2.11.3 with the manual: right, the exempt trades and the 72 hours included |
+
+The scripts check more than before. A wrong reason code, and a legend with two flags exchanged, went unnoticed the first time and are noticed now. What a requirement line or a sentence says in words is still held by no script: "to `now`" changed to "to 0" in `LIFE-117` passes both. The heading of `parts_prose.py` now says so itself. That matters to a builder in one way: the lines have to be read, and a green script is no proof of them.
+
+## 3. What I ran at `de7851bc`
+
+| Run | Result |
+|---|---|
+| My model over the examples, also with a restart at every barrier | 47 of 47, 2,027 values, 0 differences, no invariant violated |
+| My model over the vectors | 170 of 170, 71,475 records, no invariant violated. They lack stand-in, as is known |
+| My model against both of the author's, 150 new streams, first seed 91000 | 29,230 records, 4,872 barriers, 0 differences; the change from version 4 to 5 in each |
+| The author's `parts_check.py examples`, `vectors`, `planted`; `parts_prose.py` | 47 of 47 with 2,928 values each; 170, 0 differences; the last rows of the planted images right; 631 numbers raised, 0 not noticed |
+| The author's `lines_check.py`, `sections_check.py` | 250 new lines, none lost or double; 134 old ones changed, no marker changed; 265 references, all exist |
+
+My reader of the examples had to learn the word "stamped". The rules in my model did not change.
+
+I made no Rust run. The fix changes `proof-design.md` and `world-design.md`. The one table of the proof design that a Rust test reads is the same byte for byte, and `world-specs.md`, which the other test reads, is not touched.
+
+## 4. A part or a reversal that overtakes the advice
+
+My first look said that this rule was missing from both texts and had to be written at the merge. **It is written, and it answers what I asked.** `LIFE-118` rules on the part: it is posted, ends the approval with `NO_APPROVAL`, and no hold is created later, whatever the advice says. `LIFE-119` rules on the reversal: it waits, and the step that finds the approval advised creates the whole hold and releases the reversed part. This is reading A of the ruling for both. It is also what each text already said about its own nearest case: a clearing before its advice in version 6, and a part or a reversal before its request in version 7.
+
+I added stand-in to my model from `stand-in-design.md` §2 to §6. **With reading A it gives every value of both cases:** P24 with 81 values, B19 with 72, 0 differences. The other readings fail:
+
+| Reading | P24 | B19 |
+|---|---|---|
+| A, as ruled | right | right |
+| B, the first part counts as the news | 18 values differ; the request for 38,000 is refused | not concerned |
+| C, the approval goes on waiting | 16 values differ; the same request is refused | not concerned |
+| The reversal ends the approval at once | not concerned | 5 values differ |
+
+I knew the stated values when I ran this. B19 takes back the whole amount, so a partial reversal before the advice has a requirement line and no example. The fresh reader's page `7-READER.md` found that before me, with the streams that are missing; I did not repeat it.
+
+Reading A is still the coordinator's ruling and not Julian's. The question for a specialist stands: does an issuer place a hold for the rest when the advice comes after the first part?
+
+## 5. Not verified in the second look
+
+- The rest of the joined line, and version 7 against any program.
+- The invariants on P24 and B19: I compared values only.
+- My stand-in addition on random streams. It was made for these two cases.
+- The author's long runs (`compare`, `misreadings`, `raised`, `attacks`) at `de7851bc`.

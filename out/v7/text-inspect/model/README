@@ -9,6 +9,8 @@ random_v7.py STREAMS SEED [--author DIR] [--plain]
                      with DIR (the directory approval-parts), against parts_a and parts_b; --plain leaves out reversals and parts
 world_v7.py DIR [FIRST END]
                      the author's generated set `parts` and each mutation kind 54 to 68 through my model, with my own W21 and W22
+second_look.py cases PAGE | line PAGE
+                     the second look: seven wrong programs against the examples; P24 and B19 of the joined line, with stand-in added to the model
 planted_v7.py        the 11 planted images of proof-design section 17.4, judged by my invariants
 tools/plant.py       28 errors of mine in parts_a.py: what notices them; tools/silent.py: which of them pass every invariant
 tools/plant_docs.py  23 errors of mine in the pages: which of the author's scripts notices them
