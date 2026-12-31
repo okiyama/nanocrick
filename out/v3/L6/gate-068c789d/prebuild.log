@@ -861,3 +861,4 @@ warning: `nanocrick-abi` (manifest) generated 1 warning
   Executable tests/settle.rs (target/release/build/nc-gym-card/1f86d971fe0ce2a9/out/settle-1f86d971fe0ce2a9)
 2026-12-30T21:06:30-05:00
 queued for the lock at 2026-12-30T21:06:30-05:00
+lock taken at 2026-12-31T12:49:08-05:00

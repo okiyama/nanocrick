@@ -1,0 +1,195 @@
+== lock had 2026-12-31T12:46:26-05:00 load 14.89 13.16 13.06 suspend lines 18
+-- plants 2026-12-31T12:46:27-05:00
+BASELINE	tests/settle.rs	exit 0	45 tests	not ok: []	4.6s	load 14.18
+BASELINE	tests/ops.rs	exit 0	2 tests	not ok: []	0.4s	load 14.18
+BASELINE	tests/wire.rs	exit 0	1 tests	not ok: []	0.0s	load 14.18
+BASELINE	tests/proof-core.rs	exit 0	20 tests	not ok: []	4.8s	load 13.60
+BASELINE	tests/proof-check.rs	exit 0	11 tests	not ok: []	0.5s	load 13.60
+BASELINE	src/lib.rs	exit 0	7 tests	not ok: []	27.5s	load 10.02
+BASELINE	tests/proof-errors.rs	exit 0	2 tests	not ok: []	1.0s	load 10.02
+RED	SETTLE-069	tests/settle.rs	exit 101	red: fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee	green: 	0.7s	load 10.02
+RED	SETTLE-069b	tests/settle.rs	exit 101	red: fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee	green: fees::a_fee_after_the_last_close_of_the_range_stays_in_the_ledger, fees::a_fee_reaches_the_greatest_balance_and_wraps_only_beyond_the_64_bits, fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark, fees::a_close_moves_the_fee_from_the_ledger_onto_the_statement_whatever_the_mark, fees::a_stream_in_which_no_minimum_is_missed_gives_the_same_run_at_versions_2_and_3, fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement, fees::f10_a_due_day_on_the_28th_of_february_is_followed_by_the_1st_of_march_or_by_the_29th, fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none, fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing, fees::f11_the_look_back_over_six_cycles_does_not_stop_at_the_end_of_the_year, fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee, fees::f0_and_f1_a_missed_minimum_costs_the_first_amount_and_one_a_cycle_later_the_repeat_amount, fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account, fees::f15_a_capped_fee_counts_as_a_fee, fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone, fees::f18_a_statement_whose_due_day_comes_after_the_next_close_brings_no_fee, fees::f22_a_repeat_amount_below_the_first_is_charged_as_given_and_amounts_of_0_charge_nothing, fees::a_passed_test_in_a_step_that_closes_no_cycle_depends_on_no_statement_but_the_last, fees::f19_with_cycle_day_28_the_fees_of_f11_stand_on_statements_that_close_on_the_28th, fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent, fees::f5_a_fee_on_a_small_balance_is_no_greater_than_the_balance, fees::f4_a_fee_is_no_greater_than_the_minimum_that_was_missed, fees::f21_a_fee_two_cycles_ago_brings_the_repeat_amount_over_the_turn_of_the_year, fees::on_a_day_that_is_due_day_and_closing_day_the_new_statement_carries_the_fee, fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee, fees::f7_an_account_that_owes_nothing_misses_no_minimum, fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee, fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is, fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee, fees::f3_a_fee_seven_cycles_ago_no_longer_counts, fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance, fees::a_manifest_with_a_late_fee_amount_above_65535_gives_no_run_constants, fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows, fees::with_both_amounts_zero_a_stream_with_missed_minimums_gives_the_same_run_at_versions_2_and_3, fees::at_versions_1_and_2_the_two_new_fields_stay_zero_and_the_amounts_change_nothing, fees::assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place, fees::the_fee_is_the_lesser_of_the_amount_and_the_missed_minimum_in_all_its_32_bits, fees::a_run_resumed_after_a_fee_charges_the_repeat_amount_at_the_next_missed_minimum, fees::at_version_2_the_bytes_of_version_3_are_neither_read_nor_written, fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name	3.3s	load 9.69
+RED	SETTLE-072	tests/settle.rs	exit 101	red: fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none, fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent	green: 	0.0s	load 9.69
+RED	SETTLE-073	tests/settle.rs	exit 101	red: fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none, fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee, fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee	green: 	0.1s	load 9.69
+RED	SETTLE-074	tests/settle.rs	exit 101	red: fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows	green: 	0.0s	load 9.69
+RED	SETTLE-075	tests/settle.rs	exit 101	red: fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows, fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is	green: 	0.0s	load 9.69
+RED	SETTLE-091	tests/settle.rs	exit 101	red: fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark, fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing, fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee	green: 	0.1s	load 9.69
+RED	SETTLE-092	tests/settle.rs	exit 101	red: overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick, overtaken::a_step_credits_43_bits_as_money_and_takes_no_owed_number_for_cents	green: 	0.1s	load 9.69
+RED	SETTLE-093	tests/settle.rs	exit 101	red: overtaken::t6a_an_overtaken_payment_in_time_avoids_the_fee	green: overtaken::t6b_an_overtaken_payment_after_the_due_step_is_credited_and_takes_no_fee_back	0.5s	load 9.69
+RED	STMT-059	tests/settle.rs	exit 101	red: fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance	green: 	0.0s	load 9.69
+RED	STMT-061	tests/settle.rs	exit 101	red: fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone, fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement	green: 	0.1s	load 9.69
+RED	AUTH-056	tests/ops.rs	exit 101	red: overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says, overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says	green: 	0.0s	load 9.69
+RED	AUTH-074	tests/ops.rs	exit 101	red: overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says, overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says	green: 	0.0s	load 9.69
+RED	WIRE-141	tests/wire.rs	exit 101	red: at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name	green: 	0.0s	load 9.69
+RED	STMT-063	tests/proof-core.rs	exit 101	red: fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them	green: 	0.4s	load 9.69
+RED	STMT-064	tests/proof-core.rs	exit 101	red: fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day	green: fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day	2.3s	load 9.24
+RED	STMT-075	tests/proof-core.rs	exit 101	red: fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day	green: 	0.3s	load 9.24
+RED	STMT-101	tests/proof-core.rs	exit 101	red: fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day	green: 	0.6s	load 9.24
+RED	STMT-103	tests/proof-core.rs	exit 101	red: fees::a_statement_of_version_3_shows_the_fee_the_total_and_the_greater_amount_before_the_mark, fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1	green: fees::a_fee_flag_below_version_3_is_refused_whatever_stream_the_directory_holds, fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees, fees::the_default_directory_name_of_a_mutated_stream_of_version_3_hashes_the_version_before_the_mutations, fees::the_default_directory_name_of_version_3_hashes_its_own_version_line, fees::the_refusal_of_a_rules_version_names_the_three_that_exist, fees::the_set_and_the_flags_give_the_version_and_the_amounts_wherever_they_stand, fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists, fees::the_usage_text_names_version_3_the_set_fees_and_both_amounts, fees::every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_3, fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day, fees::a_run_of_a_worked_example_prints_the_sums_of_the_page, fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them, fees::the_total_of_a_year_runs_on_past_the_twelfth_statement_of_the_account, fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts, fees::purchases_payments_and_fees_account_for_the_posted_balances_of_every_fee_case, fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day, fees::below_version_3_no_line_names_a_late_fee_or_a_total_of_fees, fees::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_3_too	6.3s	load 8.74
+RED	INV-002	tests/proof-check.rs	exit 101	red: late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle	green: 	0.1s	load 8.74
+RED	INV-003	tests/proof-check.rs	exit 101	red: late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle	green: 	0.1s	load 8.74
+RED	INV-004	tests/proof-check.rs	exit 101	red: late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle	green: 	0.1s	load 8.74
+RED	INV-013	tests/proof-check.rs	exit 101	red: late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field	green: 	0.0s	load 8.74
+RED	INV-019	tests/proof-check.rs	exit 101	red: late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean	green: 	0.1s	load 8.74
+RED	INV-030	tests/proof-check.rs	exit 101	red: late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement	green: 	0.1s	load 8.74
+RED	INV-033	tests/proof-check.rs	exit 101	red: overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier, overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant	green: 	0.2s	load 8.74
+RED	INV-036	tests/proof-check.rs	exit 101	red: late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before, late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too	green: 	0.7s	load 8.74
+RED	INV-037	tests/proof-check.rs	exit 101	red: late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements	green: 	0.2s	load 8.74
+RED	INV-038	tests/proof-check.rs	exit 101	red: late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved, late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped	green: 	0.1s	load 8.74
+RED	WIRE-143	tests/proof-core.rs	exit 101	red: fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts	green: 	0.0s	load 8.74
+RED	RUN-036	src/lib.rs	exit 101	red: run::inputs::tests::a_manifest_of_another_rules_version_is_refused	green: 	0.0s	load 8.74
+RED	PROOF-944	tests/proof-errors.rs	exit 101	red: defects::only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement	green: defects::a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name	1.3s	load 8.44
+RED	PROOF-1055	tests/proof-core.rs	exit 101	red: fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees, fees::a_run_of_a_worked_example_prints_the_sums_of_the_page	green: 	0.2s	load 8.44
+RED	PROOF-1072	src/lib.rs	exit 101	red: proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name	green: proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself	24.1s	load 7.04
+RED	PROOF-1079	src/lib.rs	exit 101	red: proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees, proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself	green: 	0.9s	load 6.79
+RED	PROOF-1081	src/lib.rs	exit 101	red: proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions	green: 	0.7s	load 6.79
+RED	PROOF-1179	src/lib.rs	exit 101	red: proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case	green: 	3.0s	load 6.79
+2f78190d55a2b655a40af7376931eb9ee675f37e64a756cf6637b3e7e55bc87e  /tmp/claude-1000/s/932045526554/scratchpad/insp/rel/target/release/card-year
+run slice exit 0 digest     fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c
+run payments exit 0 digest     9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962
+run fees exit 0 digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+statements exit 0
+epoch 366, 446464 bytes, /tmp/claude-1000/s/932045526554/scratchpad/insp/work/fees/export.bin
+export exit 0
+epochs compared: 366   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366)
+egress and dead letters are equal over their whole length
+compare all exit 0
+table: 624 LEDGER and STATEMENT slots, 0 differ
+statements: 576 lines by the model, 576 printed, 0 differ
+records 7301, fees 210 {'first': 52, 'repeat': 158} sum 536832, capped 59, after a part payment 37, accounts charged 47
+payments out of turn credited 0, lost 0, rejected records 0
+# days [21392, 21454, 21666] with fees [3, 3, 4]
+tick:58:1130:-@3/b4096/r1024/v0+0,0,0x0000000000000000
+commit:120:5:~201@1,2/b7/r4/v0+100,45,0x00000000000000a5
+source:121:2412:-@2,1/b64/r16/v0+0,300,0x000000000000beef
+tick:332:6647:-@3/b4096/r1024/v0+0,0,0x0000000000000000
+egress:333:1851:77@1,1,1/b16/r8/v1+0,0,0x0000000000000000
+kills exit 0
+--kill-at tick:58:1130:-@3/b4096/r1024/v0+0,0,0x0000000000000000  # life 0: given, survivor 57
+--kill-at commit:120:5:100@1,2/b7/r4/v0+100,45,0x00000000000000a5  # life 1: given, cached, write_at, survivor 119
+--kill-at source:121:2412:-@2,1/b64/r16/v0+0,300,0x000000000000beef  # life 2: given, survivor 120
+--kill-at tick:332:6647:-@3/b4096/r1024/v0+0,0,0x0000000000000000  # life 3: given, survivor 331
+--kill-at egress:333:1851:77@1,1,1/b16/r8/v1+0,0,0x0000000000000000  # life 4: given, survivor 332
+--kill-at finish@3/b4096/r1024/v0+0,0,0x0000000000000000  # life 5: finish
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+accounts 17 (5, 11) (0, 8) ledger slots 66 statement slots 168 105
+0-unchanged.bin
+  exit 0
+skipped    V14: nothing says whether the barrier is clean
+skipped    V15: nothing says whether the barrier is clean
+skipped    V16: nothing says whether the barrier is clean
+skipped    V17: no egress file
+skipped    V18: no image of an earlier epoch
+skipped    V21: nothing says whether the barrier is clean
+skipped    V22: no ingress
+skipped    V23: no image of an earlier epoch
+1-open-fee-one-cent-less.bin
+  exit 1
+skipped    V14: nothing says whether the barrier is clean
+skipped    V15: nothing says whether the barrier is clean
+skipped    V16: nothing says whether the barrier is clean
+skipped    V17: no egress file
+skipped    V18: no image of an earlier epoch
+skipped    V21: nothing says whether the barrier is clean
+skipped    V22: no ingress
+skipped    V23: no image of an earlier epoch
+failed: V25: epoch 366, slot 66, field cycle_late_fee: expected 2900, found 2899
+2-first-amount-for-a-repeat.bin
+  exit 1
+skipped    V14: nothing says whether the barrier is clean
+skipped    V15: nothing says whether the barrier is clean
+skipped    V16: nothing says whether the barrier is clean
+skipped    V17: no egress file
+skipped    V18: no image of an earlier epoch
+skipped    V21: nothing says whether the barrier is clean
+skipped    V22: no ingress
+skipped    V23: no image of an earlier epoch
+failed: V24: epoch 366, slot 168, field late_fee: expected 2900, found 2000
+3-minimum-without-the-fee.bin
+  exit 1
+skipped    V14: nothing says whether the barrier is clean
+skipped    V15: nothing says whether the barrier is clean
+skipped    V16: nothing says whether the barrier is clean
+skipped    V17: no egress file
+skipped    V18: no image of an earlier epoch
+skipped    V21: nothing says whether the barrier is clean
+skipped    V22: no ingress
+skipped    V23: no image of an earlier epoch
+failed: V19: epoch 366, slot 105, field minimum_due: expected 3470, found 2500
+4-reserved-byte-57.bin
+  exit 1
+skipped    V14: nothing says whether the barrier is clean
+skipped    V15: nothing says whether the barrier is clean
+skipped    V16: nothing says whether the barrier is clean
+skipped    V17: no egress file
+skipped    V18: no image of an earlier epoch
+skipped    V21: nothing says whether the barrier is clean
+skipped    V22: no ingress
+skipped    V23: no image of an earlier epoch
+failed: V13: epoch 366, slot 66, field reserved: expected 0, found 0x01 at byte 57
+-- end 2026-12-31T12:48:05-05:00
+-- breaks
+B-104 (fixed: 65 from every command)
+    exit 0 : 
+  run --dir d4
+    exit 65 : card-year: CARD-E-MANIFEST: /tmp/claude-1000/s/932045526554/scratchpad/insp/work/breaks/d4/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer
+  check d4
+    exit 65 : card-year: CARD-E-MANIFEST: d4/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+  check-stream d4
+    exit 65 : card-year: CARD-E-MANIFEST: d4/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+  report summary d4
+    exit 65 : card-year: CARD-E-MANIFEST: d4/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+  compare d4
+    exit 65 : card-year: CARD-E-MANIFEST: d4/ingress.manifest: not a manifest of the card year: "statements_per_account = 1\n" stands where the line payer_classes belongs
+B-089 (fixed: usage error)
+    exit 0 : 
+    exit 64 : 
+B-098 (fixed: 64 and no file)
+    exit 64 : 
+    exit 64 : 
+    exit 64 : 
+    exit 64 : 
+B-103 (epochs.tsv refused with 65; sp.a still waits, 124)
+  export d3
+    exit 65
+  check d3
+    exit 65
+  report summary d3
+    exit 65
+  compare d3
+    exit 65
+  sp.a: exit 124
+B-099 (open: 65 CARD-E-FOREIGN-FILE)
+    exit 0 : 
+    exit 0 : 
+    exit 65 : card-year: CARD-E-FOREIGN-FILE: /tmp/claude-1000/s/932045526554/scratchpad/insp/work/breaks/d9/kill-7-1/killed/kill-7-1: no command of card-year makes this, and the command would remove it; nothing wa
+B-100 (open: 64, and new/ is left)
+    exit 64 : 
+command.lock ingress.bin ingress.manifest kill-7-1 
+B-105/B-106 plants, old (96abff4b), proof-evidence:cargo_test_runs_each_suite
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.20s
+B-105/B-106 plants, old (96abff4b), proof-sim:build_their_pipelines_with_assemble
+test the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.01s
+B-105/B-106 plants, bk (068c789d), proof-evidence:cargo_test_runs_each_suite
+test tiers::cargo_test_runs_each_suite_of_the_fast_tier_at_the_scale_fast ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 2.62s
+B-105/B-106 plants, bk (068c789d), proof-sim:build_their_pipelines_with_assemble
+test the_suites_sim_power_and_errors_build_their_pipelines_with_assemble_and_in_no_other_way ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.02s
+-- end breaks 2026-12-31T12:48:13-05:00
+-- documents of the merge result
+proof-matrix:prints_the_digests_the_readme_shows: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 98 filtered out; finished in 51.12s
+proof-evidence:evidence::: test result: ok. 23 passed; 0 failed; 1 ignored; 0 measured; 98 filtered out; finished in 0.29s
+proof-evidence:breaks_md: test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 119 filtered out; finished in 0.07s
+-- end documents 2026-12-31T12:49:05-05:00
+-- January at version 3 against the oracle
+run exit 0 digest     110d6ff54f686d66921d06c84b6638b2b74c3ad98d8e7d02a921985d74adf46d
+epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+egress and dead letters are equal over their whole length
+compare exit 0
+violations 0
+judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+check exit 0
+== end rc=0 2026-12-31T12:49:08-05:00 load 2.84 8.85 11.45 suspend lines 18

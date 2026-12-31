@@ -8,15 +8,15 @@
    - All 15 older fixture files are unchanged; five new texts were added under `fixtures/payments/`.
    - Of 211 long hexadecimal constants (digests and pins) none is gone from any file.
    - 2,503 tests before, 2,786 after. 45 names are gone; each has a successor, renamed or widened to version 3. 120 test bodies changed. Those I read ask for more than before or put 4 for 3 as the unknown version. No older test became ignored.
-   - Whether these tests pass is for the gate to show.
+   - Whether all of these tests pass is for the gate to show.
 3. **Synthetic data.** No name of a person, bank, shop or card network and no number of 13 to 19 digits that could be a card stands in the added lines of the four specs files. "Mastercard" stands twice in the README diff, in a sentence that was there before. (Script.)
-4. **`BREAKS.md`.** B-001 to B-106 without a gap. (Script.) Version 3 entered B-104 to B-106 and closed B-101. Reproductions of B-089, B-098, B-099, B-100, B-103, B-104, B-105 and B-106 are written (`inspect/breaks.sh`) and **pending**; B-105 and B-106 are tried at `96abff4b`, where they are said to happen, and here.
+4. **`BREAKS.md`.** B-001 to B-106 without a gap. (Script.) Version 3 entered B-104 to B-106 and closed B-101. I ran eight reproductions, and each does what its entry says. Fixed, and seen to be fixed: B-089, B-098, B-104. Open, and seen to happen: B-099, B-100. Half closed: B-103 is refused for `epochs.tsv` and still waits for `sp.a`. B-105 and B-106: the planted fault passes the tests at `96abff4b` and is caught at `068c789d`.
 
 ## The money
 
 **The model.** `inspect/latefee_model.py` was written from the rules text alone. It agrees with ten accounts I worked by hand over three statements and with the stated cases F0 to F22, except F16, which has two accounts and was not tried (33 checks).
 
-**Against the pipeline, on an older stream.** I tried my driver on a copy of the `fees` run that an earlier inspector left (made on 29 December, at another revision). All 624 ledger and statement slots of the last savepoint are equal byte for byte; the hold amounts are taken from the table and not modelled. The stream has 7,301 records and 210 fees, 536,832 cents in all: 52 first and 158 repeat, 59 cut to the missed minimum, 37 after a part payment. That is the README's figure. The stream has **no payment out of turn**, so `fees` says nothing about that part of version 3; `hostile-fees` and the worked cases T1 to T14 do. The run at `068c789d` is **pending**.
+**Against the pipeline.** On the generated set `fees` at `068c789d`, release build: all 624 ledger and statement slots of the last savepoint are equal byte for byte, and all 576 printed statement lines are equal. The hold amounts are taken from the table and not modelled. The stream has 7,301 records and 210 fees, 536,832 cents in all, which is the README's figure: 52 first and 158 repeat, 59 cut to the missed minimum, 37 after a part payment. The oracle agrees with the same run at all 366 savepoints and in both output files (`compare --epochs all`), so model, pipeline and oracle say the same. The stream has **no payment out of turn**, so `fees` says nothing about that part of version 3; `hostile-fees` and the worked cases T1 to T14 do. My model did not run on those streams.
 
 **Against Regulation Z**, 12 CFR Part 1026, eCFR issue of 2026-12-22, fetched on 30 December. 1026.52 has not been amended since 14 May 2024. (Read.)
 
@@ -35,14 +35,14 @@
 
 ## What the proof really proves
 
-- **Pipeline against oracle at version 3.** `fees` (366 savepoints), `hostile-fees` (364), 28 fee streams and 17 streams of overtaken payments are compared at every savepoint, with both output files. January at version 3 is in no suite and was not compared at all: finding 4. The year at version 3 was compared at the last savepoint only. The requirement lines I read promise no more, and `RESULTS.md` says it in words for the year. (Read, and the logs of the closing lane.)
+- **Pipeline against oracle at version 3.** `fees` (366 savepoints), `hostile-fees` (364), 28 fee streams and 17 streams of overtaken payments are compared at every savepoint, with both output files. January at version 3 is in no suite; it was compared by hand, by the coordinator and by me. The year at version 3 was compared at the last savepoint only. The requirement lines I read promise no more, and `RESULTS.md` says it in words for the year. (Read, and the logs of the closing lane.)
 - **Mutants** (small wrong changes that a named test must catch). The list has 90. The 38 new ones ran once, at `8bc45d92`: 38 caught. The 52 older ones ran at `e95ce4820f36`, before version 3, and never since. No line and no sentence of the README claims a run of all 90; the README states the split.
-- **Kills.** The suite kills one version 3 case, F0. Five kills of my own on `fees` are **pending**: at the settlement of two days with many fees, inside the write of a savepoint, at a payment, and in the middle of an output record.
-- **Damaged tables.** Four tables with one wrong value each, and one unchanged, are made by `inspect/fees_driver.py` for the checker; **pending**.
+- **Kills.** The suite kills one version 3 case, F0. I killed one run of `fees` five times: at the settlement of two days with three and four fees, inside the write of a savepoint, at a payment, and in the middle of an output record. All five landed, and the run ended with the digest of the run without kills.
+- **Damaged tables.** `check` on four images with one wrong value each, exit 1 every time, naming the right rule, slot and field: an open fee one cent low (V25), a first amount for a repeat (V24), a minimum without the fee (V19), a reserved byte (V13). The unchanged image passes.
 
 ## Figures in README and RESULTS
 
-By script (`inspect/trace_figures.py`), 67 of the 68 figures and output lines added to the two pages stand in the logs of the closing lane. The 68th is a list that the README shortens with "…"; its count, 364, is in the log. The measured revision `78397d16` and `068c789d` differ in the two pages only. My own runs of the three digests that PROOF-757 names (`slice`, `payments`, `fees`) are **pending**.
+By script (`inspect/trace_figures.py`), 67 of the 68 figures and output lines added to the two pages stand in the logs of the closing lane. The 68th is a list that the README shortens with "…"; its count, 364, is in the log. The measured revision `78397d16` and `068c789d` differ in the two pages only. My own runs of the three digests that PROOF-757 names (`slice`, `payments`, `fees`) gave exactly the digests the README shows.
 
 ## Open points that go on
 
@@ -52,11 +52,7 @@ By script (`inspect/trace_figures.py`), 67 of the 68 figures and output lines ad
 
 ## Not verified
 
-- Everything marked pending. No test has been run by me, and I have not seen the gate pass.
+- The whole test suite: I ran 88 chosen tests without a plant, all green, and have not seen the gate pass.
 - The full list of 90 mutants, the scale `long` and the year at version 3: I did not run them and do not plan to.
 - The proof, engine and world design texts were read only where a changed line led there, and the oracle's code not at all; I rely on the comparison of its outputs.
 - The court orders on the 2024 late fee rule, which §13 relies on.
-
-## To finish
-
-The queued turn runs `/tmp/claude-1000/s/932045526554/scratchpad/insp/turn1.sh` once, whichever of its two queued calls gets the lock first, and copies its log to `inspect/turn1.log`. Plant results go to `inspect/plants-run.tsv`; `inspect/plant_table.py` prints the table above from them.

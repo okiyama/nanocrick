@@ -1,0 +1,595 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s
+     Running unittests src/lib.rs (target/debug/build/nanocrick/0eb8b3ea01825143/out/nanocrick-0eb8b3ea01825143)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/surface.rs (target/debug/build/nanocrick/998874dd82757b13/out/surface-998874dd82757b13)
+
+running 4 tests
+test the_root_and_prelude_items_are_the_core_items_themselves ... ok
+test the_repository_readme_quickstart_is_the_crate_readme_quickstart ... ok
+test the_facade_reexports_the_abi_and_the_core_modules_under_their_names ... ok
+test a_pipeline_built_from_facade_items_runs_and_commits ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/wasm_build.rs (target/debug/build/nanocrick/0a04706628284f14/out/wasm_build-0a04706628284f14)
+
+running 2 tests
+test nanocrick_without_default_features_builds_for_wasm32_with_the_in_memory_subset ... ok
+test nanocrick_without_default_features_provides_none_of_the_fs_items ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.73s
+
+     Running unittests src/lib.rs (target/debug/build/nanocrick-abi/83d7c9ee5107fa46/out/nc_abi-83d7c9ee5107fa46)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/application.rs (target/debug/build/nanocrick-abi/d39461f241d295c1/out/application-d39461f241d295c1)
+
+running 7 tests
+test is_application_splits_each_id_space_at_its_high_bit ... ok
+test payload_accessors_read_and_write_little_endian_integers_at_any_offset ... ok
+test payload_views_copy_the_64_payload_bytes_to_and_from_a_pod_type ... ok
+test a_payload_field_ending_past_byte_63_panics_on_write - should panic ... ok
+test a_payload_field_ending_past_byte_63_panics_on_read - should panic ... ok
+test application_ranges_are_the_upper_halves_in_the_copybooks_the_header_and_the_binding ... ok
+test a_payload_view_of_another_size_does_not_compile ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
+
+     Running tests/c_header.rs (target/debug/build/nanocrick-abi/eb12247b8cd31c85/out/c_header-eb12247b8cd31c85)
+
+running 4 tests
+test header_fails_to_compile_for_big_endian_targets ... ok
+test header_compiles_without_diagnostics_as_c11_and_cxx17 ... ok
+test rust_layout_listing_matches_c_header_for_every_fields_txt_row ... ok
+test tier1_exports_match_header_signatures_in_plain_and_prefixed_form ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/copybooks.rs (target/debug/build/nanocrick-abi/1bf987bc81a89146/out/copybooks-1bf987bc81a89146)
+
+running 1 test
+test copybook_lines_fit_72_columns_and_contain_no_tabs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/crc.rs (target/debug/build/nanocrick-abi/c41abbe234411f9a/out/crc-c41abbe234411f9a)
+
+running 3 tests
+test fraud_known_answer_record_crc ... ok
+test record_crc_covers_all_bytes_with_crc_field_as_zero ... ok
+test the_word_at_a_time_crc_equals_the_bitwise_definition_for_every_length_and_offset ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/layout.rs (target/debug/build/nanocrick-abi/4c342f23022f62d8/out/layout-4c342f23022f62d8)
+
+running 10 tests
+test multi_byte_fields_are_little_endian_twos_complement ... ok
+test op_info_and_op_ctx_have_copybook_sizes_and_offsets ... ok
+test ring_header_is_384_bytes_with_separated_cursors ... ok
+test savepoint_header_is_128_bytes_with_copybook_offsets ... ok
+test dlq_op_host_constant_is_0xff_in_rust_header_and_copybook ... ok
+test entity_profile_has_z_fields_at_copybook_offsets ... ok
+test state_slot_is_64_bytes_with_account_profile_offsets ... ok
+test tubulin_dimer_profile_has_copybook_offsets ... ok
+test wire_record_is_128_bytes_with_copybook_offsets ... ok
+test account_windowed_profile_places_window_head_reserved_and_buckets_at_copybook_bytes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/nanocrick-core/b490153a51a8d06b/out/nc_core-b490153a51a8d06b)
+
+running 5 tests
+test validate::tests::the_hot_path_crc_equals_the_abi_definition ... ok
+test savepoint::tests::export_deletes_an_invalid_tmp_and_leaves_f_untouched ... ok
+test savepoint::tests::leaves_are_independent_of_the_hashing_threads ... ok
+test pipeline::ring::tests::batches_arrive_in_order_stop_after_a_boundary_and_respect_the_capacity ... ok
+test pipeline::ring::tests::delivers_in_order_across_threads_and_reports_disconnects ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+     Running tests/alloc.rs (target/debug/build/nanocrick-core/e381a474c68ca218/out/alloc-e381a474c68ca218)
+
+running 1 test
+test steady_state_processing_does_not_allocate_per_record ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.45s
+
+     Running tests/application.rs (target/debug/build/nanocrick-core/81ea434c2d9acdbc/out/application-81ea434c2d9acdbc)
+
+running 6 tests
+test an_application_layout_is_known_only_to_the_pipeline_configured_with_it ... ok
+test application_records_keep_every_other_envelope_rule_in_order ... ok
+test validation_and_the_record_forms_neither_read_nor_change_the_payload ... ok
+test layout_and_profile_ids_outside_the_catalogue_and_application_ranges_are_usage_errors ... ok
+test a_pipeline_runs_an_application_layout_and_profile_end_to_end ... ok
+test savepoints_carry_the_application_profile_and_restore_compares_it ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/commit.rs (target/debug/build/nanocrick-core/7c788b8c886095f6/out/commit-7c788b8c886095f6)
+
+running 7 tests
+test end_of_stream_without_checkpoint_commits_nothing ... ok
+test creation_commit_goes_through_tmp_and_rename ... ok
+test in_place_commit_writes_only_dirty_pages_and_their_trailer_pages ... ok
+test target_alternates_away_from_the_latest_valid_epoch ... ok
+test a_full_rewrite_of_a_target_this_process_committed_is_in_place ... ok
+test a_damaged_target_is_replaced_by_a_whole_image_of_the_exact_size ... ok
+test the_first_commit_after_a_restore_replaces_the_other_file ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/commit_bytes.rs (target/debug/build/nanocrick-core/e679238f474a0e52/out/commit_bytes-e679238f474a0e52)
+
+running 1 test
+test c5_in_place_commit_rewrites_only_dirty_pages_their_trailer_page_and_the_header ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/commit_form.rs (target/debug/build/nanocrick-core/33b2a1908a4604a0/out/commit_form-33b2a1908a4604a0)
+
+running 2 tests
+test a_creation_commit_that_fails_up_to_its_rename_leaves_both_images_as_they_were ... ok
+test a_target_of_unknown_content_is_replaced_and_a_known_one_written_in_place ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/export.rs (target/debug/build/nanocrick-core/e277ee9ec4a5a26e/out/export-e277ee9ec4a5a26e)
+
+running 5 tests
+test inspect_reports_slab_write_offset_after_barrier_timestamp_ns ... ok
+test export_refuses_an_output_path_naming_a_savepoint_file ... ok
+test read_only_commands_never_touch_savepoint_files ... ok
+test export_writes_the_latest_valid_file_atomically ... ok
+test export_selects_the_latest_valid_file_of_a_and_b ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/forms.rs (target/debug/build/nanocrick-core/4505daa4104a7a21/out/forms-4505daa4104a7a21)
+
+running 2 tests
+test egress_record_sets_alert_zeroes_scratch_and_recomputes_crc ... ok
+test dlq_record_is_byte_exact_except_bytes_45_to_47 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/image.rs (target/debug/build/nanocrick-core/a59e82b9bf186af4/out/image-a59e82b9bf186af4)
+
+running 3 tests
+test load_copies_the_slot_region_and_keeps_the_tail_zero ... ok
+test slots_mut_is_exactly_slot_count_slots_and_aliases_the_table_bytes ... ok
+test image_equals_the_file_a_creation_commit_writes_and_validates ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/injector.rs (target/debug/build/nanocrick-core/70f4fe19f1d69c3d/out/injector-70f4fe19f1d69c3d)
+
+running 4 tests
+test budget_window_starts_full_and_rolls_over_16_commits ... ok
+test barriers_are_injected_no_sooner_than_the_budget_allows ... ok
+test injected_checkpoints_are_recorded_in_the_ingress_log ... ok
+test commit_stats_report_the_bytes_of_a_commit ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/migration.rs (target/debug/build/nanocrick-core/32811cb5155b3b48/out/migration-32811cb5155b3b48)
+
+running 3 tests
+test migration_accepts_only_reachable_intact_old_layouts ... ok
+test current_layout_restore_is_unchanged_by_a_registry ... ok
+test old_layout_savepoint_restores_through_the_migration_step ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/operator_protocol.rs (target/debug/build/nanocrick-core/602e056bd009cf93/out/operator_protocol-602e056bd009cf93)
+
+running 11 tests
+test default_apply_batch_skips_non_pass_and_stops_at_reject ... ok
+test abi_version_mismatch_fails_construction ... ok
+test profile_or_layout_mismatch_fails_construction ... ok
+test out_of_range_verdicts_are_never_narrowed ... ok
+test halt_writes_nothing_further_and_reports_counters ... ok
+test host_resumes_at_recs_plus_m ... ok
+test first_operator_reject_dead_letters_without_restore ... ok
+test operator_panic_is_fatal_trap ... ok
+test misplaced_or_unknown_verdicts_are_fatal_protocol_violations ... ok
+test a_changed_verdict_on_a_skipped_record_is_a_fatal_protocol_violation ... ok
+test out_of_range_batch_verdicts_are_never_narrowed ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/phases.rs (target/debug/build/nanocrick-core/f0e5184b604d9bc9/out/phases-f0e5184b604d9bc9)
+
+running 1 test
+test the_restore_phase_measures_the_restore_protocol ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/power_cut.rs (target/debug/build/nanocrick-core/e337459fb94c0b24/out/power_cut-e337459fb94c0b24)
+
+running 10 tests
+test a_later_directory_sync_covers_a_failed_one ... ok
+test after_a_failed_sync_a_second_one_succeeds_and_the_pages_are_lost ... ok
+test a_power_cut_keeps_any_subset_of_the_unsynced_pages ... ok
+test a_power_cut_keeps_or_undoes_each_unsynced_name ... ok
+test a_power_cut_after_a_failed_commit_and_more_commits_of_the_same_store ... ok
+test a_power_cut_after_a_power_cut_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_one_interruption_and_a_restart_leaves_the_last_completed_commit ... ok
+test a_power_cut_after_an_interruption_and_a_migrating_restart_leaves_the_last_completed_commit ... ok
+test the_power_cut_test_reports_each_defective_store ... ok
+test a_power_cut_after_two_interruptions_leaves_the_last_completed_commit ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.02s
+
+     Running tests/restore.rs (target/debug/build/nanocrick-core/818371f28cccfc47/out/restore-818371f28cccfc47)
+
+running 12 tests
+test ingress_index_resumes_at_the_absolute_cursor ... ok
+test missing_sink_parent_directory_is_an_io_error ... ok
+test sinks_are_checked_against_committed_offsets_and_truncated ... ok
+test fresh_start_deletes_stale_tmp_and_sets_all_pages_dirty ... ok
+test ingress_reread_checks_crc_status_zero_fields_and_epoch_only ... ok
+test no_valid_file_fails_with_savepoint_invalid ... ok
+test a_lazy_sink_is_created_by_the_restore_that_truncates_it ... ok
+test two_valid_files_with_equal_epochs_is_an_invariant_failure ... ok
+test validation_reports_the_first_failing_check_in_order ... ok
+test restore_loads_slots_and_resets_dirty_sets ... ok
+test selects_greatest_epoch_then_checks_config ... ok
+test restored_epoch_is_the_last_committed_epoch_for_barrier_regression ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/restore_run.rs (target/debug/build/nanocrick-core/d346d28e6def3bfb/out/restore_run-d346d28e6def3bfb)
+
+running 4 tests
+test run_fails_when_the_ingress_is_shorter_than_the_committed_cursor ... ok
+test run_fails_when_the_record_before_the_cursor_is_not_the_committed_barrier ... ok
+test run_fails_when_the_egress_is_shorter_than_its_committed_offset ... ok
+test run_truncates_the_sinks_to_the_committed_offsets_before_it_resumes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/runtime.rs (target/debug/build/nanocrick-core/92a1620b8cfd72e1/out/runtime-92a1620b8cfd72e1)
+
+running 27 tests
+test bad_partitions_fail_construction ... ok
+test bytes_after_end_of_stream_are_ignored ... ok
+test a_source_io_error_never_outranks_a_buffered_record_fault ... ok
+test overlapping_ownership_or_too_long_chains_fail_construction ... ok
+test division_truncates_toward_zero_and_min_over_minus_one_is_min ... ok
+test counters_wrap_at_their_declared_width ... ok
+test c4_restore_reads_only_the_verified_barrier_before_the_cursor ... ok
+test an_operator_dividing_by_zero_is_an_operator_trap ... ok
+test each_stage_runs_on_its_own_thread ... ok
+test c7_dead_lettered_records_never_change_state ... ok
+test ownership_assertion_halts_on_foreign_writes ... ok
+test pass_at_the_last_operator_and_drop_count_as_dropped ... ok
+test end_of_input_at_a_record_boundary_stops_without_a_commit ... ok
+test ticks_are_counted_but_never_reach_operators ... ok
+test the_fault_with_the_smallest_ingress_index_wins_in_every_partition_batch_and_ring ... ok
+test stop_at_epoch_stops_after_the_commit_or_runs_to_the_end ... ok
+test stop_at_epoch_stops_at_the_first_committed_epoch_at_or_above_it ... ok
+test verify_ownership_calls_operators_one_record_at_a_time ... ok
+test zero_or_malformed_sizes_are_usage_errors ... ok
+test truncated_tail_fails_after_processing_every_complete_record ... ok
+test dropped_and_rejected_records_skip_later_operators ... ok
+test records_after_a_barrier_run_only_after_it_commits ... ok
+test checkpoint_syncs_egress_and_dlq_before_writing_the_target_savepoint ... ok
+test misbehaving_operators_halt_with_exit_70_in_every_partition ... ok
+test terminal_stage_writes_egress_and_dlq_in_ingress_order ... ok
+test stage_0_pulls_batch_size_records_only_after_handing_on_the_previous_pull ... ok
+test at_most_s_minus_1_rings_and_s_batches_of_records_are_in_flight ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+
+     Running tests/savepoint_format.rs (target/debug/build/nanocrick-core/13e8083c579b65e6/out/savepoint_format-13e8083c579b65e6)
+
+running 8 tests
+test header_crc_covers_bytes_0_to_123 ... ok
+test file_size_and_region_offsets ... ok
+test root_is_sha256_of_0x01_and_leaves ... ok
+test leaf_is_sha256_of_0x00_and_unpadded_chunk ... ok
+test padding_regions_are_written_zero_and_verified_zero ... ok
+test slab_write_offset_sits_at_header_bytes_104_to_111 ... ok
+test known_answer_vectors ... ok
+test validation_accepts_any_slab_write_offset ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/sidecar.rs (target/debug/build/nanocrick-core/2690ef0243ee0c3f/out/sidecar-2690ef0243ee0c3f)
+
+running 8 tests
+test a_source_implementing_only_pull_seek_and_len_keeps_the_default_sidecar_methods ... ok
+test a_restore_sidecar_error_fails_the_run_before_any_record ... ok
+test restore_runs_ingress_check_truncation_sidecar_then_the_stop_at_epoch_check ... ok
+test a_restore_failing_before_selection_leaves_the_sinks_and_sidecar_untouched ... ok
+test a_source_without_a_sidecar_commits_a_zero_cursor ... ok
+test restore_hands_the_selected_cursor_back_once_after_truncating_the_sinks ... ok
+test stage_0_reads_the_sidecar_cursor_once_per_valid_checkpoint_before_the_next_pull ... ok
+test each_commit_carries_the_sidecar_cursor_read_for_its_barrier ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/slot_access.rs (target/debug/build/nanocrick-core/5f305f515005792e/out/slot_access-5f305f515005792e)
+
+running 11 tests
+test a_read_outside_the_owned_mask_panics_in_debug_builds - should panic ... ok
+test a_field_ending_past_slot_byte_63_panics_on_read - should panic ... ok
+test a_write_outside_the_owned_mask_panics_in_debug_builds - should panic ... ok
+test a_field_ending_past_slot_byte_63_panics_on_write - should panic ... ok
+test store_writes_exactly_the_owned_bytes ... ok
+test storing_a_change_to_an_unowned_field_panics_in_debug_builds - should panic ... ok
+test owned_reports_the_mask_a_ref_carries ... ok
+test load_takes_the_owned_bytes_and_zeroes_the_rest ... ok
+test typed_accessors_read_and_write_little_endian_fields_at_any_offset ... ok
+test update_loads_applies_and_stores ... ok
+test concurrent_views_of_disjoint_owned_ranges_lose_no_update ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/slot_ref.rs (target/debug/build/nanocrick-core/29add440ec02d14a/out/slot_ref-29add440ec02d14a)
+
+running 6 tests
+test setter_inside_the_owned_mask_writes ... ok
+test u64_setter_with_a_partly_owned_field_panics - should panic ... ok
+test u8_setter_outside_the_owned_mask_panics - should panic ... ok
+test u64_setter_outside_the_owned_mask_panics - should panic ... ok
+test account_accessors_address_the_fields_txt_byte_ranges ... ok
+test concurrent_stage_threads_write_disjoint_fields_of_shared_slots ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/state_table.rs (target/debug/build/nanocrick-core/522f936684730044/out/state_table-522f936684730044)
+
+running 6 tests
+test mark_sets_bit_p_mod_64_in_word_p_div_64 ... ok
+test private_bitmap_has_one_bit_per_page_and_zero_tail_bits ... ok
+test barrier_merge_clears_private_bitmaps ... ok
+test live_table_is_zeroed_64_byte_aligned_and_padded_to_4096 ... ok
+test barrier_merge_ors_privates_into_d_then_da_db_and_clears ... ok
+test mark_all_dirty_makes_the_next_barriers_rewrite_every_page_as_a_fresh_image ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/storage.rs (target/debug/build/nanocrick-core/80d0f49186732f1c/out/storage-80d0f49186732f1c)
+
+running 9 tests
+test fs_storage_issues_the_system_call_named_for_each_operation ... ok
+test a_store_without_a_storage_argument_uses_fs_storage ... ok
+test a_pipeline_without_a_storage_uses_fs_storage ... ok
+test a_pipeline_storage_carries_every_savepoint_operation_of_the_run ... ok
+test the_store_performs_every_file_operation_through_its_storage ... ok
+test restore_and_commit_issue_the_same_operations_through_every_storage ... ok
+test a_failed_commit_operation_ends_the_commit_with_nc_e_io ... ok
+test a_store_reused_after_a_failed_commit_replaces_the_target ... ok
+test a_failed_restore_operation_is_an_io_error ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/tick_handler.rs (target/debug/build/nanocrick-core/86f30d307d1c7f5f/out/tick_handler-86f30d307d1c7f5f)
+
+running 6 tests
+test an_invalid_tick_is_dead_lettered_and_never_reaches_the_handler ... ok
+test a_tick_handler_dividing_by_zero_halts_as_a_handler_panic ... ok
+test a_panicking_tick_handler_halts_with_invariant_and_no_commit ... ok
+test handler_writes_reach_in_place_commits_and_survive_a_restore ... ok
+test a_tick_drains_every_stage_then_runs_the_handler_once_on_the_terminal_stage ... ok
+test tick_handler_writes_depend_only_on_the_tick_the_table_and_its_own_snapshots ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/topology.rs (target/debug/build/nanocrick-core/467a3d9e768efc56/out/topology-467a3d9e768efc56)
+
+running 5 tests
+test reserved_slot_bytes_are_owned_like_any_other ... ok
+test restore_requires_no_slot_byte_to_hold_a_particular_value ... ok
+test an_added_operator_claims_slack_bytes_and_reads_zero_in_them ... ok
+test restore_succeeds_under_any_chain_partition_batch_and_ring ... ok
+test a_run_restored_under_another_partition_ends_with_the_uninterrupted_outputs ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/validation.rs (target/debug/build/nanocrick-core/5aa24b9b238d08ea/out/validation-5aa24b9b238d08ea)
+
+running 12 tests
+test crc_mismatch_when_crc_present ... ok
+test barrier_regression ... ok
+test malformed_control ... ok
+test first_failing_check_wins_in_normative_order ... ok
+test alert_status_on_ingress_is_unexpected ... ok
+test domain_out_of_range ... ok
+test layout_mismatch ... ok
+test poison_marked ... ok
+test reserved_nonzero ... ok
+test unknown_layout ... ok
+test unknown_status ... ok
+test valid_data_and_control_records_pass ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wasm_build.rs (target/debug/build/nanocrick-core/f47b5b55143f3d35/out/wasm_build-f47b5b55143f3d35)
+
+running 1 test
+test nc_core_without_default_features_builds_for_wasm32_with_the_in_memory_subset ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
+
+     Running unittests src/lib.rs (target/debug/build/nanocrick-datagen/fe367bb17fd2ee8e/out/nc_datagen-fe367bb17fd2ee8e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/nanocrick-datagen/8713507c5a455749/out/nc_datagen-8713507c5a455749)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/a1.rs (target/debug/build/nanocrick-datagen/20573c644d073f32/out/a1-20573c644d073f32)
+
+running 3 tests
+test emit_a1_writes_the_generator_stream ... ok
+test the_golden_and_crash_streams_are_unchanged ... ok
+test a1_is_the_stream_of_section_4_4_byte_for_byte ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/datagen.rs (target/debug/build/nanocrick-datagen/e3425c0b37b84ae7/out/datagen-e3425c0b37b84ae7)
+
+running 8 tests
+test splitmix64_reference_values ... ok
+test late_records_at_residue_500_of_997 ... ok
+test crash_fixture_k1_has_ten_epochs ... ok
+test checkpoints_final_checkpoint_and_end_of_stream ... ok
+test streamed_generation_writes_the_same_bytes_as_generate ... ok
+test golden_fixture_shapes ... ok
+test uniform_stream_matches_the_oracle_byte_for_byte ... ok
+test zipf_stream_matches_the_oracle_byte_for_byte ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/emit.rs (target/debug/build/nanocrick-datagen/0507e4aa791b3a9e/out/emit-0507e4aa791b3a9e)
+
+running 4 tests
+test emit_rejects_an_unknown_fixture_with_the_usage_exit_code ... ok
+test emit_requires_the_out_flag_and_a_known_subcommand ... ok
+test emit_into_a_missing_directory_reports_an_io_error ... ok
+test emit_writes_the_bytes_of_each_golden_fixture ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/lib.rs (target/debug/build/nanocrick-dst/4905f93d53ea61f4/out/nc_dst-4905f93d53ea61f4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sim.rs (target/debug/build/nanocrick-dst/330e0f1ed4f6a6c3/out/sim-330e0f1ed4f6a6c3)
+
+running 41 tests
+test case_0_runs_on_the_base_seed_and_case_i_on_the_i_th_splitmix64_output ... ok
+test a_value_that_does_not_parse_names_its_variable ... ok
+test a_torn_write_applies_only_its_first_bytes_and_crashes ... ok
+test a_crash_applies_its_operation_and_keeps_every_applied_one ... ok
+test bytes_added_by_a_write_past_the_end_or_a_growing_set_len_are_zero ... ok
+test each_call_gets_the_next_index_of_its_run_and_a_crashed_world_refuses_without_logging ... ok
+test an_error_with_the_world_not_crashed_or_a_panic_fails_the_case ... ok
+test a_case_is_a_function_of_its_seed ... ok
+test every_case_runs_and_each_failure_is_shrunk_and_reported_with_its_reproduction_line ... ok
+test missing_files_are_not_found ... ok
+test op_triggers_match_the_index_of_the_current_run_and_fire_once ... ok
+test proptest_failure_persistence_is_off ... ok
+test rename_replaces_the_target_and_removes_the_source_in_one_operation ... ok
+test restarts_append_zero_to_three_garbage_records_to_each_sink ... ok
+test named_points_name_the_operations_of_the_commit_of_their_epoch ... ok
+test a_flipped_slab_bit_sends_its_alert_to_unclaimed_with_blob_crc_mismatch ... ok
+test sim_storage_holds_files_in_memory_and_create_truncate_creates_or_empties ... ok
+test syncs_change_no_byte_and_a_read_past_the_end_is_unexpected_eof ... ok
+test the_case_count_is_a_positive_decimal_and_defaults_to_64 ... ok
+test the_export_is_the_valid_image_with_the_greatest_epoch ... ok
+test each_run_draws_its_settings_from_the_stated_sets ... ok
+test cases_draw_zero_to_three_faults_and_a_flip_a_quarter_of_the_time ... ok
+test the_order_check_rejects_an_in_place_commit_without_a_completed_one_to_the_other_image ... ok
+test the_order_checks_reject_each_missing_sync ... ok
+test the_oracle_is_at_most_30_rustfmt_formatted_lines_and_shares_no_operator_code ... ok
+test the_results_line_names_cases_seed_faults_detections_mismatches_platform_and_wall_time ... ok
+test the_seed_is_decimal_or_hex_and_defaults_to_42 ... ok
+test the_sinks_append_count_and_truncate ... ok
+test the_source_hands_out_min_of_buffer_and_remaining_and_records_its_last_seek ... ok
+test the_property_suite_fails_before_its_first_case_on_a_bad_variable ... ok
+test faults_are_placed_against_the_baseline_log ... ok
+test a_stall_ends_after_k_records_at_exhaustion_or_after_10000_idle_polls ... ok
+test a_run_that_does_not_return_within_the_limit_is_a_hang ... ok
+test slow_sink_cases ... ok
+test the_oracle_agrees_with_the_engine_on_the_golden_fixtures_and_generated_streams ... ok
+test every_partition_batch_and_ring_issues_the_baselines_operations_and_drains_at_barriers_and_ticks ... ok
+test generated_streams_carry_every_record_kind_at_the_stated_rates ... ok
+test restore_bit_flip_scenarios ... ok
+test property_suite_matches_the_baseline_and_the_oracle ... ok
+test image_bit_flip_sweep ... ok
