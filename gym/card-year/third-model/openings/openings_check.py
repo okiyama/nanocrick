@@ -544,7 +544,7 @@ def costs(n, first=0):
 
 
 # -- planted images --------------------------------------------------------------------------------------------------
-PLANTED = [                                                # the table of planted openings of the proof leaf (proof-design.md 18.4):
+PLANTED = [                                                # the table of planted openings of the proof leaf (proof-design.md 28.4):
     ('C5', 12, None, False, {(3, 30, 2): 14}, 'VO1'),      # example, epoch, earlier epoch, with ingress, (slot, offset, length): value
     ('C5', 12, None, False, {(4, 30, 2): 5}, 'VO1'),
     ('C4', 12, None, False, {(3, 30, 2): 11}, 'VO2'),

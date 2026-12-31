@@ -6,8 +6,8 @@ python3 openings_prose.py  1 every equation between backticks holds;
                              stated values or in an equation of it, and every day number is that of the date behind it;
                            3 the ten pairs of account-openings-design.md section 5.3 and its counts over all pairs, by the calendar;
                            4 the table of wrong programs in section 11 has the values that the models give;
-                           5 the table of planted images in proof-design.md section 18.4 is the one openings_check.py tries;
-                           6 the openings of the default settings in world-design.md section 16.1 are those of openings_world.py;
+                           5 the table of planted images in proof-design.md section 28.4 is the one openings_check.py tries;
+                           6 the openings of the default settings in world-design.md section 26.1 are those of openings_world.py;
                            7 every example that a document of version 18 names exists;
                            8 the formulas of the requirement lines on the two days, the number of openings streams, the survivors of
                              R5-aimed, the dates and shares that design and decision state for a statement that is left out, and the
@@ -30,8 +30,8 @@ SPECS, DECISION = read('rules', 'account-openings-specs.md'), read('decisions', 
 PROOF, WORLD = read('proof', 'proof-design.md'), read('world', 'world-design.md')
 PROOF_SPECS = read('proof', 'proof-specs.md')
 part = lambda text, a, b=None: text[text.index(a):text.index(b, text.index(a)) if b else None]
-PROOF18 = part(PROOF, '## 18. ', '\n## References')
-S53, S11, W161 = part(DESIGN, '### 5.3 ', '### 5.4 '), part(DESIGN, '## 11. ', '## 12. '), part(WORLD, '### 16.1 ', '### 16.2 ')
+PROOF18 = part(PROOF, '## 28. ', '\n## References')
+S53, S11, W161 = part(DESIGN, '### 5.3 ', '### 5.4 '), part(DESIGN, '## 11. ', '## 12. '), part(WORLD, '### 26.1 ', '### 26.2 ')
 EPOCH = datetime.date(1970, 1, 1)
 MON = {m: i + 1 for i, m in enumerate('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split())}
 WRONG = {'sets the credit limit anew': 'a repeated opening sets the limit', 'instead of adding': 'the opening sets the open-to-buy to the limit',
@@ -239,7 +239,7 @@ def stated():
     six = opened
     for _ in range(6):
         six = first_cycle(six, 10)[0]
-    want = [(PROOF18, r'\*\*(\d+) openings streams\*\*', (streams,)), (PROOF_SPECS, r'one of the (\d+) streams of `proof-design.md` §18.3', (streams,)),
+    want = [(PROOF18, r'\*\*(\d+) openings streams\*\*', (streams,)), (PROOF_SPECS, r'one of the (\d+) streams of `proof-design.md` §28.3', (streams,)),
             (PROOF_SPECS, r'other than (\d+) openings streams', (streams,)),
             (DESIGN, r'with 1 of them ([\d.]+) %.*with 24 of them ([\d.]+) %, with 72 of them ([\d.]+) %', tuple(share)),
             (DECISION, r'missing ([\d.]+) % lose a statement, with the next 24 missing ([\d.]+) %, and with the next 72 missing ([\d.]+) %', tuple(share)),

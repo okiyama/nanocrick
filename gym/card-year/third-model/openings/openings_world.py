@@ -1,9 +1,9 @@
-"""The world generator of world-design.md at rules version 18 (its section 16) in Python, with model A in place of the oracle, to
+"""The world generator of world-design.md at rules version 18 (its section 26) in Python, with model A in place of the oracle, to
 choose and check the values of the named set `openings` before any code is written.
 
     python3 openings_world.py          version 18 with every account open before the range beside version 7 (the set `parts`); what is
-                                       kept of the purchases when openings move; the openings floor of `openings`; W18 and W23 on it
-    python3 openings_world.py attacks  the mutation kinds 69 to 72 on it
+                                       kept of the purchases when openings move; the openings floor of `openings`; W18 and W38 on it
+    python3 openings_world.py attacks  the mutation kinds 174 to 177 on it
     python3 openings_world.py default  how the default settings spread the openings of the slice's accounts over a year
 
 It writes ingress bytes only, no manifest. What versions 1 to 7 bring is taken from ../approval-parts/parts_world.py."""
@@ -24,7 +24,7 @@ openings = {**seven.parts, **OPENINGS, **dict(R=18, accounts=48, late=800, openi
 
 def opening(p, a, cycle):
     """The time in ms at which account a opens, or None when it opens before the range."""
-    r = D(p['seed'], 16, a)
+    r = D(p['seed'], 39, a)
     late, d, ms, edge, e, at = (r.chance(p['late']), p['start'] + r.below(p['end'] + 1 - p['start']), r.below(DAY),
                                 r.chance(p['opening_edge']), r.below(6), r.below(3))
     if not late:
@@ -186,7 +186,7 @@ account = lambda r: u(r, 16, 4) if kind(r) == 1 else 0      # the AUTH slot an o
 
 
 def wrong(recs, p):
-    """Violations of W23, and of W18 as version 18 has it."""
+    """Violations of W38, and of W18 as version 18 has it."""
     A, bad, seen, ticks, start = p['accounts'], set(), {}, 0, p['start'] * DAY_NS
     order = []
     for r in recs:
@@ -196,25 +196,25 @@ def wrong(recs, p):
         elif k == 1:
             a = u(r, 16, 4)
             if a in seen:
-                bad.add('W23')
+                bad.add('W38')
             elif not ticks:
                 order.append(a)
                 if t != start - p['P'] * 10**9 or order != sorted(order):
-                    bad.add('W23')
+                    bad.add('W38')
             elif not start <= t < (p['end'] + 1) * DAY_NS:
-                bad.add('W23')
+                bad.add('W38')
             seen.setdefault(a, (t // DAY_NS if ticks else p['start'] - 1, r[64]))
         elif k:
             a = u(r, 16, 4) if k == 6 else u(r, 64, 4)
             if a not in seen or not ticks:
-                bad.add('W23')
+                bad.add('W38')
             if k == 5 and a in seen:
                 d, cycle = seen[a]
                 first = next(x for x in range(d + 1, d + 33) if dom(x) == cycle)
                 if ticks < (first + 1 - p['start']) * 86_400 // p['P'] + 1:
                     bad.add('W18')
     if len(seen) != A:
-        bad.add('W23')
+        bad.add('W38')
     return bad
 
 
@@ -265,30 +265,30 @@ def floor(p):
         found['12 a payment'] += bool(st) and any(kind(r) == 5 and u(r, 64, 4) == a + 1 for r in recs)
         found['13 an approval that expired'] += any(m.approval(a, n).state == EXPIRED for n in range(m.N))
         found['14 a request limit'] += m.auth(a).request_limit > 0
-    out['W18 and W23'] = wrong(recs, p) or 'hold'
+    out['W18 and W38'] = wrong(recs, p) or 'hold'
     out['flagged'] = sum(m.approval(a, n).flags != 0 for a in range(m.A) for n in range(m.N))
     return out, found
 
 
 def mutated(recs, p, no, i):
-    """Mutation kind 69 to 72 on the opening at i, with a fixed draw -> records, or None when the record is no target."""
+    """Mutation kind 174 to 177 on the opening at i, with a fixed draw -> records, or None when the record is no target."""
     recs, r = list(recs), recs[i]
     if kind(r) != 1 or not any(q[22] == 0xFC for q in recs[:i]):
         return None
     a, cycle, t = u(r, 16, 4), r[64], u(r, 8, 8)
     after = next(j for j in range(i, len(recs)) if recs[j][22] == 0xFC) + 1
     asks = [j for j in range(i, len(recs)) if kind(recs[j]) == 2 and u(recs[j], 64, 4) == a]
-    if no == 69:
+    if no == 174:
         recs.insert(after, put(r, (24, 8, u(r, 24, 8) + 1), (64, 1, cycle % 28 + 1)))
         return recs
-    if no in (70, 71) and not asks:
+    if no in (175, 176) and not asks:
         return None
-    if no == 70:
+    if no == 175:
         recs.insert(asks[0] + 1, recs.pop(i))
-    if no == 71:
+    if no == 176:
         pair = [recs.pop(asks[0]), recs.pop(asks[0])]
         recs[i:i] = pair
-    if no == 72:
+    if no == 177:
         first = next(x for x in range(t // DAY_NS + 1, t // DAY_NS + 33) if dom(x) == cycle)
         if first > p['end']:
             return None
@@ -300,7 +300,7 @@ def mutated(recs, p, no, i):
     return recs
 
 
-def attacks(p, tries=12, kinds=range(69, 73)):
+def attacks(p, tries=12, kinds=range(174, 178)):
     recs, par, _ = generate(p)
     m0, t0 = played(recs, par)
     for no in kinds:
@@ -310,7 +310,7 @@ def attacks(p, tries=12, kinds=range(69, 73)):
             r, out = recs[i], mutated(recs, p, no, i)
             m, t = played(out, par)
             a = u(r, 16, 4) - 1
-            seen['breaks ' + ('+'.join(sorted(wrong(out, p))) or 'neither W18 nor W23')] += 1
+            seen['breaks ' + ('+'.join(sorted(wrong(out, p))) or 'neither W18 nor W38')] += 1
             seen['last table as the base'] += t[-1] == t0[-1]
             seen['every table as the base'] += t == t0
             seen['dead letters'] += len(m.dlq)
