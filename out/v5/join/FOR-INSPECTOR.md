@@ -13,7 +13,7 @@ No change under `crates/` or `conformance/`.
 
 **Not green: 5 tests fail at `e667a48b`.** 44 targets, 3,154 passed, 5 failed, 17 ignored; release settle 208 passed. 30 December, 17:14:50 to 17:53:58, no suspend, load 34 to 38 (`leg0.log`, `leg0-settle.log`). It ran in a clone of that commit, not in the worktree, so that the worktree was free.
 
-The five use 5 as the version that is not known. Since the world lane brought `Rules::V5`, it is known. The pipeline lane's page names all five in advance. The program is right; the tests take 6 now:
+The five use 5 as the version that is not known. Since the world lane brought `Rules::V5`, it is known. The pipeline lane's page names all five in advance. The program is right. All five already had a row for 6; three of them lost their row for 5, and two keep one with another expectation:
 
 - `run::inputs::tests::a_manifest_of_another_rules_version_is_refused`
 - `run-start`: `a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused`
@@ -158,3 +158,26 @@ All 33 are caught. In the first run W1 and W2 ran no test, because my filter was
 ## Merged (17:49, 31 December, by the coordinator)
 
 The zero-context inspection (`INSPECT.md` beside this page) says MERGE at `cad10849`: no blocking finding, no break; end to end all five sets equal the oracle at every barrier; a first part killed and resumed across the change equal, 20 other seeds included; 21 of 24 own plants red. The gate was green at this head (legs 1 to 4 in `gate/`, 5 to 9 in `gate-rerun5/`). `cc/v5` is fast-forwarded to `cad10849` and pushed. Follow-up on `cc/v5-join`, sent to the author: `SWITCH-008` (its test never starts a second part) gets its test or is reopened; tests for a stop beyond record 2,048 and for a stop in a gap of the epoch ids; a line and a test for a first part's file comparison. Break numbers are renumbered at the merge of version 4 into version 5 (B-106 here becomes B-108, B-107 becomes B-109, narrowed to version 5; next free B-110; README lines 159 and 181).
+
+## After the inspection
+
+Two commits on `cc/v5-join`, on `cad10849`, not pushed: `7147052a` (tests only) and `b41fb557` (PROOF-1318). Nothing under `crates/` or `conformance/`.
+
+| Asked for | Test | Plants that turn it red |
+|---|---|---|
+| `SWITCH-008` with a second part that begins | `tests/change.rs`: `a_second_part_begins_with_every_byte_of_the_table_and_of_the_files_that_the_first_part_left`. A TICK stands directly behind the barrier; its handler compares the table with the committed image, and the files with those the first part left | S2: the restore changes a byte of the table. S1: the start changes a byte of the older image |
+| A stop beyond record 2,048 | `a_stop_and_a_first_limit_are_found_also_far_into_the_stream` (set `limits`) | P04 |
+| A stop in a gap of the epoch ids | `a_stop_in_a_gap_of_the_epoch_ids_is_refused`: epoch 7 taken out, and brought back behind epoch 9 | P05, P02 |
+| The file comparison of a first part | `proof-core`, `change::a_first_part_whose_files_changed_under_it_ends_with_65_and_marks_the_directory`; line PROOF-1318; one sentence in the design | P19 |
+
+- P02, P04, P05 and P19 are the inspector's plants, written again from its table. `plants-3.py` makes all six, `plants-3.log` has the outcomes: control green, each plant red in the test named here. S2 is planted in the engine, in a scratch clone only.
+- S2 was added after the commits, because S1 fails at the comparison of the files and not at that of the table. The message of `7147052a` therefore names S1 only.
+- **One change of the program**, in `b41fb557`: `first_part` calls `ops.stream_run(dir)` before it compares, as a whole run does. For the command it does nothing (`OsDir` has the empty default); a test needs it to change a file at that moment. Without the call the new test is red (row U0 of the log).
+- The three tests of `tests/change.rs` were green at once.
+- The doc comment of `with_refused_checkpoints` now says what the function inserts.
+- Card-year leg at `b41fb557` (`leg-after-inspection.log`, 17:59:42 to 18:20:39, 18 suspends before and after): 3,213 passed, 0 failed, 17 ignored; release settle 208 passed. Against leg 5 of the gate: no name lost, four new.
+- Not touched: points 6, 7 and 8 of the inspection, and the numbers of the breaks.
+
+## The follow-up is merged (18:23, 31 December, by the coordinator)
+
+`cc/v5` is fast-forwarded to `b41fb557` (two commits on the inspected `cad10849`) and pushed. The coordinator read the diff: six files, +166/−13; the one program change is ten lines in `src/proof/run_cmd.rs` (`first_part` takes the directory operations and makes the `stream_run` call a whole run makes); nothing under `crates/` or `conformance/`. Evidence at this head: the author's card-year leg (3,213 passed, 0 failed, 17 ignored; release settle 208; no suspend). **Not done at this head:** the other gate legs, and a zero-context look at the two commits; the next inspection of version 5 work (the proof lanes) starts from here and takes them in.

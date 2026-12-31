@@ -1,0 +1,48 @@
+plant ''
+test expiry::the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here ... ok
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... ok
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... ok
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 22.16s
+plant 'LAST-HOLD'
+test expiry::the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here ... ok
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... ok
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... FAILED
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
+thread 'expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here' (421316) panicked at gym/card-year/tests/proof-matrix/expiry.rs:139:5:
+  left: [("expiry", "d62de35f702463083f7f2d9fefc3b65ae80110c31bca56535b6fe596377ea709"), ("hostile-expiry", "a8dc970382eaa6c18a24ca18d298c598d7e30cf495ac573d9cc79ea97d224665"), ("hostile-expiry-clearing_after_expiry", "7b1bf027e99380108de8cb086aa958284f5aef374b7d5d77aef136df168cf6c6")]
+ right: [("expiry", "1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f"), ("hostile-expiry", "a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774"), ("hostile-expiry-clearing_after_expiry", "4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4")]
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 105 filtered out; finished in 20.19s
+plant 'NO-MARK'
+test expiry::the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here ... ok
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... ok
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... FAILED
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
+thread 'expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here' (421397) panicked at gym/card-year/tests/proof-matrix/expiry.rs:139:5:
+  left: [("expiry", "1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f"), ("hostile-expiry", "5ba7219455783ccf03e81fd0b3b42845427cedf9f83fedb30f8522f44458b2a9"), ("hostile-expiry-clearing_after_expiry", "117ec74cf296dd413386308e57f03b7f9311b152eafb5ae3aad48bd6e9a279e1")]
+ right: [("expiry", "1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f"), ("hostile-expiry", "a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774"), ("hostile-expiry-clearing_after_expiry", "4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4")]
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 105 filtered out; finished in 21.92s
+plant 'SEED-2'
+test expiry::the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here ... FAILED
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... FAILED
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... FAILED
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... FAILED
+thread 'expiry::the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here' (421496) panicked at gym/card-year/tests/proof-matrix/expiry.rs:146:5:
+  left: "0487365e51edb75518f325d3e9a9c6627e680fe9c88cbf9c43732a51c76c45a4"
+ right: "3f637b08f4509ad0c87ef3c3b0ccfa635f6736a4b0c1e79c54cbfb57d6961f06"
+thread 'the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here' (421499) panicked at gym/card-year/tests/proof-matrix.rs:348:5:
+  left: [("short", "261be2910735187a25c606f6fa6af9a86f285d1e1de82ffbf363475b746cc147"), ("hostile-short", "890c6e0b3d940d1b2be8d53a4c02615c8d49b57d88f1614e049acb303f6e38dc"), ("hostile", "3b07f5467c106d66542d6daecaae8de22290c44eaaf12212d4937ca20ee0db66"), ("dense", "9587fce3eff5dcca6a78760d71ca6b84ab254ff252a3665078f373d02386515f"), ("dense-hostile", "d104829298db582b6ae1cd5cb3a385d99c237df04ba0a0ebd1dd2c1e7cefaec4")]
+ right: [("short", "261be2910735187a25c606f6fa6af9a86f285d1e1de82ffbf363475b746cc147"), ("hostile-short", "d6d60229064fd8355624dd3385577f2b10bfd42afa6d51d34076cccb6a744add"), ("hostile", "47f9ccde3dc6610b2324ab720fcde91e1daefea3de3d19389bec37f7ac05ac99"), ("dense", "9587fce3eff5dcca6a78760d71ca6b84ab254ff252a3665078f373d02386515f"), ("dense-hostile", "a9186fccdece6c3606604140aefb8514d839b8799c4a9a48569f3784f127f6da")]
+thread 'expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here' (421497) panicked at gym/card-year/tests/proof-matrix/expiry.rs:139:5:
+  left: [("expiry", "1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f"), ("hostile-expiry", "e56ea858006beb7369bd345cf5e53785de42443f9e298686c74f2120ffb12dc3"), ("hostile-expiry-clearing_after_expiry", "e3e88490d8ad03b0b2689dece4447b2727476878509b8667fadd709fbce0756e")]
+ right: [("expiry", "1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f"), ("hostile-expiry", "a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774"), ("hostile-expiry-clearing_after_expiry", "4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4")]
+thread 'the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here' (421498) panicked at gym/card-year/tests/proof-matrix.rs:355:5:
+  left: "241622fd624cea1adaec7302dd352a2573229f9bf2caa6ba12471de359b9a6f4"
+ right: "eef85221c06de120ef6f9b45d70eaa6c9fa94622f2a274f9738039ddfa062cb9"
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 105 filtered out; finished in 23.35s
+plant ''
+test expiry::the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here ... ok
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... ok
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... ok
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 105 filtered out; finished in 20.56s

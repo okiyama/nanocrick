@@ -11,7 +11,9 @@ P = [
  ('P05', 'a stop in a gap of the epoch ids passes', F, 'record.sequence_id == stop {', 'record.sequence_id >= stop {'),
  ('P19', 'a first part does not compare its files', RC, '    ops.stream_run(dir);\n    vouch(dir, &begun, options, &finished, || Ok(image::newest(dir)?.map(|(_, image)| image.header)))?;\n    Ok((Some', '    ops.stream_run(dir);\n    Ok((Some'),
  ('S1', 'a second part changes a byte of the older image as it starts', ST, '    let (source, observation) =', '    if options.apply_version.is_none() && images == super::Images::Valid { let p = dir.join("sp.a"); let q = dir.join("sp.b"); if let (Ok(a), Ok(b)) = (nanocrick::savepoint::verify(&p), nanocrick::savepoint::verify(&q)) { let old = if a.epoch_id < b.epoch_id { p } else { q }; let mut x = std::fs::read(&old).unwrap(); x[5000] ^= 1; std::fs::write(&old, x).unwrap(); } }\n    let (source, observation) ='),
+ ('S2', 'the restore changes one byte of the table (planted in the engine, in the scratch clone only)', '../../crates/nanocrick-core/src/savepoint.rs', '        state.load(slot_bytes);', '        state.load(slot_bytes); let mut x = state.read_slot(0); x[63] ^= 1; state.write_slot(0, &x);'),
 ]
+P = [p for p in P if len(sys.argv) < 4 or p[0] in sys.argv[3:]]  # ids may be named
 ENV = dict(os.environ, CARGO_BUILD_JOBS='4', PATH=os.path.expanduser('~/.cargo/bin') + ':' + os.environ['PATH'])
 def git(*a): subprocess.run(['git', '-C', C, *a], check=True)
 if sys.argv[1] == 'build':

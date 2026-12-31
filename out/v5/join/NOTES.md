@@ -32,3 +32,5 @@
 - A second reading of the open lines found four that hold: PROOF-004, 582, 585, 1051.
 - **31 December.** `hold2` (12:14 to 12:16, no suspend): J24, W1 and W2 caught, `proof-core` 259 passed. Gate read: legs 1 to 4 of
   `gate/`, legs 5 to 9 of `gate-rerun5/`, both at `cad10849`. Names compared with the base leg: 5 renamed, 55 new, none lost.
+- **Follow-up of the inspection** (31 December, 17:59 to 18:21, no suspend): four tests, PROOF-1318, six plants red, control green,
+  leg 3,213 passed / 0 failed / 17 ignored. See "After the inspection" in `FOR-INSPECTOR.md`.

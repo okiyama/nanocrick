@@ -70,3 +70,7 @@ end oracle-release 2026-12-31T17:55:41-05:00 head 4fad1c19 dirty 5 suspends 18 l
 start plants5d 2026-12-31T17:55:44-05:00 head bfd3bdea dirty 18 suspends 18 load 14.18
 plants5d exit 0 54 s: 3 passed, 1 failed, 0 ignored
 end plants5d 2026-12-31T17:56:40-05:00 head bfd3bdea dirty 18 suspends 18 load 11.37
+start plants5e 2026-12-31T18:20:39-05:00 head bfd3bdea dirty 19 suspends 18 load 11.82
+plants5e exit 0 117 s: 14 passed, 6 failed, 0 ignored
+end plants5e 2026-12-31T18:22:39-05:00 head bfd3bdea dirty 19 suspends 18 load 8.31
+start leg4 2026-12-31T18:23:02-05:00 head 9be97e59 dirty 0 suspends 18 load 9.41
