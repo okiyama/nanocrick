@@ -123,7 +123,7 @@ All sums are evaluated on exact integers.
 
 - [ ] **NC-GYM-CARD-RULES-REFUND-054** — Where the run parameter `R` is 9 to 11, when an effective TICK is applied, the card year shall change no bytes of any slot other than those that `INTEREST-039` names for `R = 8`, bytes 32 to 35 and 51 of APPROVAL slots, and bytes 48 to 50 and 52 to 59 of REFUND slots, and these only as a SETTLE, STMT, LIFE, LIMIT, STANDIN, INTEREST or REFUND line states.
 - [ ] **NC-GYM-CARD-RULES-REFUND-055** — Where the run parameter `R` is 9 or higher, when an effective TICK is applied, the card year shall leave bytes 0 to 31 and 36 to 47 of every APPROVAL slot and bytes 0 to 47, 51 and 60 to 63 of every REFUND slot unchanged.
-- [ ] **NC-GYM-CARD-RULES-REFUND-056** — Where the run parameter `R` is 9 or higher, when a step finds no waiting refund of an account and the conditions of `INTEREST-040` hold for the account, the card year shall leave every byte of its LEDGER slot unchanged.
+- [ ] **NC-GYM-CARD-RULES-REFUND-056** — Where the run parameter `R` is 9 or higher, when a step finds no waiting refund of an account and the conditions of `INTEREST-040` hold for the account, the card year shall leave every byte of its LEDGER slot unchanged, its bytes 28 to 29 excepted where `R` is 17 or higher.
 
 ## REFUND: statements
 

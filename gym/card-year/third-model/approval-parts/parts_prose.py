@@ -159,6 +159,7 @@ LEGS = (1, '`AUTH_RECORD` received', 'an accepted `AUTH_RECORD` was received'), 
 
 
 def legend(examples, specs):
+    specs = specs.replace(' (where `R` is 17 or higher, one to which `STANDIN-135` applies)', '')     # what version 17 says of bit 2
     line = '`legs` is the sum of ' + ', '.join(f'{v} {t}' for v, t, _ in LEGS[:-1]) + f' and {LEGS[-1][0]} {LEGS[-1][1]}.'
     bits = [f'bit {v.bit_length() - 1} of `APPROVAL.legs` (`u8` at byte 0) for "{t}"' if v == 1 else f'bit {v.bit_length() - 1} for "{t}"' for v, _, t in LEGS]
     return [s for s, where in ((line, examples), (', '.join(bits[:-1]) + ' and ' + bits[-1], specs)) if s not in where]

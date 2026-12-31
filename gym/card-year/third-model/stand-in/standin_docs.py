@@ -26,6 +26,7 @@ KEPT = {'ENGINE-OPS': 104, 'ENGINE-TICK': 50, 'ENGINE-SETTLE': 97, 'ENGINE-RUN':
 # lines of version 6 that do not begin with the condition "6 or higher": two versions, a lower one, or one record
 OTHER = {'RULES-STANDIN-011': 'is 6 to 9, the', 'RULES-STANDIN-012': 'is 6 to 9, if', 'RULES-STANDIN-005': 'is 6, every', 'RULES-STANDIN-008': 'is 5 or lower', 'RULES-STANDIN-009': 'is 5 in one and 6 in',
          'RULES-STANDIN-010': 'with `R` 6 or higher', 'RULES-STANDIN-025': 'and `R = 6`', 'RULES-STANDIN-090': None, 'RULES-STANDIN-091': None}
+LATER, LATER_PART = '-complete', '\n## Stand-in completed (rules version 17)\n'   # the files and the parts of version 17, whose ids go on
 WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen'.split()
 
 
@@ -41,7 +42,8 @@ def lines(docs):
     err = [('twice', i) for i, n in ids.items() if n > 1]
     new = {'%s-%03d' % (k, n) for k, (a, b) in NEW.items() for n in range(a, b + 1)}
     err += [('missing', i) for i in new - set(ids)]
-    err += [('above the range', i) for i in ids for k, e in KEPT.items() if re.fullmatch(k + r'-\d+', i) and NEW[k][1] < int(i[-4:].strip('-')) <= e]
+    later = {i for f, t in specs.items() for i in re.findall(r'^- \[.\] \*\*NC-GYM-CARD-([A-Z]+(?:-[A-Z]+)?-\d+)', t if LATER in f else ''.join(t.split(LATER_PART)[1:]), re.M)}
+    err += [('above the range', i) for i in set(ids) - later for k, e in KEPT.items() if re.fullmatch(k + r'-\d+', i) and NEW[k][1] < int(i[-4:].strip('-')) <= e]
     for f, t in docs.items():
         err += [('cited and not there', f, m) for m in re.findall(r'NC-GYM-CARD-((?:RULES|ENGINE)-[A-Z]+-\d+|(?:WORLD|PROOF)-\d+)', t) if m not in ids]
         names = '|'.join(sorted({i.split('-')[1] for i in ids if i.startswith('RULES')}))
@@ -63,14 +65,14 @@ def lines(docs):
             if len(re.findall(r'\bshall\b', text)) != 1 or re.search(r'\b(should|may|might)\b', text) or mark != ' ':
                 err.append(('form', i))
             if i.startswith('RULES-STANDIN'):
-                begin = 'Where the run parameter `R` is 6' + (',' if i in ended else ' to 11' if i in replaced else ' or higher')
+                begin = 'Where the run parameter `R` is 6' + (',' if i in ended else ' to 11' if i in replaced else '')
                 if not ((OTHER[i] or '') in text if i in OTHER else text.startswith(begin)):
                     err.append(('version', i))
     # version 6 goes on above it, but for the lines that the table at the end of its specs gives a counterpart for 7 or higher
     err += [('counterpart', i, o) for i, others in ended.items() for o in others
             if not any(k == 'RULES-' + o and re.search(r'`R` is 7(?! or lower)', t) for _, _, k, t in all_)]
     for f in ('rules/stand-in-specs.md', 'rules/stand-in-design.md'):
-        err += [('version', f, m) for m in re.findall(r'`R` is 6(?! or higher)[^.;]{0,30}', docs[f]) if f.endswith('-design.md')
+        err += [('version', f, m) for m in re.findall(r'`R` is 6(?! or higher| to 16)[^.;]{0,30}', docs[f]) if f.endswith('-design.md')
                 and not m.startswith('`R` is ' + OTHER['RULES-STANDIN-005'][3:])]
     err += [('a network is named', f, m) for f, t in specs.items() for m in re.findall(r'(?i)mastercard|\bvisa\b|discover card|american express', t)]
     print(len(all_), 'lines,', len(new), 'of version 6')

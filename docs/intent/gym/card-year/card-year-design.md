@@ -101,7 +101,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9, 10 or 12 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9, 10, 12 or 17 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -110,7 +110,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Merchant | simplified | a number and a category, carried through |
 | Acquirer | absent (clearing positions) | the stream enters as if from one acquirer |
 | Network: routing | simplified | an issuer number, checked against the account's issuer |
-| Network: stand-in | simplified (version 6) | the network answers when the issuer is later than a timer, within an amount, a daily sum and a daily number, and tells the issuer by an advice; timer, limits and advice are house rules; below version 6 the issuer always answers |
+| Network: stand-in | simplified (version 6) | the network answers when the issuer is later than a timer, within an amount, a daily sum and a daily number, and tells the issuer by an advice; timer, limits and advice are house rules; below version 6 the issuer always answers. In version 17 the limits add up over up to four days, the issuer's late answer is a record, and both parties' figures are compared when such a block ends |
 | Issuer: decision | built | open account, correct route, amount within open-to-buy; in version 10 a request that ought to prove itself and does not is rejected before the issuer or the network sees it; in version 12 also a virtual card with money left at a merchant it allows, while the network refuses a token out of its place; in version 5 also, for an account that has one, a limit on its requests in a statement cycle |
 | Life of the approval | simplified | open, cleared or declined; in version 4 a hold expires when its term has run out, and a later clearing is posted and flagged; in version 7 a reversal takes back all or part of an approval; one term for all, and no message that extends it |
 | Clearing | built | one final presentment per approval, in version 7 up to 32 parts, posted at the next settlement step |
@@ -146,7 +146,7 @@ Area 6 lands in parts as well: the late fee is rules version 3, interest at one 
 
 Area 7 is rules version 5 and stands on version 4 (`rules/mid-year-rule-design.md`, `decisions/mid-year-rule.md`). Its claim is about bytes. That the old chain ran before the change is attested by the record of each life and cannot be seen in them. In its first form one manifest names version 5 from the first record. In its second a year has two manifests, each naming its own version, and may change from 4 to 5 or from 5 to 6 (`rules/year-change-design.md`, `decisions/year-change.md`); from 5 to 6 the bytes at the change show that the older version ran, in a year with an accepted `AUTH_DECIDE` before it.
 
-Area 4 is rules version 6 and stands on version 5 (`rules/stand-in-design.md`, `decisions/stand-in.md`). It is the first area in which two parties hold different books, those of the network and those of the issuer. A year is run under version 6 as a whole, or under version 5 first and version 6 from a savepoint on (`rules/year-change-design.md`). That an issuer and the network both answer one request cannot occur in it, so no attack of the card year says anything about that defect.
+Area 4 is rules version 6 and stands on version 5 (`rules/stand-in-design.md`, `decisions/stand-in.md`). It is the first area in which two parties hold different books, those of the network and those of the issuer. A year is run under version 6 as a whole, or under version 5 first and version 6 from a savepoint on (`rules/year-change-design.md`). That an issuer and the network both answer one request cannot occur in it. It can in rules version 17 (`rules/stand-in-complete-design.md`, `decisions/stand-in-complete.md`), which completes the area: outages of several days, two answers to one request, and a count of what one party promised and the other never heard of.
 
 Area 10 is rules version 10 and stands on version 9 (`rules/front-of-path-design.md`, `decisions/front-of-path.md`). In it a request can be forged for the first time, and be refused for that. A refused request is a dead letter and costs the account nothing, so whoever has no key cannot lock the cardholder out with it. The keyed value it checks is made in this house and protects nothing. A forger who only claims, by a swiped or typed number, is believed. No attack can find him, and he can lock an account out. A year is run under version 10 as a whole.
 

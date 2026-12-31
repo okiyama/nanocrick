@@ -11,6 +11,8 @@ Specs: `stand-in-specs.md` (`NC-GYM-CARD-RULES-STANDIN`)
 Examples: `stand-in-examples.md`
 Decision: `../decisions/stand-in.md`
 Extended by: `approval-parts-design.md` (rules version 7, reversal and clearing in parts)
+
+Extended by: `stand-in-complete-design.md` (rules version 17)
 Models, streams and test vectors: `gym/card-year/third-model/stand-in/`
 
 Extended by: `front-of-path-design.md` (rules version 10, how a card was presented). At version 10 everything here holds for the requests that reach the network and the issuer, and one that is refused for its presentation reaches neither. Where a sentence differs at version 10, it says so.
@@ -21,7 +23,7 @@ An authorization request goes from the network to the issuer. When the issuer's 
 
 Until the advice arrives, two parties hold different books. The network has promised money that the issuer still counts as free. The issuer may lend it again, and a clearing may arrive for an approval the issuer has never heard of. Version 6 gives each of these cases an outcome, leaves the gap visible in the table, and asks of a program that a kill between approval and advice brings both books back.
 
-Version 6 contains version 5 and adds one record kind, one field on the authorization legs, three fields on AUTH, two response codes, one bit of `legs` and four run parameters. It adds no slot, no state of an approval, no flag and no operator. "Version 6" as a mark means every run with `R >= 6`, as `rules-design.md` §1 says for the other versions. Below it none of this exists.
+Version 6 contains version 5 and adds one record kind, one field on the authorization legs, three fields on AUTH, two response codes, one bit of `legs` and four run parameters. It adds no slot, no state of an approval, no flag and no operator. "Version 6" as a mark means every run with `R >= 6`, as `rules-design.md` §1 says for the other versions. Version 17 replaces the daily limits, the reset, the advice whose amount is not compared and four of the invariants; where it does, this document is about versions 6 to 16. Below it none of this exists.
 
 A run with `R = 5` and one with `R = 6` over the same stream, with the same `RUN_TAG` and the same other parameters, differ in the one field `network_next` when no request carries an answer time other than 0 and no advice stands in the stream.
 
@@ -325,6 +327,6 @@ The lines are in `stand-in-specs.md`. 005, 018, 027, 057, 065, 079, 081, 085 and
 
 ## 17. Open Questions
 
-1. Whether limits should accumulate over the days of an outage, as the printed bounds of the debit programmes do. A later version can add it. It would need room for what was approved on the days before, and AUTH has one free byte beside the counters.
+1. Whether limits should accumulate over the days of an outage, as the printed bounds of the debit programmes do. Version 17 lets them (`stand-in-complete-design.md` §9); whether a real network does for credit cards is open.
 2. Whether a merchant that receives an answer too late should take its request back.
 3. Whether a year may change from version 5 to 6 while a window is open. The rules define it, and it approves a request that a year under version 6 as a whole declines (`year-change-design.md` §6).

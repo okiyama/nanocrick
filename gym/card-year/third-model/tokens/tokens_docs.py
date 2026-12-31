@@ -22,7 +22,7 @@ NEW = {'RULES-TOKEN': (1, 80), 'ENGINE-OPS': (211, 227), 'ENGINE-TICK': (131, 13
        'WORLD': (981, 1025), 'PROOF': (1811, 1856)}
 FREE = {'RULES-TOKEN-' + n for n in ('036', '039', '074', '075')}   # numbers of version 12 that name no line
 CLASH = (  # what an older line may not say and still hold at version 12: (leaf, words, the lines that may)
-    ('engine', r'shall set `op_scratch\[1\]`', ('ENGINE-OPS-011',)),
+    ('engine', r'shall set `op_scratch\[1\]`', ('ENGINE-OPS-011', 'ENGINE-OPS-354', 'ENGINE-OPS-356')),
     ('engine', r'when `card\.network`, `card\.limit` and `card\.issuer` receive an `AUTH_DECIDE` leg', ()),
     ('engine', r'owned_slot_bytes = 0x0000_(?:00FF_0000_0000|0000_FFFF_FFFF)', ()),
     ('world', r'\b1 to 7\b', ('WORLD-507', 'WORLD-509', 'WORLD-510', 'WORLD-511', 'WORLD-535')),   # which hold at version 6 alone
@@ -157,7 +157,7 @@ def facts():
     says(G, r'also `56\.\.64` \| `0x0000_0000_FFFF_FFFF`; at `R >= 12` `(\w+)`', iss)
     says(GS, r'OPS-211\*\*[^\n]*owned_slot_bytes = (\w+)`', net)
     says(GS, r'OPS-212\*\*[^\n]*owned_slot_bytes = (\w+)`', iss)
-    says(G, r'RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, (\d+)\]', 11, 12)
+    says(G, r'RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, (\d+), 17\]', 12, 12)
     says(G, r'Credential = (\d+) \}', u(cred, 20, 2))
     rules = [int(x) for x in re.findall(r'^\| HR-T(\d+) \|', documents()[D], re.M)]
     says(R, r'HR-T1 to HR-T(\d+) in `tokens-design\.md`', max(rules) if rules == list(range(1, len(rules) + 1)) else 'a gap')
@@ -178,17 +178,17 @@ def facts():
     says(W_, r'The limit of a virtual card is `100 × \(1 \+ v\)`', )
     says(W_, r'`below\(M \+ 1\)`; `below\((\d+)\)`; `chance\(credential_ended_permille\)`', w.SPAN)
     added = sum(len(l) for _, l in w.additions(w.credentialed, n))
-    says(W_, r'the lines of version 10, and (\w+) more, so that a well-formed one has 128 lines\. The (\w+) settings stand directly after `(\w+)`', WORDS[added], WORDS[len(w.LINES)], 'forged_claim_permille')
+    says(W_, r'the lines of version 10, and (\w+) more, so that a well-formed one of version 12 has 128 lines\. The (\w+) settings stand directly after `(\w+)`', WORDS[added], WORDS[len(w.LINES)], 'forged_claim_permille')
     says(W_, r'a version 12 manifest (\w+) more \(§20\.4\)', WORDS[added])
     says(W_, r'\*\*Version 12 additions\.\*\* (\w+) lines more', WORDS[added].capitalize())
     says(W_, r'(\w+) counts stand directly after `(\w+)` \([^)]*\): `(\w+)` and `(\w+)`, the `CREDENTIAL` records with action 1 and 2, and `(\w+)`', WORDS[len(w.COUNTS)].capitalize(), 'requests_forged_claimed', *w.COUNTS)
     for name, number_ in (('HOLDS', w.HOLDS), ('SHOWS', w.SHOWS)):
         says(W_, r'\| `%s` \| (\d+) \|' % name, number_)
-    says(W_, r'and (\d+) and (\d+), of version 12 worlds only', w.HOLDS, w.SHOWS)
-    says(W_, r'and version 12 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
+    says(W_, r'\b(\d+) and (\d+), of version 12 worlds only', w.HOLDS, w.SHOWS)
+    says(W_, r'version 12 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     says(W_, r'Version 12 has the (\d+) kinds of version 10 and (\w+) more', BELOW_12, WORDS[len(w.KINDS)])
-    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', BELOW_12 + len(w.KINDS))
-    says(W_, r'The numbers (\d+) to (\d+) name no kind', BELOW_12 + 1, min(w.KINDS) - 1)
+    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', BELOW_12 + len(w.KINDS) + 10)          # and the ten of version 17
+    says(W_, r'The numbers (\d+) to (\d+) and 125 to 163 name no kind', BELOW_12 + 1, min(w.KINDS) - 1)
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
     says(W_, r'\| 124 \| `\w+` \|[^\n]*`below\((\d+)\)`', w.OFFERS[124])
@@ -228,7 +228,7 @@ def requirements(says, codes):
     for i in new:
         found = re.match(r'(Where (?:the run parameter )?`R` is|Where the rules version(?: of the manifest)? is) \d+ or \w+', text[i][1])
         if found:
-            line_says(i, '— ' + re.escape(found[1]) + r' (\d+) or (\w+)', *((11, 'lower') if i == T(78) else (12, 'higher')))
+            line_says(i, '— ' + re.escape(found[1]) + r' (\d+) or (\w+)', *((11, 'lower') if i == T(78) else (12, '17') if i in ('WORLD-998', 'WORLD-999') else (12, 'higher')))
     # ---- fields
     field = re.compile(r'`([\w.]+)` \((?:`([ui]\d+)`) at ((?:record )?byte) (\d+)\)')
     place = collections.defaultdict(collections.Counter)

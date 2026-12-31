@@ -186,7 +186,7 @@ Code 9 is `DECLINED_CREDENTIAL`: this number is not good here. Code 10 is `DECLI
 
 ### 5.3 What a declined request leaves
 
-A request that is answered with 9 or 10, and a virtual card that the network declines, leave what a request without a route leaves: a log entry, `window_next` and `network_next`, a place in the count of the request limit. They leave no hold and no egress, and nothing in `standin_sum` and `standin_count`. They use nothing of the virtual card.
+A request that is answered with 9 or 10, and a virtual card that the network declines, leave what a request without a route leaves (but that from version 17 on the issuer's answer to a virtual card marks an open block, `stand-in-complete-design.md` §5.2): a log entry, `window_next` and `network_next`, a place in the count of the request limit. They leave no hold and no egress, and nothing in `standin_sum` and `standin_count`. They use nothing of the virtual card.
 
 The request limit counts them because it reads nothing of a record but its request number. The price is that of a claimed request in version 10: whoever sends numbers that are not good can use a cardholder's limit up (T28), fill the log and move the window. He needs no key for it, since he can type the number.
 
@@ -254,7 +254,7 @@ Because category, issuer and time are not in the message (`FRONT-015`), a token 
 | 1 to 4 | Nothing: cycle, interest, payment, clearing, late fee and the lives of an approval read no number. A clearing is posted whether its number has ended or not (T24) |
 | 5, request limit | Every request with a number counts, refused or not. The limit is tested before the controls of a virtual card (T14, T28) |
 | 5, change of the rules | §11 |
-| 6, stand-in | A good token is approved within the network's limits and counts there. A bad token and a virtual card count in neither `standin_sum` nor `standin_count` (T01, T07, T25). An approval under a token is advised like any other |
+| 6, stand-in | A good token is approved within the network's limits and counts there. A bad token and a virtual card count in neither `standin_sum` nor `standin_count` (T01, T07, T25). An approval under a token is advised like any other. From version 17 on the limits are those of the block (`stand-in-complete-design.md` §11) |
 | 7, parts and reversal | Nothing on the account's side. A single-use card is used up by the approval, not by a clearing, so a purchase under it can be cleared in as many parts as any other. A reversal lowers a hold or a balance and gives the virtual card nothing back (§5.4). For a request that got 9 or 10 it does what it does for one that got 2 |
 | 8, interest | Nothing: a purchase is part of the balance, whichever number it was made with, and the account has one rate |
 | 9, refunds | Nothing: a refund names its purchase by the approval slot and never by a number, and gives the virtual card nothing back (§5.4) |

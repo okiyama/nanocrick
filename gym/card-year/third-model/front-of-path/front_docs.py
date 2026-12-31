@@ -215,12 +215,14 @@ def requirements(m, r):
     # ---- from which version on: each line that begins with it
     for i in new:
         t, low = text[i][1], i in ('RULES-FRONT-054', 'ENGINE-OPS-176')
-        if re.match(r'Where (?:the run parameter )?`R` is', t):
+        if re.match(r'Where `R` is \d+ to', t):                   # a line that a later version replaces
+            says(i, r'— Where `R` is (\d+) to (\d+),', 10, 16)
+        elif re.match(r'Where (?:the run parameter )?`R` is', t):
             says(i, r'— Where (?:the run parameter )?`R` is (\d+) or (\w+)', *((9, 'lower') if low else (10, '11') if '`R` is 10 or 11' in t else (10, 'higher')))
         elif re.match(r'Where the rules version (?:of the manifest )?is \d+ or (?:higher|11)', t):
             says(i, r'— Where the rules version (?:of the manifest )?is (\d+) or (\w+)', 10, '11' if ' is 10 or 11' in t else 'higher')
         elif re.match(r'Where the (?:manifest\'s )?rules version (?:of the manifest )?is', t):
-            says(i, r"— Where the (?:manifest's )?rules version (?:of the manifest )?is (not |neither |below |)(\d+)", ('neither ' if ' neither 10' in t else 'not ') if i == 'WORLD-895' else 'below ' if i.startswith('PROOF') else '', 10)
+            says(i, r"— Where the (?:manifest's )?rules version (?:of the manifest )?is (not |none of |below |)(\d+)", 'none of ' if i == 'WORLD-895' else 'below ' if i.startswith('PROOF') else '', 10)
     # ---- every field that stands with its type and place
     build = front_a.DECIDE(0x01020304, 0x05060708, 0x1112, 0x2122232425262728, answer_ms=0x31323334, issuer=0x4142, merchant=0x51525354, mcc=0x6162)
     at = lambda v, n, first=64: build.index(v.to_bytes(n, 'little'), first)
