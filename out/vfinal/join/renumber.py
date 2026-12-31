@@ -123,7 +123,8 @@ def own(tree, fork):
 
 
 # -- the plan ---------------------------------------------------------------------------------------------------------------
-def plan(git, path):
+def plan(git, path, only=None):
+    """With `only`, the other branches keep what the plan at `path` says of them: a branch that lands is refreshed by itself."""
     before = json.load(open(path)) if os.path.exists(path) else {'branches': {}}
     out, trees = {'root': ROOT, 'headroom': HEAD, 'reserved_for_unwritten': GUESS, 'branches': {}}, {}
     tree = lambda c: trees.setdefault(c, Tree(git, c)) if c not in trees else trees[c]
@@ -131,6 +132,13 @@ def plan(git, path):
     after = {f: max(root.req[f]) for f in root.req}              # the last id given out, headroom included
     dense = dict(DENSE)
     for b, v, parent, still in LINE:
+        if only and b not in only:
+            e = out['branches'][b] = before['branches'][b]
+            for f in e['ids']:
+                after[f] = max(after.get(f, 0), e['ids'][f]['reserved_to'])
+            for k in DENSE:
+                dense[k] += len(e['dense'][k]['new'])
+            continue
         head = git.branch(b)
         fork = git.run('merge-base', head, git.branch(parent) if parent else ROOT).decode().strip()
         t, was = tree(head), before['branches'].get(b, {})
@@ -751,10 +759,11 @@ if __name__ == '__main__':
     a = argparse.ArgumentParser()
     a.add_argument('do', choices=('plan', 'apply', 'verify')), a.add_argument('--repo', required=True)
     a.add_argument('--branch'), a.add_argument('--plan', default=os.path.join(HERE, 'id-plan.json')), a.add_argument('--report')
+    a.add_argument('--only', help='plan: refresh these branches alone, separated by commas')
     o = a.parse_args()
     g = Git(o.repo)
     if o.do == 'plan':
-        q, notes = plan(g, o.plan)
+        q, notes = plan(g, o.plan, o.only and o.only.split(','))
         tables(q)
         print('\n'.join(['', *('- ' + x for x in notes)]))
     elif o.do == 'apply':

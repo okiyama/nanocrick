@@ -66,3 +66,33 @@ At 24%: 23 months 44,145 to 45,729; 24 from 45,730; 29 to 54,610; 30 from 54,611
 - J68 by hand before the model: S2 as in J8, 52,436 / 2,960, 28 months, 68,668 in total; S3 50,000 x 31 = 1,550,000, 1,019, 51,019 / 2,500, 27 months, 66,222.
 - `statement_check.py world` first reported 51 accounts that end otherwise. The fault was in the check: corrections that the range ends before were counted in the wrong one of the two runs. With them left out, 243 accounts, 0 differences.
 - The examples were called F at first. F names the late-fee cases of version 3, in the rules and in the suites, so they are J now.
+
+## Fix round: examples worked by hand before a model ran them (30 December, 19:45)
+
+Written from the rule as decided, with the calendar (closing days 1 Feb, 1 Mar, 1 Apr, 1 May; due days 24; cut the day after the closing day; 2 to 24 of a month are 23 days). No model had run any of these records when this was written; the generator could not even read the new record line yet. All sums in cent-days, interest = sum × 2,400 / 3,650,000, truncated.
+
+| Example | Worked |
+|---|---|
+| J1 | S1 met by 100,000 of 24 Feb: 2,500 and all of 2,442 back on 5 Mar; March free, S3 0, end 0 (as J2) |
+| J3 (new content: entered 3 Mar, after the cut) | Feb `2,300,000 + 1,000,000 + 6 × 152,500 = 4,215,000`, 2,771; S2 155,271, minimum `1,552 + 2,500 + 2,771 = 6,823`; back 2,500 and 2,771; `counted` 150,000, of which 100,000 belong to S1; S3 0 |
+| J4 | March `54,942 × 22 = 1,208,724`, 794; S3 794; back 2,500 and `2,442 + 794 = 3,236` on 5 Apr; −4,942 |
+| J5 | back 6,600 and 2,442; March `47,500 × 23 + 47,500 × 8 = 1,472,500`, 968; S3 48,468, minimum 2,500, flags 3; end as J6 |
+| J7 | `97,500 × 23 + 97,500 = 2,340,000`, 1,538; back 0 and 1,538; S3 0 |
+| J8 (corrected before the cut) | on 27 Feb 2,500 back, grace 0, sum `50,000 × 23 = 1,150,000` after the 27th; S2 50,000, minimum 2,500, flags 1, no interest; S3 0 |
+| J9 (second day not come) | sent 25 Feb, applied 26 Feb; 150,000 after the TICK of 26 Feb, 50,000 a day later; S2 50,000, 2,500, flags 1 |
+| J10 | S2 as in J1; on 6 Mar 2,500 and 2,442 back, 50,000 left; the record for S2 waits to the end |
+| J21 | P1 7,100, P2 0, both on 5 Apr; end 385,120 |
+| J23 | S2 403,000 / 7,030; right 396,000, requires 3,960; the 4,000 belong to S1, so nothing counts: missed, first fee 3,000; S3 399,000 / 6,990; end 399,000 |
+| J31 | Feb `3,300,000 + 152,500 + 52,500 + 4 × 50,000 = 3,705,000`, 2,436; S2 52,436 / 2,960; back 0 and 2,436; S3 0 |
+| J34 | as J1, end 0 |
+| J38 | S2 4,087 / 4,087; back 2,500 and 1,587 on 10 Mar; S3 0; S4 50,000 / 2,500, flags 0 |
+| J39 | fee 4,087; back 6,587 and 1,587 on 26 Mar; March free: S3 0, flags 1; S4 50,000, flags 0; as J38 |
+| J40 (new content: next payment late too) | March `54,942 × 23 + 59,042 + 9,042 × 7 = 1,386,002`, 911; S3 9,953 / 5,110; one correction on 5 Apr gives 6,600 and `2,442 + 911 = 3,353`; end 0; the correction for S2 on 10 Apr gives 0 |
+| J51 | the page of S2 names the purchase with 20 Jan, the day of the request |
+| J57 (new content: an account that carries its balance) | Feb 2,865,000, 1,883; S2 94,383 / 5,326; March 2,919,673, 1,919; S3 97,402 / 6,993; right: Feb 2,610,000, 1,716; S2 91,716 requires 2,633; March 2,804,196, 1,843; back 6,600 and `167 + 76 = 243`; 90,559 requires 2,748; April `90,559 × 23 + 93,307 × 7 = 2,736,006`, 1,799; S4 95,106 / 5,498, fee 2,748 |
+| J66 (new content: the trigger) | 26 Mar: 4,100 back, 3,000 hold; 28 Mar: 3,961 reach 3,960, 3,000 more; P1 7,100 on 26 Mar; end 392,039 |
+| J68 (new content: credit after the closing day, before the cut) | S2 403,000 / 7,030; 3,000 back on 2 Mar, on the page of S3; S2 requires 3,960, missed, 3,000; end 403,000 |
+| J69 (new: waiver on the due day) | requires 4,000, met; S3 396,000 / 3,960, flags 2 |
+| J70 (new: credit on a closing day) | S2 396,000 / 3,960, flags 3; 3,950 miss it, 3,000; S3 395,050 / 6,950 |
+| J71 (new: the late payment passed the next test) | 7,030 met S2 on 24 Mar; right 392,970 requires 3,929 and nothing counts, but no fee was charged and none is; 392,970, where 395,970 would be owed without the mistake |
+| J72 (new: a fee that has gone back stays back) | S3 403,100 / 8,131; 26 Apr: `3,000 + 1,100 + 4,100 = 8,200`; 28 Apr: 3,000; S4 389,000 / 3,890, where 392,000 would be owed without the mistakes |

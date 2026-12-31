@@ -228,7 +228,7 @@
    "version": 6.5,
    "written_on": "v6-text",
    "fork": "792f11d5371c4fdeca969eed3a7e456d7a6d7390",
-   "head": "a4af7ff33866dd79bb788c5d3d5acdeb82cc6377",
+   "head": "14d2f2ed2f5e4666490770a2175bda5aa23cc548",
    "still_written": false,
    "ids": {
     "ENGINE-OPS": {
@@ -248,14 +248,14 @@
     "ENGINE-RUN": {
      "old": [
       235,
-      252
+      253
      ],
-     "count": 18,
+     "count": 19,
      "holes": [],
      "start": 240,
      "new": [
       240,
-      257
+      258
      ],
      "reserved_to": 270
     },
@@ -290,42 +290,42 @@
     "PROOF": {
      "old": [
       1378,
-      1420
+      1429
      ],
-     "count": 43,
+     "count": 52,
      "holes": [],
      "start": 1393,
      "new": [
       1393,
-      1435
+      1444
      ],
      "reserved_to": 1450
     },
     "RULES-SWITCH": {
      "old": [
       54,
-      92
+      93
      ],
-     "count": 39,
+     "count": 40,
      "holes": [],
      "start": 54,
      "new": [
       54,
-      92
+      93
      ],
      "reserved_to": 110
     },
     "WORLD": {
      "old": [
       539,
-      555
+      556
      ],
-     "count": 17,
+     "count": 18,
      "holes": [],
      "start": 554,
      "new": [
       554,
-      570
+      571
      ],
      "reserved_to": 590
     }

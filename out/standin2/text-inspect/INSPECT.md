@@ -4,6 +4,8 @@
 
 Inspected: `cc/standin2-text`, commits `792f11d5..f0e62f16`, on 30 December 2026. The paths below are under `docs/intent/gym/card-year/` where nothing else is said. "The issuer" is the bank that issued the card, "the network" is the card network that answers when the bank does not.
 
+**The worktree moved while I inspected it.** Since about 19:24 the worktree has had uncommitted edits in 14 files that are not mine. They came after a draft of this page was in the notes directory (from 18:55), and they answer findings of it, in places in its own words: `STANDIN-027`, `STANDIN-162`, new invariants VS12 to VS15, examples S122 to S127. I saw parts of that difference and did not inspect it. Everything below is about commit `f0e62f16`, and I checked every quoted sentence again in a clean clone of it. The new edits need their own check, above all the four new invariants. That difference also changes two older places that I had not listed: the opening paragraph "What no record says" of `rules/stand-in-specs.md`, which at `f0e62f16` still says for all versions that no line speaks of a request that both parties answered, and `ENGINE-SETTLE-091`, which has the same word "no `ADVICE`" as B1.
+
 ## Blocking findings
 
 **B1. Two lines in force say opposite things about a report that names a wrong amount.** `rules/stand-in-specs.md`, `STANDIN-027`, holds "where `R` is 6 or higher" and defines bit 2 of `APPROVAL.legs` as "an accepted `ADVICE` was received". `rules/stand-in-complete-specs.md`, `STANDIN-136`, forbids at 17 that an accepted `ADVICE` with another amount than the recorded one changes any byte. After such a report the bit has to be 1 by the first line and 0 by the second. I know it from reading both; examples S35 and S39 at version 17 and S110 follow the second. *Smallest change:* in `STANDIN-027` write "an accepted `ADVICE` was received, where `R` is 17 or higher one to which `STANDIN-135` applies". (Bounding the line at 16 and writing a counterpart does the same.) I read every other older line that says "or higher" without an upper bound and found no second contradiction of this kind.
@@ -14,7 +16,7 @@ Inspected: `cc/standin2-text`, commits `792f11d5..f0e62f16`, on 30 December 2026
 
 **N1. The text says that no invariant sees a late yes that reserves nothing. One does.** Places: `proof/proof-design.md` §17.6 ("A late yes that reserves nothing passes them all"), §17.5 (the row "A late yes reserves nothing … The invariant checker misses it"), `rules/stand-in-complete-design.md` §14 (first item of the list of sixteen). `INV-023`, as this branch rewords it, wants `recon_breaks` 0 at every barrier of a well-formed stream, and `PROOF-186` has the checker report it. I ran the misreading on the author's own well-formed stream `standin-days`: `recon_breaks` is above 0 from the first barrier that can show it (record 101 of 12,214) and 148 at the end; the right model has 0 at the end. The author's Python judge never evaluates `INV-023`, which is why it saw nothing. *Smallest change:* take the item out of the list of sixteen, and in §17.5 and §17.6 say that `INV-023` sees it in a well-formed stream. The example that §17.6 needs can be "a late yes that is taken without a look at the request limit".
 
-**N2. Seven errors of mine in the treatment of the late answer pass every worked example.** They are in the table under "Hard place 1". Two are errors that a Rust program makes easily: the credit left is read as an unsigned number, so an account over its limit reserves without end (L1); and the place in the log is taken modulo 16, which is what a masked shift of a 64-bit word does with a request number outside the window (L4). *Smallest change:* add the five short streams of `model/five_streams.py` as examples. Together they catch all seven. Their values, equal in my model and in both of the author's:
+**N2. Seven errors of mine in the treatment of the late answer pass every worked example, and two of them pass everything there is.** They are in the table under "Hard place 1". The one that matters most is L4: the place in the log is taken modulo 16, which is what a masked shift of a 64-bit word does with a request number outside the window. A stale late answer then confirms a newer purchase and reserves credit for it. `STANDIN-127` forbids it, but no example, vector or stream that I tried shows it. L1 is also easy to make in Rust: the credit left is read as an unsigned number, and an account over its limit reserves without end; only the comparison with the oracle sees that. This is the first of the non-blocking findings I would close. *Smallest change:* add the five short streams of `model/five_streams.py` as examples. Together they catch all seven. Their values, equal in my model and in both of the author's:
 
 | Stream (limits and parameters of the examples file) | After it |
 |---|---|
@@ -72,7 +74,7 @@ None of them reports the right model: X0 to X4 on 24 streams from the author's g
 | A report of a higher amount counts | S110 alone | yes: X8 |
 | Version 6 knows the late answer | S118 alone | no |
 
-So nine of the sixteen are within reach of a cheap relation. The other six that no relation and no count of dead letters sees need the issuer's books or the oracle, as design §14 says. Seven of the sixteen hang on one example each; those examples must not be thinned out.
+So nine of the sixteen are within reach of a cheap relation. The other six that no relation and no count of dead letters sees need the issuer's books, the oracle or an example, as design §14 says. Eight of the sixteen hang on one example each; those examples must not be thinned out.
 
 My own fourteen errors in the treatment of the late answer, planted in the author's second model:
 
@@ -90,7 +92,7 @@ My own fourteen errors in the treatment of the late answer, planted in the autho
 | L10 | A late answer stamped before the last step is ignored | none | no | 5 | no | no |
 | L11 | Beyond the log a late yes still reserves | S84 | no | 4 | not run | X1 |
 | L12 | A late yes above the amount of the request is a no | none | no | 0 | no | no |
-| L13 | A late yes above the network's greatest amount is a no | none | no | 0 | @@L13@@ | no |
+| L13 | A late yes above the network's greatest amount is a no | none | no | 0 | no | no |
 | L14 | A late no gives one counted request back | S112 | VL4, VL5 | 10 | not run | no |
 
 The examples catch seven of fourteen, the author's judge two. **L4 and L9 are caught by nothing**: no example, no vector, not one of my 60 random streams, and not `standin-days` with four of its mutations. L3 is caught by one vector alone. The streams of the suites never have sixteen requests of one account in an hour with a late one at the edge.
@@ -133,7 +135,19 @@ Finding 1 of the review falls away with the option chosen. Findings 2, 3 and 7 a
 
 ## What I ran
 
-@@RUNS@@
+Python 3 with `nice -n 15`, on 30 December 2026 between about 17:40 and 20:00, at a load between 40 and 58. For a few seconds four of my Python processes ran at once, one more than allowed.
+
+| What | Result |
+|---|---|
+| My model on the examples of version 17 (`stated_v17.py`) | 48 examples, S73 to S120, 1,791 values, 0 differ. S121 is a manifest and I read it only |
+| My model on the examples of version 6 at version 17 | 68 examples; exactly the 15 of the table differ, with the table's values |
+| My model on the examples of version 6 at version 6 | 71 examples, 1,992 values, 0 differ |
+| My random streams, my model against both of the author's (`random_v17.py 260 1000`) | 260 streams, 135,387 records, 7,383 barriers and a restart at each: 0 differences in the control records, egress, dead letters and tables; 0 invariants broken; 1,067 breaks; 20,445 late answers to a request already there, and 622 before their request |
+| The same streams with every answer in time | versions 6 and 17 equal byte for byte on all 260 |
+| The author's vectors through my model | 100 vectors, 16,733 records, 0 differ |
+| The printed record of `STANDIN-112` | my encoder gives the same bytes and CRC `40B0FD5C` |
+| The author's commands, rerun in a copy | `examples`, `raised`, `planted`, `vectors`, `change 40` (188 changes, 0 violations, 7 barriers of `START_NS` with a count), `compare 100`, `compare 48 1000000`, `compare 48 1000052`, `misreadings 100 0 2` (28 of 28 shown by a stream and an example)@@MIS2@@, `complete_docs.py lines`, `facts`, `planted`, `complete_world.py` (12,214 records, SHA-256 `7de8e0b2…b3f0f`), and version 6's `examples`, `lines`, `facts`: all pass, with the numbers of the author's page. I ran `compare` on 100 streams where he ran 300 |
+
 
 The author's two models are not two witnesses for the whole rule set. Both are by one author; each extends his own model of version 6 (the second wraps it), so an error that both share from version 6 would not show between them. The part for version 17 is written twice. My model is a third witness for all of it.
 
@@ -206,4 +220,10 @@ The author's list of places that will need a change is right as far as it goes. 
 
 ## Not verified
 
-@@NOTVERIFIED@@
+- That a Rust program can be built from the engine and proof parts as they stand. I read them; nothing was built. The first code lane would confirm it.
+- The kill suites, their floors and their run times: written, run by nobody. My estimate for `PROOF-1394` assumes kills spread evenly over the images.
+- The five streams of N2 were played on three models and not worked by hand.
+- The relations X0 to X8 were tried on a few dozen streams. That they never report a right program has to be shown on the suites' streams, above all X8 with damaged records.
+- L2, L5 to L8, L11 and L14 were not run on `standin-days`, and six of its ten mutations not on any of my plants.
+- The other fifteen text branches: ids by script alone. I read `cc/v7-text`, `cc/fop-text` and `cc/year-change-text` only where this text touches them, as they stood this evening.
+- Whether anything the text calls silent is answered in a document that is not here, such as the network's authorization manual. A specialist or that manual would settle forks 1 to 6.

@@ -17,7 +17,7 @@ What stops the merge is the text around the rules. In four places a line that st
 *What is wrong.* WORLD-670 offers the kinds 1 to 84 of version 12 at version 21. WORLD-151, which stays in force, wants the checker to report every property that the "Breaks" column names for a kind. At version 21 a request may not name its account: one that does finds none. §17.5 says that W11, W14, W15, W19, W21 and W22 pass over such a request. The design gives new readings for 76 to 84 only.
 
 - Kinds 14, 15 (on a request), 16 and 19 write a slot into `domain_id` or a foreign approval into a leg. The request then finds no account, and the property that the column names is not reported.
-- Kinds 17, 18, 20 and 61 address the approval slot that a request names. A request now carries a request number there, so the edit cannot be made as it is written.
+- Kinds 17 and 18 change the request number "and `domain_id` of the `AUTH_RECORD` leg with it", which makes the request name a slot. Kinds 20 and 61 address a clearing or advice to the `approval_slot` of a request, which now holds a request number and no slot. None of the four edits can be made as it is written.
 - Kinds 31 and 65 to 74 can draw one of the 149 requests of `resolved` that find no account, and there they break nothing that W11 or W22 sees.
 
 *How I know.* I applied kind 14 to `resolved` with my own judge: W11 was reported in 0 of 4 cases, and W9, W22 and W24 instead. The others I read. `hostile-resolved` applies every kind (PROOF-1489), so the first run of that fixture meets this. The author's world program plays kinds 76 to 93 only.

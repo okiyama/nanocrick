@@ -1,0 +1,27 @@
+The inspector's model of rules version 17 (stand-in completed), made from the version 6 inspector's model (out/v6/text-inspect/model) and extended from the design text and
+the requirement lines alone, before the author's Python, vectors.json and page were opened. Python 3, no packages. Set PYTHONDONTWRITEBYTECODE=1 to leave no caches.
+TREE is a copy of the author's branch, DIR is TREE/gym/card-year/third-model/stand-in-complete. The scripts marked * import the author's Python and look for it at ../tree
+(cheap.py, line AUTH), so put the copy there first.
+
+cardrules/                 the model (model.py), the invariants with VS7 to VS11 (invariants.py), records and CRC (records.py)
+stated_v17.py [RULESDIR]   examples S73 to S120, value by value; the examples of version 6 at 17, and which of them differ
+random_v17.py N SEED [--author DIR]   own streams: invariants and a restart at every barrier, versions 6 and 17 on the same stream without anything late; with DIR the author's two models
+vectors_v17.py FILE        the author's vectors.json through this model
+pairing.py                 the table of the two answers, rebuilt cell by cell
+vs11.py                    the stream on which STANDIN-162 has two readings
+small_checks.py N          the record of STANDIN-112, limit_next against network_next, the excess when a midnight step is missing
+* cheap.py N PART OF [silent]   the author's misreadings against the relations X0 to X4 on the saved table
+* silent_examples.py       which worked examples break each of the sixteen misreadings that the author calls silent
+* nothing_reserved.py      "a late yes reserves nothing" on the author's well-formed stream standin-days: recon_breaks
+* my_plants.py N PART OF   my fourteen errors in the treatment of the late answer, against the examples, the author's judge and X0 to X4
+* plants_on_vectors.py     the same fourteen on the author's vectors
+* cheap2.py N               the relations X5 to X8 and the misreadings that X0 to X4 leave
+* nets.py [L1,L2,...]      the same on my random streams, on standin-days, four of its ten mutations
+* midwindow.py             the sixteen and the fourteen on short streams with a barrier directly before and after each late answer
+* five_streams.py          five short streams that no worked example has; they catch the seven of my errors that no example catches
+* text_plants.py CLONE     my eighteen errors in the documents against the author's complete_docs.py (needs a git clone, not an archive)
+collide.py                 the new ids that another text branch has given as well
+allot.py                   the bytes, codes and kinds that new and changed lines name
+
+Files of the versions before, imported or kept to rerun: stated.py, stated_v4.py, stated_v5.py, stated_v6.py, random_v4.py, random_v5.py, random_v6.py, streams.py, vectors_v4.py,
+mutants_v4.py, world_v6.py, world2_v6.py, planted_v6.py, plants_v6.py
