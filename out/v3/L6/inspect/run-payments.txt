@@ -1,0 +1,16 @@
+identity   34eb642fac1465e372dfe195800d81707992c998ff10033d795ea827d8f4d6eb
+rules      2
+stream     5216 records, 67 epochs, 397 ticks
+start      fresh
+responses  NONE:0 APPROVED:1219 DECLINED_FUNDS:504 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:7
+states     PENDING:0 OPEN:24 CLEARED:1195 DECLINED:511
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 78 cut
+balances   5045759 posted, 131346 held
+payments   2986860 credited, 0 waiting
+minimums   195690 due, 36 missed
+world      recon_breaks:0 ticks_ignored:0
+egress     1219 records  aea511f6c7eb636919bd647dcb3463c30ee583a1baa755b2a19f29cfe8819909
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 67, 413696 bytes  ed8766f5522b94053108695ec236f150b43be0e7df7ef6a50b90dbf830b21e6e
+digest     9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962

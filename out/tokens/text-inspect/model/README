@@ -13,3 +13,4 @@ plants_v12.py EXAMPLES VECTORS         41 wrong rules of my own in my model, and
 plants_inv.py EXAMPLES                 which of the 41 my invariants see over the examples
 plants_random.py N SEED                the two of the 41 that no example and no vector shows, over random streams
 The other files belong to the versions before and are imported or kept to rerun (stated_v10.py and stated_v6.py still pass on their examples).
+second-look/          the same model under the final rule of version 10 (a refused leg is a dead letter), for the head 91d6a398; mask_test2.py, closed_door.py, left_out.py

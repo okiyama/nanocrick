@@ -1,0 +1,1086 @@
+==== SETTLE-069 exit 101
+
+running 1 test
+test fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee ... FAILED
+
+failures:
+
+---- fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee stdout ----
+
+thread 'fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee' (1653360) panicked at gym/card-year/tests/settle.rs:284:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 297000, expected 295900
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 703000, expected 704100
+slot 5 LEDGER: bytes [0, 1, 58, 59] differ
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 151 filtered out; finished in 0.71s
+
+
+==== SETTLE-069b exit 101
+
+running 41 tests
+test fees::a_fee_after_the_last_close_of_the_range_stays_in_the_ledger ... ok
+test fees::a_fee_reaches_the_greatest_balance_and_wraps_only_beyond_the_64_bits ... ok
+test fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark ... ok
+test fees::a_close_moves_the_fee_from_the_ledger_onto_the_statement_whatever_the_mark ... ok
+test fees::a_stream_in_which_no_minimum_is_missed_gives_the_same_run_at_versions_2_and_3 ... ok
+test fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement ... ok
+test fees::f10_a_due_day_on_the_28th_of_february_is_followed_by_the_1st_of_march_or_by_the_29th ... ok
+test fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none ... ok
+test fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing ... ok
+test fees::f11_the_look_back_over_six_cycles_does_not_stop_at_the_end_of_the_year ... ok
+test fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee ... ok
+test fees::f0_and_f1_a_missed_minimum_costs_the_first_amount_and_one_a_cycle_later_the_repeat_amount ... ok
+test fees::f16_a_fee_of_the_account_before_is_not_one_of_this_account ... ok
+test fees::f15_a_capped_fee_counts_as_a_fee ... ok
+test fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone ... ok
+test fees::f18_a_statement_whose_due_day_comes_after_the_next_close_brings_no_fee ... ok
+test fees::f22_a_repeat_amount_below_the_first_is_charged_as_given_and_amounts_of_0_charge_nothing ... ok
+test fees::a_passed_test_in_a_step_that_closes_no_cycle_depends_on_no_statement_but_the_last ... ok
+test fees::f19_with_cycle_day_28_the_fees_of_f11_stand_on_statements_that_close_on_the_28th ... ok
+test fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent ... ok
+test fees::f5_a_fee_on_a_small_balance_is_no_greater_than_the_balance ... ok
+test fees::f4_a_fee_is_no_greater_than_the_minimum_that_was_missed ... ok
+test fees::f21_a_fee_two_cycles_ago_brings_the_repeat_amount_over_the_turn_of_the_year ... ok
+test fees::on_a_day_that_is_due_day_and_closing_day_the_new_statement_carries_the_fee ... ok
+test fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee ... ok
+test fees::f7_an_account_that_owes_nothing_misses_no_minimum ... ok
+test fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee ... ok
+test fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is ... ok
+test fees::f2_a_fee_six_cycles_ago_still_brings_the_repeat_amount_and_so_does_a_repeat_fee ... ok
+test fees::f3_a_fee_seven_cycles_ago_no_longer_counts ... ok
+test fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance ... ok
+test fees::a_manifest_with_a_late_fee_amount_above_65535_gives_no_run_constants ... ok
+test fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows ... ok
+test fees::with_both_amounts_zero_a_stream_with_missed_minimums_gives_the_same_run_at_versions_2_and_3 ... ok
+test fees::at_versions_1_and_2_the_two_new_fields_stay_zero_and_the_amounts_change_nothing ... ok
+test fees::assemble_hands_the_amounts_of_the_manifest_to_settlement_each_in_its_place ... ok
+test fees::the_fee_is_the_lesser_of_the_amount_and_the_missed_minimum_in_all_its_32_bits ... ok
+test fees::a_run_resumed_after_a_fee_charges_the_repeat_amount_at_the_next_missed_minimum ... ok
+test fees::at_version_2_the_bytes_of_version_3_are_neither_read_nor_written ... ok
+test fees::on_random_tables_version_3_adds_the_late_fee_to_the_step_of_version_2_and_writes_only_the_bytes_the_rules_name ... ok
+test fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee ... FAILED
+
+failures:
+
+---- fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee stdout ----
+
+thread 'fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee' (1653711) panicked at gym/card-year/tests/settle.rs:284:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 297000, expected 295900
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 703000, expected 704100
+slot 5 LEDGER: bytes [0, 1, 58, 59] differ
+
+
+failures:
+    fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee
+
+test result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 3.25s
+
+
+==== SETTLE-072 exit 101
+
+running 2 tests
+test fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none ... FAILED
+test fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent ... FAILED
+
+failures:
+
+---- fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none stdout ----
+
+thread 'fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none' (1653788) panicked at gym/card-year/tests/settle.rs:284:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 297501, expected 297500
+slot 2 AUTH: bytes [8] differ
+slot 5 LEDGER.posted_balance: 702499, expected 702500
+slot 5 LEDGER: bytes [0, 58] differ
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent stdout ----
+
+thread 'fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent' (1653789) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 cycle_late_fee
+  left: 1
+ right: 2500
+
+
+failures:
+    fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none
+    fees::f6_one_cent_short_costs_the_whole_minimum_and_not_the_cent
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.04s
+
+
+==== SETTLE-073 exit 101
+
+running 3 tests
+test fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none ... FAILED
+test fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee ... FAILED
+test fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee ... FAILED
+
+failures:
+
+---- fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none stdout ----
+
+thread 'fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none' (1653794) panicked at gym/card-year/tests/settle.rs:284:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 297500, expected 300000
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 702500, expected 700000
+slot 5 LEDGER.past_due: 1, expected 0
+slot 5 LEDGER: bytes [0, 1, 56, 58, 59] differ
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee stdout ----
+
+thread 'fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee' (1653796) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 past_due
+  left: 1
+ right: 0
+
+---- fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee stdout ----
+
+thread 'fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee' (1653795) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 6 late_fee
+  left: 3000
+ right: 0
+
+
+failures:
+    fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none
+    fees::f13_a_payment_of_the_minimum_in_the_window_that_spans_the_due_day_avoids_the_fee
+    fees::f8_a_payment_one_second_before_the_end_of_the_due_day_avoids_the_fee
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 149 filtered out; finished in 0.07s
+
+
+==== SETTLE-074 exit 101
+
+running 1 test
+test fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows ... FAILED
+
+failures:
+
+---- fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows stdout ----
+
+thread 'fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows' (1653962) panicked at gym/card-year/tests/settle.rs:284:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 294000, expected 297000
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 706000, expected 703000
+slot 5 LEDGER: bytes [0, 1] differ
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 151 filtered out; finished in 0.01s
+
+
+==== SETTLE-075 exit 101
+
+running 2 tests
+test fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows ... FAILED
+test fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is ... FAILED
+
+failures:
+
+---- fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows stdout ----
+
+thread 'fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows' (1654059) panicked at gym/card-year/tests/settle.rs:284:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 309000, expected 306000
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 691000, expected 694000
+slot 5 LEDGER: bytes [0, 1, 58, 59] differ
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is stdout ----
+
+thread 'fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is' (1654058) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 cycle_late_fee
+  left: 0
+ right: 2500
+
+
+failures:
+    fees::f9_a_payment_on_the_second_of_the_due_step_or_after_it_leaves_the_fee_as_it_is
+    fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.04s
+
+
+==== SETTLE-091 exit 101
+
+running 3 tests
+test fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark ... FAILED
+test fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing ... FAILED
+test fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee ... FAILED
+
+failures:
+
+---- fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark stdout ----
+
+thread 'fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark' (1654062) panicked at gym/card-year/tests/settle.rs:284:9:
+the table is not as expected:
+slot 2 AUTH.open_to_buy: 295900, expected 300000
+slot 2 AUTH: bytes [8, 9] differ
+slot 5 LEDGER.posted_balance: 704100, expected 700000
+slot 5 LEDGER: bytes [0, 1, 58, 59] differ
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing stdout ----
+
+thread 'fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing' (1654063) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 cycle_late_fee
+  left: 4100
+ right: 0
+
+---- fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee stdout ----
+
+thread 'fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee' (1654064) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 13 late_fee
+  left: 0
+ right: 3000
+
+
+failures:
+    fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark
+    fees::f14_a_first_amount_of_zero_marks_the_account_charges_nothing_and_counts_for_nothing
+    fees::f20_with_a_repeat_amount_of_zero_the_first_amount_comes_back_after_six_cycles_without_a_fee
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 149 filtered out; finished in 0.11s
+
+
+==== SETTLE-092 exit 101
+
+running 2 tests
+test overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick ... FAILED
+test overtaken::a_step_credits_43_bits_as_money_and_takes_no_owed_number_for_cents ... FAILED
+
+failures:
+
+---- overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick stdout ----
+
+thread 'overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick' (1654070) panicked at gym/card-year/tests/settle/overtaken.rs:484:21:
+assertion `left == right` failed
+  left: [0, 0, 9, 2, 602000]
+ right: [0, 31, 9, 2, 602000]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- overtaken::a_step_credits_43_bits_as_money_and_takes_no_owed_number_for_cents stdout ----
+
+thread 'overtaken::a_step_credits_43_bits_as_money_and_takes_no_owed_number_for_cents' (1654069) panicked at gym/card-year/tests/settle.rs:284:9:
+the table is not as expected:
+slot 4 LEDGER.payments_window: 0, expected 8796093022208
+slot 4 LEDGER: bytes [37] differ
+
+
+failures:
+    overtaken::a_step_credits_43_bits_as_money_and_takes_no_owed_number_for_cents
+    overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.09s
+
+
+==== SETTLE-093 exit 101
+
+running 2 tests
+test overtaken::t6a_an_overtaken_payment_in_time_avoids_the_fee ... FAILED
+test overtaken::t6b_an_overtaken_payment_after_the_due_step_is_credited_and_takes_no_fee_back ... ok
+
+failures:
+
+---- overtaken::t6a_an_overtaken_payment_in_time_avoids_the_fee stdout ----
+after payment 1
+after payment 0
+after the TICK of 10 January, 13:00
+after the TICK of 25 January, 0:00
+
+thread 'overtaken::t6a_an_overtaken_payment_in_time_avoids_the_fee' (1654074) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 posted_balance
+  left: 596000
+ right: 593000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    overtaken::t6a_an_overtaken_payment_in_time_avoids_the_fee
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.45s
+
+
+==== STMT-059 exit 101
+
+running 1 test
+test fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance ... FAILED
+
+failures:
+
+---- fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance stdout ----
+
+thread 'fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance' (1654092) panicked at gym/card-year/tests/settle/fees.rs:840:9:
+assertion `left == right` failed: balance 5000 with a fee of 2500
+  left: 5000
+ right: 2550
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::the_minimum_payment_of_version_3_is_one_percent_and_the_fee_but_at_least_2500_cents_and_at_most_the_balance
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 151 filtered out; finished in 0.01s
+
+
+==== STMT-061 exit 101
+
+running 2 tests
+test fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone ... FAILED
+test fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement ... FAILED
+
+failures:
+
+---- fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone stdout ----
+
+thread 'fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone' (1654095) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 7 late_fee
+  left: 3000
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement stdout ----
+
+thread 'fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement' (1654094) panicked at gym/card-year/tests/settle/payments.rs:990:9:
+assertion `left == right` failed: slot 3 cycle_late_fee
+  left: 3000
+ right: 0
+
+
+failures:
+    fees::f12_a_fee_charged_in_the_step_that_closes_the_cycle_stands_on_that_statement
+    fees::f17_a_step_that_closes_two_cycles_puts_the_fee_on_the_first_statement_alone
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 150 filtered out; finished in 0.07s
+
+
+==== AUTH-056 exit 101
+
+running 2 tests
+test overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says ... FAILED
+test overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says ... FAILED
+
+failures:
+
+---- overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says stdout ----
+
+thread 'overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says' (1654099) panicked at gym/card-year/tests/ops/overtaken.rs:72:13:
+assertion `left == right` failed: numbers [0, 0, 0, 6, 1]
+  left: (0, (1001, 31, 7))
+ right: (0, (11001, 15, 7))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says stdout ----
+
+thread 'overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says' (1654100) panicked at gym/card-year/tests/ops/overtaken.rs:110:13:
+assertion `left == right` failed: life 1, number 24
+  left: (58353429, 31, 30)
+ right: (113058422, 15, 30)
+
+
+failures:
+    overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says
+    overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 135 filtered out; finished in 0.02s
+
+
+==== AUTH-074 exit 101
+
+running 2 tests
+test overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says ... FAILED
+test overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says ... FAILED
+
+failures:
+
+---- overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says stdout ----
+
+thread 'overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says' (1654103) panicked at gym/card-year/tests/ops/overtaken.rs:110:13:
+assertion `left == right` failed: life 0, number 65515
+  left: (232530134, 27, 65522)
+ right: (158434050, 27, 65522)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says stdout ----
+
+thread 'overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says' (1654102) panicked at gym/card-year/tests/ops/overtaken.rs:72:13:
+assertion `left == right` failed: numbers [0, 0, 0, 6, 0]
+  left: (0, (11001, 31, 7))
+ right: (0, (1001, 31, 7))
+
+
+failures:
+    overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says
+    overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 135 filtered out; finished in 0.00s
+
+
+==== WIRE-141 exit 101
+
+running 1 test
+test at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name ... FAILED
+
+failures:
+
+---- at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name stdout ----
+
+thread 'at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name' (1654105) panicked at gym/card-year/tests/wire.rs:26:18:
+RunParams { accounts: 1000, start_day: 21184, days: 31, approvals: 256, issuers: 4, rules_version: 3, late_fee_first: 65536, late_fee_repeat: 0, run_tag: 9 } accepted
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    at_version_3_a_late_fee_amount_above_65535_is_refused_by_its_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 84 filtered out; finished in 0.01s
+
+
+==== STMT-063 exit 101
+
+running 1 test
+test fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them ... FAILED
+
+failures:
+
+---- fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them stdout ----
+
+thread 'fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them' (1654107) panicked at gym/card-year/tests/proof-core/fees.rs:261:5:
+statement account 0 cycle 2 closed 2028-03-01 due 2028-03-24 previous 603000 purchases 0 in 0 postings, new balance 607100, payments 0, minimum due 10171, late fee 3000, fees this year 7100, late fee up to 4100 PAST_DUE
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.37s
+
+
+==== STMT-064 exit 101
+
+running 2 tests
+test fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day ... FAILED
+test fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day ... ok
+
+failures:
+
+---- fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day stdout ----
+
+thread 'fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day' (1654151) panicked at gym/card-year/tests/proof-core/fees.rs:312:9:
+statement account 0 cycle 2 closed 2028-12-28 due 2029-02-23 previous 603000 purchases 0 in 0 postings, new balance 607100, payments 0, minimum due 10171, late fee 4100, fees this year 4100, late fee up to 4100 PAST_DUE
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 251 filtered out; finished in 2.33s
+
+
+==== STMT-075 exit 101
+
+running 1 test
+test fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day ... FAILED
+
+failures:
+
+---- fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day stdout ----
+
+thread 'fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day' (1654395) panicked at gym/card-year/tests/proof-core/fees.rs:289:13:
+F11, 3000, 3000: statement account 0 cycle 1 closed 2028-11-01 due 2028-11-24 previous 600000 purchases 0 in 0 postings, new balance 603000, payments 0, minimum due 9030, late fee 3000, fees this year 0, late fee up to 4100 PAST_DUE
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.32s
+
+
+==== STMT-101 exit 101
+
+running 1 test
+test fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day ... FAILED
+
+failures:
+
+---- fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day stdout ----
+
+thread 'fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day' (1654665) panicked at gym/card-year/tests/proof-core/fees.rs:289:13:
+F19, 4100, 7100: statement account 0 cycle 2 closed 2028-12-28 due 2029-01-23 previous 603000 purchases 0 in 0 postings, new balance 607100, payments 0, minimum due 10171, late fee 4100, fees this year 4100, late fee up to 4100 PAST_DUE
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.62s
+
+
+==== STMT-103 exit 101
+
+running 20 tests
+test fees::a_statement_of_version_3_shows_the_fee_the_total_and_the_greater_amount_before_the_mark ... FAILED
+test fees::a_fee_flag_below_version_3_is_refused_whatever_stream_the_directory_holds ... ok
+test fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees ... ok
+test fees::the_default_directory_name_of_a_mutated_stream_of_version_3_hashes_the_version_before_the_mutations ... ok
+test fees::the_default_directory_name_of_version_3_hashes_its_own_version_line ... ok
+test fees::the_refusal_of_a_rules_version_names_the_three_that_exist ... ok
+test fees::the_set_and_the_flags_give_the_version_and_the_amounts_wherever_they_stand ... ok
+test fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists ... ok
+test fees::the_usage_text_names_version_3_the_set_fees_and_both_amounts ... ok
+test fees::every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_3 ... ok
+test fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day ... ok
+test fees::a_run_of_a_worked_example_prints_the_sums_of_the_page ... ok
+test fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them ... ok
+test fees::the_total_of_a_year_runs_on_past_the_twelfth_statement_of_the_account ... ok
+test fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts ... ok
+test fees::purchases_payments_and_fees_account_for_the_posted_balances_of_every_fee_case ... ok
+test fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day ... ok
+test fees::below_version_3_no_line_names_a_late_fee_or_a_total_of_fees ... ok
+test fees::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_3_too ... ok
+test fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1 ... FAILED
+
+failures:
+
+---- fees::a_statement_of_version_3_shows_the_fee_the_total_and_the_greater_amount_before_the_mark stdout ----
+
+thread 'fees::a_statement_of_version_3_shows_the_fee_the_total_and_the_greater_amount_before_the_mark' (1654707) panicked at gym/card-year/tests/proof-core/fees.rs:364:13:
+assertion `left == right` failed: 3000, 4100
+  left: ", payments 0, minimum due 0, late fee 65535, fees this year 65535"
+ right: ", payments 0, minimum due 0, late fee 65535, fees this year 65535, late fee up to 4100"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1 stdout ----
+
+thread 'fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1' (1654705) panicked at gym/card-year/tests/proof-core/fees.rs:472:9:
+statement account 0 cycle 0 closed 2028-06-06 due 2028-07-01 previous 0 purchases 0 in 0 postings, new balance 0, payments 0, minimum due 0, late fee 0, fees this year 0
+
+
+failures:
+    fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1
+    fees::a_statement_of_version_3_shows_the_fee_the_total_and_the_greater_amount_before_the_mark
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 233 filtered out; finished in 6.33s
+
+
+==== INV-002 exit 101
+
+running 1 test
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... FAILED
+
+failures:
+
+---- late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle stdout ----
+
+thread 'late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle' (1655804) panicked at gym/card-year/tests/proof-check/late_fees.rs:302:5:
+assertion `left == right` failed
+  left: ("V2", 3, "posted_balance", "607100", "600000")
+ right: ("V2", 3, "posted_balance", "611200", "600000")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.05s
+
+
+==== INV-003 exit 101
+
+running 1 test
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... FAILED
+
+failures:
+
+---- late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle stdout ----
+
+thread 'late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle' (1655806) panicked at gym/card-year/tests/proof-check/late_fees.rs:294:9:
+assertion `left == right` failed
+  left: ([(3, "posted_balance")], [(6, "new_balance"), (7, "new_balance")], [])
+ right: ([(3, "posted_balance")], [(6, "new_balance")], [])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.05s
+
+
+==== INV-004 exit 101
+
+running 1 test
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... FAILED
+
+failures:
+
+---- late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle stdout ----
+
+thread 'late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle' (1655808) panicked at gym/card-year/tests/proof-check/late_fees.rs:294:9:
+assertion `left == right` failed
+  left: ([(3, "posted_balance")], [(6, "new_balance")], [(3, "posted_balance")])
+ right: ([(3, "posted_balance")], [(6, "new_balance")], [])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.05s
+
+
+==== INV-013 exit 101
+
+running 1 test
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... FAILED
+
+failures:
+
+---- late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field stdout ----
+
+thread 'late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field' (1655810) panicked at gym/card-year/tests/proof-check/late_fees.rs:355:13:
+assertion `left == right` failed: slot 3 byte 57
+  left: []
+ right: [(3, "reserved")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.04s
+
+
+==== INV-019 exit 101
+
+running 1 test
+test late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean ... FAILED
+
+failures:
+
+---- late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean stdout ----
+
+thread 'late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean' (1655812) panicked at gym/card-year/tests/proof-check/late_fees.rs:245:13:
+assertion `left == right` failed: V21
+  left: [(3, "payments_window")]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.05s
+
+
+==== INV-030 exit 101
+
+running 1 test
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... FAILED
+
+failures:
+
+---- late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement stdout ----
+
+thread 'late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement' (1655814) panicked at gym/card-year/tests/proof-check/late_fees.rs:336:9:
+assertion `left == right` failed: 3100, 3000
+  left: [(6, "minimum_due")]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.05s
+
+
+==== INV-033 exit 101
+
+running 2 tests
+test overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier ... FAILED
+test overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant ... FAILED
+
+failures:
+
+---- overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier stdout ----
+
+thread 'overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier' (1655817) panicked at gym/card-year/tests/proof-check/overtaken.rs:120:13:
+assertion `left == right` failed: 10 January, bit 4
+  left: []
+ right: [("V22", 3, "payments_owed", "0", "16")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant stdout ----
+
+thread 'overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant' (1655816) panicked at gym/card-year/tests/proof-check/overtaken.rs:195:9:
+assertion `left == right` failed: T12, 1000
+  left: [("V22", 3, "payments_owed", "12", "13"), ("V22", 3, "payments_window", "1000", "0")]
+ right: [("V22", 3, "payments_owed", "28", "29"), ("V22", 3, "payments_window", "1000", "0")]
+
+
+failures:
+    overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant
+    overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 60 filtered out; finished in 0.20s
+
+
+==== INV-036 exit 101
+
+running 2 tests
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... FAILED
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... FAILED
+
+failures:
+
+---- late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before stdout ----
+
+thread 'late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before' (1655824) panicked at gym/card-year/tests/proof-check/late_fees.rs:140:9:
+assertion `left == right` failed: only the fee seven before
+  left: [(12, "late_fee")]
+ right: [(12, "late_fee"), (13, "late_fee")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too stdout ----
+
+thread 'late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too' (1655823) panicked at gym/card-year/tests/proof-check/late_fees.rs:186:13:
+assertion `left == right` failed: S15, epoch 458
+  left: [("V24", 20, "late_fee", "4100", "3000")]
+ right: []
+
+
+failures:
+    late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too
+    late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 60 filtered out; finished in 0.70s
+
+
+==== INV-037 exit 101
+
+running 1 test
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... FAILED
+
+failures:
+
+---- late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements stdout ----
+
+thread 'late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements' (1655828) panicked at gym/card-year/tests/proof-check/late_fees.rs:166:9:
+assertion `left == right` failed: a cap below the amount
+  left: []
+ right: [(3, "cycle_late_fee", "4099")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.17s
+
+
+==== INV-038 exit 101
+
+running 2 tests
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... FAILED
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... FAILED
+
+failures:
+
+---- late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved stdout ----
+
+thread 'late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved' (1655830) panicked at gym/card-year/tests/proof-check/late_fees.rs:391:13:
+assertion `left == right` failed
+  left: [("V13", 3, "reserved", "0", "0x01 at byte 58"), ("V24", 6, "late_fee", "3000", "0"), ("V24", 7, "late_fee", "3000", "0"), ("V25", 3, "cycle_late_fee", "3000", "1")]
+ right: [("V13", 3, "reserved", "0", "0x01 at byte 58")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped stdout ----
+
+thread 'late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped' (1655831) panicked at gym/card-year/tests/proof-check/late_fees.rs:374:17:
+assertion `left == right` failed: version 2
+  left: [("V25", 3, "cycle_late_fee", "3000", "0")]
+ right: []
+
+
+failures:
+    late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved
+    late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 60 filtered out; finished in 0.12s
+
+
+==== WIRE-143 exit 101
+
+running 1 test
+test fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts ... FAILED
+
+failures:
+
+---- fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts stdout ----
+
+thread 'fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts' (1655833) panicked at gym/card-year/tests/proof-core/fees.rs:63:13:
+generate --rules-version 3 --accounts 3 --end-date 2028-01-02:
+format = 1
+kind = well-formed
+generator_version = 1
+rules_version = 3
+seed = 4341524459454152
+accounts = 3
+start_date = 2028-01-01
+end_date = 2028-01-02
+settlement_period_s = 3600
+approvals_per_account = 256
+issuers = 4
+merchants = 500
+limit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000
+limit_step = 10000
+cycle_day_min = 1
+cycle_day_max = 28
+activity_classes = 60:300,30:1200,10:4000
+candidates_per_day = 24
+hour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3
+burst_permille = 5
+burst_size_min = 2
+burst_size_max = 20
+burst_gap_max_s = 90
+categories = 5411:30:500:20000,5812:22:800:12000,5541:12:1500:9000,5999:12:500:25000,4111:10:200:1000,4899:8:500:6000,5732:4:2000:150000,4511:2:8000:120000
+submission_step_s = 900
+clearing_lag_weights = 55,30,10,3,2
+prompt_permille = 20
+prompt_max_s = 600
+payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5
+payment_lead_weights = 30,15,10,8,6,5,4,4,3,3,2,2,2,1,1,1,1,1,1,1,1,1
+payment_late_max_days = 10
+payment_stop_max = 6
+payment_over_max = 20000
+payment_split_permille = 100
+payment_edge_permille = 100
+late_fee_first = 3000
+late_fee_repeat = 4000
+statements_per_account = 1
+slot_count = 778
+records_total = 85
+records_account_open = 3
+records_auth_decide = 12
+records_auth_record = 12
+records_clearing = 5
+records_payment = 0
+records_tick = 49
+records_checkpoint = 3
+records_end_of_stream = 1
+records_other = 0
+requests = 12
+requests_expected_approved = 12
+requests_expected_declined = 0
+clearings = 5
+clearings_beyond_range = 7
+payments = 0
+payments_beyond_range = 0
+ingress_bytes = 10880
+ingress_sha256 = 455c11ab82d9c1a791fccf1d8452c364275f37c2fee1b5b3f398a78e1b1a229f
+identity = ce1c2f9ad27c419dd613aa7e1dd9913a34633e996133a0855019d0e52598b32c
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 252 filtered out; finished in 0.02s
+
+
+==== RUN-036 exit 101
+
+running 1 test
+test run::inputs::tests::a_manifest_of_another_rules_version_is_refused ... FAILED
+
+failures:
+
+---- run::inputs::tests::a_manifest_of_another_rules_version_is_refused stdout ----
+
+thread 'run::inputs::tests::a_manifest_of_another_rules_version_is_refused' (1655839) panicked at gym/card-year/src/run/inputs/tests.rs:203:40:
+called `Result::unwrap_err()` on an `Ok` value: ()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    run::inputs::tests::a_manifest_of_another_rules_version_is_refused
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 851 filtered out; finished in 0.00s
+
+
+==== PROOF-944 exit 101
+
+running 2 tests
+test defects::only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement ... FAILED
+test defects::a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name ... ok
+
+failures:
+
+---- defects::only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement stdout ----
+
+thread 'defects::only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement' (1655842) panicked at gym/card-year/tests/proof-errors/defects.rs:292:9:
+assertion `left == right` failed: call 2 of 4
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::only_a_call_of_the_storage_seam_after_the_failed_one_breaks_the_requirement
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 74 filtered out; finished in 1.32s
+
+
+==== PROOF-1055 exit 101
+
+running 2 tests
+test fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees ... FAILED
+test fees::a_run_of_a_worked_example_prints_the_sums_of_the_page ... FAILED
+
+failures:
+
+---- fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees stdout ----
+
+thread 'fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees' (1656214) panicked at gym/card-year/tests/proof-core/fees.rs:413:5:
+assertion `left == right` failed
+  left: "responses  NONE:1 APPROVED:3 DECLINED_FUNDS:1 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:1\nstates     PENDING:1 OPEN:1 CLEARED:3 DECLINED:1\nflags      NO_APPROVAL:1 OVER_CLEARED:1\nstatements 3 cut\nbalances   1650 posted, 320 held\npayments   0 credited, 8796093022212 waiting\nminimums   2500 due, 2 missed\nfees       66535 charged, 65538 not on a statement\nworld      recon_breaks:7 ticks_ignored:8\n"
+ right: "responses  NONE:1 APPROVED:3 DECLINED_FUNDS:1 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:1\nstates     PENDING:1 OPEN:1 CLEARED:3 DECLINED:1\nflags      NO_APPROVAL:1 OVER_CLEARED:1\nstatements 3 cut\nbalances   1650 posted, 320 held\npayments   0 credited, 8796093022212 waiting\nminimums   2500 due, 2 missed\nfees       132073 charged, 65538 not on a statement\nworld      recon_breaks:7 ticks_ignored:8\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- fees::a_run_of_a_worked_example_prints_the_sums_of_the_page stdout ----
+
+thread 'fees::a_run_of_a_worked_example_prints_the_sums_of_the_page' (1656213) panicked at gym/card-year/tests/proof-core/fees.rs:490:9:
+assertion `left == right` failed: f0
+  left: ["3", "0 credited, 0 waiting", "25201 due, 3 missed", "7100 charged, 4100 not on a statement"]
+ right: ["3", "0 credited, 0 waiting", "25201 due, 3 missed", "11200 charged, 4100 not on a statement"]
+
+
+failures:
+    fees::a_run_of_a_worked_example_prints_the_sums_of_the_page
+    fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 251 filtered out; finished in 0.22s
+
+
+==== PROOF-1072 exit 101
+
+running 2 tests
+test proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name ... FAILED
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_worked_examples_by_itself ... ok
+
+failures:
+
+---- proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name stdout ----
+28 fee streams: 65677 values and 7044 related ones at their barriers
+17 overtaken streams: 15428 values and 1513 related ones at their barriers
+
+thread 'proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name' (1656365) panicked at gym/card-year/src/proof/compare/payments/tests/worked.rs:973:21:
+pipeline: F0, epoch 25, slot 3, cycle_late_fee: required 3000, found 3001 is not among 0 failures
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::compare::payments::tests::worked::a_program_that_misses_any_stated_value_by_one_fails_the_case_by_name
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 850 filtered out; finished in 24.08s
+
+
+==== PROOF-1079 exit 101
+
+running 2 tests
+test proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees ... FAILED
+test proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself ... FAILED
+
+failures:
+
+---- proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees stdout ----
+
+thread 'proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees' (1659175) panicked at gym/card-year/src/proof/compare/payments/tests/worked.rs:1079:13:
+on a statement of the account on time: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself stdout ----
+
+thread 'proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself' (1659174) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1193:5:
+calendar-fees: suite oracle, scale fast: passed
+  cases: 1 passed, 0 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the accounts of the calendar are charged exactly for the due days they miss: evaluated in 1 cases, no floor for a single case, failed in 0
+  calendar-fees: 123 epochs compared
+
+
+
+failures:
+    proof::compare::payments::tests::worked::each_program_is_held_to_the_fees_of_the_calendar_by_itself
+    proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 850 filtered out; finished in 0.89s
+
+
+==== PROOF-1081 exit 101
+
+running 1 test
+test proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions ... FAILED
+
+failures:
+
+---- proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions stdout ----
+
+thread 'proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions' (1659321) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1193:5:
+F8-versions-2-3: suite oracle, scale fast: passed
+  cases: 1 passed, 0 failed
+  assertion a stream with nothing to charge runs alike under the rules versions 2 and 3: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 1 cases, no floor for a single case, failed in 0
+  F8-versions-2-3: 2 x 61 epochs compared
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 851 filtered out; finished in 0.72s
+
+
+==== PROOF-1179 exit 101
+
+running 1 test
+test proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case ... FAILED
+
+failures:
+
+---- proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case stdout ----
+
+thread 'proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case' (1659351) panicked at gym/card-year/src/proof/compare/payments/tests/worked.rs:1308:13:
+assertion `left == right` failed: F22, S0
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 851 filtered out; finished in 2.99s
+
+

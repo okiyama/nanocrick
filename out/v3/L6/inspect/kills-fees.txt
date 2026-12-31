@@ -1,0 +1,23 @@
+--kill-at tick:58:1130:-@3/b4096/r1024/v0+0,0,0x0000000000000000  # life 0: given, survivor 57
+--kill-at commit:120:5:100@1,2/b7/r4/v0+100,45,0x00000000000000a5  # life 1: given, cached, write_at, survivor 119
+--kill-at source:121:2412:-@2,1/b64/r16/v0+0,300,0x000000000000beef  # life 2: given, survivor 120
+--kill-at tick:332:6647:-@3/b4096/r1024/v0+0,0,0x0000000000000000  # life 3: given, survivor 331
+--kill-at egress:333:1851:77@1,1,1/b16/r8/v1+0,0,0x0000000000000000  # life 4: given, survivor 332
+--kill-at finish@3/b4096/r1024/v0+0,0,0x0000000000000000  # life 5: finish
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      resumed from epoch 332 at record 6649
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041

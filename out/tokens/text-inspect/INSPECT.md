@@ -84,7 +84,7 @@ My model is in `model/` (its `README` says how to run it). It extends the versio
 | His `tokens_world.py` | The same counts and the same digest (`134cbef0…92b7`); kinds 76 to 84 as stated |
 | His `compare 200 0`, and `compare 200 1000` with seeds that he did not use | 400 streams, 100,639 records, 28,398 restarts, no difference and no violation (both end with code 0) |
 | His `misreadings 80` | 70 misreadings, each breaks an example, 69 show on the 80 streams, 12 pass every invariant on the streams looked at: as on his page. The command ends with code 1 because "the date of a request ends the number" shows on none of the 80 |
-@@RUST@@
+| Rust tests `--lib`, `proof-core`, `proof-errors` at `ace46660` | **Built, not run.** The build ended with code 0 on 30 December. The run waited for the machine lock until 31 December and never got it; I then withdrew it (see "Second look") |
 
 ### Errors that I planted
 
@@ -105,7 +105,7 @@ In part. What is new is written in two ways: model A keeps records and follows t
 5. **Forward only.** Out of order, repeated, and an end of a number never issued agree with my model. An expired number is usable until the next step (T31, T32). A third token cannot be named. A run that needs a ninth digit is refused at the start (T39); with eleven issuers or more it cannot occur.
 6. **The keyed value.** The field lies inside the message that version 10 already covers, so there is no second layout. A value for another amount, merchant or number is wrong (T08). One key serves every number, so "another token's key" does not exist (HR-T15).
 7. **The misreadings that pass every invariant.** Named in proof §18.6 and each caught by an example. I planted five of his fourteen marked rows in my own model (the open account before the number, the network seeing that a virtual card has ended, the last cent, another merchant as a bad number, the controls before the request limit), and my invariants are silent on the same five.
-8. **Rust.** See the table above.
+8. **Rust.** Not run; see the table above and "Not verified".
 9. **Later areas.** Design §12 is precise enough for reversals, for cards resolved in front of the engine and for kinds of authorization. It is not for limits by entry method (non-blocking 7).
 
 ## Where the text was silent or double
@@ -180,4 +180,83 @@ Heads as I found them: v6 `0228d4dd`, v7 `8836746e`, v8 `0b46ff5a`, v9 `c9e66137
 - The security rules were searched by word and not read through. The framework for tokens was not opened.
 - That `PROOF-1451` can be met by the streams of the suites. A count over them would show it.
 - My model stands on earlier inspectors' models. A misreading of versions 1 to 10 that they share with the text's author would not show.
-@@NOTV@@
+- No Rust test was run on this text. By search, two tests read a design document: `proof-errors.rs` 164 and `proof-core/versions.rs` 606. The passages that they read are byte for byte the same at `8834ce61`, `ace46660` and `91d6a398` (compared by SHA-256), so the change of the documents cannot alter their result.
+
+## Second look
+
+31 December 2026, head `91d6a398` (three commits after `ace46660`). The model of this section is in `model/second-look/`. I built the joined tree in my scratch directory, version 10 at `7d730d73` with the author's `onto.py`; it reported no place missed.
+
+### Verdict: MERGE
+
+Code lanes may start from this text **once it is joined over the final version 10**, and not from the branch as it stands. On the branch the lines of version 10 are still the old ones, and `ENGINE-OPS-107`, `-108` and `-110` say "10 or higher" again and contradict version 12. In the joined tree those three are gone and I found no contradiction. One clause is still missing in the proof leaf (B4 below). It has to be added before the proof lane starts and holds up nobody else.
+
+### The blocking findings
+
+| | State |
+|---|---|
+| B1 | Closed. `OPS-080` ends at 11 and `OPS-129` is its counterpart |
+| B2 | Closed. `WORLD-509` is in the table of exceptions |
+| B3 | Closed. `WORLD-645` says when W11 is reported for a `CREDENTIAL`, §16.5 says it too, and `rules-design.md` §3.2 has the row for kind 12 |
+| B4 | Closed for an operator that never asks for the kind of its slot. One clause short for an issuer that asks on a `CREDENTIAL` and forgets it on a purchase |
+
+**B4, my table again, on the new wording** (`model/second-look/mask_test2.py`). The cells name the faulty operator that is seen:
+
+| Record | Full | Open with numbers | Open without numbers |
+|---|---|---|---|
+| Issue of a token, class 1 or 2 | none | none | network |
+| End of a token, class 1 or 2 | none | network | network |
+| Issue of a virtual card | none | none | issuer |
+| End of a virtual card | issuer | issuer | issuer |
+| Purchase in time | none | issuer, given the right notes | none |
+| Purchase, late | none | none | none |
+
+*The missing clause.* The test calls each operator alone, so nobody has written `op_scratch` before the issuer gets the purchase, and §18.3 does not say what stands there. With zeros the issuer logs code 4 (`OPS-131`), approves nothing, and the purchase shows nothing over any content. The author's `singles` does not see this, because his model works the notes out itself. *Smallest change:* in §18.3, "the purchase carries the notes that the operators before it leave: `op_scratch[0]` 1, `[1]` 1 in time and 4 late, `[2]` 1". `PROOF-1463` should also ask that the faulty issuer is seen by the purchase as well as by a `CREDENTIAL`.
+
+### A leg with a bad number and a wrong value
+
+I changed my model from the text (`FRONT-025`, `TOKEN-080`, VF1 to VF4, VS5). It agreed with every example at the first run, the reworked ones included (T08, T09, T14, T25, T28, T29, T30).
+
+**The order is right.** A number of the wrong form and a wrong value have the same reason at the same operator, so nobody can see which was tested first. A number of the right form that is not good can only be judged with the account's slot, and the point of the new rule is that a forged leg does not reach it.
+
+**What a sender without the key learns** (`model/second-look/closed_door.py`):
+
+| He sends | Never issued | Good | Ended |
+|---|---|---|---|
+| A wallet token, contactless, with any wrong value | dead letter | dead letter | dead letter |
+| A wallet token, swiped or online | 9 | 9 | 9 |
+| A virtual card, confirmed checkout, wrong value | dead letter | dead letter | dead letter |
+| A virtual card, typed or online without confirmation | 9 | approved | 9 |
+
+So he learns nothing about a wallet token any more. Under the old rule the codes 8 and 9 told him whether it was good. He still learns it for a virtual card, and for the two kinds of token that are good without a value, by claiming, and pays with the cardholder's request limit. The text says that such a use is possible (design §9) and that it can lock an account (§5.3).
+
+**What a virtual card gains and loses.** I agree with the author's two points. There is a third, a gain that he does not name: a damaged confirmation takes no log entry, so the same request sent again whole is answered. In my model it is a dead letter first and then an approval, with 100 taken from the card once. Before, the refusal stood in the log and the good request was taken for a repeat. The remaining loss is that a merchant with a damaged value hears nothing, and has to send again by himself.
+
+### Siblings of the blocking faults
+
+**I found no further fault in 60 lines, so nothing in this sample forces the rest to be read before the join.** The author kept no list of the 489 lines that he did not read, so I could not draw from exactly those. I took the older lines in the joined tree that have no bound below 12 and name something that version 12 touches (1,171 by my own pattern), and drew 60 with a fixed seed: 28 from proof, 18 from engine, 14 from world. I left the rules out because he read most of his lines there. Some of the 60 will be lines that he had read. All 60 hold at version 12 or do not reach it.
+
+A random draw is a weak probe for a rare fault. So I also read the 76 lines of the same pool whose wording could shut version 12 out (kinds "1 to 7", `secondary_value`, bytes `48..64`, ranks, "reserved"). None contradicts it. The unread remainder is still unread. The author should write down which lines he has read, so that the next reader can take the others.
+
+### The other findings
+
+1 to 7, 9 and 10, and the sources: **accepted as fixed**. For 9, both wrong rules that nothing showed now break an example, T30 and T28. The author also mended the byte of `last_settle_ns` in `TOKEN-067` and `-070`, a fault that I had missed.
+
+8: **accepted as partly fixed.** I planted 23 of my 24 prose errors again; the sentence of the last one is gone. The checks notice 9, where they noticed 1. Of the 12 in requirement lines they notice 7. Still unnoticed there: the sign of `card_left` and the kinds that end a card in the engine lines, the direction of the state in the engine line, "less than" against "at most" in `TOKEN-057`, and a bound in one world line. The Rust tests will have to hold these.
+
+### What I ran at `91d6a398`
+
+| Run | Result |
+|---|---|
+| My model against the 40 examples | 1,092 comparisons, 0 differ |
+| My model on the 40 vectors | 3,322 records, 0 differ, no invariant violated |
+| 150 random streams of my own (seed 9000) against the author's two models | 37,747 records, 5,914 barriers, 4,528 legs with a number, 0 faults |
+| The same 150 streams with the refused legs left out | 2,298 legs, 1,278 of them with a number: same tables at every barrier, same egress |
+
+**Rust.** My run of 30 December never got the machine lock, so there is no log to read. I withdrew it from the queue, since the two passages that tests read did not change (see "Not verified"), and removed the build output.
+
+### Not verified in this second look
+
+- No Rust test was run.
+- I read the joined tree where it bears on version 12 and did not inspect version 10's final text.
+- I did not open the outside sources again.
+
