@@ -1,6 +1,6 @@
 # Rules version 18, accounts opened during the year: for the inspector
 
-Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `@HEAD@` (first round `752a3bb9`, fix round `26567cd3`, price figure `92cec72b`), not pushed. **Read "Second round" first:** it changes the working reading of the main choice, and where an older section says otherwise, "Second round" holds. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
+Branch `cc/openings-text`, base `cc/v7-text` at `8836746e`, head `a2570ddc` (first round `752a3bb9`, fix round `26567cd3`, price figure `92cec72b`), not pushed. **Read "Second round" first:** it changes the working reading of the main choice, and where an older section says otherwise, "Second round" holds. Worktree `/home/julian/Projects/nanocrick-openings-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/openings/`. Source: `decisions/account-openings.md` on `cc/sk-account-changes` at `d54a2d63`.
 
 Read in this order: `rules/account-openings-design.md`, `rules/account-openings-examples.md` (F1 and F2, C3, C4, C8, C14 and C15, R1 to R6, X2 and X3), `rules/account-openings-specs.md`, `decisions/account-openings.md`; then engine §12, world §16, proof §18.
 
@@ -177,7 +177,7 @@ Not run again: the mutation kinds of the world (`attacks`), since neither the mo
 
 ## Second round
 
-Head `@HEAD@`; the figure alone is commit `92cec72b`. The counts here replace those of the older sections.
+Head `a2570ddc`; the figure alone is commit `92cec72b`. The counts here replace those of the older sections.
 
 **1. The wrong figure.** Of the 154 accounts that lose their first statement by the last day of the window, **150 were owed it, not 25**. My script took the balance from a model that finds the account after it has closed the days of the finding step, and so saw no balance on 128 statements that the step itself leaves out. It now takes it from a model that knows the day before the step. That gives your 154, 150 and 137. Corrected above, in design §5.4 and on the decision page.
 
@@ -195,7 +195,7 @@ Head `@HEAD@`; the figure alone is commit `92cec72b`. The counts here replace th
 - **Did I look for a case where it is worse than the stored day?** Yes. The held day is never later than the last day, so it never loses a statement that the last day keeps. It is worse in one way, which was known: it can bill for a day before the account could be used, with a wrong or late date in a gap. So I did not stop. Three effects neither page had named:
   - *A date only hours early is enough.* Of 148 statements in the mixed streams that the held day adds, compared with the place of the opening in the stream, 132 are right and 16 are for the very day of the real opening (message stamped up to three hours early, across a midnight, in a gap). None is for an earlier day. In the dated streams 32 of 479 accounts get a statement that the right date does not give.
   - *More late fees.* 12 of the 2,219 accounts pay more late fees than by the last day, none fewer: the extra statement asks for a minimum that nobody paid.
-  - *Purchases of the gap* stand on the first statement also when they are from after its closing day, and the count of a request limit begins again in the finding step (C16, R13). Both are as for every older account.
+  - *Purchases of the gap* stand on the first statement also when they are from after its closing day, and the count of a request limit begins again in the finding step (C19, R13). Both are as for every older account.
 
 **Bytes that need a grant.** `ALLOCATION.md` calls AUTH `46..48` free and held. I took the two bytes on the coordinator's order for this reading, as a placeholder: **the grant has to be written there or refused.** I found no other text branch that uses them. LEDGER `30..32` stays. Lines elsewhere that count AUTH 46 and 47 as reserved need a bound at the join: `ENTRY-051` (`cc/entry-text`) and `TOKEN-073` (`cc/v12-text`).
 
@@ -253,13 +253,13 @@ Head `@HEAD@`; the figure alone is commit `92cec72b`. The counts here replace th
 | `price 1000` | the tables above and design §5.4. A row was added to the script afterwards and only its dated part (479 accounts) was run again |
 | `misreadings 48` | 57 of 57 shown by a stream and by an example, on 72 streams; the same 9 pass every invariant. The old text's rule is among them: 23 streams, VO5, examples C14, C16, C19, C20, R8, R13 |
 | `pairs`, `fault`, `planted` | 10,276 pairs, 0 wrong; F1 as before; 12 of 12 |
-| `raised` | @RAISED@ |
+| `raised` | 1,637 numbers, 0 not noticed |
 | `write 160`, `vectors` | written again, now with dated streams: 160 vectors, 90,918 records, 0 differences |
-| `openings_prose.py` | @PROSE@ |
-| `openings_world.py`, `attacks` | same stream and digest as before. Kind 69 as before; 70: 5 of 12 a later opening day; 71 and 72: opening day and number of statements as the base on @K72@ (`WORLD-599` changed for that) |
-| `lines_check.py`, `sections_check.py` | 147 new lines, all `[ ]`, one "shall" each, each cited; no id lost or twice; @SECT@ |
+| `openings_prose.py` | right; 399 numbers raised, 0 not noticed |
+| `openings_world.py`, `attacks` | same stream and digest as before. Kind 69 as before; 70: 5 of 12 a later opening day; 71 and 72: opening day and number of statements as the base on 12 of 12 each (`WORLD-599` changed for that) |
+| `lines_check.py`, `sections_check.py` | 147 new lines, all `[ ]`, one "shall" each, each cited; no id lost or twice; 207 references, 0 to check |
 
-The older checks (`check.py`, `limit_check.py`, `parts_check.py`, `parts_prose.py`) were not run again: no file they read as code changed, but `approval-life-design.md`, `mid-year-rule-specs.md`, `approval-parts-specs.md`, `rules-specs.md` and `rules-design.md` have reworded text. No Rust was built or run. For the builders: 44 openings streams, more mutants in proof §18.7, and `card.limit` writes on an `ACCOUNT_OPEN`.
+The older checks give what they gave: 34, 49 and 47 examples on both models; `parts_prose.py` 268 raised, 0 not noticed. No Rust was built or run. For the builders: 44 openings streams, more mutants in proof §18.7, and `card.limit` writes on an `ACCOUNT_OPEN`.
 
 ## Not verified
 

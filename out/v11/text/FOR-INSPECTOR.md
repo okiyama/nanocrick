@@ -1,6 +1,6 @@
 # Rules version 11, disputes (the issuer's side): for the inspector
 
-Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `da318e69`, not pushed (first inspected at `78a76198`, see *Fix round*; then at `d68ac8cf`, see *Second fix round*, the last section of this page, which holds where an earlier one differs). Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
+Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `@HEAD@`, not pushed (first inspected at `78a76198`, see *Fix round*; then at `d68ac8cf`, see *Second fix round*; then at `da318e69`, see *Third fix round*, the last section of this page, which holds where an earlier one differs). Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
 
 Read in this order: `rules/disputes-design.md` (§5 to §8 carry the weight), `rules/disputes-examples.md` (E1 to E16 the fee, E20 to E33 interest, E34 to E40 the days, E41 to E61 the rest, E62 to E69 money that is claimed again, E70 to E77 one example for each wrong program that none showed), `rules/disputes-specs.md`, `decisions/disputes.md`, `rules/disputes-refunds-examples.md`; then engine §13, world §17, proof §19. Versions 6, 9 and 10 are not under this branch.
 
@@ -155,7 +155,7 @@ I stopped two of my own background runs by their command text and not by process
 
 ## Numbers taken
 
-`RULES-DISP` 001 to 152 (138 to 152 in the fix round); `ENGINE-OPS` 097 to 103; `ENGINE-TICK` 053 to 058; `ENGINE-SETTLE` 098 and 099; `ENGINE-RUN` 240 to 246; `WORLD` 604 to 628; `PROOF` 1427 to 1460. World properties W24 and W25, draw concerns 19 to 21, mutation kinds 73 to 82. House rules HR-D1 to HR-D14, invariants DV1 to DV11. Engine §13, world §17, proof §19. Record kinds 9 and 10, slot kind DISPUTE, STATEMENT `flags` bit 2. No number in `BREAKS.md`.
+`RULES-DISP` 001 to 154 (138 to 152 in the fix round, 153 and 154 in the third); `ENGINE-OPS` 097 to 103; `ENGINE-TICK` 053 to 058; `ENGINE-SETTLE` 098 and 099; `ENGINE-RUN` 240 to 246; `WORLD` 604 to 628; `PROOF` 1427 to 1460. World properties W24 and W25, draw concerns 19 to 21, mutation kinds 73 to 82. House rules HR-D1 to HR-D14, invariants DV1 to DV11. Engine §13, world §17, proof §19. Record kinds 9 and 10, slot kind DISPUTE, STATEMENT `flags` bit 2. No number in `BREAKS.md`.
 
 ## Forks taken, for Julian
 
@@ -475,3 +475,70 @@ Python 3, 31 December after 14:00, `nice -n 15`, no run across a suspend. At mos
 | `lines_check.py`, `sections_check.py` | 3,203 lines, 233 new, none lost, no marker changed, each new line cited; all section references exist |
 
 Rust: not run. The passages that Rust tests read are unchanged.
+
+## Third fix round
+
+Answers *Third look* in `out/v11/text-inspect/INSPECT.md`. Head `@HEAD@`, one commit after `da318e69`. New lines `DISP-153` and `-154`, new examples E92 to E94, no number moved.
+
+### 1. The blocker: accepted, and fixed by two numbers in the slot, not by one more mark
+
+**The case by hand.** S0 and the days up to 24 January leave out `80,000 + 60,000 = 140,000`: `70,000 × 23 = 1,610,000`. The 25th and 26th cost `72,500 × 2`, then claim 2 is gone and claim 3 comes without grace, so 27 January to 1 February cost `132,500 × 6`. Together 2,550,000 cent-days, 5,100 cents. The credit takes off `20,000 × 25 + 80,000 × 6 = 980,000`, which leaves 1,570,000 and 3,140 cents, as in a year without the purchase. 1,960 come back, and `217,600 − 160,000 − 1,960 = 55,640`. Your figure is right.
+
+**Your mark closes this case and not its kind.** It says that another dispute was open; which one it was, and which of two came first, is still read from days and seconds. A record may name any second of the run, a day may have two TICKs, and a step takes claims in ascending `k`. I kept the true order beside model A and compared it with `da318e69` and with your fix, on drawn streams. Two more holes came out, neither of them in your report or in my open note:
+
+| Hole | Smallest case | `da318e69` and your fix | Right |
+|---|---|---|---|
+| **The order of two claims** was read from `opened_on` and `claim_s` | Two claims, one day, a TICK at noon. The second carries an earlier second than the first (E93) | Neither takes over, the same money counts twice | One takes over |
+| **The day of a withdrawal** was read from `verdict_s` | One claim, a verdict that arrives on 3 February and names 6 January, then a second claim for the whole (E94 is of this kind) | 52,500: 3,140 cents that are owed come back | 55,640 |
+
+The second needs neither two claims in one step nor a second TICK, only a record that comes late. No invariant saw it.
+
+**The rule now.**
+
+- `DISP-057`: `turn`, `u16` at byte 32, counts the disputes about one money in the order in which they are opened, from 1 on.
+- `DISP-153`, new: `beside`, `u16` at byte 34, is the `turn` of the one that was open then, or 0.
+- `DISP-138`: `e` takes over from `d` when the `turn` of `d` is below that of `e` and is not the `beside` of `e`. No day, no second and no state is read. It has one sentence, so nothing can contradict it.
+- `DISP-141` orders by `turn`.
+- `DISP-154`, new: in state 6 `credited_on` keeps the day of the withdrawal, inside its step; `DISP-140` reads it.
+- `TAKEN_UP` and `AGAIN` are gone: nothing reads them any more. So a later claim no longer writes into an ended dispute, and `DISP-069` and `-131` lose an exception.
+
+**What it costs.** Four of the eight bytes that were kept for the network's side; 36 to 39 are left, and bits 1 to 7 of `marks`. The other lanes are named below.
+
+**Checks that would have found all three**, now in the text and the code: DV3 judges the two numbers in one table, DV11 at the step that writes them, DV7 the day of a withdrawal. `beside` alone cannot be judged from one table; the planted image of E92 says so.
+
+**The new examples.** E93 and E94 I worked blind: account, sums and S1 were written down before a model ran them, and all agreed. One sentence of E94 was wrong at first, on what the misreading costs (4,200, it is 6,200); a run of the old text showed it. **E92 was not blind**: I knew 52,640 and 55,640 from your page before I worked it. In E1 to E91 no amount changed. In their dispute tables `marks` lost the two bits, `turn` and `beside` were added, and 21 withdrawals now show their day.
+
+**The generator.** `overlap` has five more kinds, 19 in all, each with the same count. 30 streams of each, against the new models:
+
+| Kind | Claims | `da318e69` differs | Your model with `fix3/v11.py` differs |
+|---|---|---|---|
+| taken in with the end of another, then one | 3 | 0 | 0 |
+| one, then one taken in with the end of another, then one (yours) | 4 | 9 | 0 |
+| at once, in the other order of numbers and times | 4 | 2 | 10 |
+| on one day, with the times turned round | 2 | 16 | 16 |
+| a withdrawal stamped with another day | 3 | 17 | 17 |
+
+In the first two kinds four streams in ten have days without a TICK, so that one step over several days takes in the end and the claim. In the kind that you asked for, your fix and mine agree on all 30.
+
+To see that it is the rule and not my code, I put the two numbers and the day into a copy of your model, six places in `v11.py` and the layout. It then equals my models in every slot after every control record, in egress and in dead letters, on 380 streams of `overlap` (20 of each kind) and 60 of `again`.
+
+### 2. `DISP-145`: accepted
+
+It ends as you proposed, and lists `DISP-119`. Design §7.1 says "a payment that was never entered", and why a moved one is no such case.
+
+**`idle` gave two false alarms** in a new kind (`overlap` 151, once in each model). Without the idle claim another one could be about more, because an open claim takes room (`DISP-053`). The check now leaves such streams out; that is correct by the lines and no change of a rule.
+
+### 3. For the joining step
+
+- **A payment moved to another cycle: a question for the join with the statement text (version 22).** In its case J1 100,000 enter on 26 February (cycle 2) and are corrected on 5 March (cycle 3); S2 stands at 54,942, and `54,942 − 2,500 − 2,442 = 50,000` is right. *The cycle of the correction:* `DISP-081` takes the 100,000 off once more, −50,000. *The cycle of the entry:* the fee and the interest count as gone before S2 was cut and stay, 54,942. Neither is right. It takes both cycles: that of the entry for the amount, that of the correction for the charges. And the payment has to leave `P` where it entered, or it counts twice (`DISP-089`, `DISP-144`). Not designed here; that text has to state the lines.
+- **`cc/cb-text`** carries the old layout. To change there: `DISP-031`, `-033`, `-057`, `-069`, `-126`, `-131`, `-116` (bytes 36 to 39) and its bound; `dispute_marks` in engine §13.3 has `SET_ASIDE` alone; `ENGINE-TICK-054` allows `27..36`; the reserved range of `ENGINE-RUN-241` is `36..40`; "No area; free for any" in the table of reserved bytes is `36..40` and bits 1 to 7. Its rules use neither the four bytes nor the two marks. Its `CHARGEBACK-057` reads `credited_on` as the day of a credit; in state 6 it is now the day of the withdrawal, so a reader has to look at `credited` first.
+- **A correction that is no dispute has no `turn`.** `DISP-141` needs none where the correction is a money of its own. If a later text puts one about the money of a dispute, it has to say where it stands in the order.
+- T4 stays as it was.
+
+### What was run for this head
+
+Python 3, 31 December, `nice -n 15`, at most two processes at a time.
+
+@TABLE@
+
+Not run: `attacks` of `disputes_world.py`, since no record changes; the other 67 misreadings, which stand on `da318e69` (their planted text still fits, checked). Rust: not run, no `.rs` differs.
