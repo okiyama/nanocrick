@@ -41,15 +41,18 @@ def raised():
     for sec in ex.sections():
         for i, j in ex.results(sec):
             n += 1
-            if not ex.example(sec[:i] + str(ex.num(sec[i:j]) + 1) + sec[j:], new_a)[1]:
+            if not ex.example(sec[:i] + str(ex.num(sec[i:j]) + 1).replace('-', '−') + sec[j:], new_a)[1]:
                 silent.append((name_of(sec), sec[max(0, i - 40):j]))
     print(n, 'numbers raised by one;', len(silent), 'not noticed', silent[:10])
     return not silent
 
 
+REPEATS = 'CB30', 'CB34', 'CB42', 'CB54'                  # examples of a record that comes while another waits, or again
+
+
 def dropped():
     """A row of records that is missing changes a value; a row of results that is missing changes the number of values."""
-    n, silent = 0, []
+    n, silent, idle = 0, [], []
     for sec in ex.sections():
         if not ex.records(sec):
             continue
@@ -63,8 +66,10 @@ def dropped():
             if count == whole and not err:
                 silent.append((name_of(sec), line[:60]))
             elif re.match(r'\| \d+ \w+ \d\d:\d\d \| [`p]', line) and not err:
-                silent.append((name_of(sec), 'changes no value:', line[:70]))
-    print(n, 'rows left out;', len(silent), 'not noticed')
+                (idle if name_of(sec) in REPEATS else silent).append((name_of(sec), 'changes no value:', line[:70]))
+    print(n, 'rows left out;', len(silent), 'not noticed;', len(idle), 'repeats that change nothing, as their examples say')
+    if len(idle) != 5:
+        silent.append(idle)
     print(*silent, sep='\n')
     return not silent
 
@@ -357,7 +362,8 @@ class Payer:
 
 
 def payer(n=60):
-    """Two runs of each stream under two tags, the first killed at random records and resumed from its last image, with the payer
+    """Two runs of each stream under two tags, the first killed at random records and resumed from its last image, in every second
+    stream killed for good after a step that paid, with the payer
     looking after every record (live) or at every committed image, and starting again itself after every kill."""
     kinds = {'keeps both rules': {}, 'pays from the live table': dict(live=True), 'forgets when it starts again': dict(forgets=True),
              'knows a payout by its slot alone': dict(slot_alone=True), 'knows a payout by account and day': dict(by_day=True)}
@@ -372,7 +378,16 @@ def payer(n=60):
                 par = dict(d, RUN_TAG=tag)
                 m, last, i = new_a(par), None, 0
                 kills = sorted(random.Random(seed).sample(range(len(recs)), min(4, len(recs)))) if tag == 5 else []
-                gone = tag == 5 and seed % 2 == 0           # killed for good in every second stream
+                gone = tag == 5 and seed % 2 == 0           # killed for good in every second stream, right after a step that paid
+                if gone:
+                    f, had, steps = new_a(par), 0, []
+                    for k, r in enumerate(recs):
+                        f.push(r)
+                        if r[22] == 0xFC and (now := sum(1 for a in range(f.A) for _ in inv.payouts(f, a))) > had:
+                            had, steps = now, [*steps, k]
+                    if steps:
+                        end = random.Random(seed).choice(steps)
+                        kills = [k for k in kills if k < end] + [end]
                 while i < len(recs):
                     m.push(recs[i])
                     if recs[i][22] == 0xFF:

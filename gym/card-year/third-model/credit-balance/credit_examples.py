@@ -15,7 +15,7 @@ five.MON.update(May=5, Jun=6, Jul=7)                        # months that no ear
 EXAMPLES = os.path.join(HERE, '../../../../docs/intent/gym/card-year/rules/credit-balance-examples.md')
 BASE = {**nine.BASE, 'R': 14, 'PAYOUT_DAYS': 5, 'PAYOUT_CYCLES': 6}
 HOUR = 3_600 * NS
-VALUES = 1_942                                                  # so many values the examples state: a row that is lost shows here
+VALUES = 1_946                                                  # so many values the examples state: a row that is lost shows here
 
 
 def sections():

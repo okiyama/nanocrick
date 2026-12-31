@@ -719,6 +719,7 @@ Run: `R = 14`.
 
 | After the TICK | Slot | Fields |
 |---|---|---|
+| 3 Jan 11:00 | 9 | `posted` 30,000, `flags` 0 |
 | 11 Jan 11:00 | 17 | `state` 2, `new_part` 0 |
 | 11 Jan 11:00 | 3 | `posted_balance` 30,000, `open_to_buy` 70,000 |
 | 15 Jan 11:00 | 18 | `state` 1, `marks` 0, `new_part` 0 |
@@ -1001,6 +1002,7 @@ Run: `R = 14`.
 
 | After the TICK | Slot | Fields |
 |---|---|---|
+| 6 Jan 00:00 | 3 | `confirmed_holds` 140,000, `open_to_buy` 10,000 |
 | 9 Jan 00:00 | 27 | `state` 1, `marks` 0, `cycle` 1, `day` 21,191, `amount` 50,000 |
 | 9 Jan 00:00 | 3 | `posted_balance` 0, `open_to_buy` 100,000, `confirmed_holds` 0 |
 
