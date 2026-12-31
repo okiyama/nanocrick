@@ -1,0 +1,140 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+
+running 17 tests
+test expiry::a_statement_of_version_4_has_the_line_of_version_3 ... ok
+test expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end ... FAILED
+test expiry::the_payment_and_fee_counts_of_version_4_are_sums_without_the_owed_numbers ... ok
+test expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand ... ok
+test expiry::the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold ... ok
+test expiry::the_default_directory_name_of_a_mutated_stream_of_version_4_hashes_the_version_before_the_mutations ... ok
+test expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds ... ok
+test expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists ... ok
+test expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line ... ok
+test expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand ... FAILED
+test expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next ... FAILED
+test expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows ... ok
+test expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too ... ok
+test expiry::the_world_expiry_is_the_stream_of_the_set ... ok
+test expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end ... ok
+test expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults ... ok
+test expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1 ... FAILED
+
+failures:
+
+---- expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end stdout ----
+
+thread 'expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end' (3011284) panicked at gym/card-year/tests/proof-core/expiry.rs:288:5:
+assertion `left == right` failed
+  left: "states     PENDING:1 OPEN:1 CLEARED:3 DECLINED:1"
+ right: "states     PENDING:1 OPEN:1 CLEARED:3 DECLINED:1 EXPIRED:0"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand stdout ----
+
+thread 'expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand' (3011278) panicked at gym/card-year/tests/proof-core/expiry.rs:395:5:
+assertion `left == right` failed
+  left: "responses  NONE:0 APPROVED:4 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:2 UNLOGGED:0\nstates     PENDING:0 OPEN:1 CLEARED:1 DECLINED:2 ?:2\nflags      NO_APPROVAL:1 OVER_CLEARED:1\nstatements 4 cut\nbalances   368100 posted, 20000 held\npayments   106500 credited, 0 waiting\nminimums   13115 due, 3 missed\nfees       9600 charged, 6600 not on a statement\nworld      recon_breaks:0 ticks_ignored:0\n"
+ right: "responses  NONE:0 APPROVED:5 DECLINED_FUNDS:1 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0\nstates     PENDING:0 OPEN:1 CLEARED:2 DECLINED:1 EXPIRED:2\nflags      NO_APPROVAL:0 OVER_CLEARED:1 AFTER_END:1\nstatements 4 cut\nbalances   368100 posted, 20000 held\npayments   106500 credited, 0 waiting\nminimums   13115 due, 3 missed\nfees       9600 charged, 6600 not on a statement\nworld      recon_breaks:0 ticks_ignored:0\n"
+
+---- expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next stdout ----
+
+thread 'expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next' (3011293) panicked at gym/card-year/tests/proof-core/expiry.rs:421:5:
+assertion `left == right` failed
+  left: "PENDING:0 OPEN:0 CLEARED:1 DECLINED:0 ?:1"
+ right: "PENDING:0 OPEN:0 CLEARED:1 DECLINED:0 EXPIRED:1"
+
+---- expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1 stdout ----
+
+thread 'expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1' (3011274) panicked at gym/card-year/tests/proof-core/expiry.rs:484:5:
+assertion `left == right` failed
+  left: "PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 ?:174"
+ right: "PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 EXPIRED:174"
+
+
+failures:
+    expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1
+    expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand
+    expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end
+    expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next
+
+test result: FAILED. 13 passed; 4 failed; 0 ignored; 0 measured; 255 filtered out; finished in 3.07s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-core`

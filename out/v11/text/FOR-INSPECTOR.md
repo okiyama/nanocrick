@@ -1,6 +1,6 @@
 # Rules version 11, disputes (the issuer's side): for the inspector
 
-Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `d68ac8cf`, not pushed (the inspected head was `78a76198`; see *Fix round*). Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
+Branch `cc/v11-text`, base `cc/v8-text` at `0b46ff5a`, head `da318e69`, not pushed (first inspected at `78a76198`, see *Fix round*; then at `d68ac8cf`, see *Second fix round*, the last section of this page, which holds where an earlier one differs). Worktree `/home/julian/Projects/nanocrick-v11-text`. Documents and Python only: `docs/intent/gym/card-year/` and `gym/card-year/third-model/disputes/`. Source text: `origin/claude/sk-disputes` at `e54ee8ec`. Rulings: `out/v11/RULINGS-V11.md`. The idea and the cases worked out before any model ran: `NOTES.md` beside this page.
 
 Read in this order: `rules/disputes-design.md` (§5 to §8 carry the weight), `rules/disputes-examples.md` (E1 to E16 the fee, E20 to E33 interest, E34 to E40 the days, E41 to E61 the rest, E62 to E69 money that is claimed again, E70 to E77 one example for each wrong program that none showed), `rules/disputes-specs.md`, `decisions/disputes.md`, `rules/disputes-refunds-examples.md`; then engine §13, world §17, proof §19. Versions 6, 9 and 10 are not under this branch.
 
@@ -384,3 +384,94 @@ Design §13 has them: refunds, the network's side with its five needs and for ea
 - WORLD-591 [ ]: "version is 8, if" -> "version is 8 or 11, if"
 - WORLD-592 [ ]: "version is not 8," -> "version is neither 8"; "is not 8, `world::check`" -> "is neither 8 nor 11, `world::check`"
 - WORLD-596 [ ]: "version 8 base" -> "version 8 or 11 base"
+
+## Second fix round
+
+Answers *Second look* in `out/v11/text-inspect/INSPECT.md`. Head `da318e69` (two commits after `d68ac8cf`). No line is renumbered or added; examples E78 to E91 are new. The tables above are those of `d68ac8cf`; what was run for this head is in the last table of this section.
+
+### 1. Money claimed again, two claims open at once: accepted, fixed by another rule
+
+**The account by hand first.** 160,000 and 50,000 on 1 January; two claims of 60,000 on the first, both open on 24 January and ended on 5 February; the whole 160,000 upheld on 19 February. S0 asks 90,000, S1 charges `90,000 × 23 + 92,500 × 8 = 2,810,000`, 5,620 cents. Without the purchase it is `50,000 × 23 + 52,500 × 8 = 1,570,000`, 3,140 cents. So 2,480 come back, and `218,120 − 160,000 − 2,480 = 55,640`. The text gave 52,500.
+
+**The rule now.** One figure for every place where several disputes are about one part or payment (`DISP-141`): the most that they stood for at one time. A dispute stands for its whole amount until it ends, and for its credit from then on. Who takes over from whom follows from the days, not from the marks alone (`DISP-138`). A statement uses the figure over the disputes it withheld for and those credited since (`071`, `139`, `085`); a sum uses it day by day over those set aside (`074` to `076`, `096`).
+
+**Why not your replacement for `141`.** It is right on every one of your 567 streams: my two models give the bytes of your model with `fix2.py` on all of them. But the same fault also sat in `DISP-071`, which it leaves: 120,000 claimed as 60,000 and 60,000, both ended, then 60,000 upheld. Both earlier claims gave way to the same 60,000, so S0 left out 60,000 and not 120,000, and a fee stayed that should come back (E88). On 140 of my new streams the two rules agree on 12 kinds of 14. They differ on the 10 streams of the kind of E88, and on 8 of the 10 of the kind of E91: one claim, then two at once, then the whole. There your rule reads the order of the two middle claims from marks that both of them have.
+
+**Every way in which two or three claims on one purchase can meet.** At most two claims about one part are open at once, one of each reason, and a claim followed by another of its reason was withdrawn. That bounds the list. Each was worked by hand before a model ran it; the table is in design §5.2. The generator is `disputes_streams.overlap(seed)`, kind `seed % 14`, so each kind has the same count.
+
+| Kind | Example | Streams in `compare` |
+|---|---|---|
+| one after another | E62, E63, E65, E67 to E69 | 5 |
+| nested | E80 | 5 |
+| overlapping in part | E81 | 5 |
+| both open across a due day | E78 | 5 |
+| one open across two due days | E82 | 5 |
+| a lapse beside an open claim | E83 | 5 |
+| a withdrawal beside an open claim, and the claim made again | E84 | 5 |
+| two at once after one | E79 | 5 |
+| two at once, then two at once | E85 | 5 |
+| a credit in part beside an open claim | E86 | 5 |
+| two at once, then none | E87 | 5 |
+| two at once, then less than both | E88 | 5 |
+| on one day, the second after the end of the first | E89 | 5 |
+| one, then two at once, then one | E91 | 5 |
+
+`twins` met about 32 streams of each kind and `idle` 20. The last two kinds I found late: a planted misreading was shown by no stream, and another by no example.
+
+**Pairs that `compare` met**, counted from the tables, all streams together:
+
+pairs of version 8 and version 11 82; open at once after a third 17; open at once with a third after both 39; both open across a due day 75; one after another 286; one lapsed while the other was open 12; one open across two due days beside the other 63; one withdrawn while the other was open 14; open at once, nested 73; open at once, overlapping in part 69.
+
+**Why both models agreed on the wrong figure a second time.** Both follow my line. `twins` would have shown it, since 52,500 is below every reason for owing less. But no generator opened two claims on one part and then credited the whole, and `twins` skipped purchases that were credited in part. What catches it now:
+
+- `twins` runs over `overlap` for every second seed, and takes purchases credited in part too, beside a year in which only the rest was bought.
+- `idle`, new: a claim that kept nothing out of a balance and ended without a credit is taken out of its stream, and no slot but its own may change up to the first due day it counts for. This is your case two, without knowing the rule.
+- Model B counts the money by laying the disputes on the cents of the purchase one after another, and model A takes the greatest total. They share the sentence, not the way to it.
+- Ten misreadings are about these lines, four of them new.
+
+**What stays open.** Which of two disputes came first on one and the same day is read from the marks. For two claims that is exact. With three or more on one part, one ending and one opening on the same day, and a mark that comes from a third, it can be taken wrongly. The slot has no field for the step.
+
+### 2. `DISP-144` against `DISP-090`: accepted, fixed
+
+The judging begins with the first statement of which the amount changes what it asks for: the first that shows it, or, for a payment not credited, the one before. The end is stated in the line: after the last cut statement comes the running cycle, and nothing is left over but what `093` says. `090` takes the sum over all cut statements, and a statement before the first gives nothing. Design §7.1 has the case, E90 its table: 50,000 bought, the payment of 20 January lost, 2,500 and 3,140 come back, the account ends at 0. Planted: "a payment that was not credited is judged from the statement that shows it".
+
+### 3. The three that did not block
+
+| Line | Now |
+|---|---|
+| `DISP-112` | also counts claims that no step has taken in, with their claimed amount |
+| `DISP-148` | equal egress only up to the next effective TICK; after it, answers to requests may differ |
+| `DISP-145` | names the places it lacked (`102`, `122`, `127`, `128`, and `074`, `121`, `123`, `151`), and takes five values in place of two |
+
+**Should `DISP-145` carry the two days of a payment? Yes, and it now does.** An amount and a cycle settle the balance, a fee and the marks. A sum of daily balances needs the first and the last day on which the amount was wrongly in the balance. A dispute has them as `posted_on` and the last day summed; for a payment found late they are the two days between which it was missing.
+
+### 4. For the joining step
+
+- **RD3 is 80,000.** Working: `150,000 − 40,000 − 30,000 = 80,000`. The refund leaves 60,000 of the purchase charged, and the claim is for 30,000, so all of it comes off. In both orders the balance is 80,000 too: after the refund 60,000 are left, so 30,000 are credited; after the credit, `40,000 + 30,000` is below the posting, so nothing is taken back. `disputes-refunds-examples.md` RD3 has it.
+- **The sentence to change** is in the refunds design §11 (line 337 at `0a0e6de1`): "the refund goes first, and only the rest of the disputed amount comes off as well". It gives 110,000. In its place: the refund goes first, and no more comes off beside it than what the statement still charges for the purchase.
+- **`DISP-142`** now says what `REFUND-083` says and uses its term *left after refunds*. The number has to be added when both files stand on one tree; here it would name a line that does not exist.
+- **T4 needs a second amount.** Where a refund has left less than was found wrong, `credited` does not say how much that was, and with a `credited` of 0 `DISP-090` does not run. The joined slot needs the amount found wrong beside the amount credited (RD6, RD10). Said in T4.
+- **What the surplus rule costs.** If a refund was for the same fault as the claim, the cardholder keeps both. RD3 says so.
+- **The statement text** (`cc/statement-text`, `0e396988`) took `090` to `093` as at `bc774882`. Since then `090` and `091` are unchanged, `092` and `093` say the same in terms of `076`, and `144` has the new beginning. I read its page on a payment found late (J1), not its three differences line by line.
+- **Lines reworded in this round:** `071`, `074`, `075`, `076`, `078`, `083`, `084`, `085`, `092`, `093`, `096`, `112`, `138` to `142`, `144`, `145`, `148`.
+
+### What was run for this head
+
+Python 3, 31 December after 14:00, `nice -n 15`, no run across a suspend. At most two processes, but for a few minutes in which a third short one ran beside the misreadings.
+
+| Command | Result |
+|---|---|
+| `disputes_check.py examples` | 91 of 91 in both models, 4,198 values each |
+| `disputes_check.py raised` | 3,526 numbers raised by one: 0 not noticed |
+| `disputes_check.py compare 100 4000` | 415 streams, 119,046 records, 41,855 barriers: 0 differences, 0 violated invariants. A restart after every barrier (82,656) and 2,454 alone change nothing. 82 streams without their claims are version 8's at version 11 |
+| `disputes_check.py twins 900 6000` | 853 purchases credited in full or in part: 0 owe more, 0 owe less without a reason. 549 the same, 294 less, 10 with a smaller running sum. "Less" is common for a part: a rest that was denied or withdrawn bore no interest while it was set aside |
+| `disputes_check.py idle 280` | 304 claims taken out (152 in each model): 0 change another slot |
+| `disputes_check.py misreadings 40`, two halves | 79, each shown by a stream and by an example; 3 pass every invariant (design §12.1; it was 5) |
+| `disputes_check.py planted` | 26 of 26 |
+| `disputes_check.py write 40`, `vectors` | 126 vectors, 86 of them examples; 0 differences |
+| `disputes_prose.py`, and `mutants` | 0 wrong; 748 facts changed, 0 not noticed; every misreading has its row |
+| Your 567 streams (189 from 1000, 2000, 3000), in a copy of `model/second/` | my two models and your model with `fix2.py`: equal tables and outputs on all; my invariants silent |
+| `disputes_world.py`, `attacks` | @WORLD@ |
+| `lines_check.py`, `sections_check.py` | 3,203 lines, 233 new, none lost, no marker changed, each new line cited; all section references exist |
+
+Rust: not run. The passages that Rust tests read are unchanged.

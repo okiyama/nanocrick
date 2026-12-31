@@ -20,3 +20,4 @@ for s in expiry hostile-expiry; do
   say $B run --dir "$D/$s" --fresh --check-invariants
   cmp <(grep ^digest "$D/$s.digest") <(grep ^digest "$D/$s/digest.txt") && echo "same digest with --check-invariants"
 done
+python3 /home/julian/Projects/nanocrick-notes/out/v4/L4a/late_fees.py "$D/expiry" "$D/hostile-expiry" | tee /home/julian/Projects/nanocrick-notes/out/v4/L4a/logs/late-fees.txt

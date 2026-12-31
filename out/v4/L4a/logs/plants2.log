@@ -1,0 +1,33 @@
+without a plant: 17 {'ok'}
+ok   PROOF-1192 | DIR-FIRST | expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds | assertion `left == right` failed: run --hold-days 9: Ended { code: Some(65), out: "", err: "card-year: CARD-E-STREAM-DIFFERS: the flags ask for anothe | red in all: 5
+ok   PROOF-1194 | STATE-GONE | expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end | assertion `left == right` failed | red in all: 4
+ok   PROOF-1194 | STATE-GONE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 4
+ok   PROOF-1194 | STATE-ORDER | expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end | assertion `left == right` failed | red in all: 4
+ok   PROOF-1194 | FLAG-GONE | expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end | assertion `left == right` failed | red in all: 3
+ok   PROOF-1194 | FLAG-GONE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 3
+ok   PROOF-1194 | NO-ZERO | expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end | assertion `left == right` failed | red in all: 2
+ok   PROOF-1195 | STATE-BELOW | expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end | assertion `left == right` failed: version 1 | red in all: 1
+ok   PROOF-1195 | FLAG-BELOW | expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end | assertion `left == right` failed: version 1 | red in all: 1
+ok   PROOF-1195 | FLAG-AT-3 | expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end | assertion `left == right` failed: version 3 | red in all: 1
+ok   PROOF-582 | NO-RULES | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | identity   95cd6811113ae010012fd1fc3a41af339020de6c37a395a761146f1cbec67b28 | red in all: 3
+ok   PROOF-582 | NO-RULES | expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1 | assertion `left == right` failed | red in all: 3
+ok   PROOF-583 | CREDITED-ST | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 3
+ok   PROOF-583 | CREDITED-LE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 3
+ok   PROOF-583 | WAITING | expiry::the_payment_and_fee_counts_of_version_4_are_sums_without_the_owed_numbers | assertion `left == right` failed | red in all: 2
+ok   PROOF-584 | MISSED-LE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 2
+ok   PROOF-584 | DUE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 2
+ok   PROOF-1055 | FEES-OPEN | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 2
+ok   PROOF-1055 | NO-FEES | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 4
+ok   PROOF-585 | DIGEST | expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1 | assertion `left == right` failed | red in all: 1
+ok   PROOF-579 | ST-PAY | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 3
+ok   PROOF-580 | MARK | expiry::a_statement_of_version_4_has_the_line_of_version_3 | assertion `left == right` failed: 3000, 4100 | red in all: 1
+ok   PROOF-580 | NO-MARK | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 3
+ok   PROOF-1052, STMT-063 | FEE-0 | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 3
+ok   PROOF-1053, STMT-064 | YEAR-ONE | expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next | assertion `left == right` failed | red in all: 1
+ok   PROOF-1053, STMT-064 | YEAR-DUE | expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next | assertion `left == right` failed | red in all: 1
+ok   PROOF-1053, STMT-064 | YEAR-PLUS | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 3
+ok   PROOF-1170, STMT-103 | UP-TO-FIRST | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 3
+ok   PROOF-1170, STMT-103 | UP-TO-GONE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed | red in all: 2
+ok   PROOF-1196 | TERM-SHOWN | expiry::a_statement_of_version_4_has_the_line_of_version_3 | assertion `left == right` failed: 3000, 4100 | red in all: 3
+without a plant, after: 17 {'ok'}
+bad 0

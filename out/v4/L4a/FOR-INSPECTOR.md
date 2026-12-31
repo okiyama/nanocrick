@@ -84,5 +84,106 @@ Against step 0b's leg (`names.py`, `logs/names.txt`): 3,111 names against 3,101.
 ## Not verified
 
 - No attack suite, no `attack mutants`, none of the 18 ignored tests, no other leg of the gate.
-- PROOF-1192 has no plant that lets the directory's stream decide the version; "raised by the flag" is the nearest.
-- The late fees were counted from the statement slots by a script of mine, not kept in a file.
+
+# Part 2: the output of `run` and the reports
+
+From `baa681d8`. `crates/` and `conformance/` untouched, no break found, next free number B-108.
+
+| Commit | What |
+|---|---|
+| `b194458d` | `digest.rs`: `states_of` and `flags_of`; `report_cmd.rs` uses the second; tests; README item |
+| the commit after it | sixteen markers |
+
+## Loose ends of part 1
+
+- **PROOF-1192 has the missing plant.** `DIR-FIRST` in `plants2.py`: `generate` and `run` read the manifest of an existing directory first and take its version in the place of the command line's. `a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds` turns red: over a directory of version 4, `run --hold-days 9` gets 65 and not 64. 
+- **The late fees** are in `logs/late-fees.txt`, one line for each, made by `late_fees.py` over a new run at `b194458d`: 15 over `expiry` (44,910 cents), 16 over `hostile-expiry` (44,996).
+
+## Before this part
+
+At version 4 `states` had `?:174` in the place of `EXPIRED`, `flags` was silent on `AFTER_END`, and `report decisions` named the state `EXPIRED` but not the flag. Everything else (`rules`, `payments`, `minimums`, `fees`, `digest`, the statement lines) was right and only untested.
+
+**"`report statements` leaves out payments and late fees" is no longer true.** The merge of version 3 brought both. At version 4 the line has payments, minimum, late fee, fees this year, the possible fee and the mark.
+
+**The digest does not hash the text.** It covers `egress.bin`, `dlq.bin` and `export.bin`. Both digests are unmoved: `1ee4b27c60f50b1c…`, `a83e48a471598377…` (`logs/expiry-part2.log`).
+
+## The lines
+
+Sixteen closed: PROOF-579, 580, 582 to 585, 1052, 1053, 1055, 1170, 1194, 1195, 1196; STMT-063, 064, 103. Open lines: 96 before, 80 after.
+
+Seven new tests in `tests/proof-core/expiry.rs`; `tests/version-4/mod.rs` is new and holds two streams written by hand, for the checker part too. Red run `logs/red2.log`: four red, all for `EXPIRED` or `AFTER_END`. **The other three were green before the code**, as were the parts of the red ones about lines that already worked; for those lines the plants are the evidence. Plants: `plants2.py`, `logs/plants2.log`, a clone at `b194458d`, 17 tests green before and after, 30 rows, all red.
+
+| Line | Test | Plants seen red (at version 4 unless said) |
+|---|---|---|
+| PROOF-1194 | `the_counts_of_version_4_end_with…`, and by hand | either name gone; `EXPIRED` before `DECLINED`; a count of 0 shown as 1 |
+| PROOF-1195 | `below_version_4_no_line_names…` | either name printed at versions 1 to 3; `AFTER_END` at version 3 alone |
+| PROOF-582 | by hand; from the files | no line `rules` |
+| PROOF-583 | by hand; `…_are_sums_without_the_owed_numbers` | payments of statements, of ledgers left out; owed numbers counted as waiting |
+| PROOF-584 | by hand | marks on ledgers left out; minimums cut short |
+| PROOF-1055 | by hand | fees on ledgers left out; no line |
+| PROOF-585 | from the files | lengths and version line not hashed |
+| PROOF-579, 580 | by hand; `a_statement_of_version_4_has_the_line_of_version_3` | no payments; the mark for any flag; no mark |
+| PROOF-1052, STMT-063 | by hand | the fee shown as 0 |
+| PROOF-1053, STMT-064 | `the_fees_of_a_year_start_again…`, by hand | one total for all years; the year of the due day; one cent too much |
+| PROOF-1170, STMT-103 | by hand | the first amount alone; left out where the minimum is 0 |
+| PROOF-1196 | `a_statement_of_version_4_has_the_line_of_version_3` | a word added at version 4 |
+
+"By hand" is `a_run_of_version_4_prints_the_figures_worked_out_by_hand`; "from the files" is `a_finished_run_of_version_4_prints_what_its_files_say…`.
+
+## The figures worked out by hand
+
+Written before the program ran. The due day is the first 28th (cycle day 5) or 23rd (cycle day 28) at least 21 days after the cut. The minimum is the greater of 2,500 and 1% of the balance, plus the fee, never above the balance. The fee is 3,000, or 4,100 if one of the last six statements has a fee, never above the missed minimum. A hold confirmed at 10:00 on day `n` ends at 00:00 of day `n + 8`. Limit 1,000,000, amounts in cents.
+
+**`two_months`**, January and February 2028, cycle day 5.
+
+| Account 0 | Working |
+|---|---|
+| 1 and 2 January | request 0, 400,000, cleared in time |
+| S0, 5 January | balance 400,000; minimum 4,000; due 28 January |
+| 7 January | request 1, 30,000; ends 15 January; never cleared |
+| 10 January | request 2, 50,000; ends 18 January; cleared on 20 January at 60,000: `OVER_CLEARED` and `AFTER_END` |
+| 15 January | pays 1,500, less than 4,000: first fee 3,000 on 29 January |
+| 3 February | pays 100,000 |
+| S1, 5 February | 400,000 + 60,000 + 3,000 − 101,500 = 361,500; minimum 3,615 + 3,000 = 6,615; due 28 February; `PAST_DUE` |
+| 20 February | pays 5,000, less than 6,615: repeat fee 4,100 on 29 February, on no statement |
+| 26 February | request 3, 20,000; open at the end |
+| End | 361,500 − 5,000 + 4,100 = 360,600 |
+
+Account 1: S0 empty. Request 0, 5,000, cleared in time; request 1, 1,000,000, declined, since 5,000 is in use. S1: 5,000, minimum 2,500, nothing paid, fee 3,000 capped at 2,500. End: 7,500.
+
+| Line of `run` | Sum |
+|---|---|
+| states | 1 open, 2 cleared, 1 declined, 2 expired |
+| balances | 360,600 + 7,500 = 368,100 posted; 20,000 held |
+| payments | 1,500 + 100,000 + 5,000 = 106,500 credited |
+| minimums | 4,000 + 6,615 + 0 + 2,500 = 13,115 due; 1 mark on a statement and 2 on ledgers = 3 missed |
+| fees | 3,000 + 4,100 + 2,500 = 9,600 charged; 6,600 on no statement |
+
+**`over_the_new_year`**, 1 October 2028 to 31 January 2029, cycle day 28, 600,000 bought and never paid.
+
+| Statement | Balance | Minimum | Fee | Fees this year |
+|---|---|---|---|---|
+| S0, 28 October | 600,000 | 6,000 | 0 | 0 |
+| S1, 28 November | 603,000 | 6,030 + 3,000 = 9,030 | 3,000 | 3,000 |
+| S2, 28 December | 607,100 | 6,071 + 4,100 = 10,171 | 4,100 | 7,100 |
+| S3, 28 January | 611,200 | 6,112 + 4,100 = 10,212 | 4,100 | 4,100 |
+
+11,200 charged, 0 on no statement; the hold of 20 December ends on 28 December.
+
+**Compared:** the nine count lines of the first stream, its four statement lines and six request lines whole, and of the second the lines `states`, `fees` and four statement lines whole. **None of the worked figures was changed.** The first run did disagree on `responses`, `states` and `flags`, for two reasons: the missing names, and **an error in my stream**, which sent account 1's requests to issuer 1 where issuer 2 holds that account, so both were declined with `NO_ROUTE`. I corrected the record, not the expected figures.
+
+## The leg of part 2
+
+LEG2
+
+## Decided by the author, part 2
+
+5. **No `responses_of`.** On `cc/v5-join` it exists because version 5 adds a response. Up to version 4 the list is the same, so `RESPONSES` stays a constant here; the merge into version 5 takes that side's function.
+6. **A state or flag above the version of the manifest** can stand only in a damaged image. `states` then counts it under `?`, as any unknown code. `report decisions` still names the state `EXPIRED` at version 3 there. PROOF-1195 is about images on which every invariant holds, so I left it.
+7. **The digest of `expiry` is not pinned by a test**; the plan gives that to the closing step.
+
+## Not verified, part 2
+
+- PROOF-1195 for `check`, `compare` and `report decisions` rests on asserting that the words are absent from whole runs at versions 1 to 3. My plants touch `run` and `report summary` alone.
+- No attack suite, no `attack mutants`, none of the ignored tests, no other leg of the gate.
+- `check` was not touched: at version 4 it still evaluates nothing and ends with 2.

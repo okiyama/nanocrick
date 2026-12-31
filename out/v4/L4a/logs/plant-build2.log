@@ -1,0 +1,238 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling cpufeatures v0.3.1
+   Compiling const-oid v0.10.2
+   Compiling rand_core v0.10.1
+   Compiling libc v0.2.191
+   Compiling crc32fast v1.5.4
+   Compiling autocfg v1.5.1
+   Compiling getrandom v0.4.3
+   Compiling syn v3.0.9
+   Compiling num-traits v0.2.19
+   Compiling hybrid-array v0.4.15
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling rand v0.10.3
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling rand_xorshift v0.5.0
+   Compiling chacha20 v0.10.2
+   Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
+   Compiling bitflags v2.13.2
+   Compiling core_detect v1.0.0
+   Compiling nc-gym-card-oracle v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/L4a.bfUz/plant/gym/card-year/oracle)
+   Compiling bytemuck_derive v1.12.1
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/L4a.bfUz/plant/crates/nanocrick-abi)
+   Compiling proptest v1.12.0
+   Compiling nanocrick-core v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/L4a.bfUz/plant/crates/nanocrick-core)
+   Compiling nanocrick-datagen v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/L4a.bfUz/plant/crates/nanocrick-datagen)
+   Compiling nc-conformance v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/L4a.bfUz/plant/conformance/runner)
+   Compiling nanocrick v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/L4a.bfUz/plant/crates/nanocrick)
+   Compiling nanocrick-dst v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/L4a.bfUz/plant/crates/nanocrick-dst)
+   Compiling nc-gym-card v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/L4a.bfUz/plant/gym/card-year)
+warning: unnecessary parentheses around `if` condition
+  --> gym/card-year/src/proof/digest.rs:88:57
+   |
+88 | ...   counts.due = counts.due.wrapping_add(if (constants.rules_version() == 4 && crate::plant("DUE")) { u64::from(statement.minimum_...
+   |                                               ^                                                     ^
+   |
+   = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+   |
+88 -                 counts.due = counts.due.wrapping_add(if (constants.rules_version() == 4 && crate::plant("DUE")) { u64::from(statement.minimum_due() as u16 & 0xFFF) } else { u64::from(statement.minimum_due()) });
+88 +                 counts.due = counts.due.wrapping_add(if constants.rules_version() == 4 && crate::plant("DUE") { u64::from(statement.minimum_due() as u16 & 0xFFF) } else { u64::from(statement.minimum_due()) });
+   |
+
+warning: unnecessary parentheses around `if` condition
+  --> gym/card-year/src/proof/digest.rs:99:84
+   |
+99 | ...ping_add(ledger.payments_window(if (constants.rules_version() == 4 && crate::plant("WAITING")) { 2 } else { constants.rules_versi...
+   |                                       ^                                                         ^
+   |
+help: remove these parentheses
+   |
+99 -             counts.waiting = counts.waiting.wrapping_add(ledger.payments_window(if (constants.rules_version() == 4 && crate::plant("WAITING")) { 2 } else { constants.rules_version() }));
+99 +             counts.waiting = counts.waiting.wrapping_add(ledger.payments_window(if constants.rules_version() == 4 && crate::plant("WAITING") { 2 } else { constants.rules_version() }));
+   |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/digest.rs:124:119
+    |
+124 | ..._a_statement: ledgers.map(|l| if (constants.rules_version() == 4 && crate::plant("FEES-OPEN")) { 0 } else { u64::from(l.cycle_la...
+    |                                     ^                                                           ^
+    |
+help: remove these parentheses
+    |
+124 -         FeeCounts { on_statements: cut.map(|s| u64::from(s.late_fee())).sum(), not_on_a_statement: ledgers.map(|l| if (constants.rules_version() == 4 && crate::plant("FEES-OPEN")) { 0 } else { u64::from(l.cycle_late_fee()) }).sum() }
+124 +         FeeCounts { on_statements: cut.map(|s| u64::from(s.late_fee())).sum(), not_on_a_statement: ledgers.map(|l| if constants.rules_version() == 4 && crate::plant("FEES-OPEN") { 0 } else { u64::from(l.cycle_late_fee()) }).sum() }
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/digest.rs:160:12
+    |
+160 |         if (constants.rules_version() == 4 && crate::plant("NO-ZERO")) {
+    |            ^                                                         ^
+    |
+help: remove these parentheses
+    |
+160 -         if (constants.rules_version() == 4 && crate::plant("NO-ZERO")) {
+160 +         if constants.rules_version() == 4 && crate::plant("NO-ZERO") {
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/digest.rs:291:20
+    |
+291 | ...   digest: if (constants.rules_version() == 4 && crate::plant("DIGEST")) { sha256(&[&egress[..], &dlq[..], &export[..]].concat()...
+    |                  ^                                                        ^
+    |
+help: remove these parentheses
+    |
+291 -         digest: if (constants.rules_version() == 4 && crate::plant("DIGEST")) { sha256(&[&egress[..], &dlq[..], &export[..]].concat()) } else { digest(&egress, &dlq, &export) },
+291 +         digest: if constants.rules_version() == 4 && crate::plant("DIGEST") { sha256(&[&egress[..], &dlq[..], &export[..]].concat()) } else { digest(&egress, &dlq, &export) },
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/report_cmd.rs:117:50
+    |
+117 | ...   let this_year = of_year.entry(if (constants.rules_version() == 4 && crate::plant("YEAR-ONE")) { 0 } else if (constants.rules_...
+    |                                        ^                                                          ^
+    |
+help: remove these parentheses
+    |
+117 -                 let this_year = of_year.entry(if (constants.rules_version() == 4 && crate::plant("YEAR-ONE")) { 0 } else if (constants.rules_version() == 4 && crate::plant("YEAR-DUE")) { civil(s.due_day()).year } else { civil(s.closing_day()).year }).or_default();
+117 +                 let this_year = of_year.entry(if constants.rules_version() == 4 && crate::plant("YEAR-ONE") { 0 } else if (constants.rules_version() == 4 && crate::plant("YEAR-DUE")) { civil(s.due_day()).year } else { civil(s.closing_day()).year }).or_default();
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/report_cmd.rs:117:125
+    |
+117 | ...:plant("YEAR-ONE")) { 0 } else if (constants.rules_version() == 4 && crate::plant("YEAR-DUE")) { civil(s.due_day()).year } else ...
+    |                                      ^                                                          ^
+    |
+help: remove these parentheses
+    |
+117 -                 let this_year = of_year.entry(if (constants.rules_version() == 4 && crate::plant("YEAR-ONE")) { 0 } else if (constants.rules_version() == 4 && crate::plant("YEAR-DUE")) { civil(s.due_day()).year } else { civil(s.closing_day()).year }).or_default();
+117 +                 let this_year = of_year.entry(if (constants.rules_version() == 4 && crate::plant("YEAR-ONE")) { 0 } else if constants.rules_version() == 4 && crate::plant("YEAR-DUE") { civil(s.due_day()).year } else { civil(s.closing_day()).year }).or_default();
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/report_cmd.rs:120:102
+    |
+120 | ...this_year}, late fee up to {}", if (constants.rules_version() == 4 && crate::plant("FEE-0")) { 0 } else { s.late_fee() }, if (co...
+    |                                       ^                                                       ^
+    |
+help: remove these parentheses
+    |
+120 -                 *text += &format!(", late fee {}, fees this year {this_year}, late fee up to {}", if (constants.rules_version() == 4 && crate::plant("FEE-0")) { 0 } else { s.late_fee() }, if (constants.rules_version() == 4 && crate::plant("UP-TO-FIRST")) { amounts.first } else { amounts.first.max(amounts.repeat) });
+120 +                 *text += &format!(", late fee {}, fees this year {this_year}, late fee up to {}", if constants.rules_version() == 4 && crate::plant("FEE-0") { 0 } else { s.late_fee() }, if (constants.rules_version() == 4 && crate::plant("UP-TO-FIRST")) { amounts.first } else { amounts.first.max(amounts.repeat) });
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/report_cmd.rs:120:192
+    |
+120 | ...{ 0 } else { s.late_fee() }, if (constants.rules_version() == 4 && crate::plant("UP-TO-FIRST")) { amounts.first } else { amounts...
+    |                                    ^                                                             ^
+    |
+help: remove these parentheses
+    |
+120 -                 *text += &format!(", late fee {}, fees this year {this_year}, late fee up to {}", if (constants.rules_version() == 4 && crate::plant("FEE-0")) { 0 } else { s.late_fee() }, if (constants.rules_version() == 4 && crate::plant("UP-TO-FIRST")) { amounts.first } else { amounts.first.max(amounts.repeat) });
+120 +                 *text += &format!(", late fee {}, fees this year {this_year}, late fee up to {}", if (constants.rules_version() == 4 && crate::plant("FEE-0")) { 0 } else { s.late_fee() }, if constants.rules_version() == 4 && crate::plant("UP-TO-FIRST") { amounts.first } else { amounts.first.max(amounts.repeat) });
+    |
+
+warning: unnecessary parentheses around `if` condition
+   --> gym/card-year/src/proof/report_cmd.rs:124:20
+    |
+124 |                 if (constants.rules_version() == 4 && crate::plant("TERM-SHOWN")) {
+    |                    ^                                                            ^
+    |
+help: remove these parentheses
+    |
+124 -                 if (constants.rules_version() == 4 && crate::plant("TERM-SHOWN")) {
+124 +                 if constants.rules_version() == 4 && crate::plant("TERM-SHOWN") {
+    |
+
+warning: `nc-gym-card` (lib) generated 10 warnings (run `cargo fix --lib -p nc-gym-card` to apply 10 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.39s
+  Executable tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)

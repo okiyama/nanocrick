@@ -1,0 +1,35 @@
+expiry
+   statement account 0 cycle 1 2500
+   statement account 0 cycle 2 3293
+   statement account 3 cycle 1 2500
+   statement account 3 cycle 2 3624
+   statement account 5 cycle 1 2500
+   statement account 5 cycle 2 3795
+   statement account 7 cycle 1 2500
+   statement account 7 cycle 2 3720
+   statement account 8 cycle 1 2500
+   statement account 8 cycle 2 3616
+   statement account 9 cycle 1 2500
+   statement account 9 cycle 2 3365
+   statement account 13 cycle 1 2500
+   statement account 17 cycle 1 2500
+   statement account 17 cycle 2 3497
+  late fees 15 cents 44910
+hostile-expiry
+   statement account 0 cycle 1 2500
+   statement account 0 cycle 2 3293
+   statement account 2 cycle 1 2500
+   statement account 3 cycle 1 2500
+   statement account 3 cycle 2 3624
+   statement account 5 cycle 1 2500
+   statement account 7 cycle 1 2500
+   statement account 7 cycle 2 3720
+   statement account 8 cycle 2 2500
+   statement account 9 cycle 1 2500
+   statement account 9 cycle 2 3362
+   statement account 11 cycle 1 2500
+   statement account 13 cycle 1 2500
+   statement account 17 cycle 1 2500
+   statement account 17 cycle 2 3497
+   statement account 18 cycle 2 2500
+  late fees 16 cents 44996
