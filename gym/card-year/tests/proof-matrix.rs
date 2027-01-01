@@ -84,6 +84,64 @@ fn the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_t
     }
 }
 
+/// Every composition of the four operators of rules version 5.
+const PARTITIONS_OF_FOUR: [&[usize]; 8] = [&[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]];
+
+// @spec NC-GYM-CARD-PROOF-1254
+#[test]
+fn from_version_5_on_the_full_matrix_is_every_combination_over_the_eight_partitions_of_four_operators() {
+    let mut expected = BTreeSet::new();
+    for partition in PARTITIONS_OF_FOUR {
+        for batch in [1, 7, 4096] {
+            for &ring in if partition == [4] { &[1024][..] } else { &[1, 2, 1024] } {
+                for verify_ownership in [false, true] {
+                    expected.insert(Cell { partition, batch_size: Some(batch), ring_capacity: Some(ring), verify_ownership });
+                }
+            }
+        }
+    }
+    assert_eq!(expected.len(), 132);
+    for scale in [Scale::Release, Scale::Long] {
+        let all = cells(scale, 5);
+        assert_eq!((all.len(), distinct(&all)), (132, expected.clone()));
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1255
+#[test]
+fn from_version_5_on_the_fast_matrix_is_eight_default_cells_one_verified_stage_and_sixteen_corner_cells() {
+    let mut expected = BTreeSet::from([Cell { partition: &[4], batch_size: None, ring_capacity: None, verify_ownership: true }]);
+    for partition in PARTITIONS_OF_FOUR {
+        expected.insert(Cell { partition, batch_size: None, ring_capacity: None, verify_ownership: false });
+    }
+    for partition in [&[3, 1][..], &[1, 1, 1, 1]] {
+        for batch in [1, 4096] {
+            for ring in [1, 1024] {
+                for verify_ownership in [false, true] {
+                    expected.insert(Cell { partition, batch_size: Some(batch), ring_capacity: Some(ring), verify_ownership });
+                }
+            }
+        }
+    }
+    let all = cells(Scale::Fast, 5);
+    assert_eq!((all.len(), distinct(&all)), (25, expected));
+    let full: BTreeSet<_> = cells(Scale::Release, 5).iter().map(resolved).collect();
+    assert!(all.iter().all(|c| full.contains(&resolved(c))), "a larger scale runs every case of the smaller one");
+}
+
+/// The versions before keep the cells and the processes that they had.
+// @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166, NC-GYM-CARD-PROOF-173
+#[test]
+fn below_version_5_every_rules_version_has_the_cells_and_the_processes_of_three_operators() {
+    for version in 1..=4 {
+        for scale in SCALES {
+            assert_eq!(cells(scale, version), cells(scale, 1), "{scale:?}, version {version}");
+            assert!(cells(scale, version).iter().all(|c| c.partition.iter().sum::<usize>() == 3));
+        }
+        assert_eq!(process_partitions(version), [&[3][..], &[2, 1], &[1, 1, 1]], "version {version}");
+    }
+}
+
 // At the engine's defaults, 4096 and 1024, two of the four default cells repeat a cell of the
 // product. The line says 21 cells, so 21 run, of which 19 differ.
 // @spec NC-GYM-CARD-PROOF-166
@@ -130,12 +188,25 @@ fn a_stream_with_one_cell_too_few_or_too_many_fails_the_suite() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090
+// @spec NC-GYM-CARD-PROOF-1256
+#[test]
+fn a_stream_of_version_5_with_another_number_of_cells_than_25_or_132_fails_the_suite() {
+    for (scale, right) in [(Scale::Fast, 25), (Scale::Release, 132), (Scale::Long, 132)] {
+        assert_eq!(wrong_cell_count("limits", scale, right), None, "{scale:?}");
+        // Those of the versions before among them.
+        for wrong in [0, 21, 60, right - 1, right + 1, 157 - right] {
+            let failure = wrong_cell_count("limits", scale, wrong).unwrap_or_else(|| panic!("{scale:?} accepts {wrong} cells"));
+            assert!(failure.contains("limits") && failure.contains(&format!("{wrong} cells ran, {right} required")), "{failure}");
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090, NC-GYM-CARD-PROOF-1268
 #[test]
 fn each_scale_of_the_matrix_adds_streams_to_the_one_before() {
-    assert_eq!(matrix::streams(Scale::Fast), ["golden", "hostile", "dense", "hostile-payments"]);
-    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "expiry", "hostile-payments"]);
-    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "expiry", "hostile-payments", "slice"]);
+    assert_eq!(matrix::streams(Scale::Fast), ["golden", "hostile", "dense", "hostile-payments", "limits"]);
+    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "expiry", "hostile-payments", "limits"]);
+    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "expiry", "hostile-payments", "limits", "slice"]);
 }
 
 fn outputs(n: u8) -> Golden {
@@ -171,16 +242,17 @@ fn assert_clean(report: &SuiteReport, assertion: &str, evaluated: u64) {
 
 // The processes run over every stream of the scale.
 // @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-168, NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-812, NC-GYM-CARD-PROOF-813, NC-GYM-CARD-RULES-INV-027
+// @spec NC-GYM-CARD-PROOF-1255, NC-GYM-CARD-PROOF-1256, NC-GYM-CARD-PROOF-1257, NC-GYM-CARD-PROOF-1258, NC-GYM-CARD-PROOF-1268
 #[test]
 fn the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary() {
     let report = matrix::matrix(&context("suite", Scale::Fast)).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_clean(&report, "cells-equal", 4 * 21);
+    assert_clean(&report, "cells-equal", 4 * 21 + 25);
     for assertion in ["topology-witnessed", "epochs-equal"] {
-        assert_clean(&report, assertion, 4 * (21 + process_partitions(1).len() as u64));
+        assert_clean(&report, assertion, 4 * (21 + 3) + 25 + 3);
     }
-    assert_clean(&report, "cell-count", 4);
-    assert_clean(&report, "processes-equal", 4 * process_partitions(1).len() as u64);
+    assert_clean(&report, "cell-count", 5);
+    assert_clean(&report, "processes-equal", 4 * 3 + 3);
 }
 
 // @spec NC-GYM-CARD-PROOF-810
@@ -219,6 +291,12 @@ fn the_command_run_prints_the_topology_it_was_given_and_nothing_of_the_engines_d
 #[test]
 fn the_partitions_that_run_as_processes_are_one_two_and_three_stages() {
     assert_eq!(process_partitions(1), [&[3][..], &[2, 1], &[1, 1, 1]]);
+}
+
+// @spec NC-GYM-CARD-PROOF-1258
+#[test]
+fn the_partitions_of_version_5_that_run_as_processes_are_one_two_and_four_stages() {
+    assert_eq!(process_partitions(5), [&[4][..], &[3, 1], &[1, 1, 1, 1]]);
 }
 
 // ---- Fixtures -----------------------------------------------------------------------------------
@@ -876,12 +954,12 @@ fn two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count() {
     assert!(same_kill_list(b"", b"").is_err());
 }
 
-// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617, NC-GYM-CARD-PROOF-1092, NC-GYM-CARD-PROOF-1229
+// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617, NC-GYM-CARD-PROOF-1092, NC-GYM-CARD-PROOF-1229, NC-GYM-CARD-PROOF-1269
 #[test]
 fn each_scale_of_determinism_adds_a_stream_to_the_one_before() {
     assert_eq!(determinism::streams(Scale::Fast), ["short", "hostile-short", "payments"]);
-    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden", "fees", "expiry"]);
-    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "fees", "expiry", "slice"]);
+    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden", "fees", "expiry", "limits"]);
+    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "fees", "expiry", "limits", "slice"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
@@ -896,6 +974,8 @@ fn every_stream_a_suite_names_is_a_fixture() {
                 assert_eq!(fixture(name).expect(name).params.rules.version(), 3, "{name}");
             } else if expiry::OF_VERSION_FOUR.contains(&name) {
                 assert_eq!(fixture(name).expect(name).params.rules.version(), 4, "{name}");
+            } else if limits::OF_VERSION_FIVE.contains(&name) {
+                assert_eq!(fixture(name).expect(name).params.rules.version(), 5, "{name}");
             } else {
                 named(name);
             }

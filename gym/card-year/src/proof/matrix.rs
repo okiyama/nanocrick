@@ -594,6 +594,51 @@ mod tests {
         }
     }
 
+    /// What a cell over `limits` is held to is a run with all four operators in one stage. Each output that differs, and a
+    /// barrier that does, fails the cell.
+    // @spec NC-GYM-CARD-PROOF-1257, NC-GYM-CARD-PROOF-1297
+    #[test]
+    fn a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case() {
+        let scratch = super::super::probe::toy::scratch("matrix-one-count");
+        let context = SuiteContext { scale: Scale::Fast, binary: "no-binary".into(), scratch, case: None };
+        let (stream, expected) = prepare("limits", &Golden::root(), &context).unwrap();
+        assert_eq!(separate_topology(5), Topology { partition: Some(vec![4]), ..Topology::default() });
+        let cell = Cell { partition: &[2, 1, 1], batch_size: Some(7), ring_capacity: Some(2), verify_ownership: false };
+        let run = run_in_memory(&stream.manifest, stream.records.clone(), &cell.topology(), false).unwrap();
+        let report_of = |run: MemoryRun| {
+            let found = Observed { outputs: outputs_of(&stream, &run), topology: topology_line(&run.topology), epochs: run.epochs };
+            let mut report = SuiteReport::new(Suite::Matrix, Scale::Release);
+            enter(&mut report, "cells-equal", "limits", &expected, &[(cell, Ok(found))], Cell::name, Cell::topology);
+            report
+        };
+        let sound = report_of(run.clone());
+        assert_eq!((sound.cases_passed, sound.cases_failed), (1, 0), "{:?}", sound.failures);
+        let fails = |run: MemoryRun, named: &str| {
+            let report = report_of(run);
+            assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{named}");
+            let [failure] = report.failures.as_slice() else { panic!("{named}: {:?}", report.failures) };
+            assert!(failure.starts_with("limits:2,1,1/b7/r2/v0: ") && failure.contains(named), "{failure}");
+        };
+
+        // The slots stand behind the header page of the export. An AUTH slot has `cycle_requests` at byte 42.
+        let constants = run_constants(&stream.manifest).unwrap();
+        let counts = constants.slots(crate::wire::SlotKind::Auth).map(|slot| 4096 + slot as usize * 64 + 42);
+        let at = counts.clone().find(|&at| run.export[at..at + 2] != [0, 0]).expect("an account that is counted");
+        let count = u16::from_le_bytes(run.export[at..at + 2].try_into().unwrap());
+        for wrong in [count - 1, count + 1] {
+            let mut export = run.export.clone();
+            export[at..at + 2].copy_from_slice(&wrong.to_le_bytes());
+            fails(MemoryRun { export, ..run.clone() }, "in: export, digest");
+        }
+        let mut egress = run.egress.clone();
+        egress[64] ^= 1;
+        fails(MemoryRun { egress, ..run.clone() }, "in: egress, digest");
+        fails(MemoryRun { dlq: vec![0; 128], ..run.clone() }, "in: dlq, digest");
+        let mut epochs = run.epochs.clone();
+        epochs.epochs[200].state_root[0] ^= 1;
+        fails(MemoryRun { epochs, ..run.clone() }, "epoch line 200 differs");
+    }
+
     type Shape = (Option<Vec<usize>>, Option<usize>, Option<usize>, bool);
 
     fn shape(t: &Topology) -> Shape {

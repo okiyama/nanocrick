@@ -5,7 +5,7 @@
 use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
 use nanocrick::{SavepointHeader, StateTable};
 use nc_gym_card::proof::compare::payments::expiry::{expiry_cases, expiry_stream};
-use nc_gym_card::proof::compare::payments::limit::limit_stream;
+use nc_gym_card::proof::compare::payments::limit::{limit_cases, limit_stream};
 use nc_gym_card::proof::compare::payments::worked::{fee_cases, line_failures, overtaken_cases, savepoint_failures, total_failures, value_failures};
 use nc_gym_card::proof::compare::payments::{assertion, payment_cases, neighbouring_versions, CardYear, EdgeStream, Programs};
 use nc_gym_card::proof::{compare, Scale, SuiteContext};
@@ -989,6 +989,18 @@ fn the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs() {
 fn the_expiry_case_l26_without_a_stop_holds_of_the_program_a_user_runs() {
     let case = expiry_cases().into_iter().find(|c| c.id == "L26").unwrap();
     let ran = CardYear { binary: EXE.into(), scratch: scratch("l26-without-a-stop") }.pipeline("L26", &case.stream).unwrap();
+    assert!(ran.comparison.passed() && ran.comparison.sinks_whole == Some(true), "{:?}", ran.comparison.difference);
+    assert_eq!((ran.comparison.compared.len(), ran.checked, &ran.violations), (ran.outputs.tables.len(), ran.outputs.tables.len(), &vec![]));
+    assert_eq!(value_failures(&case, "pipeline", &ran.outputs), Vec::<String>::new());
+}
+
+/// The case Y1 of the suite is also stopped and resumed, between the counts of its cycle. The suite `mutants` runs this test on
+/// a `card.limit` that counts in its own memory, where it has to pass as it does here.
+// @spec NC-GYM-CARD-PROOF-1313
+#[test]
+fn the_limit_case_y1_without_a_stop_holds_of_the_program_a_user_runs() {
+    let case = limit_cases().into_iter().find(|c| c.worked.id == "Y1").unwrap().worked;
+    let ran = CardYear { binary: EXE.into(), scratch: scratch("y1-without-a-stop") }.pipeline("Y1", &case.stream).unwrap();
     assert!(ran.comparison.passed() && ran.comparison.sinks_whole == Some(true), "{:?}", ran.comparison.difference);
     assert_eq!((ran.comparison.compared.len(), ran.checked, &ran.violations), (ran.outputs.tables.len(), ran.outputs.tables.len(), &vec![]));
     assert_eq!(value_failures(&case, "pipeline", &ran.outputs), Vec::<String>::new());

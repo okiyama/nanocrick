@@ -127,6 +127,11 @@ const ONE_VERIFIED: Shape = Shape { partition: &[3], verify: true };
 const THREE: Shape = Shape { partition: &[1, 1, 1], verify: false };
 const THREE_VERIFIED: Shape = Shape { partition: &[1, 1, 1], verify: true };
 const SHAPES: [Shape; 4] = [ONE, ONE_VERIFIED, THREE, THREE_VERIFIED];
+/// The shapes over a stream of version 5: one stage of its four operators, and a stage for each.
+const ONE_OF_FOUR: Shape = Shape { partition: &[4], verify: false };
+const ONE_OF_FOUR_VERIFIED: Shape = Shape { partition: &[4], verify: true };
+const FOUR: Shape = Shape { partition: &[1, 1, 1, 1], verify: false };
+const FOUR_VERIFIED: Shape = Shape { partition: &[1, 1, 1, 1], verify: true };
 
 /// One of the three outputs of a run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,7 +159,7 @@ enum CounterFault {
     CountsOtherThreads,
 }
 
-/// What the harness is given in the place of the card year or of a part of itself (§11.4, D1 to D34).
+/// What the harness is given in the place of the card year or of a part of itself (§11.4, D1 to D36).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Defect {
     /// None: the card year.
@@ -846,7 +851,7 @@ fn a_step_that_ends_holds_or_posts_a_clearing_after_the_end_allocates_nothing() 
     assert!(approvals.iter().all(|&slot| ApprovalSlot(table.slot(slot)).flags() == 6), "posted after the end and above the approval");
 }
 
-// @spec NC-GYM-CARD-PROOF-958, NC-GYM-CARD-PROOF-963, NC-GYM-CARD-PROOF-1043
+// @spec NC-GYM-CARD-PROOF-958, NC-GYM-CARD-PROOF-963, NC-GYM-CARD-PROOF-1043, NC-GYM-CARD-PROOF-1315
 #[test]
 #[ignore = "scale release"]
 fn scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case() {
@@ -872,10 +877,11 @@ const SHORT: usize = 0;
 const HOSTILE: usize = 1;
 /// The records of `short` under the name and with the requirements of `ignored-ticks`.
 const MISNAMED: usize = 2;
+const LIMITS: usize = 3;
 /// The ingress position of a leg of `hostile` that reaches every operator. `card.edge` rejects the two records before it.
 const BEHIND_A_REJECTION: usize = 1151;
 
-fn defective_subjects(short: &[WireRecord]) -> Vec<Row> {
+fn defective_subjects(short: &[WireRecord], limits: &[WireRecord]) -> Vec<Row> {
     let row = |ids, defect, stream, shape, findings: &[&str]| Row { ids, defect, stream, shape, findings: findings.iter().map(|f| f.to_string()).collect() };
     let of_each = |what: &str| OPERATORS.map(|o| what.replace('*', o));
     // `short` is well formed: every data record reaches every operator, and every TICK the handler.
@@ -926,17 +932,35 @@ fn defective_subjects(short: &[WireRecord]) -> Vec<Row> {
         row("D33", Defect::ReportsWindows, SHORT, ONE, &["no TICK dealt with as Noted"]),
         row("D28", Defect::UndefinedVerdict { at: 1, allocates: false }, SHORT, ONE, &["ended with an error"]),
     ]);
+    // `limits` is well formed, so its first data record reaches `card.limit`.
+    let first = limits.iter().position(|r| r.status_flag == status::NORMAL).unwrap();
+    let limit = format!("card.limit made 1 allocation, the first at ingress position {first}");
+    for shape in [ONE_OF_FOUR_VERIFIED, FOUR_VERIFIED] {
+        rows.push(row("D35", Defect::OperatorAllocates { index: 2, kind: Request::New, at: 1, times: 1, again: None }, LIMITS, shape, &[&limit]));
+    }
+    rows.extend([
+        row("D36", Defect::Built(ONE_OF_FOUR), LIMITS, FOUR, &["threads"]),
+        row("D36", Defect::Built(FOUR), LIMITS, ONE_OF_FOUR, &["threads"]),
+    ]);
     rows
 }
+
+/// The stream of rules version 5 that the defective subjects get.
+static OF_VERSION_5: LazyLock<Stream> = LazyLock::new(|| {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(if cfg!(debug_assertions) { "alloc-five-debug" } else { "alloc-five-release" });
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    fixture("limits", &dir)
+});
 
 fn subjects() -> Vec<Stream> {
     let named = |name| STREAMS.iter().find(|s| s.name == name).unwrap().clone();
     let short = named("short");
     let misnamed = Stream { name: "ignored-ticks", required: &[Way::Everything, Way::Noted, Way::IgnoredOutside, Way::IgnoredRepeat], ..short.clone() };
-    vec![short, named("hostile"), misnamed]
+    vec![short, named("hostile"), misnamed, OF_VERSION_5.clone()]
 }
 
-// @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-964, NC-GYM-CARD-PROOF-1040, NC-GYM-CARD-PROOF-1041, NC-GYM-CARD-PROOF-1042
+// @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-964, NC-GYM-CARD-PROOF-1040, NC-GYM-CARD-PROOF-1041, NC-GYM-CARD-PROOF-1042, NC-GYM-CARD-PROOF-1315
 #[test]
 fn each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row() {
     each_row_gives_its_findings();
@@ -944,7 +968,7 @@ fn each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row() {
 
 fn each_row_gives_its_findings() {
     let streams = subjects();
-    let rows = defective_subjects(&streams[SHORT].records);
+    let rows = defective_subjects(&streams[SHORT].records, &streams[LIMITS].records);
     let mut wrong = vec![];
     for Row { ids, defect, stream, shape, findings } in &rows {
         let case = (*stream, *shape);
@@ -965,7 +989,7 @@ fn each_row_gives_its_findings() {
     let mut ids: Vec<u32> = rows.iter().map(|r| r.ids[1..].parse().unwrap()).collect();
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids, (1..=21).chain([28]).chain(30..=34).collect::<Vec<u32>>());
+    assert_eq!(ids, (1..=21).chain([28]).chain(30..=36).collect::<Vec<u32>>());
 }
 
 // @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-956

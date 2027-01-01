@@ -17,7 +17,7 @@ fn seeded(scale: Scale) -> Vec<(&'static str, u64, u32)> {
         .iter()
         .filter_map(|c| match c.schedule {
             Schedule::Seeded { seed, kills } => Some((c.stream, seed, kills)),
-            Schedule::Survivor0 | Schedule::Uncredited | Schedule::Fees | Schedule::Expiries => None,
+            _ => None,
         })
         .collect()
 }
@@ -47,9 +47,11 @@ const VERSION_2: [&str; 4] = ["payments", "hostile-payments", "year", "P2"];
 const VERSION_3: &str = "F0";
 /// The streams of rules version 4.
 const VERSION_4: [&str; 2] = ["expiry", "L26"];
+/// The streams of rules version 5.
+const VERSION_5: [&str; 2] = ["limits", "Y1"];
 
 fn is_of_version_1(stream: &str) -> bool {
-    !VERSION_2.contains(&stream) && stream != VERSION_3 && !VERSION_4.contains(&stream)
+    !VERSION_2.contains(&stream) && stream != VERSION_3 && !VERSION_4.contains(&stream) && !VERSION_5.contains(&stream)
 }
 
 /// Number of schedules and kills of each, over one stream.
@@ -74,6 +76,16 @@ fn from_the_scale_release_on_expiry_runs_under_three_seeds_with_25_kills_each() 
     assert_eq!(of(Scale::Release), [vec![25; 3], vec![]]);
     assert_eq!(of(Scale::Long), of(Scale::Release));
     assert_eq!(stream_of("expiry"), fixture("expiry"));
+}
+
+// @spec NC-GYM-CARD-PROOF-1267
+#[test]
+fn from_the_scale_release_on_limits_runs_under_three_seeds_with_25_kills_each() {
+    let of = |scale| VERSION_5.map(|stream| schedules(scale, stream));
+    assert_eq!(of(Scale::Fast), [vec![], vec![]]);
+    assert_eq!(of(Scale::Release), [vec![25; 3], vec![]]);
+    assert_eq!(of(Scale::Long), of(Scale::Release));
+    assert_eq!(stream_of("limits"), fixture("limits"));
 }
 
 /// The first law of rules version 2: what version 1 runs is what it ran before.
@@ -110,7 +122,7 @@ fn the_stream_year_is_the_world_parameter_set_of_that_name_at_rules_version_2_an
 #[test]
 fn every_stream_of_every_scale_can_be_made() {
     // The streams of a payment case and of a worked example are written by hand and are no fixtures.
-    for case in cases(Scale::Long).into_iter().filter(|c| !["P2", VERSION_3, "L26"].contains(&c.stream)) {
+    for case in cases(Scale::Long).into_iter().filter(|c| !["P2", VERSION_3, "L26", "Y1"].contains(&c.stream)) {
         assert!(stream_of(case.stream).is_some(), "{}", case.stream);
     }
     assert_eq!(stream_of("hostile-payments"), fixture("hostile-payments"));
@@ -123,8 +135,8 @@ fn the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_se
     for scale in [Scale::Fast, Scale::Release, Scale::Long] {
         for case in cases(scale) {
             let year = case.stream == "year";
-            // The aimed cases are compared through their killed runs as well (PROOF-725, PROOF-1087, PROOF-1235).
-            let keep_killed = year || ["P2-uncredited", "F0-aimed", "L26-aimed"].contains(&&*case.id());
+            // The aimed cases are compared through their killed runs as well (PROOF-725, PROOF-1087, PROOF-1235, PROOF-1293).
+            let keep_killed = year || ["P2-uncredited", "F0-aimed", "L26-aimed", "Y1-aimed"].contains(&&*case.id());
             let want = Demands { oracle: case.schedule == Schedule::Survivor0, life_limit: if year { hour } else { None }, keep_killed };
             assert_eq!(demands(&case), want, "{}", case.id());
         }
@@ -225,7 +237,7 @@ fn the_kept_run_is_compared_while_its_outputs_are_there_and_removed_only_when_it
     assert!(dir.exists());
 }
 
-// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-142, NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1088, NC-GYM-CARD-PROOF-1224, NC-GYM-CARD-PROOF-1235
+// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-142, NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1088, NC-GYM-CARD-PROOF-1224, NC-GYM-CARD-PROOF-1235, NC-GYM-CARD-PROOF-1293
 #[test]
 fn a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite() {
     let passes = |id: &str, single_case: bool, assertions: Vec<(&'static str, u64, u64)>| {
@@ -256,6 +268,11 @@ fn a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single
         assert!(passes("L26-aimed", single, vec![compared, aimed, ends]));
         for missing in [vec![], vec![aimed, ends], vec![compared, ends], vec![compared, aimed], vec![compared, (assertion::AT_REST, 1, 0), ends], vec![compared, aimed, (ENDS_OF_L26, 1, 1)], vec![compared, aimed, fees]] {
             assert!(!passes("L26-aimed", single, missing));
+        }
+        let limit = (ENDS_OF_Y1, 1, 0);
+        assert!(passes("Y1-aimed", single, vec![compared, aimed, limit]));
+        for missing in [vec![], vec![aimed, limit], vec![compared, limit], vec![compared, aimed], vec![compared, (assertion::AT_REST, 1, 0), limit], vec![compared, aimed, (ENDS_OF_Y1, 1, 1)], vec![compared, aimed, ends]] {
+            assert!(!passes("Y1-aimed", single, missing));
         }
     }
 }
@@ -515,7 +532,7 @@ fn at_every_scale_l26_has_its_fixed_plans_and_one_aimed_run() {
         let all = cases(scale);
         let over: Vec<_> = all.iter().filter(|c| c.stream == "L26").map(KillCase::id).collect();
         assert_eq!(over, ["L26-survivor-0", "L26-aimed"], "{scale:?}");
-        assert_eq!(all.iter().filter(|c| c.id().ends_with("-aimed")).count(), 2, "that and F0-aimed");
+        assert_eq!(all.iter().filter(|c| c.id().ends_with("-aimed")).count(), 3, "that, F0-aimed and Y1-aimed");
     }
 }
 
@@ -618,6 +635,111 @@ fn the_kills_over_each_stream_of_rules_version_4_are_on_its_lines_and_on_those_o
     assert!(with[without.len()..].contains(&"rules version 4: commit drawn 4, landed 4".to_owned()), "{with:?}");
 }
 
+/// The name of the check of what `Y1-aimed` leaves.
+const ENDS_OF_Y1: &str = "the killed run ends with the limit, the count and the next number of Y1";
+
+// @spec NC-GYM-CARD-PROOF-1291, NC-GYM-CARD-PROOF-459
+#[test]
+fn at_every_scale_y1_has_its_fixed_plans_and_one_aimed_run() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        let over: Vec<_> = cases(scale).iter().filter(|c| c.stream == "Y1").map(KillCase::id).collect();
+        assert_eq!(over, ["Y1-survivor-0", "Y1-aimed"], "{scale:?}");
+    }
+}
+
+/// The fixed plans name one stage and a stage for each operator, of which version 5 has four.
+// @spec NC-GYM-CARD-PROOF-459
+#[test]
+fn the_fixed_plans_split_the_operators_of_the_rules_version_of_their_stream() {
+    let partitions = |version| survivor_0_plans(&Barrier { position: 40, epoch_id: 7 }, version).unwrap().into_iter().map(|p| p.topology.partition).collect::<Vec<_>>();
+    for version in 1..=4 {
+        assert_eq!(partitions(version), [vec![3], vec![1, 1, 1]], "version {version}");
+    }
+    assert_eq!(partitions(5), [vec![4], vec![1, 1, 1, 1]]);
+}
+
+/// A finished run of Y1, kept as the kill run leaves its `killed/`. Each of the three values of the last barrier is changed
+/// alone, below and above, and the check of the values has to notice each, as the comparison with the oracle has to.
+// @spec NC-GYM-CARD-PROOF-1293, NC-GYM-CARD-PROOF-1295
+#[test]
+fn a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails() {
+    let case = cases(Scale::Fast).into_iter().find(|c| c.id() == "Y1-aimed").expect("the aimed run over Y1");
+    let judged = |dir: &Path| {
+        let mut run = KillRun { summary: "digest x\n".into(), ..sound() };
+        judge_killed(&case, &mut run, dir);
+        let count = |name: &str| run.assertions.iter().filter(|a| a.0 == name).map(|a| (a.1, a.2)).collect::<Vec<_>>();
+        (count(ENDS_OF_Y1), count(assertion::KILLED_ORACLE), run.end.failed)
+    };
+    let run_of_y1 = |name: &str| {
+        let dir = toy::scratch(name).join("killed");
+        make_stream("Y1", &dir).unwrap();
+        super::super::run_cmd::run_directory(&dir, &Default::default(), Default::default()).unwrap();
+        dir
+    };
+    let dir = run_of_y1("y1-sound");
+    assert_eq!(judged(&dir), (vec![(1, 0)], vec![(1, 0)], vec![]));
+    assert!(!dir.exists(), "what passed is removed, and was judged before that");
+
+    let dir = run_of_y1("y1-changed");
+    let (path, _) = super::super::image::newest(&dir).unwrap().unwrap();
+    let whole = std::fs::read(&path).unwrap();
+    // AUTH slot 1: `request_limit` at byte 40, `cycle_requests` at 42 and `limit_next` at 44, in 2 bytes each.
+    for (name, at, right, wrong) in [("cycle_requests", 42, 1u16, [2u16, 0]), ("limit_next", 44, 7, [6, 8]), ("request_limit", 40, 2, [1, 3])] {
+        for to in wrong {
+            change_the_last_barrier(&dir, |slots| {
+                assert_eq!(slots[64 + at..][..2], right.to_le_bytes(), "{name}");
+                slots[64 + at..][..2].copy_from_slice(&to.to_le_bytes());
+            });
+            let (ends, compared, failed) = judged(&dir);
+            assert_eq!((ends, compared, dir.exists()), (vec![(1, 1)], vec![(1, 1)], true), "{name} {to}");
+            let found = format!("slot 1: {name} {to}, not {right}");
+            assert!(failed.iter().any(|f| f.starts_with(ENDS_OF_Y1) && f.contains(&found)), "{found}: {failed:?}");
+            std::fs::write(&path, &whole).unwrap();
+        }
+    }
+
+    let mut egress = std::fs::read(dir.join("egress.bin")).unwrap();
+    egress[64] ^= 1;
+    std::fs::write(dir.join("egress.bin"), egress).unwrap();
+    let (ends, compared, failed) = judged(&dir);
+    assert_eq!((ends, compared, dir.exists()), (vec![(1, 0)], vec![(1, 1)], true));
+    assert!(failed.len() == 1 && failed[0].contains("egress"), "{failed:?}");
+
+    // A run that did not finish has no last barrier to judge.
+    let mut unfinished = sound();
+    judge_killed(&case, &mut unfinished, &dir);
+    assert!(unfinished.assertions.iter().all(|a| a.0 != ENDS_OF_Y1 && a.0 != assertion::KILLED_ORACLE));
+}
+
+// @spec NC-GYM-CARD-PROOF-1292
+#[test]
+fn the_kills_over_each_stream_of_rules_version_5_are_on_its_lines_and_on_those_of_no_other_version() {
+    let notes = |runs: &[(&'static str, KillRun)]| {
+        let mut report = SuiteReport::new(Suite::Kills, Scale::Release);
+        note_versions(&mut report, runs);
+        assert!(report.failures.is_empty() && report.assertions.is_empty(), "a reader is told; nothing is demanded");
+        report.notes
+    };
+    let first = |n: usize| {
+        let mut lives = complete();
+        lives.truncate(n);
+        run(lives)
+    };
+    for stream in VERSION_5 {
+        let alone = notes(&[("short", run(complete())), (stream, first(3))]);
+        assert_eq!(alone.len(), 6 + 13, "six classes and thirteen sums: {alone:?}");
+        assert!(alone.iter().all(|n| n.starts_with("rules version 5: ")), "{alone:?}");
+        for line in ["commit drawn 3, landed 3", "tick drawn 0, landed 0", "a kill landed inside a cached commit: 1", "a life was killed with survivor 0: 0"] {
+            assert!(alone.contains(&format!("rules version 5: {line}")), "{line}: {alone:?}");
+        }
+    }
+    let others = || vec![("P2", first(2)), ("F0", first(5)), ("L26", first(4))];
+    let without = notes(&others());
+    let with = notes(&[others(), vec![("limits", first(3)), ("Y1", first(1))]].concat());
+    assert_eq!(with[..without.len()], without[..], "the lines of the versions before stay");
+    assert!(with[without.len()..].contains(&"rules version 5: commit drawn 4, landed 4".to_owned()), "{with:?}");
+}
+
 // @spec NC-GYM-CARD-PROOF-724, NC-GYM-CARD-PROOF-1099
 #[test]
 fn where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all() {
@@ -716,11 +838,11 @@ fn a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id() {
     let ids = |s| cases(s).iter().map(KillCase::id).collect::<BTreeSet<_>>();
     let (fast, release, long) = (ids(Scale::Fast), ids(Scale::Release), ids(Scale::Long));
     assert!(fast.is_subset(&release) && release.is_subset(&long));
-    // The summands behind those of version 1 are the cases over streams of rules version 2, then the two over F0, and last
-    // those over L26 and over `expiry`.
-    let of = |version_1: usize, version_2: usize, version_4: usize| version_1 + version_2 + 2 + version_4;
-    assert_eq!(fast.len(), of(2 * 4, 2 + 2, 2));
-    assert_eq!((release.len(), long.len()), (of(4 * 21, 2 * 6 + 2, 2 + 4), of(4 * 101 + 2, 2 * 6 + 1 + 2, 2 + 4)), "the ids are distinct");
+    // The summands behind those of version 1 are the cases over streams of rules version 2, then the two over F0, those
+    // over L26 and over `expiry`, and last those over Y1 and over `limits`.
+    let of = |version_1: usize, version_2: usize, version_4: usize, version_5: usize| version_1 + version_2 + 2 + version_4 + version_5;
+    assert_eq!(fast.len(), of(2 * 4, 2 + 2, 2, 2));
+    assert_eq!((release.len(), long.len()), (of(4 * 21, 2 * 6 + 2, 2 + 4, 2 + 4), of(4 * 101 + 2, 2 * 6 + 1 + 2, 2 + 4, 2 + 4)), "the ids are distinct");
 }
 
 /// A life killed by `kill`, drawn as class `drawn`, with this evidence phase.

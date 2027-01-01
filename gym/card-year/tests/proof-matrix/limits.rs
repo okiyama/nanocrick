@@ -4,6 +4,8 @@
 
 use super::*;
 use nc_gym_card::proof::fixtures::hostile_limits_kinds;
+use nc_gym_card::proof::image::export_bytes;
+use nc_gym_card::proof::rundir;
 
 pub(super) const OF_VERSION_FIVE: [&str; 2] = ["limits", "hostile-limits"];
 
@@ -165,4 +167,70 @@ fn a_run_of_hostile_limits_prints_the_digest_held_here() {
 fn the_ingress_of_the_seven_fixtures_of_one_kind_has_the_one_hash_held_here() {
     let hashes: Vec<u8> = hostile_limits_kinds().iter().flat_map(|name| stream("pin-of-five", name).ingress_sha256).collect();
     assert_eq!(hex(digest::sha256(&hashes)), HOSTILE_LIMITS_KINDS);
+}
+
+// ---- The suites `matrix` and `determinism` over `limits` ----------------------------------------
+
+/// The digest of a run of `limits`, as the test of the sets of the world leaf holds it.
+const LIMITS: &str = "a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142";
+
+/// A cell and a process of `matrix` over `limits`, at `fast` and at `release`, and the two processes of `determinism`. That
+/// these ran `limits` and no other stream shows in their directories: the stream is that of the fixture, and each process
+/// left the digest held above and 367 epochs of its own.
+// @spec NC-GYM-CARD-PROOF-1257, NC-GYM-CARD-PROOF-1258, NC-GYM-CARD-PROOF-1268, NC-GYM-CARD-PROOF-1269
+#[test]
+fn a_cell_and_a_process_and_two_processes_over_limits_pass() {
+    let at = |scale: Scale, id: &str| SuiteContext { case: Some(id.to_owned()), ..context(&format!("five-{}-{}", scale.name(), id.replace([':', '/', ','], "-")), scale) };
+    let left = |dir: PathBuf| {
+        let text = std::fs::read_to_string(dir.join(rundir::DIGEST)).unwrap();
+        assert!(text.contains(LIMITS), "{text}");
+        assert_eq!(Epochs::read(&dir).unwrap().epochs.len(), 367, "{}", dir.display());
+    };
+    for (scale, id) in [(Scale::Fast, "limits:4/b-/r-/v1"), (Scale::Release, "limits:1,2,1/b7/r2/v1")] {
+        let report = matrix::matrix(&at(scale, id)).unwrap();
+        assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+    }
+    for partition in ["4", "3,1", "1,1,1,1"] {
+        let context = at(Scale::Fast, &format!("limits:process/{partition}"));
+        let report = matrix::matrix(&context).unwrap();
+        assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+        left(context.scratch.join(format!("matrix-limits-process-{}", partition.replace(',', "-"))));
+    }
+    let context = at(Scale::Release, "runs-agree:limits");
+    let report = determinism::determinism(&context).unwrap();
+    assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+    assert_both_ran(&context, "runs", "limits");
+    (1..=2).for_each(|n| left(context.scratch.join(format!("runs-limits-{n}"))));
+    // `determinism` has the stream from `release` on, and no partition of three operators is a case of `matrix` over it.
+    assert!(determinism::determinism(&SuiteContext { scale: Scale::Fast, ..at(Scale::Release, "runs-agree:limits") }).is_err());
+    assert!(matrix::matrix(&at(Scale::Release, "limits:process/3")).is_err());
+}
+
+// @spec NC-GYM-CARD-PROOF-1297
+#[test]
+fn two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree() {
+    let s = stream("count-of-an-account", "limits");
+    let run = run_in_memory(&s.manifest, s.records.clone(), &Topology::default(), false).unwrap();
+    let export = Image::from_bytes(&run.export).unwrap();
+    let outputs = |export: &[u8]| Golden::of(s.ingress_sha256, &run.egress, &run.dlq, export).digest;
+    let first = ProcessRun { digest: outputs(&run.export), epochs: run.epochs.clone() };
+    assert_eq!(same_run(&first, &first.clone()), Ok(()));
+    // One account that has used up a part of its limit, with one request more and with one fewer.
+    let field = wire::field(SlotKind::Auth, "cycle_requests", 5).unwrap();
+    let constants = run_constants(&s.manifest).unwrap();
+    let slot = constants.slots(SlotKind::Auth).find(|id| field.read(export.slot(*id as u32)) > 0).expect("an account that is counted") as usize;
+    let at = slot * 64 + field.range().start;
+    for by in [-1i16, 1] {
+        let mut slots = export.slots.clone();
+        let count = u16::from_le_bytes(slots[at..at + 2].try_into().unwrap());
+        slots[at..at + 2].copy_from_slice(&count.wrapping_add_signed(by).to_le_bytes());
+        let bytes = export_bytes(&Image { slots, ..export.clone() });
+        let failure = same_run(&first, &ProcessRun { digest: outputs(&bytes), epochs: run.epochs.clone() }).unwrap_err();
+        assert!(failure.contains("the digests differ"), "{failure}");
+        // The line of the last barrier shows it as well, whatever the digest says.
+        let mut epochs = run.epochs.clone();
+        epochs.epochs.last_mut().unwrap().state_root = Image::from_bytes(&bytes).unwrap().header.state_root;
+        let failure = same_run(&first, &ProcessRun { epochs, ..first.clone() }).unwrap_err();
+        assert!(failure.contains("epoch line 366 differs"), "{failure}");
+    }
 }
