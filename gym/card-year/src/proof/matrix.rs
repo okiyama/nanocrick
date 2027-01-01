@@ -290,10 +290,15 @@ struct Expected {
     epochs: Epochs,
 }
 
+/// The topology of the separate run over a stream of this rules version: every operator in one stage, and the engine's defaults.
+fn separate_topology(_rules_version: u32) -> Topology {
+    Topology { partition: Some(vec![3]), ..Topology::default() }
+}
+
 /// A stream and what its cases have to equal.
 fn prepare(name: &'static str, fixtures: &Path, context: &SuiteContext) -> Result<(Stream, Expected), ProofError> {
     let stream = Stream::load(name, &empty_dir(&context.scratch, &format!("matrix-{name}"))?)?;
-    let separate = in_memory(&stream, &Topology { partition: Some(vec![3]), ..Topology::default() })?;
+    let separate = in_memory(&stream, &separate_topology(stream.manifest.rules_version()))?;
     let outputs = match expectation(name) {
         Expectation::SeparateRun => separate.outputs,
         Expectation::Committed => Golden::read_from(&fixtures.join(name))?,
