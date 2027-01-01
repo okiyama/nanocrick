@@ -156,6 +156,12 @@ pub const FLOORS: &[Floor] = &[
     Floor { suite: Suite::Errors, assertion: "adapter-passes-on", floors: [6, 6, 6] },
     Floor { suite: Suite::Errors, assertion: "survives-the-cut", floors: [2, 2, 2] },
     Floor { suite: Suite::Errors, assertion: "loses-both-images", floors: [1, 1, 1] },
+    // `change`: the runs of §9.7 over Y1 and Z, with `limits` from `release` on and every offered barrier of it at `long`.
+    Floor { suite: Suite::Change, assertion: "throughout-equals-oracle", floors: [2, 3, 3] },
+    Floor { suite: Suite::Change, assertion: "changed-equals-throughout", floors: [101, 109, 320] },
+    Floor { suite: Suite::Change, assertion: "must-differ-and-does", floors: [10, 15, 15] },
+    Floor { suite: Suite::Change, assertion: "invariants", floors: [101, 109, 320] },
+    Floor { suite: Suite::Change, assertion: "lives-and-records", floors: [113, 127, 338] },
     // Those of `external::CONDITIONAL`, from the one full pass its lane made.
     Floor { suite: Suite::External, assertion: "resumed at the survivor", floors: [4, 4, 4] },
     Floor { suite: Suite::External, assertion: "the surviving header equals the reference", floors: [4, 4, 4] },

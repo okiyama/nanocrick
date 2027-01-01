@@ -490,7 +490,7 @@ struct Expected {
 }
 
 /// A passed record as egress holds it: an alert with a new CRC.
-fn egress_form(model: &dyn PaymentModel, record: &[u8; 128]) -> [u8; 128] {
+pub(super) fn egress_form(model: &dyn PaymentModel, record: &[u8; 128]) -> [u8; 128] {
     let mut out = *record;
     out[STATUS] = status::ALERT;
     let crc = model.record_crc(&out);
@@ -499,7 +499,7 @@ fn egress_form(model: &dyn PaymentModel, record: &[u8; 128]) -> [u8; 128] {
 }
 
 /// A rejected record as the dead letters hold it.
-fn dead_letter_form(record: &[u8; 128], dead: nc_gym_card_oracle::DeadLetter) -> [u8; 128] {
+pub(super) fn dead_letter_form(record: &[u8; 128], dead: nc_gym_card_oracle::DeadLetter) -> [u8; 128] {
     let mut out = *record;
     out[45] = dead.op_index;
     out[46..48].copy_from_slice(&dead.reason.to_le_bytes());

@@ -1003,7 +1003,7 @@ The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and 
 
 - [x] **NC-GYM-CARD-PROOF-410** — When `card-year attack all` runs, it shall run every suite except `external` and `mutants`.
 - [x] **NC-GYM-CARD-PROOF-411** — Where `--scale` is not given, `card-year attack` shall run at scale `release`.
-- [x] **NC-GYM-CARD-PROOF-412** — When `cargo test -p nc-gym-card -p nc-gym-card-oracle` runs, it shall run the suites `kills`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `oracle`, `determinism` and `engine` at scale `fast`.
+- [x] **NC-GYM-CARD-PROOF-412** — When `cargo test -p nc-gym-card -p nc-gym-card-oracle` runs, it shall run the suites `kills`, `barriers`, `sim`, `power`, `errors`, `matrix`, `invariants`, `oracle`, `change`, `determinism` and `engine` at scale `fast`.
 - [x] **NC-GYM-CARD-PROOF-667** — When `cargo test --release -p nc-gym-card scale_release -- --ignored` runs, it shall run every test that a line of the world leaf assigns to the scale `release`.
 - [x] **NC-GYM-CARD-PROOF-413** — When a suite of `card-year attack` other than `external` and `mutants` runs on a machine with more than one available core, it shall run its cases on more than one thread.
 - [x] **NC-GYM-CARD-PROOF-414** — The suite `external` shall run one life at a time.

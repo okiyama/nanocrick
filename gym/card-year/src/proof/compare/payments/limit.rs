@@ -67,7 +67,7 @@ fn ticks(example: &LimitExample) -> Vec<u64> {
 
 /// The stream of an example: the TICKs, a CHECKPOINT behind each of 00:00, every other record behind the control records of
 /// the instant of its place, and END_OF_STREAM. The barriers are numbered from 1 without a gap.
-fn stream(example: &LimitExample) -> EdgeStream {
+pub fn stream(example: &LimitExample) -> EdgeStream {
     let LimitExample { rules_version, hold_days, days, approvals, .. } = *example;
     let mut stream = EdgeStream {
         accounts: 2,

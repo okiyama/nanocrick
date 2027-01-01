@@ -23,7 +23,7 @@ fn attack(line: &str) -> AttackArgs {
 #[test]
 fn attack_all_stands_for_every_suite_but_external_and_mutants() {
     use Suite::*;
-    let all = [Kills, Barriers, Sim, Power, Errors, Matrix, Invariants, Oracle, Determinism, Engine];
+    let all = [Kills, Barriers, Sim, Power, Errors, Matrix, Invariants, Oracle, Change, Determinism, Engine];
     assert_eq!(attack("attack all").suites, all);
     // The long tier names `external` beside it.
     assert_eq!(attack("attack all external --scale long").suites.into_iter().collect::<BTreeSet<_>>(), all.into_iter().chain([External]).collect());
@@ -90,7 +90,7 @@ pub fn tests_of(source: &str) -> Vec<(String, bool, String)> {
 }
 
 /// The module and the function of each suite of the fast tier.
-const FAST_TIER: [(&str, &str); 10] = [
+const FAST_TIER: [(&str, &str); 11] = [
     ("kills", "kills"),
     ("barriers", "barriers"),
     ("sim", "sim"),
@@ -99,6 +99,7 @@ const FAST_TIER: [(&str, &str); 10] = [
     ("matrix", "matrix"),
     ("check", "invariants"),
     ("compare", "oracle"),
+    ("change", "change"),
     ("determinism", "determinism"),
     ("engine_attacks", "engine"),
 ];
@@ -221,7 +222,7 @@ fn a_suite_is_reported_as_not_run_unless_a_running_test_requires_the_whole_of_it
     let direct = |context: &str| format!("\n#[test]\nfn it_passes() {{\n    let context = {context};\n    let report = sim(&context).unwrap();\n    assert!(report.passed(), \"{{}}\", report.render());\n}}\n");
     let in_full = "SuiteContext { scale: Scale::Fast, scratch: scratch(\"suite\"), case: None }";
     let (by_helper, by_scale, by_case) = (format!("{with_scale}{report}{helped}"), with_scale.to_owned() + &direct("context(\"suite\", Scale::Fast)"), with_case.to_owned() + &direct("context(\"suite\", None)"));
-    // The forms the tests of the ten suites have.
+    // The forms the tests of the suites have.
     for source in [&by_helper, &by_scale, &by_case, &direct(in_full), &by_scale.replace("sim(&context)", "sim(&context(\"suite\", Scale::Fast))")] {
         assert!(!missing(source), "{source}");
     }

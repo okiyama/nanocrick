@@ -351,3 +351,10 @@ fn a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_fou
         assert!(told(&end).contains("operators"), "{version}: {}", told(&end));
     }
 }
+
+#[path = "proof-change/comparison.rs"]
+mod comparison;
+#[path = "proof-change/judge.rs"]
+mod judged;
+#[path = "proof-change/year.rs"]
+mod year;

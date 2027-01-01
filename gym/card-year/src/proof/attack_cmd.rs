@@ -26,6 +26,7 @@ pub fn run_suite(suite: Suite, context: &SuiteContext) -> Result<SuiteReport, Pr
         Suite::Matrix => super::matrix::matrix(context),
         Suite::Invariants => super::check::invariants(context),
         Suite::Oracle => super::compare::oracle(context),
+        Suite::Change => super::change::change(context),
         Suite::Determinism => super::determinism::determinism(context),
         Suite::Engine => super::engine_attacks::engine(context),
         Suite::External => super::external::external(context),

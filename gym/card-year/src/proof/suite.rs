@@ -27,6 +27,8 @@ pub enum Suite {
     Invariants,
     /// §9.
     Oracle,
+    /// §9.7.
+    Change,
     /// §11.1.
     Determinism,
     /// §10.
@@ -39,7 +41,7 @@ pub enum Suite {
 
 impl Suite {
     /// What `all` stands for: every suite but `external` and `mutants` (§2).
-    pub const ALL_IN_PROCESS: [Suite; 10] = [
+    pub const ALL_IN_PROCESS: [Suite; 11] = [
         Suite::Kills,
         Suite::Barriers,
         Suite::Sim,
@@ -48,6 +50,7 @@ impl Suite {
         Suite::Matrix,
         Suite::Invariants,
         Suite::Oracle,
+        Suite::Change,
         Suite::Determinism,
         Suite::Engine,
     ];
@@ -63,6 +66,7 @@ impl Suite {
             Suite::Matrix => "matrix",
             Suite::Invariants => "invariants",
             Suite::Oracle => "oracle",
+            Suite::Change => "change",
             Suite::Determinism => "determinism",
             Suite::Engine => "engine",
             Suite::External => "external",
