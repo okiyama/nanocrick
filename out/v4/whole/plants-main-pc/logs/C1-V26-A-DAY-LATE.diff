@@ -1,0 +1,15 @@
+ gym/card-year/src/proof/check.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/proof/check.rs b/gym/card-year/src/proof/check.rs
+index 6866eb5f..1a435c7f 100644
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -620,7 +620,7 @@ fn expiries(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+     let p = if last == 0 { c.start_ns() } else { last };
+     // The stored second at which the last closed day ended. A table of any bytes may put it before the first one.
+     let ended = (i128::from(p / DAY_NS) * i128::from(DAY_NS) - i128::from(c.open_ns())).div_euclid(SECOND_NS.into());
+-    let over = ended - i128::from(term(c));
++    let over = ended - i128::from(term(c)) - 86_400;
+     for n in 0..c.approvals() {
+         let id = c.approval(account, n);
+         let a = ApprovalSlot(slot(input.slots, id));

@@ -1,0 +1,15 @@
+ gym/card-year/src/proof/check.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/proof/check.rs b/gym/card-year/src/proof/check.rs
+index 6866eb5f..f1efd901 100644
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -741,7 +741,7 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
+         f.require(allowed, v18, id, "state", format_args!("{from} or a state that may follow it"), to);
+         if rules_version >= 4 && from == state::OPEN {
+             let (confirmed, second) = (i64::from(before.settled_s()), i64::from(now.settled_s()));
+-            let end = confirmed + term(input.constants);
++            let end = confirmed + term(input.constants).min(7 * 86_400);
+             f.require(to != state::EXPIRED || second >= end, Invariant::V(29), id, "settled_s", format_args!("at least {end}"), second);
+             f.require(to != state::OPEN || second == confirmed, Invariant::V(30), id, "settled_s", confirmed, second);
+         }

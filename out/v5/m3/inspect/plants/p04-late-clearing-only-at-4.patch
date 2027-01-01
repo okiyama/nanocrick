@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index 3b9827fc..d4ad59a1 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -457,7 +457,7 @@ fn post(approval: &mut ApprovalSlot<SlotRef<'_>>, ledger: &mut LedgerSlot<SlotRe
+         }
+         state::DECLINED => approval.set_flags(flags::NO_APPROVAL),
+         // The hold is released already, and the state is final.
+-        state::EXPIRED if rules_version >= 4 => {
++        state::EXPIRED if rules_version == 4 => {
+             let over = if amount > approval.request_amount() { flags::OVER_CLEARED } else { 0 };
+             approval.set_flags(flags::AFTER_END | over);
+         }

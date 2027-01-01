@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/README.md b/gym/card-year/README.md
+index c35c300a..39d40ebe 100644
+--- a/gym/card-year/README.md
++++ b/gym/card-year/README.md
+@@ -301,7 +301,7 @@ stream     6924 records, 71 epochs, 421 ticks
+ states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 EXPIRED:174
+ flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+ …
+-digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
++digest     2ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+ $ cargo run --release -p nc-gym-card --bin card-year -- report decisions target/card-year/demo-expiry --account 0
+ …
+ request account 0 number 1 APPROVED EXPIRED requested 4664 held 0 posted 0

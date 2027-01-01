@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/proof/measure/section.rs b/gym/card-year/src/proof/measure/section.rs
+index 1e9ee9f6..dccefd1b 100644
+--- a/gym/card-year/src/proof/measure/section.rs
++++ b/gym/card-year/src/proof/measure/section.rs
+@@ -287,7 +287,7 @@ pub fn render(report: &Report) -> String {
+     line("Highest load seen", format!("{} at the ends of timed runs, {} while waiting for one to start", hundredths(report.highest_after_runs), hundredths(report.highest_waiting)));
+     line("Stream", format!("`{}`: {} authorizations, approved and declined, in {} records", report.stream, report.authorizations, report.records));
+     // Only then, so that the text over a version-1 stream says nothing of versions.
+-    if report.rules_version >= 2 {
++    if report.rules_version == 2 {
+         line("Rules version", report.rules_version.to_string());
+     }
+     line("Digest", format!("`{digest}`, reproduced by every timed run"));

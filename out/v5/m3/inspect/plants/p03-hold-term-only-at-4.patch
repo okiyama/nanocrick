@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/src/wire/plan.rs b/gym/card-year/src/wire/plan.rs
+index 5572bbe7..130c3730 100644
+--- a/gym/card-year/src/wire/plan.rs
++++ b/gym/card-year/src/wire/plan.rs
+@@ -218,7 +218,7 @@ impl RunConstants {
+     // @spec NC-GYM-CARD-ENGINE-RUN-209, NC-GYM-CARD-RULES-LIFE-005
+     #[inline]
+     pub const fn hold_days(&self) -> Option<u32> {
+-        if self.params.rules_version >= 4 {
++        if self.params.rules_version == 4 {
+             Some(self.params.hold_days)
+         } else {
+             None

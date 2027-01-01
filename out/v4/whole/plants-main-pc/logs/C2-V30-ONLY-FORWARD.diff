@@ -1,0 +1,15 @@
+ gym/card-year/src/proof/check.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/proof/check.rs b/gym/card-year/src/proof/check.rs
+index 6866eb5f..76420ffa 100644
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -743,7 +743,7 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
+             let (confirmed, second) = (i64::from(before.settled_s()), i64::from(now.settled_s()));
+             let end = confirmed + term(input.constants);
+             f.require(to != state::EXPIRED || second >= end, Invariant::V(29), id, "settled_s", format_args!("at least {end}"), second);
+-            f.require(to != state::OPEN || second == confirmed, Invariant::V(30), id, "settled_s", confirmed, second);
++            f.require(to != state::OPEN || second <= confirmed, Invariant::V(30), id, "settled_s", confirmed, second);
+         }
+     }
+     for id in input.constants.slots(SlotKind::Ledger).filter(|_| rules_version >= 2) {

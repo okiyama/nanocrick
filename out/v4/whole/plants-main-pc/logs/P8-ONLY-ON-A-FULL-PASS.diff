@@ -1,0 +1,15 @@
+ gym/card-year/src/settle/settlement.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index 0dbf9a5a..b045a450 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -138,7 +138,7 @@ impl<'a> Step<'a> {
+             } else {
+                 self.settle_approvals(account, 0..self.k.approvals(), &mut settled);
+             }
+-            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
++            if let (false, Some(hold_days)) = (closed.is_empty() || listed.is_some(), self.k.hold_days()) {
+                 self.end_holds(account, hold_days);
+             }
+             if self.has_payments() {

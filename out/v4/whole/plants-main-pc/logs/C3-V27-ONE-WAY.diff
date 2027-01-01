@@ -1,0 +1,15 @@
+ gym/card-year/src/proof/check.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/proof/check.rs b/gym/card-year/src/proof/check.rs
+index 6866eb5f..113e1ea0 100644
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -630,7 +630,7 @@ fn expiries(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+         }
+         let late = expired && a.posted() != 0;
+         let expected = if late { "AFTER_END set" } else { "AFTER_END clear" };
+-        f.require((a.flags() & flags::AFTER_END != 0) == late, Invariant::V(27), id, "flags", expected, a.flags());
++        f.require(a.flags() & flags::AFTER_END == 0 || late, Invariant::V(27), id, "flags", expected, a.flags());
+         if expired {
+             let v28 = Invariant::V(28);
+             if a.legs() & legs::AUTH_RECORD == 0 {

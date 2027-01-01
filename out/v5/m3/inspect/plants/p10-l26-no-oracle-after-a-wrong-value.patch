@@ -1,0 +1,14 @@
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 79847ca7..6e66f906 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -454,6 +454,9 @@ pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
+         run.assertions.push((assertion, 1, u64::from(wrong.is_some())));
+         run.end.failed.extend(wrong.map(|why| format!("{assertion}: {why}")));
+     }
++    if !run.end.failed.is_empty() {
++        return;
++    }
+     if let Err(e) = compare_and_remove(run, killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)) {
+         run.end.failed.push(e.to_string());
+     }

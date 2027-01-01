@@ -1,0 +1,15 @@
+ gym/card-year/src/settle/settlement.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index 0dbf9a5a..600dae1d 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -285,7 +285,7 @@ impl<'a> Step<'a> {
+         for n in 0..self.k.approvals() {
+             let mut approval = self.approval(account, n);
+             // The second of the step counts, not the end of the day it closes. The difference is negative for a hold confirmed later.
+-            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term;
++            let over = approval.state() == state::OPEN && i64::from(second / DAY_S) - i64::from(approval.settled_s() / DAY_S) >= term / i64::from(DAY_S);
+             if over && !is_due(&approval) {
+                 let released = i64::from(approval.hold());
+                 ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(released));

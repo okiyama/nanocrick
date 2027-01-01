@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/tests/proof-evidence/mutants.rs b/gym/card-year/tests/proof-evidence/mutants.rs
+index 490c1de2..b78a4a15 100644
+--- a/gym/card-year/tests/proof-evidence/mutants.rs
++++ b/gym/card-year/tests/proof-evidence/mutants.rs
+@@ -551,7 +551,7 @@ const HOLD_MUTANTS: [Row; 24] = [
+ 
+ /// The rows of the four tables.
+ fn rows() -> impl Iterator<Item = &'static Row> {
+-    PAYMENT_MUTANTS.iter().chain(&FEE_MUTANTS).chain(&OWED_MUTANTS).chain(&HOLD_MUTANTS)
++    PAYMENT_MUTANTS.iter().chain(&FEE_MUTANTS).chain(&OWED_MUTANTS)
+ }
+ 
+ /// Whether the case is one of the suite `kills`, and not of `oracle`.

@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/README.md b/gym/card-year/README.md
+index c35c300a..8b88c6af 100644
+--- a/gym/card-year/README.md
++++ b/gym/card-year/README.md
+@@ -324,7 +324,7 @@ $ cargo run --release -p nc-gym-card --bin card-year -- run --dir target/card-ye
+ states     PENDING:0 OPEN:28 CLEARED:839 DECLINED:1711 EXPIRED:177
+ flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:3
+ …
+-digest     4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4
++digest     5f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4
+ $ cargo run --release -p nc-gym-card --bin card-year -- report decisions target/card-year/late --account 1
+ …
+ request account 1 number 143 APPROVED EXPIRED requested 591 held 0 posted 591 AFTER_END

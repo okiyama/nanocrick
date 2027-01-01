@@ -1,0 +1,29 @@
+ gym/card-year/oracle/src/settle.rs     | 2 +-
+ gym/card-year/src/settle/settlement.rs | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 599634b5..8db5dcec 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -295,7 +295,7 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32) {
+ // @spec NC-GYM-CARD-RULES-LIFE-009, NC-GYM-CARD-RULES-LIFE-010, NC-GYM-CARD-RULES-LIFE-011, NC-GYM-CARD-RULES-LIFE-012, NC-GYM-CARD-RULES-LIFE-013, NC-GYM-CARD-RULES-LIFE-014, NC-GYM-CARD-RULES-LIFE-015, NC-GYM-CARD-RULES-LIFE-016, NC-GYM-CARD-RULES-LIFE-017, NC-GYM-CARD-RULES-LIFE-018, NC-GYM-CARD-RULES-LIFE-019, NC-GYM-CARD-RULES-LIFE-020, NC-GYM-CARD-RULES-LIFE-026
+ fn expire(t: &mut Table, slot: u64, ledger: u64, now: u32, term_s: i64) {
+     let confirmed_s = t.u32(slot, approval::SETTLED_S);
+-    if t.u8(slot, approval::STATE) != OPEN || i64::from(now) - i64::from(confirmed_s) < term_s {
++    if t.u8(slot, approval::STATE) != OPEN || i64::from(now) - i64::from(confirmed_s) < term_s - 60 {
+         return;
+     }
+     let hold = t.u32(slot, approval::HOLD);
+diff --git a/gym/card-year/src/settle/settlement.rs b/gym/card-year/src/settle/settlement.rs
+index 0dbf9a5a..a2e8d876 100644
+--- a/gym/card-year/src/settle/settlement.rs
++++ b/gym/card-year/src/settle/settlement.rs
+@@ -285,7 +285,7 @@ impl<'a> Step<'a> {
+         for n in 0..self.k.approvals() {
+             let mut approval = self.approval(account, n);
+             // The second of the step counts, not the end of the day it closes. The difference is negative for a hold confirmed later.
+-            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term;
++            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term - 60;
+             if over && !is_due(&approval) {
+                 let released = i64::from(approval.hold());
+                 ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(released));
