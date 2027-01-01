@@ -123,7 +123,7 @@ fn a_run_of_hostile_expiry_prints_the_digest_of_its_three_files_the_dead_letters
 }
 
 /// A change to the generator, a mutation, the pipeline or the output forms at version 4 shows here, also where the oracle
-/// changes with it. The two mutated streams have dead letters.
+/// changes with it. Of the three, `hostile-expiry` alone has dead letters.
 // @spec NC-GYM-CARD-PROOF-678
 #[test]
 fn the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here() {

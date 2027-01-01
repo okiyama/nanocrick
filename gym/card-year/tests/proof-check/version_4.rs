@@ -78,7 +78,7 @@ fn check_and_run_judge_a_run_of_version_4() {
 
 /// A run directory whose manifest states the next version. Each command that judges ends at the manifest, so that nothing is
 /// judged by the rules of another version: no line `evaluated`, no line `checked`.
-// @spec NC-GYM-CARD-PROOF-188
+// @spec NC-GYM-CARD-PROOF-666
 #[test]
 fn at_version_5_check_and_run_refuse_the_manifest_and_judge_nothing() {
     let (d, _) = run_of_4("version-5");

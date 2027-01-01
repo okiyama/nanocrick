@@ -149,8 +149,7 @@ fn the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots
         }
         for epoch in 1..=last {
             let o = check(&d, epoch);
-            ends(&o, 0);
-            assert!(!text(&o).contains("failed: "), "{what}, epoch {epoch}: {}", text(&o));
+            assert!(o.status.code() == Some(0) && !text(&o).contains("failed: "), "{what}, epoch {epoch}: {}", text(&o));
         }
         let mut slots: Vec<u32> = row.changes.iter().map(|change| change.0).collect();
         slots.sort_unstable();
@@ -158,9 +157,8 @@ fn the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots
         let list = slots.iter().map(u32::to_string).collect::<Vec<_>>().join(", ");
         for epoch in &planted {
             let o = card(&["compare", s(&d), "--epochs", &epoch.to_string()]);
-            ends(&o, 1);
             let line = format!("slots differing at this epoch: {}   ({list})", slots.len());
-            assert!(stdout(&o).lines().any(|l| l == line), "{what}, epoch {epoch}: {}", text(&o));
+            assert!(o.status.code() == Some(1) && stdout(&o).lines().any(|l| l == line), "{what}, epoch {epoch}: {}", text(&o));
         }
         // The files that `check` was silent about are those it reads: with a cent more held in LEDGER it reports them.
         for epoch in &planted {
@@ -168,7 +166,8 @@ fn the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots
             let held = get(&slots, LEDGER, HOLDS);
             set(&mut slots, LEDGER, HOLDS, held + 1);
             store(&d, &h, &slots);
-            ends(&check(&d, *epoch), 1);
+            let o = check(&d, *epoch);
+            assert_eq!(o.status.code(), Some(1), "{what}, epoch {epoch}, with a cent more held: {}", text(&o));
         }
     }
 }
