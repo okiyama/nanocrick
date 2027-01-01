@@ -836,6 +836,117 @@ fn invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_wi
     assert!(run(&ToyLife::new(&without)).observed.checked.is_empty());
 }
 
+/// The file system, which puts an image with one wrong mark in the place of that of one epoch as soon as its commit has
+/// written it. Everything that is in memory stays as it was.
+struct Exchanging {
+    dir: PathBuf,
+    epoch_id: u64,
+    done: bool,
+}
+
+impl Exchanging {
+    fn exchange(&mut self) {
+        for path in [files::IMAGE_A, files::IMAGE_B].map(|f| self.dir.join(f)) {
+            if let (false, Ok(Some(Ok(mut image)))) = (self.done, Image::read(&path)) {
+                if image.header.epoch_id == self.epoch_id {
+                    image.slots[7 * 64 + 50] = 4;
+                    let table = StateTable::new(image.header.slot_count);
+                    table.load(&image.slots);
+                    let h = image.header;
+                    let commit = nanocrick::savepoint::CommitHeader {
+                        epoch_id: h.epoch_id,
+                        ingress_record_offset: h.ingress_record_offset,
+                        egress_record_offset: h.egress_record_offset,
+                        dlq_record_offset: h.dlq_record_offset,
+                        barrier_timestamp_ns: h.barrier_timestamp_ns,
+                        slab_write_offset: h.slab_write_offset,
+                    };
+                    std::fs::write(&path, nanocrick::savepoint::image(&table, crate::wire::PROFILE_ID, &commit)).unwrap();
+                    self.done = true;
+                }
+            }
+        }
+    }
+}
+
+impl Storage for Exchanging {
+    type File = <FsStorage as Storage>::File;
+    fn open(&mut self, path: &Path, mode: OpenMode) -> std::io::Result<Self::File> {
+        FsStorage.open(path, mode)
+    }
+    fn exists(&mut self, path: &Path) -> std::io::Result<bool> {
+        FsStorage.exists(path)
+    }
+    fn len(&mut self, f: &mut Self::File) -> std::io::Result<u64> {
+        FsStorage.len(f)
+    }
+    fn set_len(&mut self, f: &mut Self::File, len: u64) -> std::io::Result<()> {
+        FsStorage.set_len(f, len)
+    }
+    fn write_at(&mut self, f: &mut Self::File, offset: u64, buf: &[u8]) -> std::io::Result<()> {
+        FsStorage.write_at(f, offset, buf)
+    }
+    fn read_at(&mut self, f: &mut Self::File, offset: u64, buf: &mut [u8]) -> std::io::Result<()> {
+        FsStorage.read_at(f, offset, buf)
+    }
+    fn sync_data(&mut self, f: &mut Self::File) -> std::io::Result<()> {
+        FsStorage.sync_data(f).map(|()| self.exchange())
+    }
+    fn rename(&mut self, from: &Path, to: &Path) -> std::io::Result<()> {
+        FsStorage.rename(from, to)
+    }
+    fn sync_dir(&mut self, dir: &Path) -> std::io::Result<()> {
+        FsStorage.sync_dir(dir).map(|()| self.exchange())
+    }
+    fn remove(&mut self, path: &Path) -> std::io::Result<()> {
+        FsStorage.remove(path)
+    }
+}
+
+/// The probe with that file system under it.
+struct Over(Probe, Option<Exchanging>);
+
+impl Wrappers for Over {
+    type Source = ProbeSource;
+    type Egress = ProbeSink;
+    type Dlq = ProbeSink;
+    type Storage = ProbeStorage<Exchanging>;
+    type Tick = ProbeTick;
+    fn source(&mut self, inner: FileSource) -> Result<ProbeSource, NcError> {
+        self.0.source(inner)
+    }
+    fn egress(&mut self, inner: FileSink) -> Result<ProbeSink, NcError> {
+        self.0.egress(inner)
+    }
+    fn dlq(&mut self, inner: FileSink) -> Result<ProbeSink, NcError> {
+        self.0.dlq(inner)
+    }
+    fn storage(&mut self, _: FsStorage) -> Result<Self::Storage, NcError> {
+        Ok(self.0.wrap_storage(self.1.take().expect("one storage")))
+    }
+    fn tick(&mut self, inner: Settlement) -> Result<ProbeTick, NcError> {
+        self.0.tick(inner)
+    }
+}
+
+/// The table in memory is right at every barrier of L1, and the file of epoch 20 is not: what is judged is the file.
+// @spec NC-GYM-CARD-PROOF-190
+#[test]
+fn the_invariants_judge_the_image_a_commit_left_on_disk_and_not_the_table_in_memory() {
+    let dir = run_dir("exchanged");
+    std::fs::remove_dir_all(&dir).unwrap();
+    let manifest = crate::proof::compare::payments::expiry::expiry_stream("L1").unwrap().write(&dir, "l1").unwrap();
+    let options = ProbeOptions { check_invariants: true, ..ProbeOptions::default() };
+    let storage = Exchanging { dir: dir.clone(), epoch_id: 20, done: false };
+    let mut over = Over(Probe::new(&dir, &manifest, options).unwrap(), Some(storage));
+    let stop = crate::run::Options { stop_at_epoch: Some(20), ..crate::run::Options::default() };
+    crate::run::start(&dir, &stop, &crate::run::Expected::default(), &mut over).unwrap();
+    let observed = over.0.observed();
+    assert_eq!(observed.checked, (1..=20).collect::<Vec<_>>());
+    let found: Vec<String> = observed.violations.iter().map(ToString::to_string).collect();
+    assert_eq!(found, ["V27: epoch 20, slot 7, field flags: expected AFTER_END clear, found 4"]);
+}
+
 // ---------------------------------------------------------------- instants
 
 /// A clock that counts how often it was read.
