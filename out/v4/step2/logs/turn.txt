@@ -1,1 +1,8 @@
 start red1 2026-12-31T20:21:58-05:00 head a58113c7 dirty 4 suspends 18 load 5.32
+start red1b 2026-12-31T20:48:50-05:00 head a58113c7 dirty 5 suspends 18 load 7.31
+red1b exit 1 126 s: 263 passed, 7 failed, 0 ignored
+end red1b 2026-12-31T20:50:59-05:00 head a58113c7 dirty 5 suspends 18 load 10.37
+start plants 2026-12-31T20:51:01-05:00 head adfc99ee dirty 15 suspends 18 load 10.37
+plants exit 2 48 s:  passed,  failed,  ignored
+end plants 2026-12-31T20:51:51-05:00 head adfc99ee dirty 15 suspends 18 load 8.67
+start green1 2026-12-31T21:11:35-05:00 head adfc99ee dirty 8 suspends 18 load 5.22

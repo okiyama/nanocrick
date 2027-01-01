@@ -107,9 +107,9 @@ Places are counted with those that a branch inherited from the one below it.
 | 8 | `v8-text` | `RULES-INTEREST` | 1–82 | 1–82 |
 | 9 | `v9-text` | `RULES-REFUND` | 1–83 | 1–83 (to 100) |
 | 10 | `fop-text` | `RULES-FRONT` | 1–55 | 1–55 |
-| 11 | `v11-text` | `RULES-DISP` | 1–154 | 1–154, and 155–166 new |
+| 11 | `v11-text` | `RULES-DISP` | 1–154 | 1–154, and 155–168 new |
 | 12 | `v12-text` | `RULES-TOKEN` | 1–80, without 36, 39, 74, 75 | the same (to 90) |
-| 13 | `v13-text` | `RULES-LIFE` | 117–202 | 131–216 (moves), and 217 new |
+| 13 | `v13-text` | `RULES-LIFE` | 117–202 | 131–216 (moves), and 217 and 218 new |
 | 14 | `v14-text` | `RULES-PAYOUT` | 1–134 | 1–134 (to 150) |
 | 15 | `pay-text` | `RULES-PAY` | 1–186 | 1–186 (to 200) |
 | 16 | `rate-text` | `RULES-OFFER` | 1–120 | 1–120 |

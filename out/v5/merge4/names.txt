@@ -1,0 +1,61 @@
+not in the merged leg, from version 4:
+Running tests/approval_life.rs :: at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad
+Running tests/invariants.rs :: every_barrier_of_pseudo_random_years_at_version_4_holds_v19_to_v25
+Running tests/ops.rs :: obligations::no_operator_changes_a_record_byte_except_the_route_result
+Running tests/proof-core.rs :: fees::the_refusal_of_a_rules_version_names_the_four_that_exist
+Running tests/proof-core.rs :: versions::a_rules_version_that_is_none_of_1_to_4_is_a_usage_error_about_that_flag
+Running tests/proof-core.rs :: versions::the_usage_text_names_the_version_flag_the_five_sets_and_every_payment_flag
+Running tests/proof-matrix.rs :: a_run_of_slice_of_payments_and_of_fees_prints_the_digests_the_readme_shows
+Running tests/run-start.rs :: a_partition_that_does_not_split_three_operators_into_nonempty_stages_is_refused
+Running tests/wire.rs :: a_rules_version_of_1_to_4_is_accepted_and_every_other_is_refused
+Running tests/wire.rs :: at_version_4_every_term_of_1_to_3660_days_is_accepted_and_every_other_is_refused_by_its_name
+Running tests/wire.rs :: code_5_is_a_payment_at_versions_2_to_4_and_no_kind_at_any_other
+Running tests/world-check.rs :: a_stream_without_a_record_of_code_5_is_judged_at_all_four_versions_and_one_with_such_a_record_at_its_own
+Running tests/world-check.rs :: holds::w19_is_not_reported_at_another_rules_version_than_4
+Running tests/world-check.rs :: payments::a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_3_and_4_and_as_other_elsewhere
+Running tests/world-check.rs :: payments::a_generated_stream_with_payments_breaks_no_property_at_version_2_3_or_4
+Running tests/world-check.rs :: payments::a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_3_and_4
+Running tests/world-check.rs :: payments::arbitrary_bytes_under_a_version_2_3_or_4_manifest_are_judged_without_a_panic
+Running tests/world-check.rs :: payments::w11_w13_w14_w17_and_w18_pass_over_a_record_of_no_known_kind_at_versions_2_and_3
+Running tests/world-check.rs :: payments::w17_and_w18_are_reported_at_versions_2_3_and_4_only
+Running tests/world-check.rs :: payments::w3_is_reported_for_a_field_no_payment_has_and_for_a_category_above_5
+Running tests/world-gen.rs :: a_version_two_three_or_four_file_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick
+Running tests/world-params.rs :: fees::a_late_fee_amount_at_any_version_but_3_and_4_is_exit_64_names_the_amount_and_changes_nothing
+Running tests/world-params.rs :: fees::the_payment_settings_belong_to_versions_2_to_4_the_late_fee_amounts_to_versions_3_and_4_and_the_hold_settings_to_version_4_alone
+Running tests/world-params.rs :: holds::a_hold_setting_at_any_version_but_4_is_exit_64_names_the_setting_and_changes_nothing
+Running tests/world-params.rs :: holds::a_mutated_manifest_may_name_the_kind_of_version_4_at_version_4_only
+Running tests/world-params.rs :: pay::a_generated_version_2_3_or_4_manifest_counts_the_payments_written_and_those_beyond_the_range
+Running tests/world-params.rs :: pay::a_payment_setting_at_any_version_but_2_3_and_4_is_exit_64_names_the_setting_and_changes_nothing
+Running tests/world-params.rs :: pay::a_version_2_3_or_4_line_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself
+Running tests/world-params.rs :: pay::a_version_2_3_or_4_manifest_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text
+Running tests/world-params.rs :: pay::a_version_2_3_or_4_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65
+Running tests/world-params.rs :: pay::a_version_2_3_or_4_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65
+Running tests/world-params.rs :: pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_or_4
+Running tests/world-params.rs :: pay::rules_of_a_number_are_version_1_version_2_3_or_4_with_the_defaults_or_unknown_with_that_number
+Running tests/world-params.rs :: pay::the_slice_has_rules_version_1_the_sets_year_and_payments_have_2_the_set_fees_has_3_and_the_set_expiry_4
+Running unittests src/lib.rs :: run::inputs::tests::a_manifest_of_a_rules_version_from_1_to_4_passes_the_check_of_its_lines
+Running unittests src/lib.rs :: world::edited::tests::an_edited_manifest_of_a_version_2_3_or_4_base_copies_every_count_of_the_world_and_the_parameters
+Running unittests src/lib.rs :: world::edited::tests::an_edited_manifest_of_a_version_2_3_or_4_base_is_written_beside_the_stream_and_read_again
+Running unittests src/lib.rs :: world::generate::tests::payments::the_rules_version_and_every_payment_setting_leave_each_purchase_attempt_as_it_was
+Running unittests src/lib.rs :: world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_version_three_or_four_world_and_none_below_it
+Running unittests src/lib.rs :: world::model::tests::the_generators_oracle_ends_a_hold_after_the_term_of_a_version_four_world
+Running unittests src/lib.rs :: world::mutate::tests::payments::a_base_of_a_rules_version_other_than_1_2_3_and_4_is_refused_with_65
+Running unittests src/lib.rs :: world::mutate::tests::payments::at_versions_2_3_and_4_an_unknown_kind_is_0_or_6_or_65535_and_never_the_code_of_a_payment
+Running unittests src/lib.rs :: world::mutate::tests::payments::check_reports_the_property_each_kind_of_versions_2_and_4_is_said_to_break
+Running unittests src/lib.rs :: world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_3_or_4_and_writes_its_stream_and_manifest
+Running unittests src/lib.rs :: world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_all_46_and_no_other_version_any
+not in the merged leg, from version 5:
+Running tests/proof-evidence.rs :: mutants::every_payment_case_the_list_names_is_a_test_that_runs
+Running tests/proof-evidence.rs :: mutants::the_operators_and_the_sections_5_6_and_6_1_to_6_5_of_the_rules_are_required_and_each_has_an_entry
+Running tests/proof-evidence.rs :: tiers::a_suite_required_only_by_an_ignored_test_or_two_calls_away_is_reported_as_not_run
+Running tests/proof-matrix.rs :: a_run_of_slice_of_payments_and_of_limits_prints_the_digests_the_readme_shows
+Running tests/proof-sim.rs :: both_sweeps_build_their_pipelines_with_assemble_and_in_no_other_way
+Running tests/run-assemble.rs :: an_image_of_the_same_stream_under_the_other_rules_version_is_foreign
+Running unittests src/lib.rs :: proof::check::tests::payments::payments_at_the_ends_of_every_range_are_accepted_and_the_taken_ones_have_the_highest_number_so_far
+Running unittests src/lib.rs :: proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_landed_is_told_apart_from_the_sums_over_all
+in neither parent:
+Running tests/proof-core.rs :: fees::the_refusal_of_a_rules_version_names_the_five_that_exist
+Running tests/proof-matrix.rs :: a_run_of_slice_of_payments_of_fees_and_of_limits_prints_the_digests_the_readme_shows
+ignored here and in no parent:
+ignored here but run in a parent:
+names: 3522 merged, 3220 version 4, 3230 version 5, 2877 in both
