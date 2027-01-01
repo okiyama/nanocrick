@@ -2334,14 +2334,14 @@ that command and a line it printed; where none does, the reproduction says so.
 - Status: fixed
 - Claim: `check` evaluates the invariants of the rules version of a run and names no violation of a table on which all of them
   hold (NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIMIT-048)
-- Found by: a run of the set `limits` that `compare --epochs all` accepts, followed by `check`
+- Found by: a run of the set `limits`, seed `4341524459454152`, that `compare --epochs all` accepts, followed by `check`
 - Reproduce: `card-year run --world limits --dir d`; `card-year compare d --epochs all`; `card-year check d`
 - What happened: expected, every invariant evaluated and no violation, since every slot at every barrier is the oracle's.
   Observed at `cad10849`, 286 violations: 253 of V3, 24 of V2, 7 of V4 and 2 of V18
 - Root cause: at `cad10849` `gym/card-year/src/proof/check.rs` judged a stream of version 3 or higher as one of version 1, whose
   tables hold no payment
-- Fix: `6dfbb442`: the checker evaluates nothing at a rules version it does not follow, and says so. It follows the versions 1 to 5, each
-  in its own form; `limits` has no violation, and neither have `fees` and `expiry`, over which `cad10849` reported 542 and 80
+- Fix: `6dfbb442`: the checker follows the versions 1 to 5, each in its own form; `limits` has no violation, and neither
+  have `fees` and `expiry`, over which `cad10849` reported 542 and 80
 - Guard: `vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1` of `gym/card-year/tests/proof-check/limits.rs`, and
   `check_and_run_judge_a_run_of_version_5` of `gym/card-year/tests/proof-check/version_5.rs`
 
@@ -2361,6 +2361,23 @@ that command and a line it printed; where none does, the reproduction says so.
 - Fix: `b27f5c16`: the reason is asked for by the applied version, and names the stop and what an earlier run had committed
 - Guard: `a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left` of
   `gym/card-year/tests/proof-core/change.rs`
+
+## B-111 `check --epoch` beside a missing `epochs.tsv` does not say which rules version it took
+
+- Class: harness
+- Status: fixed
+- Claim: where `epochs.tsv` cannot be read, `check --epoch` judges by the rules version of the manifest and prints the line
+  `version` with that version and the reason (NC-GYM-CARD-PROOF-685)
+- Found by: reading `version_that_committed` against its line, on the worked example Y1, which has no seed
+- Reproduce: `card-year run --world limits --dir d --keep-images all`, seed `4341524459454152`; remove `d/epochs.tsv`, or
+  leave its first line alone or nothing in it; `card-year check d --epoch 200`
+- What happened: expected, the line `version`. Observed at `a7dafdbc`, no such line: the output reads as if the version of the
+  manifest were that of the process that committed the image
+- Root cause: a file that is absent was read as one without lines, and an image that no recorded life can have committed got
+  the version of the manifest in silence
+- Fix: `9ec1e1b8`: the lookup says that it found no life, and `check` prints the line for that as for a file that is refused
+- Guard: `check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read` of
+  `gym/card-year/tests/proof-check/version_5.rs`
 
 ## Surviving mutants
 
