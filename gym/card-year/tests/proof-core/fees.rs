@@ -259,9 +259,9 @@ fn statements_of_case(name: &str, case: &Case) -> Vec<String> {
     e.out.lines().map(str::to_owned).collect()
 }
 
-/// The lines of a stream of version 3 run through the oracle at version 4.
-fn statements_at_4(case: &Case) -> Vec<String> {
-    let run = crate::version_4::at_4(case);
+/// The lines of a stream of version 3 run through the oracle at a later version.
+fn statements_at(rules_version: u32, case: &Case) -> Vec<String> {
+    let run = crate::version_4::at_version(case, rules_version);
     let mut text = String::new();
     for account in 0..2 {
         nc_gym_card::proof::report_cmd::statements(&run.images[run.last()], &run.constants, account, &mut text);
@@ -325,7 +325,7 @@ fn a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_
     let days = [F(24, 4), F(28, 4)].map(|f| run.get(last, run.constants.statement(0, 2), f));
     assert_eq!(days, [21_546, 21_552]);
     let rows = [("2028-10-28", 0, 0), ("2028-11-28", 3_000, 3_000), ("2028-12-28", 4_100, 7_100), ("2029-01-28", 0, 0)];
-    for lines in [statements_of_case("cut-in-the-new-year", &case), statements_at_4(&case)] {
+    for lines in [statements_of_case("cut-in-the-new-year", &case), statements_at(4, &case), statements_at(5, &case)] {
         assert!(lines[2].contains(" due 2029-02-23 "), "{}", lines[2]);
         for (cycle, (closed, fee, total)) in rows.into_iter().enumerate() {
             let line = &lines[cycle];
@@ -341,7 +341,7 @@ fn a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_
 fn the_total_of_a_year_runs_on_past_the_twelfth_statement_of_the_account() {
     let case = Case { start: OCT_1, purchases: vec![(0, OCT_1, 0, 600_000)], ..bought(400, 600_000) };
     let totals = [0, 3_000, 7_100, 4_100, 8_200, 12_300, 16_400, 20_500, 24_600, 28_700, 32_800, 36_900, 41_000, 45_100];
-    for lines in [statements_of_case("fourteen-statements", &case), statements_at_4(&case)] {
+    for lines in [statements_of_case("fourteen-statements", &case), statements_at(4, &case), statements_at(5, &case)] {
         let own: Vec<&String> = lines.iter().filter(|l| l.starts_with("statement account 0 ")).collect();
         assert_eq!(own.len(), totals.len());
         for (line, total) in own.into_iter().zip(totals) {

@@ -2,7 +2,7 @@
 //! The checker over the fee cases of `rules-design.md` §10.3: V24 and V25, and the late fee in V2, V3, V4, V13 and V19.
 //! The tables are the oracle's; every value that is planted or required is typed in from the page or worked out here.
 
-use crate::streams_of_4::at_4;
+use crate::streams_of_4::at_version;
 use crate::version_3::*;
 use crate::{card, check_image, ends, kept, names_in, newest, read, s, scratch, stdout, text, write, EXE, PROFILE};
 use nc_gym_card::proof::check::{invariants, CheckReport, Invariant};
@@ -11,10 +11,10 @@ use nc_gym_card::proof::{Scale, SuiteContext};
 use nc_gym_card::world::{generate, WorldParams};
 use std::path::PathBuf;
 
-/// A stream of rules version 3 through the oracle at version 3 and at version 4, where nothing in it lives as long as the term:
+/// A stream of rules version 3 through the oracle at the versions 3, 4 and 5, where nothing in it lives as long as the term:
 /// each table is the same but for its run tag, and so is all that the checker has to say.
-pub fn runs(case: &Case) -> [Run; 2] {
-    [case.run(), at_4(case)]
+pub fn runs(case: &Case) -> [Run; 3] {
+    [case.run(), at_version(case, 4), at_version(case, 5)]
 }
 
 fn v(n: u8) -> Invariant {

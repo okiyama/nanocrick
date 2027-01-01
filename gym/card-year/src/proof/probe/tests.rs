@@ -836,6 +836,38 @@ fn invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_wi
     assert!(run(&ToyLife::new(&without)).observed.checked.is_empty());
 }
 
+/// What a life is told of an image comes from the file: one byte flipped there after the commit is found, whatever the life
+/// holds in memory.
+// @spec NC-GYM-CARD-PROOF-190
+#[test]
+fn a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk() {
+    let dir = toy::scratch("flipped").join("run");
+    let mut world = crate::world::WorldParams { accounts: 2, end_date: 21_187, ..crate::world::WorldParams::slice() };
+    world.set_rules_version(5).unwrap();
+    let manifest = crate::world::generate(&world, &dir).unwrap();
+    crate::proof::run_cmd::run_directory(&dir, &crate::run::Options::default(), ProbeOptions::default()).unwrap();
+    let mut records = RunRecords {
+        constants: run_constants(&manifest).unwrap(),
+        well_formed: true,
+        manifest,
+        writer: None,
+        known: BTreeSet::new(),
+        notes: None,
+        previous: None,
+        dir: dir.clone(),
+    };
+    let path = ["sp.a", "sp.b"].map(|f| dir.join(f)).into_iter().max_by_key(|p| Image::read(p).unwrap().unwrap().unwrap().header.epoch_id).unwrap();
+    let header = Image::read(&path).unwrap().unwrap().unwrap().header;
+    let report = records.check(&path, &header).unwrap();
+    assert!(report.violations.is_empty() && report.evaluated.len() > 30, "{report:?}");
+    let mut bytes = std::fs::read(&path).unwrap();
+    let last = bytes.len() - 1;
+    bytes[last] ^= 1;
+    std::fs::write(&path, bytes).unwrap();
+    let e = records.check(&path, &header).unwrap_err();
+    assert!(e.exit == 74 && e.message.contains(&path.display().to_string()), "{e:?}");
+}
+
 // ---------------------------------------------------------------- instants
 
 /// A clock that counts how often it was read.

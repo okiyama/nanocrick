@@ -430,6 +430,21 @@ fn a_first_part_asked_for_again_at_its_barrier_applies_nothing_and_ends_as_at_th
     assert!(read(by_life.join("egress.bin")) == read(finished(5).0.join("egress.bin")));
 }
 
+/// Forty days make 41 epochs. What a part checked is counted over its own epochs; the rest was not asked of it or is done.
+// @spec NC-GYM-CARD-PROOF-684, NC-GYM-CARD-PROOF-195
+#[test]
+fn a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left() {
+    let dir = copy(stream(5), "first-part-checked");
+    for (flags, checked, why) in [
+        (" --apply-rules 4 --stop-at-epoch 10", 10, "the run was told to stop at epoch 10"),
+        (" --apply-rules 4 --stop-at-epoch 12", 2, "the run was told to stop at epoch 12, and an earlier run committed the epochs up to 10"),
+    ] {
+        let e = on_dir(&dir, &format!("run --dir {{}} --check-invariants{flags}"));
+        let line = format!("not done: invariants were asked for at 41 epochs and checked at {checked}; {why}\n");
+        assert_eq!((e.code, e.err), (Some(2), line), "{flags}");
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-1247, NC-GYM-CARD-ENGINE-RUN-216
 #[test]
 fn a_version_or_a_stop_that_the_engine_refuses_ends_run_and_life_with_its_code_and_changes_nothing() {

@@ -3,6 +3,7 @@
 //! have ended by time.
 use super::*;
 use nc_gym_card::wire::{legs, state, ApprovalSlot};
+use nc_gym_card::world::{LimitParams, Rules};
 
 /// The numbered invariants a line of the output names.
 fn numbered(o: &Output, line: &str) -> Vec<u8> {
@@ -12,16 +13,22 @@ fn failed(o: &Output) -> Vec<String> {
     String::from_utf8_lossy(&o.stderr).lines().filter_map(|l| l.strip_prefix("failed: ")).map(str::to_owned).collect()
 }
 
-/// A stream of version 4: the set `expiry` with fewer accounts and days. Its term is three days.
-fn stream_of_4(name: &str) -> (PathBuf, u64) {
-    let d = scratch(name).join("run");
-    let manifest = generate(&WorldParams { accounts: 4, end_date: 21_198, ..WorldParams::expiry() }, &d).unwrap();
-    assert_eq!(manifest.rules_version(), 4);
+/// The set `expiry` with fewer accounts and days, at version 4 or 5. Its term is three days, and at version 5 every account
+/// has a limit by the fifth day.
+pub fn stream_of(version: u32, name: &str) -> (PathBuf, u64) {
+    let d = scratch(&format!("{name}-at-{version}")).join("run");
+    let mut world = WorldParams { accounts: 4, end_date: 21_198, ..WorldParams::expiry() };
+    world.set_rules_version(version).unwrap();
+    if let Rules::V5(.., limits) = &mut world.rules {
+        *limits = LimitParams { request_limit_permille: 1_000, request_limit_min: 3, request_limit_max: 6, request_limit_first_day: 1, request_limit_spread_days: 4 };
+    }
+    let manifest = generate(&world, &d).unwrap();
+    assert_eq!(manifest.rules_version(), version);
     (d, manifest.records.checkpoint)
 }
 /// The same, run to its end with every image kept.
-fn run_of_4(name: &str) -> (PathBuf, u64) {
-    let (d, epochs) = stream_of_4(name);
+pub fn run_of(version: u32, name: &str) -> (PathBuf, u64) {
+    let (d, epochs) = stream_of(version, name);
     ends(&card(&["run", "--dir", s(&d), "--keep-images", "all"]), 0);
     (d, epochs)
 }
@@ -45,20 +52,25 @@ fn add(slots: &mut [u8], at: usize, more: u32) {
 // @spec NC-GYM-CARD-PROOF-1200, NC-GYM-CARD-PROOF-466
 #[test]
 fn check_and_run_judge_a_run_of_version_4() {
-    let (d, epochs) = stream_of_4("version-4");
+    check_and_run(4);
+}
+pub fn check_and_run(version: u32) {
+    let (d, epochs) = stream_of(version, "version-4");
     let o = card(&["run", "--dir", s(&d), "--keep-images", "all", "--check-invariants"]);
     ends(&o, 0);
     assert_eq!(checked_line(&o), format!("checked    {epochs} of {epochs} epochs"));
     // Only what compares two images is missing, and only at the first barrier.
     let skipped = stdout(&o).lines().find(|l| l.starts_with("skipped")).map(str::to_owned);
-    let missing = [18, 23, 29, 30].map(|n| format!("V{n} (evaluated at {})", epochs - 1)).join(", ");
+    let limits = |names: &[&str]| names.iter().filter(|_| version == 5).map(|n| n.to_string()).collect::<Vec<_>>();
+    let missing = [18, 23, 29, 30].map(|n| format!("V{n}")).into_iter().chain(limits(&["VL4"]));
+    let missing = missing.map(|name| format!("{name} (evaluated at {})", epochs - 1)).collect::<Vec<_>>().join(", ");
     assert_eq!(skipped, Some(format!("skipped    {missing}")), "{}", text(&o));
     let (h, slots) = read(&newest(&d));
     first(&d, &slots, |id| approval(&slots, id).state() == state::EXPIRED);
 
     let o = card(&["check", s(&d)]);
     ends(&o, 0);
-    let all = (1..=30).map(|n| format!("V{n}")).chain(["INV-029", "recon_breaks", "ticks_ignored", "approval_flags"].map(str::to_owned));
+    let all = (1..=30).map(|n| format!("V{n}")).chain(limits(&["VL1", "VL2", "VL3", "VL4", "VL5"])).chain(["INV-029", "recon_breaks", "ticks_ignored", "approval_flags"].map(str::to_owned));
     let line = format!("evaluated  {}", all.collect::<Vec<_>>().join(", "));
     assert!(stdout(&o).lines().any(|l| l == line) && !stdout(&o).contains("skipped"), "{}", text(&o));
     let o = card(&["check", s(&d), "--epoch", "1"]);
@@ -78,18 +90,25 @@ fn check_and_run_judge_a_run_of_version_4() {
 // @spec NC-GYM-CARD-PROOF-196, NC-GYM-CARD-PROOF-190
 #[test]
 fn a_kill_run_of_version_4_checks_every_epoch() {
-    let (d, epochs) = stream_of_4("version-4-killed");
+    kill_run(4);
+}
+pub fn kill_run(version: u32) {
+    let (d, epochs) = stream_of(version, "version-4-killed");
     let o = card(&["run", "--dir", s(&d), "--check-invariants", "--kill-seed", "1", "--kills", "2"]);
     ends(&o, 0);
     assert_eq!(checked_line(&o), format!("checked    {epochs} of {epochs} epochs"));
 }
 
-/// The hold of 26 February in `two_months`, slot 12, is open at the last three barriers. Between two images it has its second moved: V30, whichever of the earlier images shows it.
+/// The hold of 26 February in `two_months`, slot 12, is open at the last three barriers. Between two images it has its second
+/// moved: V30, whichever of the earlier images shows it.
 // @spec NC-GYM-CARD-PROOF-183, NC-GYM-CARD-PROOF-185, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-1201, NC-GYM-CARD-PROOF-189
 #[test]
 fn check_compares_a_run_of_version_4_with_the_latest_earlier_image_and_with_the_named_one() {
-    let d = scratch("version-4-previous").join("run");
-    let last = crate::streams_of_4::two_months().write(&d).records.checkpoint;
+    earlier_images(4);
+}
+pub fn earlier_images(version: u32) {
+    let d = scratch(&format!("previous-at-{version}")).join("run");
+    let last = crate::streams_of_4::two_months().at_version(version).write(&d).records.checkpoint;
     ends(&card(&["run", "--dir", s(&d), "--keep-images", "all"]), 0);
     let (_, now) = read(&kept(&d, last));
     let [latest, older] = [last - 1, last - 2].map(|epoch| kept(&d, epoch));
@@ -127,7 +146,10 @@ fn check_compares_a_run_of_version_4_with_the_latest_earlier_image_and_with_the_
 // @spec NC-GYM-CARD-PROOF-191, NC-GYM-CARD-PROOF-192, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-PROOF-1198
 #[test]
 fn a_run_of_version_4_checks_the_epoch_it_restored() {
-    let (from, last) = run_of_4("version-4-restored");
+    restored_epoch(4);
+}
+pub fn restored_epoch(version: u32) {
+    let (from, last) = run_of(version, "version-4-restored");
     let d = from.with_file_name("resumed");
     std::fs::create_dir_all(d.join("images")).unwrap();
     for file in ["ingress.bin", "ingress.manifest", "images/epoch-7.img"] {
@@ -153,7 +175,10 @@ fn a_run_of_version_4_checks_the_epoch_it_restored() {
 // @spec NC-GYM-CARD-PROOF-184, NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-189
 #[test]
 fn check_judges_the_outputs_that_an_image_of_version_4_counts() {
-    let (from, _) = stream_of_4("version-4-outputs");
+    outputs(4);
+}
+pub fn outputs(version: u32) {
+    let (from, _) = stream_of(version, "version-4-outputs");
     let d = from.with_file_name("hostile");
     ends(&card(&["mutate", "--from", s(&from), "--dir", s(&d), "--mutation", "corrupt_record:2", "--mutation-seed", "0000000000000001"]), 0);
     ends(&card(&["run", "--dir", s(&d)]), 0);
@@ -185,7 +210,10 @@ fn check_judges_the_outputs_that_an_image_of_version_4_counts() {
 // @spec NC-GYM-CARD-PROOF-186, NC-GYM-CARD-PROOF-1201
 #[test]
 fn a_well_formed_stream_of_version_4_allows_no_flag_no_break_and_no_ignored_tick() {
-    let (d, last) = run_of_4("version-4-well-formed");
+    well_formed(4);
+}
+pub fn well_formed(version: u32) {
+    let (d, last) = run_of(version, "version-4-well-formed");
     let (h, slots) = read(&kept(&d, last));
     let cleared = first(&d, &slots, |id| approval(&slots, id).state() == state::CLEARED && approval(&slots, id).legs() & legs::CLEARING != 0);
     let expired = first(&d, &slots, |id| approval(&slots, id).state() == state::EXPIRED);

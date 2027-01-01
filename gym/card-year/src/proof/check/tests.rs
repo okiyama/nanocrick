@@ -929,14 +929,14 @@ fn invariants_are_named_as_the_specs_name_them() {
     assert_eq!(others, ["recon_breaks", "ticks_ignored", "approval_flags"]);
 }
 
-/// Of the versions above 4 a manifest can name 5 alone, so the refusal is asked for directly.
+/// No manifest can name a version above 5, so the refusal is asked for directly.
 // @spec NC-GYM-CARD-PROOF-188
 #[test]
-fn the_checker_follows_versions_1_to_4_and_says_why_it_judges_nothing_at_the_next() {
-    assert!((1..=4).all(|version| not_followed(version).is_none()));
-    let why = "are skipped: the checker follows rules versions 1 to 4 alone";
-    for version in [5, 6, u32::MAX] {
-        assert_eq!(not_followed(version), Some(format!("V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags {why}")));
+fn the_checker_follows_versions_1_to_5_and_says_why_it_judges_nothing_at_the_next() {
+    assert!((1..=5).all(|version| not_followed(version).is_none()));
+    let why = "are skipped: the checker follows rules versions 1 to 5 alone";
+    for version in [6, 7, u32::MAX] {
+        assert_eq!(not_followed(version), Some(format!("V1 to V30, VL1 to VL5, INV-029, recon_breaks, ticks_ignored and approval_flags {why}")));
     }
 }
 

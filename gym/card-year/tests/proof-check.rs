@@ -1,8 +1,8 @@
 // lane: proof-check
 //! `card-year check`, `run --check-invariants` and the suite `invariants` on real runs (`proof-design.md` §8).
 //! The invariants themselves are tested on hand-built tables in `src/proof/check/tests.rs`; those of rules version 3 in
-//! `late_fees` and `overtaken` on the worked examples of `rules-design.md` §10.3 and §10.4, at version 4 as well; those of
-//! version 4 in `expiry`.
+//! `late_fees` and `overtaken` on the worked examples of `rules-design.md` §10.3 and §10.4, at the later versions as well;
+//! those of version 4 in `expiry`, at version 5 as well, and VL1 to VL5 in `limits`.
 
 use nanocrick::abi::SavepointHeader;
 use nanocrick::savepoint::{image, validate_bytes, CommitHeader};
@@ -17,6 +17,8 @@ use std::process::{Command, Output};
 mod expiry;
 #[path = "proof-check/late_fees.rs"]
 mod late_fees;
+#[path = "proof-check/limits.rs"]
+mod limits;
 #[path = "proof-check/overtaken.rs"]
 mod overtaken;
 #[path = "version-4/mod.rs"]
@@ -25,6 +27,8 @@ mod streams_of_4;
 mod version_3;
 #[path = "proof-check/version_4.rs"]
 mod version_4;
+#[path = "proof-check/version_5.rs"]
+mod version_5;
 
 const EXE: &str = env!("CARGO_BIN_EXE_card-year");
 /// Epochs of the fixture `short` (`proof-design.md` §3).
