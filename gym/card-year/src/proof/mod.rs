@@ -9,7 +9,7 @@
 //! | What every suite uses | [`suite`], [`scale`], [`pool`], [`fixtures`], [`memory`], [`predict`] |
 //! | Kill schedule | [`probe`], [`life`], [`plan`], [`schedule`], [`parent`], [`kills`], [`barriers`] |
 //! | Judges | [`check`], [`check_cmd`], [`compare`], [`compare_cmd`] |
-//! | Other suites | [`matrix`], [`determinism`], [`scan`], [`sim`], [`power`], [`errors`], [`engine_attacks`], [`external`], [`mutants`] |
+//! | Other suites | [`change`], [`matrix`], [`determinism`], [`scan`], [`sim`], [`power`], [`errors`], [`engine_attacks`], [`external`], [`mutants`] |
 //! | Measurements, evidence files | [`measure`], [`evidence`] |
 //!
 //! Items are used by module path (`proof::plan::Plan`); only the most common ones are re-exported.
@@ -18,6 +18,7 @@
 pub mod args;
 pub mod attack_cmd;
 pub mod barriers;
+pub mod change;
 pub mod check;
 pub mod check_cmd;
 pub mod cli;

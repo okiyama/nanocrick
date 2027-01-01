@@ -86,10 +86,11 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
 }
 
 /// What cannot be asked together with a change of the rules version (§2, *The first part of a changed run*).
-// @spec NC-GYM-CARD-PROOF-1246
+// @spec NC-GYM-CARD-PROOF-1246, NC-GYM-CARD-PROOF-692
 pub(super) fn check_change(args: &RunArgs) -> Result<(), ProofError> {
     let usage = |why: String| Err(ProofError::usage(format!("run: {why}")));
     let flag = match (args.apply_rules, args.stop_at_epoch) {
+        (None, None) if args.unchecked_change && args.kill.is_some() => return usage("--unchecked-change excludes a kill run, whose lives apply the version of the manifest".into()),
         (None, None) => return Ok(()),
         (Some(_), None) if !args.unchecked_change => return usage("--apply-rules needs --stop-at-epoch, the barrier up to which it holds".into()),
         (None, Some(_)) => return usage("--stop-at-epoch needs --apply-rules".into()),
@@ -291,19 +292,23 @@ pub fn run_directory(dir: &Path, options: &Options, probe: ProbeOptions) -> Resu
 
 /// Steps 2 to 4 of §2.2 with the manifest that `check_inputs` returned: the guard, `start` with the probe, the checks.
 /// `card-year run` and [`run_directory`] share it.
-// @spec NC-GYM-CARD-PROOF-015, NC-GYM-CARD-PROOF-049, NC-GYM-CARD-PROOF-054, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-425, NC-GYM-CARD-PROOF-426, NC-GYM-CARD-PROOF-684
+// @spec NC-GYM-CARD-PROOF-015, NC-GYM-CARD-PROOF-049, NC-GYM-CARD-PROOF-054, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-425, NC-GYM-CARD-PROOF-426, NC-GYM-CARD-PROOF-684, NC-GYM-CARD-PROOF-1316
 fn run_stream(dir: &Path, manifest: &Manifest, begun: &Begun, options: &Options, probe: ProbeOptions) -> Result<Finished, ProofError> {
     guard_images(dir)?;
     let (barriers, prediction) = barriers(dir, manifest)?;
     let selected = probe.keep_images.as_ref().map(|selection| select_images(selection, &barriers)).transpose()?;
     // A run told to stop early meets none of the numbers of the whole stream (PROOF-544).
     // Nor does one that applies another version than the manifest's: they are those of the manifest's rules.
-    let partial = options.stop_at_epoch.is_some() || change::applied_version(manifest.rules_version(), options)? != manifest.rules_version();
+    // The runs that have to differ miss them as well, so no life with a record is held to them, whatever it applies.
+    let partial = probe.life_record.is_some()
+        || options.stop_at_epoch.is_some()
+        || change::applied_version(manifest.rules_version(), options)? != manifest.rules_version();
     let expected = if partial { Expected::default() } else { expected(manifest, prediction.as_ref())? };
     let check_invariants = probe.check_invariants;
 
     let mut probe = Probe::new(dir, manifest, probe)?;
     let outcome = start(dir, options, &expected, &mut probe).map_err(|e| start_failed(dir, begun, e))?;
+    probe.ended(&outcome.report);
     let observed = probe.observed();
 
     let newest = image::newest(dir)?;

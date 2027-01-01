@@ -6,10 +6,11 @@
 use super::args::EpochSelection;
 use super::check::{at_version, check_image, kept_epochs, stream_notes_of, CheckInput, CheckReport, StreamNotes, Violation};
 use super::epochs::{version_that_committed, EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
-use super::image::{check_belongs, Image};
+use super::image::{self, check_belongs, Image};
 use super::life::{Evidence, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex};
 use super::schedule::{drawn_cut, CLOSING_SYNC};
+use super::change::record::{LifePhase, LifeWriter};
 use super::{rundir, ProofError};
 use crate::run::change::Host;
 use crate::run::error::IMAGE_FOREIGN;
@@ -18,7 +19,7 @@ use crate::settle::Settlement;
 use crate::wire::RunConstants;
 use crate::world::{Kind, Manifest};
 use nanocrick::savepoint::{FsStorage, OpenMode, Storage};
-use nanocrick::{FileSink, FileSource, NcError, SavepointHeader, Sink, Source, StateTable, TickHandler, WireRecord};
+use nanocrick::{FileSink, FileSource, NcError, RunReport, SavepointHeader, Sink, Source, StateTable, TickHandler, WireRecord};
 use nc_abi::{bytemuck, status};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::convert::Infallible;
@@ -48,6 +49,8 @@ pub struct ProbeOptions {
     pub check_invariants: bool,
     /// Record the instants the measurements read (§12.3).
     pub timed: bool,
+    /// The file of the life record (§9.7).
+    pub life_record: Option<PathBuf>,
 }
 
 /// An instant recorded for `measure`, in nanoseconds of [`monotonic_raw_ns`] (§12.3).
@@ -225,6 +228,8 @@ struct Shared {
     /// The planned index lies past the end of the commit or restore that just finished: its epoch and its calls.
     past: Option<(u64, u64)>,
     paused: bool,
+    /// What the life writes down about itself, where it was asked to.
+    account: Option<LifeWriter>,
     trace: Option<Vec<SeenCall>>,
     clock: Box<dyn FnMut() -> u64 + Send>,
     observed: Observed,
@@ -309,6 +314,7 @@ impl Shared {
             // The terminal stage syncs egress once for each accepted CHECKPOINT and once more at the end of the stream.
             if let Some(epoch_id) = self.barriers.pop_front() {
                 self.stage = Stage::Committing(Committing { epoch_id, calls: 0, header: None, renamed: None });
+                self.write_down(|account| account.phase(LifePhase::Commit(epoch_id)));
                 if self.options.timed {
                     let ns = (self.clock)();
                     self.observed.timings.push(Timing::CommitOpened { ns });
@@ -359,7 +365,7 @@ impl Shared {
     /// Dies when the call just performed is the planned one, or the first after a commit or restore that was shorter
     /// than the planned index.
     // @spec NC-GYM-CARD-PROOF-072, NC-GYM-CARD-PROOF-089, NC-GYM-CARD-PROOF-455
-    fn die_if_planned(&self, placed: &Placed, file: &str, write: Option<(u64, u64, u64)>) {
+    fn die_if_planned(&mut self, placed: &Placed, file: &str, write: Option<(u64, u64, u64)>) {
         if let Some((epoch_id, calls)) = self.past {
             // FORK: a push or write that happens to come next is performed, and yet the evidence gives no bytes, since §5.5
             // wants none in the phase `after`; the table of §5.2 would have the bytes of every write.
@@ -371,15 +377,27 @@ impl Shared {
         }
     }
 
-    fn die_at(&self, placed: &Placed, file: &str, write: Option<(u64, u64, u64)>) -> ! {
+    fn die_at(&mut self, placed: &Placed, file: &str, write: Option<(u64, u64, u64)>) -> ! {
         let Placed { phase, epoch_id, ordinal, call } = *placed;
         self.die(&Evidence { phase, epoch_id, ordinal, call: call.to_owned(), file: file.to_owned(), write, calls: None })
+    }
+
+    /// Adds to the life record, where there is one. What cannot be written there ends the process.
+    // @spec NC-GYM-CARD-PROOF-1304
+    fn write_down(&mut self, what: impl FnOnce(&mut LifeWriter) -> std::io::Result<()>) {
+        let Some(account) = &mut self.account else { return };
+        if let Err(e) = what(account) {
+            cannot(format!("{}: {e}", account.path().display()));
+        }
     }
 
     /// Writes and syncs the evidence and kills the process. The caller holds the lock, which is never released, so no
     /// call of another thread completes (§5.2, *A kill at a call*).
     // @spec NC-GYM-CARD-PROOF-073, NC-GYM-CARD-PROOF-074, NC-GYM-CARD-PROOF-433
-    fn die(&self, evidence: &Evidence) -> ! {
+    fn die(&mut self, evidence: &Evidence) -> ! {
+        // A restore applies no record, whatever it pulls to find its place.
+        let reached = if matches!(self.stage, Stage::Restoring(_)) { 0 } else { self.position };
+        self.write_down(|account| account.reached(reached));
         let Some((_, path)) = &self.options.kill else { unreachable!("only a planned kill gets here") };
         let written = File::create(path).and_then(|mut f| {
             f.write_all(evidence.to_text().as_bytes())?;
@@ -425,6 +443,7 @@ impl Shared {
         self.last = epoch_id.unwrap_or(0);
         self.host.accepted = self.last;
         recorded(self.records.life(&LifeLine { life: self.life, epoch_id: self.last, ingress }));
+        let mut table = None;
         if let Some(id) = epoch_id {
             let resumed_from = |(_, h): &&(PathBuf, SavepointHeader)| (h.epoch_id, h.ingress_record_offset) == (id, ingress);
             let Some((path, header)) = restore.images.iter().find(resumed_from) else {
@@ -440,7 +459,12 @@ impl Shared {
             if unrecorded {
                 self.check(path, header);
             }
+            if self.account.is_some() {
+                table = Some(recorded(image_of(path, id)).slots);
+            }
         }
+        let last = self.last;
+        self.write_down(|account| account.restored(last, ingress, table.as_deref()));
         self.finished(KillClass::Restore, self.last, restore.calls);
     }
 
@@ -463,6 +487,7 @@ impl Shared {
             recorded(self.records.keep(&path, commit.epoch_id));
         }
         self.check(&path, &header);
+        self.write_down(|account| account.reached(header.ingress_record_offset).and_then(|()| account.phase(LifePhase::Reading)));
         self.finished(KillClass::Commit, commit.epoch_id, commit.calls);
     }
 
@@ -745,6 +770,7 @@ impl Probe {
         let shared = Shared {
             dir: dir.to_path_buf(),
             exclusive: options.kill.is_some() || options.pause_at.is_some(),
+            account: options.life_record.as_deref().map(LifeWriter::new),
             options,
             records,
             life: 0,
@@ -801,6 +827,13 @@ impl Probe {
     pub(crate) fn wrap_tick<T: TickHandler>(&mut self, inner: T) -> ProbeTick<T> {
         ProbeTick { inner, shared: self.shared.clone() }
     }
+    /// Writes the orderly end of the run into the life record.
+    // @spec NC-GYM-CARD-PROOF-1304
+    pub fn ended(&self, report: &RunReport) {
+        let mut shared = lock(&self.shared);
+        let position = shared.position;
+        shared.write_down(|account| account.ended(report, position));
+    }
     /// What was observed so far; called after `start` returned.
     pub fn observed(&self) -> Observed {
         lock(&self.shared).observed.clone()
@@ -828,7 +861,13 @@ impl Wrappers for Probe {
     // What a life applied is read from what it was built with, not from what it was asked for (§9.7).
     // @spec NC-GYM-CARD-PROOF-1251
     fn tick(&mut self, inner: Settlement) -> Result<ProbeTick, NcError> {
-        lock(&self.shared).records.applies(inner.constants());
+        let mut shared = lock(&self.shared);
+        shared.records.applies(inner.constants());
+        if shared.account.is_some() {
+            let on_disk = recorded(image::newest(&shared.dir)).map_or(0, |(_, image)| image.header.epoch_id);
+            shared.write_down(|account| account.begins(inner.constants(), on_disk));
+        }
+        drop(shared);
         Ok(self.wrap_tick(inner))
     }
 }
@@ -860,6 +899,9 @@ impl<S: Source> Source for ProbeSource<S> {
             restore.pulled = records.last().map(|r| r.sequence_id).or(restore.pulled);
         }
         if running {
+            if pulled > 0 {
+                shared.write_down(|account| account.first(at));
+            }
             shared.scan(at, records);
             if shared.options.timed {
                 let ns = (shared.clock)();

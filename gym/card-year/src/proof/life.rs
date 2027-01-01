@@ -160,13 +160,16 @@ pub(crate) trait Runner {
 }
 
 /// Chooses how the life runs and with which probe (§2; PROOF-543, PROOF-544).
-// @spec NC-GYM-CARD-PROOF-543, NC-GYM-CARD-PROOF-544
+// @spec NC-GYM-CARD-PROOF-543, NC-GYM-CARD-PROOF-544, NC-GYM-CARD-PROOF-694
 pub(crate) fn carry_out(args: &LifeArgs, runner: &mut dyn Runner) -> Result<CommandEnd, ProofError> {
     let kill = match (args.plan.kill, &args.evidence) {
         (None, _) => None,
         (Some(kill), Some(path)) => Some((kill, path.clone())),
         (Some(_), None) => return Err(ProofError::usage("life: a plan with a kill needs --evidence")),
     };
+    if args.raw && args.life_record.is_some() {
+        return Err(ProofError::usage("life: --raw has no --life-record"));
+    }
     let probe = ProbeOptions {
         life: args.life,
         kill,
@@ -174,6 +177,7 @@ pub(crate) fn carry_out(args: &LifeArgs, runner: &mut dyn Runner) -> Result<Comm
         keep_images: args.keep_images.clone(),
         check_invariants: args.check_invariants,
         timed: false,
+        life_record: args.life_record.clone(),
     };
     let dir = &args.dir;
     let options = Options {
@@ -212,6 +216,7 @@ impl Runner for CardYear {
         }
         let mut probe = Probe::new(dir, &Manifest::read(&dir.join(files::MANIFEST))?, probe)?;
         let outcome = start(dir, options, expected, &mut probe)?;
+        probe.ended(&outcome.report);
         let mut end = violated(&probe);
         if let Verdict::Fail(checks) = outcome.verdict {
             end.failed.extend(checks.iter().map(|c| format!("{:?}: required {:?}, found {:?}", c.check, c.required, c.found)));
