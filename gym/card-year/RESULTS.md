@@ -294,22 +294,23 @@ The small world `expiry`, January 2028 and the year under rules version 4. The l
 
 At version 4 each settlement step that closes a day looks at every approval of every account, 2,048,000 of them over the year's 1,000 accounts. Version 3 has no such look. The table compares the steps of `year` at the two versions. The streams differ: at version 4 some purchases are never cleared, and the credit that an expiry frees is spent again.
 
-**These are times of a laptop under load**, the one that *Attack runs* names, at the revision `6420bf18a47e` on 2027-01-01, with a one-minute load average between 4.1 and 6.0. They are not comparable with the measurements above, which were made on the reference machine at a load of at most about 1. Release build, files read and written, default topology, three runs of each version in turn.
+**These are times of a laptop under load**, the one that *Attack runs* names, at the revision `08e22978` on 2027-01-01, with a one-minute load average between 3.0 and 6.0 at the start and the end of each run. They are not comparable with the measurements above, which were made on the reference machine at a load of at most about 1. Release build, files read and written, default topology, three runs of each version in turn.
 
 `cargo test --release -p nc-gym-card --test proof-measure -- --ignored --exact scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_look_at_every_approval --nocapture`
 
-Each step at midnight but the first, which stands at the start of the stream, closes a day, and no other step does. A settlement step runs from the call of the handler to its return, a commit from the call of the egress sync that opens it to the return of the sync that closes it. Each cell gives the three runs.
+`year` has a step at every full hour. Each step at midnight closes a day but the first, which stands at the start of the stream. A settlement step runs from the call of the handler to its return, a commit from the call of the egress sync that opens it to the return of the sync that closes it. Each cell gives the three runs.
 
 | Number, over one run of the year | Unit | Version 3 | Version 4 |
 |---|---|---|---|
-| median of the 367 steps at midnight | ms | 0.38, 0.39, 0.39 | 30.17, 30.34, 30.25 |
-| longest of them | ms | 45.3, 47.4, 45.4 | 45.4, 45.6, 45.3 |
-| their sum | s | 0.19, 0.19, 0.19 | 11.08, 11.01, 10.95 |
-| median of the 8,418 other steps | ms | 0.28, 0.28, 0.29 | 0.29, 0.29, 0.29 |
-| their sum | s | 2.45, 2.46, 2.47 | 2.52, 2.46, 2.46 |
-| sum of the 367 commits | s | 72.7, 95.0, 78.0 | 72.4, 76.8, 90.0 |
+| first step, a scan of every approval at either version | ms | 61.4, 43.3, 43.1 | 43.8, 44.1, 43.3 |
+| median of the 366 steps that close a day | ms | 0.37, 0.37, 0.36 | 29.0, 28.5, 28.7 |
+| longest of them | ms | 0.57, 0.53, 0.54 | 30.8, 31.7, 36.7 |
+| their sum | s | 0.14, 0.13, 0.12 | 10.4, 10.4, 10.4 |
+| median of the 8,418 other steps | ms | 0.27, 0.27, 0.26 | 0.28, 0.28, 0.27 |
+| their sum | s | 2.39, 2.35, 2.14 | 2.36, 2.36, 2.36 |
+| sum of the 367 commits | s | 100.3, 81.0, 80.4 | 97.3, 117.0, 77.0 |
 
-So the look costs about 30 ms for each day closed, some 15 ns for each approval, and about 11 s over the year. The commit that follows such a step took about 200 to 260 ms on average, at either version. The steps off midnight cost the same at both versions. The longest step is the same at both as well. It fits the full scan that a process makes at its first TICK; which step it was is not recorded.
+So the look costs about 28 ms for each day closed, some 14 ns for each approval, and about 10 s over the year. A commit took between 210 and 320 ms on average, at either version. The steps that close no day cost about the same at both versions.
 
 ## Attack runs
 
