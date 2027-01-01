@@ -2331,7 +2331,7 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-109 `card-year check` reported violations over a correct run of rules version 5
 
 - Class: harness
-- Status: fixed in `gym/card-year/src/proof/check.rs`
+- Status: fixed
 - Claim: `check` evaluates the invariants of the rules version of a run and names no violation of a table on which all of them
   hold (NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIMIT-048)
 - Found by: a run of the set `limits` that `compare --epochs all` accepts, followed by `check`
@@ -2340,7 +2340,7 @@ that command and a line it printed; where none does, the reproduction says so.
   Observed at `cad10849`, 286 violations: 253 of V3, 24 of V2, 7 of V4 and 2 of V18
 - Root cause: at `cad10849` `gym/card-year/src/proof/check.rs` judged a stream of version 3 or higher as one of version 1, whose
   tables hold no payment
-- Fix: the checker evaluates nothing at a rules version it does not follow, and says so. It follows the versions 1 to 5, each
+- Fix: `6dfbb442`: the checker evaluates nothing at a rules version it does not follow, and says so. It follows the versions 1 to 5, each
   in its own form; `limits` has no violation, and neither have `fees` and `expiry`, over which `cad10849` reported 542 and 80
 - Guard: `vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1` of `gym/card-year/tests/proof-check/limits.rs`, and
   `check_and_run_judge_a_run_of_version_5` of `gym/card-year/tests/proof-check/version_5.rs`
@@ -2348,7 +2348,7 @@ that command and a line it printed; where none does, the reproduction says so.
 ## B-110 A first part told to stop at an epoch says that the checker does not know its rules version
 
 - Class: harness
-- Status: fixed in `gym/card-year/src/proof/run_cmd.rs`
+- Status: fixed
 - Claim: `run` names what it could not do of what it was asked, and why (NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-684)
 - Found by: an inspector's run of the set `limits` by hand, seed `4341524459454152`
 - Reproduce: `card-year generate --world limits --dir l`;
@@ -2358,7 +2358,7 @@ that command and a line it printed; where none does, the reproduction says so.
   at version 4
 - Root cause: `run` asked whether the checker follows the version of the manifest, while the life judged by the version it
   applies. Under `--stop-at-epoch` alone the reason was wrong as well: an earlier run that there was not
-- Fix: the reason is asked for by the applied version, and names the stop and what an earlier run had committed
+- Fix: `b27f5c16`: the reason is asked for by the applied version, and names the stop and what an earlier run had committed
 - Guard: `a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left` of
   `gym/card-year/tests/proof-core/change.rs`
 
