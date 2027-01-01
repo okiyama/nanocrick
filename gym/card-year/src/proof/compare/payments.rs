@@ -891,6 +891,8 @@ pub mod assertion {
     pub const LIMIT_PIPELINE: &str = "the pipeline gives the values and the numbers of records stated for the limit case";
     /// PROOF-1285.
     pub const LIMIT_ORACLE: &str = "the oracle gives the values and the numbers of records stated for the limit case";
+    /// PROOF-1283.
+    pub const LIMIT_INVARIANTS: &str = "the invariant checker reports no violation at any barrier of a limit case";
     /// PROOF-1286, the pipeline.
     pub const TABLES_PIPELINE: &str = "the tables of the pipeline have the SHA-256 stated for the limit case";
     /// PROOF-1286, the oracle.

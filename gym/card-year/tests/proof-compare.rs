@@ -1221,23 +1221,20 @@ fn the_program_a_user_runs_takes_the_limit_of_k1_at_version_5_and_so_fails_the_c
     assert!(found.starts_with("oracle: rules version 4 against 5: epoch 13, slot 1, AUTH, "), "{found}");
 }
 
-/// The checker is asked where it can judge the version: asked about another, it judges nothing and the run ends with 2.
-// @spec NC-GYM-CARD-PROOF-1282
+/// Every one of the 61 barriers of K1 is judged.
+// @spec NC-GYM-CARD-PROOF-1282, NC-GYM-CARD-PROOF-1283
 #[test]
 fn a_case_of_version_5_runs_the_commands_a_user_runs_and_asks_for_the_invariants_where_the_checker_follows_them() {
     let k1 = limit_stream("K1").unwrap();
-    let asked = scratch("k1-asked");
-    k1.write(&asked, "k1").unwrap();
-    let follows = card_year(&["run", "--dir", asked.to_str().unwrap(), "--check-invariants"]).code == 0;
     let dir = scratch("commands-of-version-5");
     let program = CardYear { binary: logging(&dir, "", ""), scratch: dir.join("runs") };
     let ran = program.pipeline("K1", &k1).unwrap();
     assert!(ran.comparison.passed(), "{:?}", ran.comparison);
-    assert_eq!((ran.checked, ran.outputs.tables.len(), ran.violations.len()), (if follows { 61 } else { 0 }, 61, 0));
+    assert_eq!((ran.checked, ran.outputs.tables.len(), ran.violations.len()), (61, 61, 0));
     assert!(ran.statements.starts_with("statement account 0 cycle 0 "), "{:?}", ran.statements);
     let log = logged(&dir);
     assert!(log.len() == 2 && log[0][..2] == ["0", "run"] && log[1][..3] == ["0", "report", "statements"], "{log:?}");
-    assert_eq!(log[0].iter().any(|w| w == "--check-invariants"), follows, "{log:?}");
+    assert!(["--check-invariants", "--keep-images"].iter().all(|word| log[0].iter().any(|w| w == word)), "{log:?}");
 }
 
 /// What `card-year run` prints on the lines `payments`, `minimums` and `fees`.

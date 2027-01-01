@@ -644,6 +644,74 @@ fn a_run_that_differs_from_the_oracle_fails_its_limit_case() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-1283
+#[test]
+fn a_violated_invariant_or_a_barrier_that_was_not_judged_fails_a_limit_case() {
+    let violated = Twin { pipeline: |_, ran| ran.violations.push("VL5: epoch 13".into()), ..SOUND };
+    let one_less = Twin { pipeline: |_, ran| ran.checked -= 1, ..SOUND };
+    let none = Twin { pipeline: |_, ran| ran.checked = 0, ..SOUND };
+    for id in LIMIT_IDS {
+        for damaged in [&violated, &one_less, &none] {
+            assert_eq!(failures(id, damaged), [assertion::LIMIT_INVARIANTS], "{id}");
+        }
+    }
+}
+
+/// What the run prints of a violated invariant is a finding of the case and not a run that ended wrong.
+// @spec NC-GYM-CARD-PROOF-1283
+#[test]
+fn the_violations_of_a_run_are_read_from_its_output_with_those_of_a_limit() {
+    use super::super::violation;
+    for line in ["V3: epoch 9, slot 1", "V30: epoch 9", "VL1: epoch 9", "VL5: epoch 40, slot 1, field cycle_requests: expected 2, found 1"] {
+        assert_eq!(violation(&format!("failed: {line}")), Some(line));
+    }
+    for line in ["failed: EgressRecords: required 6, found 5", "failed: VL: epoch 9", "failed: V: epoch 9", "failed: VLX: epoch 9", "failed: VL5", "VL5: epoch 9"] {
+        assert_eq!(violation(line), None, "{line}");
+    }
+}
+
+/// The oracle beside a pipeline whose run ends wrong, as one does that has an egress record more than the oracle.
+struct Stopping(Twin);
+impl Programs for Stopping {
+    fn pipeline(&self, _: &str, _: &EdgeStream) -> Result<Ran, ProofError> {
+        Err(ProofError::new(1, "card-year run ended with 1: failed: EgressRecords: required 2, found 3"))
+    }
+    fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError> {
+        self.0.stopped(name, stream, epoch_id)
+    }
+    fn resumed(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Resumed, ProofError> {
+        self.0.resumed(name, stream, epoch_id)
+    }
+    fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
+        self.0.oracle(stream)
+    }
+    fn oracle_with_tag(&self, stream: &EdgeStream, run_tag: u64) -> Result<Outputs, ProofError> {
+        self.0.oracle_with_tag(stream, run_tag)
+    }
+    fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
+        self.0.model(stream)
+    }
+}
+
+/// The run is held to the counts of the oracle, so either of the two can be why they differ.
+// @spec NC-GYM-CARD-PROOF-686
+#[test]
+fn a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated() {
+    fn one_less(o: &mut Outputs) {
+        o.egress.truncate(o.egress.len() - 128);
+    }
+    let said = |name: &str, oracle: fn(&EdgeStream, &mut Outputs)| {
+        let report = attacked(name, Some("K1"), &Stopping(Twin { oracle, ..SOUND }));
+        assert_eq!((report.cases_passed, report.cases_failed, report.failures.len()), (0, 1, 1), "{:?}", report.failures);
+        assert!(report.failures[0].contains("EgressRecords: required 2, found 3"), "{:?}", report.failures);
+        report.failures[0].clone()
+    };
+    let found = said("stopped-pipeline", |_, _| {});
+    assert!(found.contains("the oracle gives the values and the numbers of records stated, so the run is wrong"), "{found}");
+    let found = said("stopped-by-the-oracle", |_, o| one_less(o));
+    assert!(found.contains("the oracle does not give what is stated: oracle: K1: required 2 egress records, found 128 bytes"), "{found}");
+}
+
 // @spec NC-GYM-CARD-PROOF-1281
 #[test]
 fn a_suite_that_ran_another_number_of_limit_streams_fails() {

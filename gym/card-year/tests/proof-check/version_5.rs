@@ -105,6 +105,18 @@ fn check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it() {
     assert_eq!(failed(&o), [format!("VL1: {in_cycle} 0, found 1"), format!("VL2: {in_cycle} at most 0, found 1")]);
 }
 
+/// Without `--epoch` too: the last state of a first part is one of version 4, though the manifest says 5.
+// @spec NC-GYM-CARD-PROOF-1277, NC-GYM-CARD-RULES-LIMIT-050
+#[test]
+fn check_of_a_first_part_judges_its_last_state_by_the_version_it_applied() {
+    let d = scratch("first-part").join("run");
+    y1().write(&d);
+    ends(&card(&["run", "--dir", s(&d), "--apply-rules", "4", "--stop-at-epoch", "38"]), 0);
+    let o = card(&["check", s(&d)]);
+    ends(&o, 0);
+    assert!(stdout(&o).contains("epoch      38\n") && !names_limits(&o), "{}", text(&o));
+}
+
 /// `--epoch` judges an image whatever `epochs.tsv` holds. A file that does not tell who committed it leaves the manifest's
 /// version, and the output says so.
 // @spec NC-GYM-CARD-PROOF-685, NC-GYM-CARD-PROOF-1012
@@ -115,11 +127,20 @@ fn check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_o
     let recorded = std::fs::read_to_string(&path).unwrap();
     let line = "version    5, that of the manifest: epochs.tsv does not say which version committed the epoch\n";
     assert!(!stdout(&checked(&d, 38)).contains("version    "));
-    for (what, held) in [("another first line", "nonsense\n".to_owned()), ("a changed directory", format!("{recorded}changed\n")), ("a directory", String::new())] {
-        std::fs::remove_file(&path).unwrap();
-        match what {
-            "a directory" => std::fs::create_dir(&path).unwrap(),
-            _ => std::fs::write(&path, held).unwrap(),
+    for (what, held) in [
+        ("another first line", Some("nonsense\n".to_owned())),
+        ("a changed directory", Some(format!("{recorded}changed\n"))),
+        // No life is recorded, so none can be named.
+        ("the first line alone", Some("format 1\n".to_owned())),
+        ("an empty file", Some(String::new())),
+        ("no file", None),
+        ("a directory", None),
+    ] {
+        let _ = std::fs::remove_file(&path);
+        match (what, held) {
+            (_, Some(held)) => std::fs::write(&path, held).unwrap(),
+            ("a directory", _) => std::fs::create_dir(&path).unwrap(),
+            _ => {}
         }
         for (byte, exit) in [(0, 0), (1, 1)] {
             set(&d, 38, 42, byte);
@@ -233,4 +254,79 @@ fn check_and_run_refuse_a_version_above_the_last_and_judge_nothing() {
         assert!(text(&o).contains("rules_version is 6,"), "{}", text(&o));
         assert!(!["evaluated", "checked", "skipped"].iter().any(|w| stdout(&o).contains(w)), "{}", text(&o));
     }
+}
+
+// ---- a well-formed stream and the suite `invariants` ----
+
+/// One request less counted in the last image of a run directory whose stream is well-formed: the records say otherwise, and
+/// so does the image before it, when the account's cycle has not closed between the two.
+// @spec NC-GYM-CARD-PROOF-1271, NC-GYM-CARD-PROOF-1272
+#[test]
+fn a_wrong_count_in_a_run_over_a_well_formed_stream_breaks_vl4_and_vl5() {
+    let (d, last) = super::version_4::run_of(5, "wrong-count");
+    let accounts = 4;
+    let count = |slots: &[u8], slot: usize| u16::from_le_bytes(slots[slot * 64 + 42..][..2].try_into().unwrap());
+    // Two barriers between which an account with a count stays in its cycle and makes no further request.
+    let (epoch, slot, right) = (2..=last)
+        .flat_map(|epoch| (1..=accounts).map(move |slot| (epoch, slot)))
+        .find_map(|(epoch, slot)| {
+            let [before, now] = [epoch - 1, epoch].map(|epoch| count(&read(&kept(&d, epoch)).1, slot));
+            (before == now && now > 0).then_some((epoch, slot, now))
+        })
+        .expect("a count that stays");
+    let (h, mut slots) = read(&kept(&d, epoch));
+    slots[slot * 64 + 42..][..2].copy_from_slice(&(right - 1).to_le_bytes());
+    for path in ["sp.a", "sp.b"].map(|f| d.join(f)).into_iter().filter(|p| read(p).0.epoch_id == epoch).chain([kept(&d, epoch)]) {
+        write(&path, &h, PROFILE, &slots);
+    }
+    let o = checked(&d, epoch);
+    ends(&o, 1);
+    let line = |name: &str, expected: String| format!("{name}: epoch {epoch}, slot {slot}, field cycle_requests: expected {expected}, found {}", right - 1);
+    assert_eq!(failed(&o), [line("VL4", format!("at least {right}")), line("VL5", right.to_string())]);
+}
+
+/// The suite's run of one case, with this program in the place of `card-year`.
+fn suite_over(id: &str, scale: Scale, binary: PathBuf, name: &str) -> nc_gym_card::proof::SuiteReport {
+    invariants(&SuiteContext { scale, binary, scratch: scratch(name), case: Some(id.to_owned()) }).unwrap()
+}
+
+// @spec NC-GYM-CARD-PROOF-1266, NC-GYM-CARD-PROOF-1270, NC-GYM-CARD-PROOF-1271, NC-GYM-CARD-PROOF-1272
+#[test]
+fn the_suite_invariants_evaluates_every_invariant_at_every_barrier_of_the_fixtures_of_version_5() {
+    for (id, scale, barriers) in [("limits", Scale::Fast, 367), ("hostile-limits", Scale::Fast, 365), ("hostile-limits-limit_repeated", Scale::Release, 367)] {
+        let report = suite_over(id, scale, EXE.into(), &format!("suite-{id}"));
+        assert!(report.passed(), "{}", report.render());
+        let count = |name: &str| report.assertions.get(&format!("{id}: {name}")).map_or(0, |a| a.evaluated);
+        let everywhere = (1..=13).chain([17, 19, 20, 22]).chain(24..=28).map(|n| format!("V{n}"));
+        for name in everywhere.chain(["VL1", "VL2", "VL3", "VL5", "INV-029", "image judged"].map(str::to_owned)) {
+            assert_eq!(count(&name), barriers, "{id}: {name}");
+        }
+        for name in ["V18", "V23", "V29", "V30", "VL4"] {
+            assert_eq!(count(name), barriers - 1, "{id}: {name}");
+        }
+        assert!(["V14", "V15", "V16", "V21"].iter().all(|name| count(name) > 300), "{}", report.render());
+    }
+}
+
+/// Between the run and the judgement of the suite one image of `limits` gets a count that is one too high.
+// @spec NC-GYM-CARD-PROOF-1266
+#[test]
+fn a_wrong_count_in_one_image_of_limits_fails_the_suite_invariants() {
+    use std::os::unix::fs::PermissionsExt;
+    let (d, epochs) = super::late_fees::whole_run("limits", "suite-one-count");
+    let epoch = epochs[epochs.len() / 2];
+    let (h, mut slots) = read(&kept(&d, epoch));
+    let count = u16::from_le_bytes(slots[64 + 42..][..2].try_into().unwrap());
+    slots[64 + 42..][..2].copy_from_slice(&(count + 1).to_le_bytes());
+    let changed = d.with_file_name("changed.img");
+    write(&changed, &h, PROFILE, &slots);
+    // The suite calls `run --fixture limits --dir DIR --keep-images all`.
+    let script = d.with_file_name("card-year.sh");
+    std::fs::write(&script, format!("#!/bin/bash\n'{EXE}' \"$@\" || exit\ncp '{}' \"$5/images/epoch-{epoch}.img\"\n", changed.display())).unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let report = suite_over("limits", Scale::Fast, script, "suite-with-one-count");
+    assert!(!report.passed() && report.cases_failed == 1, "{}", report.render());
+    assert_eq!(report.assertions["limits: VL5"].failed, 1, "{}", report.render());
+    let at = format!("VL5: epoch {epoch}, slot 1, field cycle_requests: expected {count}, found {}", count + 1);
+    assert!(report.failures.iter().any(|f| f.contains(&at)), "{:?}", report.failures);
 }

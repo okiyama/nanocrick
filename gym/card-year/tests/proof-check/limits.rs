@@ -3,15 +3,19 @@
 //! streams written here; every value that is planted or required is typed in from `mid-year-rule-examples.md` and
 //! `proof-design.md` §9.6 or worked out beside it.
 
+use crate::{card, ends, kept, s, scratch};
 use crate::streams_of_4::{k2, two_months, with_dead_letters, y1, Case};
 use crate::version_3::{ns, Run, Time, F};
 use nanocrick::abi::{NC_RECFLAG_CRC_PRESENT, status};
 use nanocrick::WireRecord;
-use nc_gym_card::proof::check::{check_image, CheckInput, CheckReport};
+use nc_gym_card::proof::check::{check_image, stream_notes, CheckInput, CheckReport};
 use nc_gym_card::proof::digest::sha256;
 use nc_gym_card::proof::image::Image;
 use nc_gym_card::wire::record::{limit_set, reseal};
-use nc_gym_card::wire::Leg;
+use nc_gym_card::run::run_constants;
+use nc_gym_card::wire::{Leg, RunConstants, RunParams};
+use nc_gym_card::world::Manifest;
+use std::path::{Path, PathBuf};
 
 const REQUEST_LIMIT: F = F(40, 2);
 const CYCLE_REQUESTS: F = F(42, 2);
@@ -101,30 +105,63 @@ fn vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1() {
 
 // ---- planted images ------------------------------------------------------------------------------
 
-/// The table of planted images of `proof-design.md` §9.6. Only the fifth is judged with its ingress.
+/// The table of planted images of `proof-design.md` §9.6, over the three runs it names: K2, Y1, and the first part of Y1 at
+/// version 4. Only the fifth is judged with its ingress.
+fn planted_rows(k2: &Run, y1: &Run, before: &Run) {
+    let reserved = F(46, 1);
+    // Run, epoch, the epoch before, whether the ingress is given, the field, what is right, what is planted, the violation.
+    let rows: [(&Run, u64, Option<u64>, bool, F, [i64; 2], Vec<Broken>); 7] = [
+        (k2, 13, None, false, LIMIT_NEXT, [0, 1], one("VL1", 1, "limit_next", 0, 1)),
+        (y1, 40, None, false, CYCLE_REQUESTS, [2, 3], one("VL2", 1, "cycle_requests", "at most 2", 3)),
+        (y1, 41, None, false, LIMIT_NEXT, [6, 5], one("VL3", 1, "limit_next", "more than 5", 5)),
+        (y1, 41, Some(40), false, CYCLE_REQUESTS, [2, 1], one("VL4", 1, "cycle_requests", "at least 2", 1)),
+        (y1, 40, Some(39), true, CYCLE_REQUESTS, [2, 1], one("VL5", 1, "cycle_requests", 2, 1)),
+        (y1, 40, None, false, reserved, [0, 1], one("V13", 1, "reserved", 0, "0x01 at byte 46")),
+        (before, 38, None, false, CYCLE_REQUESTS, [0, 1], one("V13", 1, "reserved", 0, "0x01 at byte 42")),
+    ];
+    for (i, (run, id, earlier, with_ingress, field, [right, planted], expected)) in rows.into_iter().enumerate() {
+        let place = |id: u64| run.images.iter().position(|image| image.header.epoch_id == id).expect("an image of this epoch");
+        let (image, previous) = (&run.images[place(id)], earlier.map(|id| &run.images[place(id)]));
+        let judged = |image: &Image| broken(&if with_ingress { run.judge(image, previous) } else { outside(run, image, previous) });
+        assert_eq!(run.get(image, 1, field), right, "row {i}");
+        assert_eq!(judged(image), [], "row {i}");
+        assert_eq!(judged(&run.with(place(id), &[(1, field, planted)])), expected, "row {i}");
+    }
+}
+
+/// Over the tables of the oracle.
 // @spec NC-GYM-CARD-PROOF-1270, NC-GYM-CARD-PROOF-1271, NC-GYM-CARD-PROOF-1272, NC-GYM-CARD-PROOF-1273, NC-GYM-CARD-PROOF-1275
 // @spec NC-GYM-CARD-RULES-LIMIT-048, NC-GYM-CARD-RULES-LIMIT-049, NC-GYM-CARD-RULES-LIMIT-051, NC-GYM-CARD-RULES-INV-013
 #[test]
 fn each_planted_limit_breaks_its_own_invariant_and_no_other() {
-    let (k2, y1, before) = (k2().run(), y1().run(), Case { request_limits: vec![], ..y1() }.at_version(4).run());
-    let reserved = F(46, 1);
-    // Run, epoch, the epoch before, whether the ingress is given, the field, what is right, what is planted, the violation.
-    let rows: [(&Run, usize, Option<usize>, bool, F, [i64; 2], Vec<Broken>); 7] = [
-        (&k2, 13, None, false, LIMIT_NEXT, [0, 1], one("VL1", 1, "limit_next", 0, 1)),
-        (&y1, 40, None, false, CYCLE_REQUESTS, [2, 3], one("VL2", 1, "cycle_requests", "at most 2", 3)),
-        (&y1, 41, None, false, LIMIT_NEXT, [6, 5], one("VL3", 1, "limit_next", "more than 5", 5)),
-        (&y1, 41, Some(40), false, CYCLE_REQUESTS, [2, 1], one("VL4", 1, "cycle_requests", "at least 2", 1)),
-        (&y1, 40, Some(39), true, CYCLE_REQUESTS, [2, 1], one("VL5", 1, "cycle_requests", 2, 1)),
-        (&y1, 40, None, false, reserved, [0, 1], one("V13", 1, "reserved", 0, "0x01 at byte 46")),
-        (&before, 38, None, false, CYCLE_REQUESTS, [0, 1], one("V13", 1, "reserved", 0, "0x01 at byte 42")),
-    ];
-    for (i, (run, id, earlier, with_ingress, field, [right, planted], expected)) in rows.into_iter().enumerate() {
-        let (image, previous) = (epoch(run, id), earlier.map(|id| epoch(run, id)));
-        let judged = |image: &Image| broken(&if with_ingress { run.judge(image, previous) } else { outside(run, image, previous) });
-        assert_eq!(run.get(image, 1, field), right, "row {i}");
-        assert_eq!(judged(image), [], "row {i}");
-        assert_eq!(judged(&run.with(id - 1, &[(1, field, planted)])), expected, "row {i}");
-    }
+    planted_rows(&k2().run(), &y1().run(), &Case { request_limits: vec![], ..y1() }.at_version(4).run());
+}
+
+/// What `card-year` left in a directory: these images, the egress and the notes of its ingress, for a life of this version.
+fn left_by_a_run(d: &Path, rules_version: u32, images: &[PathBuf]) -> Run {
+    let of_manifest = run_constants(&Manifest::read(&d.join("ingress.manifest")).unwrap()).unwrap();
+    let constants = RunConstants::new(&RunParams { rules_version, ..*of_manifest.params() }).unwrap();
+    let notes = stream_notes(&mut std::fs::File::open(d.join("ingress.bin")).unwrap(), &constants).unwrap();
+    let images = images.iter().map(|path| Image::read(path).unwrap().unwrap().unwrap()).collect();
+    Run { constants, notes, egress: std::fs::read(d.join("egress.bin")).unwrap(), images }
+}
+
+/// Over the images that runs of `card-year` have committed.
+// @spec NC-GYM-CARD-PROOF-1296, NC-GYM-CARD-RULES-LIMIT-048, NC-GYM-CARD-RULES-LIMIT-049
+#[test]
+fn each_planted_limit_in_an_image_of_a_run_breaks_its_own_invariant_and_no_other() {
+    let whole = |name: &str, case: Case| {
+        let d = scratch(name).join("run");
+        case.write(&d);
+        ends(&card(&["run", "--dir", s(&d), "--keep-images", "all"]), 0);
+        left_by_a_run(&d, 5, &(1..=61).map(|epoch| kept(&d, epoch)).collect::<Vec<_>>())
+    };
+    // The first part of a changed run: its last two images are the savepoint files.
+    let d = scratch("planted-before").join("run");
+    y1().write(&d);
+    ends(&card(&["run", "--dir", s(&d), "--apply-rules", "4", "--stop-at-epoch", "38"]), 0);
+    let before = left_by_a_run(&d, 4, &["sp.a", "sp.b"].map(|file| d.join(file)));
+    planted_rows(&whole("planted-k2", k2()), &whole("planted-y1", y1()), &before);
 }
 
 /// An account without a limit, in a table that is right but for the two fields. What VL2 asks of them as well is its own.
@@ -173,7 +210,10 @@ fn vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_
     assert_eq!(judged(&[]), []);
     assert_eq!(judged(&[(1, REQUEST_LIMIT, 0)]), one("VL3", 1, "request_limit", "not 0, as request 5 has code 5", 0));
     assert_eq!(judged(&[(1, STATUS, 0)]), one("VL3", 1, "status", "1, as request 5 has code 5", 0));
+    assert_eq!(judged(&[(1, STATUS, 2)]), one("VL3", 1, "status", "1, as request 5 has code 5", 2));
     assert_eq!(judged(&[(1, LIMIT_NEXT, 5)]), one("VL3", 1, "limit_next", "more than 5", 5));
+    // Request 2 has the code as well: the greater number asks for more.
+    assert_eq!(judged(&[(11, RESPONSE, 5), (1, LIMIT_NEXT, 4)]), one("VL3", 1, "limit_next", "more than 5", 4));
     assert_eq!(judged(&[(1, LIMIT_NEXT, 6)]), []);
     // The first that is wrong is named, once for the account, and of several requests the one that asks the most.
     assert_eq!(judged(&[(1, REQUEST_LIMIT, 0), (1, STATUS, 0), (1, LIMIT_NEXT, 0)]).len(), 1);
@@ -210,6 +250,28 @@ fn vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle() {
     assert_eq!(judged(42, [2, 2, 6], [2, 0, 6]), []);
     assert_eq!(judged(42, [2, 2, 6], [2, 0, 5]), one("VL4", 1, "limit_next", "at least 6", 5));
     assert_eq!(judged(42, [2, 2, 6], [1, 0, 6]), one("VL4", 1, "request_limit", 2, 1));
+}
+
+/// Account 1 in AUTH slot 2, whose numbers the table of K2 has at 0. It has a limit of 5, a count of 3 and 4 numbers tested
+/// at the earlier barrier, and 4 numbers offered at both.
+// @spec NC-GYM-CARD-PROOF-1270, NC-GYM-CARD-PROOF-1271
+#[test]
+fn vl2_and_vl4_judge_every_account() {
+    let run = k2().run();
+    let given = |barrier: usize, [limit, count, next]: [i64; 3]| {
+        run.with(barrier, &[(2, WINDOW_NEXT, 4), (2, REQUEST_LIMIT, limit), (2, CYCLE_REQUESTS, count), (2, LIMIT_NEXT, next)])
+    };
+    let before = given(20, [5, 3, 4]);
+    let judged = |now: [i64; 3]| {
+        let report = outside(&run, &given(21, now), Some(&before));
+        [of(&report, "VL2"), of(&report, "VL4")].concat()
+    };
+    assert_eq!(judged([5, 3, 4]), []);
+    assert_eq!(judged([5, 5, 4]), one("VL2", 2, "cycle_requests", "at most 4", 5));
+    assert_eq!(judged([5, 3, 5]), one("VL2", 2, "limit_next", "at most 4", 5));
+    assert_eq!(judged([6, 3, 4]), one("VL4", 2, "request_limit", 5, 6));
+    assert_eq!(judged([5, 3, 3]), one("VL4", 2, "limit_next", "at least 4", 3));
+    assert_eq!(judged([5, 2, 4]), one("VL4", 2, "cycle_requests", "at least 3", 2));
 }
 
 // ---- VL5 -----------------------------------------------------------------------------------------

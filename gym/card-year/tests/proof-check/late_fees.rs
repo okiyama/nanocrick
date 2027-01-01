@@ -527,7 +527,7 @@ fn the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures
 }
 
 /// A finished run of a fixture with every image kept, and its epochs.
-fn whole_run(fixture: &str, name: &str) -> (PathBuf, Vec<u64>) {
+pub fn whole_run(fixture: &str, name: &str) -> (PathBuf, Vec<u64>) {
     let d = scratch(name).join("run");
     ends(&card(&["run", "--fixture", fixture, "--dir", s(&d), "--keep-images", "all"]), 0);
     let files = std::fs::read_dir(d.join("images")).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap());

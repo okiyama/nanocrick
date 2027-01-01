@@ -1128,13 +1128,27 @@ fn case(fixture: &str, killed: bool) -> Case {
     Case { fixture: fixture.into(), killed }
 }
 
-// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
+// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-1266
 #[test]
 fn every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short() {
     let of_version_1 = [case("golden", false), case("hostile", false), case("hostile-short", true)];
     let of_version_2 = [case("payments", false), case("hostile-payments", false)];
     let of_version_3 = [case("fees", false), case("hostile-fees", false)];
-    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3].concat());
+    let of_version_5 = [case("limits", false), case("hostile-limits", false)];
+    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3, &of_version_5].concat());
+}
+
+// @spec NC-GYM-CARD-PROOF-1266
+#[test]
+fn release_and_long_add_one_fixture_for_each_kind_that_only_version_5_has() {
+    let of = |scale| cases(scale).into_iter().filter(|c| c.fixture.starts_with("hostile-limits-")).collect::<Vec<_>>();
+    let kinds = ["limit_repeated", "limit_changed", "limit_out_of_range", "limit_bad_timestamp", "limit_payload_nonzero", "limit_before_opening", "request_repeated_after_limit"];
+    assert_eq!(of(Scale::Fast), []);
+    for scale in [Scale::Release, Scale::Long] {
+        let mut found = of(scale);
+        found.sort_by_key(|c| kinds.iter().position(|kind| c.fixture.ends_with(kind)));
+        assert_eq!(found, kinds.map(|kind| case(&format!("hostile-limits-{kind}"), false)), "{scale:?}");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-200

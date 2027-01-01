@@ -1239,6 +1239,7 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         (assertion::VERSIONS_3_AND_4, 2),
         (assertion::LIMIT_PIPELINE, 42),
         (assertion::LIMIT_ORACLE, 42),
+        (assertion::LIMIT_INVARIANTS, 42),
         (assertion::LIMIT_STREAMS, 1),
         (assertion::TABLES_PIPELINE, 2),
         (assertion::TABLES_ORACLE, 2),
