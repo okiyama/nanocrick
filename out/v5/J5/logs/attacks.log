@@ -1,0 +1,4 @@
+invariants fast: exit 0, 1.582463570 s; suite invariants, scale fast: passed;   cases: 9 passed, 0 failed
+oracle fast: exit 0, 6.321007992 s; suite oracle, scale fast: passed;   cases: 181 passed, 0 failed
+invariants release: exit 0, 31.802013498 s; suite invariants, scale release: passed;   cases: 62 passed, 0 failed
+oracle release: exit 0, 21.769313871 s; suite oracle, scale release: passed;   cases: 242 passed, 0 failed

@@ -1,0 +1,42 @@
+without a plant: 17 {'ok'}
+ok   PROOF-1266 | CASE-LIMITS | proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short | assertion `left == right` failed
+ok   PROOF-1266 | CASE-HOSTILE | proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short | assertion `left == right` failed
+ok   PROOF-1266 | CASE-KIND | proof::check::tests::release_and_long_add_one_fixture_for_each_kind_that_only_version_5_has | assertion `left == right` failed: Release
+ok   PROOF-1266 | JUDGE-MUTE | version_5::a_wrong_count_in_one_image_of_limits_fails_the_suite_invariants | suite invariants, scale fast: passed
+ok   floor | NO-FLOOR | the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   floor | FLOOR-1 | the_suite_invariants_holds_at_every_barrier_of_its_streams | hostile-limits: VL1: 365 of 1
+ok   floor | NO-FLOOR-V27 | the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1266, floor | NEVER-VL1 | version_5::the_suite_invariants_evaluates_every_invariant_at_every_barrier_of_the_fixtures_of_version_5 | assertion `left == right` failed: limits: VL1
+ok   PROOF-1266, floor | NEVER-VL2 | version_5::the_suite_invariants_evaluates_every_invariant_at_every_barrier_of_the_fixtures_of_version_5 | assertion `left == right` failed: limits: VL2
+ok   PROOF-1266, floor | NEVER-VL3 | version_5::the_suite_invariants_evaluates_every_invariant_at_every_barrier_of_the_fixtures_of_version_5 | assertion `left == right` failed: limits: VL3
+ok   PROOF-1266, floor | NEVER-VL4 | version_5::the_suite_invariants_evaluates_every_invariant_at_every_barrier_of_the_fixtures_of_version_5 | assertion `left == right` failed: limits: VL4
+ok   PROOF-1266, floor | NEVER-VL5 | version_5::the_suite_invariants_evaluates_every_invariant_at_every_barrier_of_the_fixtures_of_version_5 | assertion `left == right` failed: limits: VL5
+ok   PROOF-1283 | CASE-MUTE | proof::compare::payments::tests::limit::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_a_limit_case | K1: suite oracle, scale fast: passed
+ok   PROOF-1283 | CASE-VIOLATIONS-ONLY | proof::compare::payments::tests::limit::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_a_limit_case | K1: suite oracle, scale fast: passed
+ok   PROOF-1283 | CASE-COUNT-ONLY | proof::compare::payments::tests::limit::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_a_limit_case | K1: suite oracle, scale fast: passed
+ok   PROOF-1283 | NOT-ASKED | a_case_of_version_5_runs_the_commands_a_user_runs_and_asks_for_the_invariants_where_the_checker_follows_them | assertion `left == right` failed
+ok   PROOF-1283 | VL-UNREAD | proof::compare::payments::tests::limit::the_violations_of_a_run_are_read_from_its_output_with_those_of_a_limit | assertion `left == right` failed
+ok   PROOF-686 | SIDE-PIPELINE | proof::compare::payments::tests::limit::a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated | case K1: the oracle gives the values and the numbers of records stated, so the run is wrong: card-year run ended with 1: failed: EgressRecords: required 2, found 3; again
+ok   PROOF-686 | SIDE-NONE | proof::compare::payments::tests::limit::a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated | case K1: : card-year run ended with 1: failed: EgressRecords: required 2, found 3; again: card-year attack oracle --scale fast --case K1
+ok   PROOF-685 | NO-LIFE-SILENT | version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read | the first line alone: epoch      38
+ok   PROOF-1277 | LAST-BY-MANIFEST | version_5::check_of_a_first_part_judges_its_last_state_by_the_version_it_applied | epoch      38
+ok   PROOF-1279 | VL1-LOUD | wrong_programs::no_invariant_speaks_of_the_six_wrong_programs_and_the_comparison_finds_each | assertion `left == right` failed: epoch      13
+ok   PROOF-1279 | COMPARE-MUTE | wrong_programs::no_invariant_speaks_of_the_six_wrong_programs_and_the_comparison_finds_each | assertion `left == right` failed: epochs compared: 13   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
+ok   PROOF-1296 | V13-AT-4 | limits::each_planted_limit_in_an_image_of_a_run_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 6
+ok   PROOF-1296 | SILENT-V13 | limits::each_planted_limit_in_an_image_of_a_run_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 5
+ok   PROOF-1296 | SILENT-VL1 | limits::each_planted_limit_in_an_image_of_a_run_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 0
+ok   PROOF-1296 | SILENT-VL2 | limits::each_planted_limit_in_an_image_of_a_run_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 1
+ok   PROOF-1296 | SILENT-VL3 | limits::each_planted_limit_in_an_image_of_a_run_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 2
+ok   PROOF-1296 | SILENT-VL4 | limits::each_planted_limit_in_an_image_of_a_run_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 3
+ok   PROOF-1296 | SILENT-VL5 | limits::each_planted_limit_in_an_image_of_a_run_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 4
+ok   PROOF-1270 | VL2-ACC0 | limits::vl2_and_vl4_judge_every_account | assertion `left == right` failed
+ok   PROOF-1271 | VL4-ACC0 | limits::vl2_and_vl4_judge_every_account | assertion `left == right` failed
+ok   PROOF-1271 | VL4-WF | version_5::a_wrong_count_in_a_run_over_a_well_formed_stream_breaks_vl4_and_vl5 | assertion `left == right` failed
+ok   PROOF-1272 | VL5-WF | version_5::a_wrong_count_in_a_run_over_a_well_formed_stream_breaks_vl4_and_vl5 | assertion `left == right` failed
+ok   PROOF-1271 | VL4-RUNDIR | version_5::a_wrong_count_in_a_run_over_a_well_formed_stream_breaks_vl4_and_vl5 | assertion `left == right` failed
+ok   PROOF-583 | CREDITED-MAX | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-584 | MISSED-1 | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1055 | CHARGED-MAX | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1052 | YEAR-AS-FEE | expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next | assertion `left == right` failed
+without a plant, after: 17 {'ok'}
+bad 0

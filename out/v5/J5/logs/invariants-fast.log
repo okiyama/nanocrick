@@ -1,0 +1,258 @@
+suite invariants, scale fast: passed
+  cases: 9 passed, 0 failed
+  fault kill: 25 planned, 25 landed
+  assertion fees: INV-029: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V1: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V10: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V11: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V12: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V13: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V14: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V15: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V16: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V17: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V18: evaluated in 365 cases, floor 365, failed in 0
+  assertion fees: V19: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V2: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V20: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V21: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V22: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V23: evaluated in 365 cases, floor 365, failed in 0
+  assertion fees: V24: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V25: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V3: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V4: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V5: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V6: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V7: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V8: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V9: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: approval_flags: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: barrier clean: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: image judged: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: image kept: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: recon_breaks: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion fees: ticks_ignored: evaluated in 366 cases, floor 366, failed in 0
+  assertion golden: INV-029: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V1: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V10: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V11: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V12: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V13: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V14: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V15: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V16: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V17: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V18: evaluated in 31 cases, floor 31, failed in 0
+  assertion golden: V2: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V3: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V4: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V5: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V6: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V7: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V8: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: V9: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: approval_flags: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: barrier clean: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: image judged: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: image kept: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: recon_breaks: evaluated in 32 cases, floor 32, failed in 0
+  assertion golden: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion golden: ticks_ignored: evaluated in 32 cases, floor 32, failed in 0
+  assertion hostile-fees: INV-029: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V1: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V10: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V11: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V12: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V13: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V14: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-fees: V15: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-fees: V16: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-fees: V17: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V18: evaluated in 363 cases, floor 363, failed in 0
+  assertion hostile-fees: V19: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V2: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V20: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V21: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-fees: V22: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V23: evaluated in 363 cases, floor 363, failed in 0
+  assertion hostile-fees: V24: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V25: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V3: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V4: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V5: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V6: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V7: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V8: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V9: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: image judged: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: image kept: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile-limits: INV-029: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V1: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V10: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V11: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V12: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V13: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V14: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-limits: V15: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-limits: V16: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-limits: V17: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V18: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-limits: V19: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V2: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V20: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V21: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-limits: V22: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V23: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-limits: V24: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V25: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V26: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V27: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V28: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V29: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-limits: V3: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V30: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-limits: V4: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V5: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V6: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V7: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V8: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: V9: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: VL1: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: VL2: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: VL3: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: VL4: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-limits: VL5: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: image judged: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: image kept: evaluated in 365 cases, floor 365, failed in 0
+  assertion hostile-limits: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile-payments: INV-029: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V1: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V10: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V11: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V12: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V13: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V14: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V15: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V16: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V17: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V18: evaluated in 64 cases, floor 64, failed in 0
+  assertion hostile-payments: V19: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V2: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V20: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V21: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V22: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V23: evaluated in 64 cases, floor 64, failed in 0
+  assertion hostile-payments: V3: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V4: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V5: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V6: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V7: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V8: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V9: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: image judged: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: image kept: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile-short-killed: a life resumed: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile-short-killed: epoch checked: evaluated in 8 cases, floor 8, failed in 0
+  assertion hostile-short-killed: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile: INV-029: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V1: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V10: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V11: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V12: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V13: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V14: evaluated in 29 cases, floor 29, failed in 0
+  assertion hostile: V15: evaluated in 29 cases, floor 29, failed in 0
+  assertion hostile: V16: evaluated in 29 cases, floor 29, failed in 0
+  assertion hostile: V17: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V18: evaluated in 29 cases, floor 29, failed in 0
+  assertion hostile: V2: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V3: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V4: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V5: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V6: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V7: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V8: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V9: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: image judged: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: image kept: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion limits: INV-029: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V1: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V10: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V11: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V12: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V13: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V14: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V15: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V16: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V17: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V18: evaluated in 366 cases, floor 366, failed in 0
+  assertion limits: V19: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V2: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V20: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V21: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V22: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V23: evaluated in 366 cases, floor 366, failed in 0
+  assertion limits: V24: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V25: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V26: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V27: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V28: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V29: evaluated in 366 cases, floor 366, failed in 0
+  assertion limits: V3: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V30: evaluated in 366 cases, floor 366, failed in 0
+  assertion limits: V4: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V5: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V6: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V7: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V8: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: V9: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: VL1: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: VL2: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: VL3: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: VL4: evaluated in 366 cases, floor 366, failed in 0
+  assertion limits: VL5: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: approval_flags: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: barrier clean: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: image judged: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: image kept: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: recon_breaks: evaluated in 367 cases, floor 367, failed in 0
+  assertion limits: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion limits: ticks_ignored: evaluated in 367 cases, floor 367, failed in 0
+  assertion payments: INV-029: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V1: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V10: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V11: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V12: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V13: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V14: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V15: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V16: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V17: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V18: evaluated in 66 cases, floor 66, failed in 0
+  assertion payments: V19: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V2: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V20: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V21: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V22: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V23: evaluated in 66 cases, floor 66, failed in 0
+  assertion payments: V3: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V4: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V5: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V6: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V7: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V8: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V9: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: approval_flags: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: barrier clean: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: image judged: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: image kept: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: recon_breaks: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion payments: ticks_ignored: evaluated in 67 cases, floor 67, failed in 0
+  lives that resumed above the first record: 25
+  lives that started at record 0: 1
