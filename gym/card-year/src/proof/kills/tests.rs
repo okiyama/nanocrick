@@ -697,7 +697,7 @@ fn every_stream_of_every_scale_gets_one_run_of_explicit_plans_that_leaves_surviv
             assert_eq!(all.iter().filter(|c| c.stream == stream && c.schedule == Schedule::Survivor0).count(), runs, "{scale:?} {stream}");
         }
     }
-    let plans = survivor_0_plans(&Barrier { position: 40, epoch_id: 7 }).unwrap();
+    let plans = survivor_0_plans(&Barrier { position: 40, epoch_id: 7 }, 1).unwrap();
     let first = plans[0].kill.unwrap();
     assert_eq!((first.class, first.epoch_id, first.cut), (KillClass::Source, 7, Cut::Whole));
     assert_eq!(first.index, KillIndex::At(20), "half the position of the CHECKPOINT");
@@ -705,9 +705,9 @@ fn every_stream_of_every_scale_gets_one_run_of_explicit_plans_that_leaves_surviv
     // Calls 0 and 1 of a commit are the syncs of the sinks.
     assert_eq!((second.class, second.epoch_id, second.index), (KillClass::Commit, 7, KillIndex::At(2)));
     assert!(plans[2..].iter().all(|p| p.kill.is_none()), "nothing else is killed");
-    let nearest = survivor_0_plans(&Barrier { position: 1, epoch_id: 1 }).unwrap();
+    let nearest = survivor_0_plans(&Barrier { position: 1, epoch_id: 1 }, 1).unwrap();
     assert_eq!(nearest[0].kill.unwrap().index, KillIndex::At(0));
-    assert_eq!(survivor_0_plans(&Barrier { position: 0, epoch_id: 1 }), None);
+    assert_eq!(survivor_0_plans(&Barrier { position: 0, epoch_id: 1 }, 1), None);
 }
 
 // @spec NC-GYM-CARD-PROOF-457

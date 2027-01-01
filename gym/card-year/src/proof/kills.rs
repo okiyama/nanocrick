@@ -154,9 +154,9 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
 }
 
 /// The explicit plans that leave survivor 0 twice: a pull halfway to the first CHECKPOINT, then the first storage
-/// call of the first commit (PROOF-459). `None` when nothing lies before the first CHECKPOINT.
+/// call of the first commit (PROOF-459), over a stream of this rules version. `None` when nothing lies before the first CHECKPOINT.
 // @spec NC-GYM-CARD-PROOF-459
-pub(crate) fn survivor_0_plans(first: &Barrier) -> Option<Vec<Plan>> {
+pub(crate) fn survivor_0_plans(first: &Barrier, _rules_version: u32) -> Option<Vec<Plan>> {
     if first.position == 0 {
         return None;
     }
@@ -218,6 +218,16 @@ pub(crate) fn stream_of(name: &str) -> Option<Fixture> {
     match name {
         YEAR => Some(Fixture { name: name.to_owned(), params: WorldParams::year(), mutations: None }),
         _ => fixture(name),
+    }
+}
+
+/// The rules version of the stream of a name.
+fn rules_version(stream: &str) -> u32 {
+    match stream {
+        UNCREDITED => 2,
+        FEES => 3,
+        EXPIRIES => 4,
+        _ => stream_of(stream).map_or(1, |s| s.params.rules.version()),
     }
 }
 
@@ -404,14 +414,8 @@ pub(crate) fn judge<'a>(report: &mut SuiteReport, runs: impl IntoIterator<Item =
 /// Notes where the kills over the streams of rules version 2 alone landed, and the same for versions 3 and 4. The sums of [`judge`] are over all streams, and those of version 1 reach them by themselves.
 // @spec NC-GYM-CARD-PROOF-724, NC-GYM-CARD-PROOF-1099, NC-GYM-CARD-PROOF-1225
 pub(crate) fn note_versions(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
-    let version = |stream: &str| match stream {
-        UNCREDITED => 2,
-        FEES => 3,
-        EXPIRIES => 4,
-        _ => stream_of(stream).map_or(1, |s| s.params.rules.version()),
-    };
     for noted in [2, 3, 4] {
-        let of_it: Vec<&KillRun> = runs.iter().filter(|(stream, _)| version(stream) == noted).map(|(_, run)| run).collect();
+        let of_it: Vec<&KillRun> = runs.iter().filter(|(stream, _)| rules_version(stream) == noted).map(|(_, run)| run).collect();
         if of_it.is_empty() {
             continue;
         }
@@ -513,6 +517,7 @@ pub fn kills(context: &SuiteContext) -> Result<SuiteReport, ProofError> {
 /// Makes the kill run of a case in a directory of its own.
 fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, ProofError> {
     let stream = dir.join("streams").join(case.stream);
+    let version = rules_version(case.stream);
     let kill = match case.schedule {
         Schedule::Seeded { seed, kills } => KillChoice::Seeded { seed, kills },
         Schedule::Uncredited => KillChoice::Plans(uncredited_plans()),
@@ -525,7 +530,7 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
             KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "the stream lacks a barrier of an expiry"))?)
         }
         Schedule::Survivor0 => {
-            let plans = barrier_list(&stream)?.first().and_then(survivor_0_plans);
+            let plans = barrier_list(&stream)?.first().and_then(|first| survivor_0_plans(first, version));
             KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "no record lies before the first CHECKPOINT"))?)
         }
     };

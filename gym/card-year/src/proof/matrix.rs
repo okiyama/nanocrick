@@ -6,7 +6,7 @@ use super::attack_cmd::{ended_by, failed_case};
 use super::compare::compare_with;
 use super::determinism::{empty_dir, run_and_read, same_epochs};
 use super::epochs::Epochs;
-use super::fixtures::{read, write_golden_files_together, Golden, Stream};
+use super::fixtures::{fixture, read, write_golden_files_together, Golden, Stream};
 use super::memory::{run_in_memory, MemoryRun, MemorySubject};
 use super::predict::{self, PaymentModel};
 use super::run_cmd::topology_line;
@@ -57,16 +57,16 @@ impl Cell {
 /// Every composition of the three operators.
 const PARTITIONS: [&[usize]; 4] = [&[3], &[2, 1], &[1, 2], &[1, 1, 1]];
 
-/// The partitions that also run as processes over real files (PROOF-173).
+/// The partitions that also run as processes over real files, for a stream of this rules version (PROOF-173).
 // @spec NC-GYM-CARD-PROOF-173
-pub fn process_partitions() -> Vec<&'static [usize]> {
+pub fn process_partitions(_rules_version: u32) -> Vec<&'static [usize]> {
     vec![&[3], &[2, 1], &[1, 1, 1]]
 }
 
-/// The cells of one stream at a scale (PROOF-165, PROOF-166). At `fast` two of the four default cells equal
+/// The cells of one stream of this rules version at a scale (PROOF-165, PROOF-166). At `fast` two of the four default cells equal
 /// a cell of the product under the engine's present defaults, and run all the same.
 // @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166
-pub fn cells(scale: Scale) -> Vec<Cell> {
+pub fn cells(scale: Scale, _rules_version: u32) -> Vec<Cell> {
     let mut cells = Vec::new();
     let mut product = |partitions: &[&'static [usize]], batches: &[usize], rings: &[usize]| {
         for &partition in partitions {
@@ -105,6 +105,11 @@ pub fn streams(scale: Scale) -> Vec<&'static str> {
         streams.push("slice");
     }
     streams
+}
+
+/// The rules version of a stream of the suite.
+fn rules_version(stream: &str) -> u32 {
+    fixture(stream).map_or(1, |f| f.params.rules.version())
 }
 
 /// The failure of a stream over which another number of cells ran than its matrix has (PROOF-167).
@@ -312,8 +317,9 @@ pub fn matrix_against(fixtures: &Path, context: &SuiteContext) -> Result<SuiteRe
     let wanted = |stream: &str, name: String| context.case.as_ref().is_none_or(|case| *case == format!("{stream}:{name}"));
     let mut planned = (0, 0);
     for name in streams(scale) {
-        let cells: Vec<Cell> = cells(scale).into_iter().filter(|c| wanted(name, c.name())).collect();
-        let processes: Vec<_> = process_partitions().into_iter().filter(|p| wanted(name, process_name(p))).collect();
+        let version = rules_version(name);
+        let cells: Vec<Cell> = cells(scale, version).into_iter().filter(|c| wanted(name, c.name())).collect();
+        let processes: Vec<_> = process_partitions(version).into_iter().filter(|p| wanted(name, process_name(p))).collect();
         if cells.is_empty() && processes.is_empty() {
             continue;
         }
@@ -376,7 +382,7 @@ pub struct Candidate {
 /// have seen a record, at every barrier. That run has to give the outputs of the cells as well.
 // @spec NC-GYM-CARD-PROOF-267
 pub fn candidate(name: &'static str, stream: &Stream, scale: Scale, model: &mut dyn PaymentModel) -> Result<Candidate, ProofError> {
-    let ran = run_cells(cells(scale), on_threads, &|topology| in_memory(stream, topology));
+    let ran = run_cells(cells(scale, stream.manifest.rules_version()), on_threads, &|topology| in_memory(stream, topology));
     let run = run_in_memory(&stream.manifest, stream.records.clone(), &Topology::default(), true)?;
     let compared = outputs_of(stream, &run);
     let (mut outputs, mut problems) = (Vec::new(), Vec::new());
@@ -594,12 +600,12 @@ mod tests {
     fn every_cell_runs_once_under_its_own_topology_and_is_judged_by_its_own_outputs() {
         for scale in [Scale::Fast, Scale::Release] {
             let seen = Mutex::new(Vec::new());
-            let ran = run_cells(cells(scale), one_after_another, &|topology| {
+            let ran = run_cells(cells(scale, 1), one_after_another, &|topology| {
                 seen.lock().unwrap().push(shape(topology));
                 // The cells with batches of 1 go wrong.
                 Ok(observed(if topology.batch_size == Some(1) { 2 } else { 1 }, topology))
             });
-            let expected: Vec<Shape> = cells(scale).iter().map(|c| (Some(c.partition.to_vec()), c.batch_size, c.ring_capacity, c.verify_ownership)).collect();
+            let expected: Vec<Shape> = cells(scale, 1).iter().map(|c| (Some(c.partition.to_vec()), c.batch_size, c.ring_capacity, c.verify_ownership)).collect();
             assert_eq!(*seen.lock().unwrap(), expected);
             for (cell, outputs) in &ran {
                 assert_eq!(case_failure(&golden(1), outputs).is_some(), cell.batch_size == Some(1), "{}", cell.name());
@@ -619,7 +625,7 @@ mod tests {
     // @spec NC-GYM-CARD-PROOF-821
     #[test]
     fn a_cell_that_panics_is_a_failed_case_with_the_message_and_the_other_cells_are_judged() {
-        let cells = cells(Scale::Fast);
+        let cells = cells(Scale::Fast, 1);
         let bad = cells[1];
         let ran = run_cells(cells.clone(), on_threads, &|topology| {
             assert_ne!(shape(topology), shape(&bad.topology()), "an offset out of range");
@@ -636,8 +642,8 @@ mod tests {
     #[test]
     fn the_names_of_the_cells_of_a_stream_are_distinct() {
         for scale in [Scale::Fast, Scale::Release] {
-            let names: std::collections::BTreeSet<String> = cells(scale).iter().map(Cell::name).collect();
-            assert_eq!(names.len(), cells(scale).len());
+            let names: std::collections::BTreeSet<String> = cells(scale, 1).iter().map(Cell::name).collect();
+            assert_eq!(names.len(), cells(scale, 1).len());
         }
     }
 }

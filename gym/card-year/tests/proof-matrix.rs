@@ -67,7 +67,7 @@ fn resolved(cell: &Cell) -> (&'static [usize], usize, usize, bool) {
 #[test]
 fn the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_the_single_stage() {
     for scale in [Scale::Release, Scale::Long] {
-        let all = cells(scale);
+        let all = cells(scale, 1);
         assert_eq!((all.len(), distinct(&all).len()), (60, 60));
         for partition in PARTITIONS {
             for batch in [1, 7, 4096] {
@@ -89,7 +89,7 @@ fn the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_t
 // @spec NC-GYM-CARD-PROOF-166
 #[test]
 fn the_fast_matrix_is_four_default_cells_sixteen_corner_cells_and_one_verified_stage() {
-    let all = cells(Scale::Fast);
+    let all = cells(Scale::Fast, 1);
     assert_eq!(all.len(), 21);
     let mut expected = BTreeSet::from([Cell { partition: PARTITIONS[0], batch_size: None, ring_capacity: None, verify_ownership: true }]);
     for partition in PARTITIONS {
@@ -105,7 +105,7 @@ fn the_fast_matrix_is_four_default_cells_sixteen_corner_cells_and_one_verified_s
         }
     }
     assert_eq!(distinct(&all), expected);
-    let full: BTreeSet<_> = cells(Scale::Release).iter().map(resolved).collect();
+    let full: BTreeSet<_> = cells(Scale::Release, 1).iter().map(resolved).collect();
     assert!(all.iter().all(|c| full.contains(&resolved(c))), "a larger scale runs every case of the smaller one");
 }
 
@@ -177,10 +177,10 @@ fn the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary() {
     assert!(report.passed(), "{}", report.render());
     assert_clean(&report, "cells-equal", 4 * 21);
     for assertion in ["topology-witnessed", "epochs-equal"] {
-        assert_clean(&report, assertion, 4 * (21 + process_partitions().len() as u64));
+        assert_clean(&report, assertion, 4 * (21 + process_partitions(1).len() as u64));
     }
     assert_clean(&report, "cell-count", 4);
-    assert_clean(&report, "processes-equal", 4 * process_partitions().len() as u64);
+    assert_clean(&report, "processes-equal", 4 * process_partitions(1).len() as u64);
 }
 
 // @spec NC-GYM-CARD-PROOF-810
@@ -218,7 +218,7 @@ fn the_command_run_prints_the_topology_it_was_given_and_nothing_of_the_engines_d
 // @spec NC-GYM-CARD-PROOF-173
 #[test]
 fn the_partitions_that_run_as_processes_are_one_two_and_three_stages() {
-    assert_eq!(process_partitions(), [&[3][..], &[2, 1], &[1, 1, 1]]);
+    assert_eq!(process_partitions(1), [&[3][..], &[2, 1], &[1, 1, 1]]);
 }
 
 // ---- Fixtures -----------------------------------------------------------------------------------
@@ -741,7 +741,7 @@ fn a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_eve
     for (lies_from, agrees) in [(usize::MAX, true), (checkpoints[checkpoints.len() - 1] + 1, false), (0, false)] {
         let mut model = Liar { model: predict::model(&s.manifest).unwrap(), pushed: 0, lies_from };
         let found = matrix::candidate("golden", &s, Scale::Fast, &mut model).unwrap();
-        assert_eq!(found.cells.len(), cells(Scale::Fast).len());
+        assert_eq!(found.cells.len(), cells(Scale::Fast, 1).len());
         assert_eq!(found.disagreement.is_none(), agrees, "{:?}", found.disagreement);
     }
 }
@@ -774,7 +774,7 @@ fn goldens_without(test: &str, missing: &str) -> PathBuf {
 #[test]
 fn a_missing_golden_fails_every_case_of_its_stream_and_no_other() {
     let report = matrix::matrix_against(&goldens_without("no-digest", "digest"), &context("no-digest-suite", Scale::Fast)).unwrap();
-    let per_stream = (cells(Scale::Fast).len() + process_partitions().len()) as u64;
+    let per_stream = (cells(Scale::Fast, 1).len() + process_partitions(1).len()) as u64;
     assert_eq!((report.cases_passed, report.cases_failed), (3 * per_stream, per_stream), "{}", report.render());
     assert!(!report.passed());
     let named = report.failures.iter().filter(|f| f.starts_with("hostile:") && f.contains("hostile/digest")).count();
@@ -1049,10 +1049,10 @@ fn a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others
     let context = context("matrix-error", Scale::Fast);
     std::fs::write(context.scratch.join("matrix-hostile"), b"in the way").unwrap();
     let report = matrix::matrix(&context).unwrap();
-    let per_stream = cells(Scale::Fast).len() + process_partitions().len();
+    let per_stream = cells(Scale::Fast, 1).len() + process_partitions(1).len();
     assert_eq!(report.cases_passed + report.cases_failed, 4 * per_stream as u64, "{}", report.render());
     assert!(!report.passed());
-    let names = cells(Scale::Fast).iter().map(Cell::name).chain(["3", "2,1", "1,1,1"].map(|p| format!("process/{p}"))).collect::<Vec<_>>();
+    let names = cells(Scale::Fast, 1).iter().map(Cell::name).chain(["3", "2,1", "1,1,1"].map(|p| format!("process/{p}"))).collect::<Vec<_>>();
     for name in &names {
         let id = format!("hostile:{name}");
         let [failure] = &failures_of(&report, &id)[..] else { panic!("{id}: {}", report.render()) };
