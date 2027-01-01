@@ -128,3 +128,9 @@ The pins were taken from the program's output and then written down. They show a
 - `attack oracle --scale long` did not run.
 - No invariant was judged at version 5.
 - After `a6182a03` only markers changed; nothing was run again for them.
+
+## Inspected (00:27, 1 January, by the coordinator)
+
+The zero-context inspection (`INSPECT.md` beside this page) says MERGE at `ca8662e7`: no blocking finding, no break; its own reader of the page found 0 differences (42 examples, 995 cells, 250 records, 13 digests; 3,362 and 1,579 both reconciled); the five hand decisions and the text of `PROOF-1290` right; 26 defects in each program and in both: none turned the other side red, all 26 shared ones caught; a plant of its own red for each of the 26 lines; the order of work judged: the evidence stands although the code came first.
+
+The branch is not merged yet: the plan's joining (J5) merges the checker lane first, then this one, and the checker lane is under inspection. For the joining, from the report: 8 of the 26 one-program defects only stop the run on a wrong record count, so no side is named (say which side where the count is wrong); extra plants stayed green on `PROOF-1052`, `-583`, `-584`, `-1055` (test gaps older than the lane); no pinned values for `slice`, `payments`, `fees` (they agree with the oracle only); kill runs at version 5 not run.
