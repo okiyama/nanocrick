@@ -958,6 +958,54 @@ fn the_six_bytes_of_the_open_window_are_one_field_at_version_2() {
     }
 }
 
+// Bits 0 to 42 of the six bytes are the payments of the open window and bits 43 to 47 the owed numbers.
+// @spec NC-GYM-CARD-PROOF-1177
+#[test]
+fn the_six_bytes_of_the_open_window_are_two_fields_at_version_3_named_by_the_bit_that_differs() {
+    two_fields_named_by_the_bit_that_differs(&PlanOfVersion3);
+}
+
+// @spec NC-GYM-CARD-PROOF-1177
+#[test]
+fn the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_4() {
+    two_fields_named_by_the_bit_that_differs(&PlanOfVersion4);
+}
+
+fn two_fields_named_by_the_bit_that_differs(plan: &dyn SlotPlan) {
+    // The field, the engine's value and the oracle's, with these bits of the engine's six bytes turned over; the fake
+    // model's table has zeroes there.
+    let differs = |bits: &[usize]| {
+        let mut run = FakeRun::of(&stream());
+        bits.iter().for_each(|bit| run.slot(3, 4)[32 + bit / 8] ^= 1 << (bit % 8));
+        match compare_core(&mut FakeModel::new(), plan, &mut run, &All).unwrap().difference {
+            Some(Difference::Slot { field, bytes, engine, oracle, .. }) => (field, bytes, engine, oracle),
+            other => panic!("{other:?}"),
+        }
+    };
+    for bit in 0..43 {
+        assert_eq!(differs(&[bit]), ("payments_window", (32, 38), 1 << bit, 0), "bit {bit}");
+    }
+    for bit in 43..48 {
+        assert_eq!(differs(&[bit]), ("payments_owed", (32, 38), 1 << (bit - 43), 0), "bit {bit}");
+    }
+    assert_eq!(differs(&[43, 44, 45, 46, 47]), ("payments_owed", (32, 38), 31, 0));
+    // Where both differ the window is named, also when the first differing byte holds bits of both.
+    for bit in [0, 39, 40, 42] {
+        assert_eq!(differs(&[bit, 43, 47]), ("payments_window", (32, 38), 1 << bit, 0), "bit {bit} and two of the owed ones");
+    }
+    // The other fields that version 3 brought, in the other bytes.
+    let of = |slot, byte: usize| {
+        let mut run = FakeRun::of(&stream());
+        run.slot(3, slot)[byte] ^= 1;
+        match compare_core(&mut FakeModel::new(), plan, &mut run, &All).unwrap().difference {
+            Some(Difference::Slot { field, bytes, .. }) => (field, bytes),
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!((of(4, 58), of(4, 59)), (("cycle_late_fee", (58, 60)), ("cycle_late_fee", (58, 60))));
+    assert_eq!((of(6, 42), of(4, 57)), (("late_fee", (42, 44)), ("reserved", (57, 58))));
+}
+
 /// The category of a PAYMENT; the fake rules dead-letter it, which changes nothing for the list below.
 const PAYMENT: u16 = 5;
 
@@ -991,6 +1039,7 @@ fn no_source_of_the_comparison_asks_the_oracle_for_the_last_statement() {
         ("compare_cmd.rs", include_str!("../compare_cmd.rs")),
         ("predict.rs", include_str!("../predict.rs")),
         ("payments.rs", include_str!("payments.rs")),
+        ("worked.rs", include_str!("payments/worked.rs")),
     ] {
         assert!(!source.contains("last_statement"), "{name}");
     }
@@ -1033,7 +1082,29 @@ fn every_scale_compares_every_barrier_of_the_two_streams_with_payments() {
             assert_eq!(payment_epochs_of(scale, fixture), [All], "{} {fixture}", scale.name());
         }
     }
-    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2);
+    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2 + 2 + 2);
+}
+
+// @spec NC-GYM-CARD-PROOF-1083
+#[test]
+fn every_scale_compares_every_barrier_of_the_two_streams_with_late_fees() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        for fixture in ["fees", "hostile-fees"] {
+            assert_eq!(payment_epochs_of(scale, fixture), [All], "{} {fixture}", scale.name());
+        }
+    }
+}
+
+// @spec NC-GYM-CARD-PROOF-1221, NC-GYM-CARD-PROOF-1222
+#[test]
+fn every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_release_and_long_those_of_the_late_clearings() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        for fixture in ["expiry", "hostile-expiry"] {
+            assert_eq!(payment_epochs_of(scale, fixture), [All], "{} {fixture}", scale.name());
+        }
+        let late: &[EpochSelection] = if scale == Scale::Fast { &[] } else { &[All] };
+        assert_eq!(payment_epochs_of(scale, "hostile-expiry-clearing_after_expiry"), late, "{}", scale.name());
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-604
@@ -1044,7 +1115,7 @@ fn the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_
             assert_eq!(payment_epochs_of(scale, &fixture), [All], "{} {fixture}", scale.name());
         }
     }
-    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4);
+    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4 + 2 + 3);
     let of = crate::world::mutation_kinds;
     let new: Vec<String> = of(2).iter().filter(|k| !of(1).contains(k)).map(|k| format!("hostile-payments-{k}")).collect();
     assert!(new.contains(&"hostile-payments-payment_flood".to_owned()));

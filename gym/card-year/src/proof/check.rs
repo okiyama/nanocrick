@@ -8,23 +8,38 @@ use super::{pool, rundir, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{files, run_constants};
 use crate::wire::{
     dom, fields, flags, legs, log_entry, record, reserved, response, state, statement_flags, ApprovalSlot, AuthSlot, LedgerSlot, PaymentPayload,
-    RecordKind, RunConstants, SlotKind, StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, LOG_ENTRIES, MAX_AMOUNT, MAX_PAYMENT_NUMBER,
-    MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, STATEMENT_IS_CUT,
+    RecordKind, RunConstants, SlotKind, StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, SECOND_NS, LOG_ENTRIES, MAX_AMOUNT, MAX_PAYMENT_NUMBER,
+    MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, ACCOUNT_IS_PAST_DUE, STATEMENT_IS_CUT,
 };
 use crate::world::{mutation_kinds, Kind, Manifest};
 use nanocrick::abi::{status, NC_RECFLAG_CRC_PRESENT};
 use nanocrick::validate::{is_control, validate, ValidationCtx};
 use nanocrick::{NcError, SavepointHeader, WireRecord};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 use std::io::{BufReader, ErrorKind, Read};
 use std::path::Path;
 use std::process::Command;
 
+/// The highest rules version whose invariants the checker evaluates. At a higher one it evaluates none of them and names
+/// each as skipped, since those it knows may have another form there.
+const FOLLOWED: u32 = 4;
+/// Why every invariant is skipped above [`FOLLOWED`].
+pub const NOT_FOLLOWED: &str = "the checker follows rules versions 1 to 4 alone";
+
+/// What a command that was asked for the invariants could not do in a run of this rules version, for its `not done` line.
+// @spec NC-GYM-CARD-PROOF-188
+pub(crate) fn not_followed(rules_version: u32) -> Option<String> {
+    (rules_version > FOLLOWED).then(|| format!("V1 to V{LAST}, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: {NOT_FOLLOWED}"))
+}
+/// The last numbered invariant the checker knows, that of rules version 4.
+const LAST: u8 = 30;
+
 /// What the checker evaluates (§8, first table).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Invariant {
-    /// `V1` to `V23` of `rules-design.md` §7, by number; those from `V19` on belong to rules version 2.
+    /// `V1` to `V25` of `rules-design.md` §7 and `V26` to `V30` of `approval-life-design.md` §6, by number; `V19` to `V23`
+    /// need rules version 2, `V24` and `V25` version 3, `V26` to `V30` version 4.
     V(u8),
     /// `window_next >= window_base`, `INV-029` of the rules leaf, which has no V number (PROOF-545).
     WindowOrder,
@@ -37,7 +52,7 @@ pub enum Invariant {
 }
 
 impl Invariant {
-    /// The name every output uses: `V1` to `V23`, `INV-029`, `recon_breaks`, `ticks_ignored`, `approval_flags`.
+    /// The name every output uses: `V1` to `V30`, `INV-029`, `recon_breaks`, `ticks_ignored`, `approval_flags`.
     pub fn name(self) -> String {
         match self {
             Invariant::V(n) => format!("V{n}"),
@@ -90,7 +105,7 @@ pub struct CheckInput<'a> {
     pub clean: Option<bool>,
     /// The egress file, at least up to the header's offset; for V17.
     pub egress: Option<&'a [u8]>,
-    /// The slot region of the latest image of an earlier epoch; for V18 and V23.
+    /// The slot region of the latest image of an earlier epoch; for V18, V23, V29 and V30.
     pub previous: Option<&'a [u8]>,
     /// The accepted PAYMENTs of the whole ingress, from [`stream_notes`]; for V22.
     pub payments: Option<&'a [PaymentNote]>,
@@ -118,7 +133,8 @@ pub struct PaymentNote {
     pub number: u16,
     /// `primary_value`, cents.
     pub amount: i64,
-    /// Whether its number is above that of every accepted PAYMENT of the account before it.
+    /// Whether it is credited: its number is above that of every accepted PAYMENT of the account before it or, from rules
+    /// version 3 on, is that of none of them and at most five below the highest.
     pub taken: bool,
 }
 
@@ -157,16 +173,28 @@ impl Finder {
     }
 }
 
+/// Seconds a hold lives, by the run parameters.
+fn term(constants: &RunConstants) -> i64 {
+    i64::from(constants.params().hold_days) * (DAY_NS / SECOND_NS) as i64
+}
+
 /// Evaluates the invariants over one image. Reads no file; accepts any slot bytes. Sums and bounds are
 /// computed in a width that cannot overflow (`rules-design.md` §2.3).
 // @spec NC-GYM-CARD-PROOF-174, NC-GYM-CARD-PROOF-175, NC-GYM-CARD-PROOF-176, NC-GYM-CARD-PROOF-179, NC-GYM-CARD-PROOF-186, NC-GYM-CARD-PROOF-187, NC-GYM-CARD-PROOF-188, NC-GYM-CARD-PROOF-545
 // @spec NC-GYM-CARD-PROOF-586, NC-GYM-CARD-PROOF-587, NC-GYM-CARD-PROOF-588, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-592
-// @spec NC-GYM-CARD-RULES-INV-019, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-INV-035
+// @spec NC-GYM-CARD-PROOF-591, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-1057, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-1199, NC-GYM-CARD-PROOF-1200
+// @spec NC-GYM-CARD-RULES-INV-019, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-INV-035, NC-GYM-CARD-RULES-INV-038
+// @spec NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIFE-035, NC-GYM-CARD-RULES-LIFE-036
 pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
     let mut report = CheckReport::default();
+    if input.constants.rules_version() > FOLLOWED {
+        let others = [Invariant::WindowOrder, Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags];
+        report.skipped = (1..=LAST).map(Invariant::V).chain(others).map(|i| (i, NOT_FOLLOWED)).collect();
+        return report;
+    }
     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };
     let clean = input.clean == Some(true);
-    let version_2 = input.constants.rules_version() == 2;
+    let [version_2, version_3, version_4] = [2, 3, 4].map(|version| input.constants.rules_version() >= version);
 
     world(input, &mut f);
     for account in 0..input.constants.accounts() {
@@ -175,12 +203,24 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
         if version_2 {
             dues(input, account, &mut f);
         }
+        if version_3 {
+            late_fees(input, account, &mut f);
+        }
         approvals(input, account, clean, &mut f);
+        if version_4 {
+            expiries(input, account, &mut f);
+        }
     }
     reserved_bytes(input, &mut f);
     report.evaluated.extend((1..=13).map(Invariant::V));
     if version_2 {
         report.evaluated.extend([19, 20].map(Invariant::V));
+    }
+    if version_3 {
+        report.evaluated.extend([24, 25].map(Invariant::V));
+    }
+    if version_4 {
+        report.evaluated.extend([26, 27, 28].map(Invariant::V));
     }
 
     let when_clean = (14..=16).chain(version_2.then_some(21)).map(Invariant::V);
@@ -196,7 +236,7 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
         }
         None => report.skipped.push((Invariant::V(17), "no egress file")),
     }
-    let between = [Some(18), version_2.then_some(23)].into_iter().flatten().map(Invariant::V);
+    let between = [Some(18), version_2.then_some(23), version_4.then_some(29), version_4.then_some(30)].into_iter().flatten().map(Invariant::V);
     match input.previous {
         Some(previous) => {
             f.violations.extend(transitions(input, previous));
@@ -255,14 +295,15 @@ fn books(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     let (balance, holds) = (i128::from(ledger.posted_balance()), i128::from(ledger.confirmed_holds()));
     f.equal(Invariant::V(1), ledger_id, "confirmed_holds", held, holds);
     let paid = statement_payments(input, account) + cycle_payments(input, account);
-    f.equal(Invariant::V(2), ledger_id, "posted_balance", posted - paid, balance);
+    let charged = statement_fees(input, account) + cycle_fee(input, account);
+    f.equal(Invariant::V(2), ledger_id, "posted_balance", posted - paid + charged, balance);
     if input.clean == Some(true) {
         let left = i128::from(auth.credit_limit()) - balance - holds;
         f.equal(Invariant::V(14), auth_id, "open_to_buy", left, auth.open_to_buy().into());
         f.require(auth.decision_log() == 0, Invariant::V(15), auth_id, "decision_log", 0, format_args!("{:#x}", auth.decision_log()));
         f.equal(Invariant::V(15), auth_id, "holds_window", 0, auth.holds_window().into());
         f.equal(Invariant::V(15), auth_id, "window_base", auth.window_next().into(), auth.window_base().into());
-        if c.rules_version() == 2 {
+        if c.rules_version() >= 2 {
             f.equal(Invariant::V(21), ledger_id, "payments_window", 0, ledger.payments_window(c.rules_version()).into());
         }
     }
@@ -270,21 +311,42 @@ fn books(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     f.require(next >= base, Invariant::WindowOrder, auth_id, "window_next", format_args!("at least {base}"), next);
 }
 
+/// The cut statements of an account that exist: those below both `cycles_closed` and `C`.
+fn cut_statements<'a>(input: &CheckInput<'a>, account: u32) -> impl Iterator<Item = StatementSlot<&'a [u8; 64]>> {
+    let CheckInput { constants: c, slots, .. } = *input;
+    let cut = u32::from(LedgerSlot(slot(slots, c.ledger(account))).cycles_closed()).min(c.statements());
+    (0..cut).map(move |cycle| StatementSlot(slot(slots, c.statement(account, cycle))))
+}
+
 /// The sum of `payments` over the cut statements of an account; 0 at rules version 1, where no byte of them is read.
 fn statement_payments(input: &CheckInput<'_>, account: u32) -> i128 {
-    let c = input.constants;
-    if c.rules_version() != 2 {
-        return 0;
+    match input.constants.rules_version() {
+        1 => 0,
+        _ => cut_statements(input, account).map(|s| i128::from(s.payments())).sum(),
     }
-    let cut = u32::from(LedgerSlot(slot(input.slots, c.ledger(account))).cycles_closed()).min(c.statements());
-    (0..cut).map(|cycle| i128::from(StatementSlot(slot(input.slots, c.statement(account, cycle))).payments())).sum()
 }
 
 /// `cycle_payments` of an account; 0 at rules version 1, where no byte of it is read.
 fn cycle_payments(input: &CheckInput<'_>, account: u32) -> i128 {
     match input.constants.rules_version() {
-        2 => LedgerSlot(slot(input.slots, input.constants.ledger(account))).cycle_payments().into(),
-        _ => 0,
+        1 => 0,
+        _ => LedgerSlot(slot(input.slots, input.constants.ledger(account))).cycle_payments().into(),
+    }
+}
+
+/// The sum of `late_fee` over the cut statements of an account; 0 below rules version 3, where no byte of them is read.
+fn statement_fees(input: &CheckInput<'_>, account: u32) -> i128 {
+    match input.constants.rules_version() {
+        1 | 2 => 0,
+        _ => cut_statements(input, account).map(|s| i128::from(s.late_fee())).sum(),
+    }
+}
+
+/// `cycle_late_fee` of an account; 0 below rules version 3, where no byte of it is read.
+fn cycle_fee(input: &CheckInput<'_>, account: u32) -> i128 {
+    match input.constants.rules_version() {
+        1 | 2 => 0,
+        _ => LedgerSlot(slot(input.slots, input.constants.ledger(account))).cycle_late_fee().into(),
     }
 }
 
@@ -311,8 +373,9 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
         f.equal(Invariant::V(3), id, "status", STATEMENT_IS_CUT.into(), s.status().into());
         f.equal(Invariant::V(3), id, "cycle_index", cycle.into(), s.cycle_index().into());
         f.equal(Invariant::V(3), id, "previous_balance", last, previous);
-        let payments = if c.rules_version() == 2 { i128::from(s.payments()) } else { 0 };
-        f.equal(Invariant::V(3), id, "new_balance", previous + i128::from(s.purchases()) - payments, new);
+        let payments = if c.rules_version() >= 2 { i128::from(s.payments()) } else { 0 };
+        let late_fee = if c.rules_version() >= 3 { i128::from(s.late_fee()) } else { 0 };
+        f.equal(Invariant::V(3), id, "new_balance", previous + i128::from(s.purchases()) - payments + late_fee, new);
         last = new;
 
         let (closing, cut, due) = (s.closing_day(), s.cut_day(), s.due_day());
@@ -323,7 +386,7 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
         let expected = format_args!("a day {due_dom} of a month, not before day {earliest}");
         f.require(i32::from(dom(due)) == due_dom && u64::from(due) >= earliest, v6, id, "due_day", expected, due);
     }
-    let expected = last + i128::from(ledger.cycle_purchases()) - cycle_payments(input, account);
+    let expected = last + i128::from(ledger.cycle_purchases()) - cycle_payments(input, account) + cycle_fee(input, account);
     f.equal(Invariant::V(4), ledger_id, "posted_balance", expected, ledger.posted_balance().into());
     for cycle in closed..c.statements() {
         let id = c.statement(account, cycle);
@@ -335,12 +398,12 @@ fn statements(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     }
 }
 
-/// The minimum payment for a balance (`rules-design.md` §6.5).
-fn minimum_payment(balance: i64) -> i64 {
+/// The minimum payment for a balance that contains this late fee (`rules-design.md` §6.5).
+fn minimum_payment(balance: i64, late_fee: u16) -> i64 {
     if balance <= 0 {
         return 0;
     }
-    balance.min(MAX_AMOUNT).min((balance / MINIMUM_PAYMENT_DIVISOR).max(MINIMUM_PAYMENT_FLOOR))
+    balance.min(MAX_AMOUNT).min((balance / MINIMUM_PAYMENT_DIVISOR + i64::from(late_fee)).max(MINIMUM_PAYMENT_FLOOR))
 }
 
 /// What one table says about the due test of a statement.
@@ -374,7 +437,7 @@ impl DueTest {
     }
 }
 
-/// The minimum payments and past-due marks of one account at rules version 2: V19 and V20, over the statements below
+/// The minimum payments and past-due marks of one account from rules version 2 on: V19 and V20, over the statements below
 /// both `cycles_closed` and `C`.
 // @spec NC-GYM-CARD-RULES-INV-030, NC-GYM-CARD-RULES-INV-031
 fn dues(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
@@ -386,7 +449,8 @@ fn dues(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     for cycle in 0..u32::from(ledger.cycles_closed()).min(c.statements()) {
         let id = c.statement(account, cycle);
         let s = StatementSlot(slot(input.slots, id));
-        f.equal(Invariant::V(19), id, "minimum_due", minimum_payment(s.new_balance()).into(), s.minimum_due().into());
+        let late_fee = if c.rules_version() >= 3 { s.late_fee() } else { 0 };
+        f.equal(Invariant::V(19), id, "minimum_due", minimum_payment(s.new_balance(), late_fee).into(), s.minimum_due().into());
         // `PAST_DUE` is bit 0 and the only one, so the byte is the mark.
         const _: () = assert!(statement_flags::PAST_DUE == 1);
         match before {
@@ -413,30 +477,77 @@ fn dues(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     }
 }
 
+/// How many statements before a missed minimum's cycle are searched for a late fee (`rules-design.md` §6.6).
+const CYCLES_LOOKED_BACK: u32 = 6;
+
+/// The late fees of one account at rules version 3, each derived again from the statements before it: V24 on every cut
+/// statement, V25 on the ledger.
+// @spec NC-GYM-CARD-RULES-INV-036, NC-GYM-CARD-RULES-INV-037, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-1060
+fn late_fees(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+    let c = input.constants;
+    let cut: Vec<_> = cut_statements(input, account).collect();
+    // What the missed minimum of the statement before this cycle costs. The first cycle has none before it.
+    let charged = |missed: bool, cycle: usize| -> u32 {
+        let Some(last) = cycle.checked_sub(1).filter(|_| missed) else { return 0 };
+        let searched = &cut[cycle.saturating_sub(CYCLES_LOOKED_BACK as usize)..cycle];
+        let again = searched.iter().any(|s| s.late_fee() != 0);
+        let amount = if again { c.params().late_fee_repeat } else { c.params().late_fee_first };
+        amount.min(cut[last].minimum_due())
+    };
+    for (cycle, s) in cut.iter().enumerate() {
+        let expected = charged(s.flags() & statement_flags::PAST_DUE != 0, cycle);
+        f.equal(Invariant::V(24), c.statement(account, cycle as u32), "late_fee", expected.into(), s.late_fee().into());
+    }
+    let ledger = LedgerSlot(slot(input.slots, c.ledger(account)));
+    let expected = charged(ledger.past_due() == ACCOUNT_IS_PAST_DUE, cut.len());
+    f.equal(Invariant::V(25), c.ledger(account), "cycle_late_fee", expected.into(), ledger.cycle_late_fee().into());
+}
+
+/// How far below the highest number of an account a payment is still taken from rules version 3 on
+/// (`rules-design.md` §5.6), and so how many numbers `payments_owed` has a bit for.
+const NUMBERS_OWED: u16 = 5;
+
 /// V22: every account's ledger against the payments that arrived before the image's CHECKPOINT. An account that was
-/// paid nothing is judged like any other.
-// @spec NC-GYM-CARD-RULES-INV-033, NC-GYM-CARD-PROOF-589
+/// paid nothing is judged like any other. What `payments_owed` has to be follows from the numbers of the stream and from
+/// no byte of the image.
+// @spec NC-GYM-CARD-RULES-INV-033, NC-GYM-CARD-PROOF-589, NC-GYM-CARD-PROOF-1171, NC-GYM-CARD-PROOF-1172, NC-GYM-CARD-PROOF-1173
 fn arrived_payments(input: &CheckInput<'_>, payments: &[PaymentNote], f: &mut Finder) {
     let c = input.constants;
     let v22 = Invariant::V(22);
-    // Per account: one more than the last number taken, and the sum taken.
-    let mut taken = vec![(0i128, 0i128); c.accounts() as usize];
-    for note in payments.iter().filter(|note| note.taken && note.position < input.header.ingress_record_offset) {
+    let arrived = || payments.iter().filter(|note| note.position < input.header.ingress_record_offset);
+    // Per account: one more than the highest number taken, and the sum taken.
+    let mut taken = vec![(0u32, 0i128); c.accounts() as usize];
+    for note in arrived().filter(|note| note.taken) {
         let (next, sum) = &mut taken[note.account as usize];
-        *next = i128::from(note.number) + 1;
+        *next = (*next).max(u32::from(note.number) + 1);
         *sum += i128::from(note.amount);
+    }
+    if c.rules_version() >= 3 {
+        // Bit `k` is that of the number `next - 2 - k`. A number has none once it has arrived.
+        let mut owed: Vec<u8> = taken.iter().map(|&(next, _)| (0..NUMBERS_OWED).filter(|&k| next >= 2 + u32::from(k)).map(|k| 1 << k).sum()).collect();
+        for note in arrived() {
+            let (next, _) = taken[note.account as usize];
+            if let Some(k) = next.checked_sub(2 + u32::from(note.number)).filter(|&k| k < NUMBERS_OWED.into()) {
+                owed[note.account as usize] &= !(1 << k);
+            }
+        }
+        for (account, expected) in (0..).zip(owed) {
+            let id = c.ledger(account);
+            f.equal(v22, id, "payments_owed", expected.into(), LedgerSlot(slot(input.slots, id)).payments_owed().into());
+        }
     }
     for (account, (next, sum)) in (0..).zip(taken) {
         let id = c.ledger(account);
         let ledger = LedgerSlot(slot(input.slots, id));
-        f.equal(v22, id, "payment_next", next, ledger.payment_next().into());
+        f.equal(v22, id, "payment_next", next.into(), ledger.payment_next().into());
         let waiting = sum - cycle_payments(input, account) - statement_payments(input, account);
         f.equal(v22, id, "payments_window", waiting, ledger.payments_window(c.rules_version()).into());
     }
 }
 
-/// Each approval of one account by itself: V7 to V11, V16 and the flags of a well-formed stream.
-// @spec NC-GYM-CARD-RULES-INV-007, NC-GYM-CARD-RULES-INV-008, NC-GYM-CARD-RULES-INV-009, NC-GYM-CARD-RULES-INV-010, NC-GYM-CARD-RULES-INV-011, NC-GYM-CARD-RULES-INV-016, NC-GYM-CARD-RULES-INV-024
+/// Each approval of one account by itself: V7 to V11, V16 and the flags of a well-formed stream. From rules version 4 on V11
+/// allows a purchase above the approval to have come after the hold had ended by time.
+// @spec NC-GYM-CARD-RULES-INV-007, NC-GYM-CARD-RULES-INV-008, NC-GYM-CARD-RULES-INV-009, NC-GYM-CARD-RULES-INV-010, NC-GYM-CARD-RULES-INV-011, NC-GYM-CARD-RULES-INV-016, NC-GYM-CARD-RULES-INV-024, NC-GYM-CARD-RULES-LIFE-027
 fn approvals(input: &CheckInput<'_>, account: u32, clean: bool, f: &mut Finder) {
     let c = input.constants;
     let base = u32::from(AuthSlot(slot(input.slots, c.auth(account))).window_base());
@@ -478,7 +589,12 @@ fn approvals(input: &CheckInput<'_>, account: u32, clean: bool, f: &mut Finder) 
         }
         if a.flags() & flags::OVER_CLEARED != 0 {
             let v11 = Invariant::V(11);
-            f.equal(v11, id, "state", state::CLEARED.into(), a.state().into());
+            if c.rules_version() >= 4 {
+                let expected = format_args!("{} or {}", state::CLEARED, state::EXPIRED);
+                f.require(matches!(a.state(), state::CLEARED | state::EXPIRED), v11, id, "state", expected, a.state());
+            } else {
+                f.equal(v11, id, "state", state::CLEARED.into(), a.state().into());
+            }
             f.equal(v11, id, "response", response::APPROVED.into(), code.into());
             f.require(posted > request, v11, id, "posted", format_args!("more than {request}"), posted);
             f.require(!no_approval, v11, id, "flags", "NO_APPROVAL clear", a.flags());
@@ -492,6 +608,40 @@ fn approvals(input: &CheckInput<'_>, account: u32, clean: bool, f: &mut Finder) 
         }
         if input.well_formed {
             f.equal(Invariant::ApprovalFlags, id, "flags", 0, a.flags().into());
+        }
+    }
+}
+
+/// What one table shows of the holds of one account that end by time, from rules version 4 on: V26, V27 and V28.
+// @spec NC-GYM-CARD-RULES-LIFE-029, NC-GYM-CARD-RULES-LIFE-030, NC-GYM-CARD-RULES-LIFE-031, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1201
+fn expiries(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+    let c = input.constants;
+    let last = WorldSlot(slot(input.slots, 0)).last_settle_ns();
+    let p = if last == 0 { c.start_ns() } else { last };
+    // The stored second at which the last closed day ended. A table of any bytes may put it before the first one.
+    let ended = (i128::from(p / DAY_NS) * i128::from(DAY_NS) - i128::from(c.open_ns())).div_euclid(SECOND_NS.into());
+    let over = ended - i128::from(term(c));
+    for n in 0..c.approvals() {
+        let id = c.approval(account, n);
+        let a = ApprovalSlot(slot(input.slots, id));
+        let expired = a.state() == state::EXPIRED;
+        if a.state() == state::OPEN {
+            f.require(i128::from(a.settled_s()) > over, Invariant::V(26), id, "settled_s", format_args!("more than {over}"), a.settled_s());
+        }
+        let late = expired && a.posted() != 0;
+        let expected = if late { "AFTER_END set" } else { "AFTER_END clear" };
+        f.require((a.flags() & flags::AFTER_END != 0) == late, Invariant::V(27), id, "flags", expected, a.flags());
+        if expired {
+            let v28 = Invariant::V(28);
+            if a.legs() & legs::AUTH_RECORD == 0 {
+                f.require(false, v28, id, "legs", "bit 0 set", a.legs());
+            } else if a.response() != response::APPROVED {
+                f.require(false, v28, id, "response", response::APPROVED, a.response());
+            } else if a.hold() != 0 {
+                f.require(false, v28, id, "hold", 0, a.hold());
+            } else {
+                f.require(a.flags() & flags::NO_APPROVAL == 0, v28, id, "flags", "NO_APPROVAL clear", a.flags());
+            }
         }
     }
 }
@@ -555,9 +705,13 @@ fn egress_records(input: &CheckInput<'_>, egress: &[u8], f: &mut Finder) {
     }
 }
 
-/// V18, and at rules version 2 V23, between an image and one of an earlier epoch: nothing but what changed without leave.
-// @spec NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-PROOF-644
+/// V18, from rules version 2 on V23 and from version 4 on V29 and V30, between an image and one of an earlier epoch: nothing but what changed without leave.
+// @spec NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-RULES-LIFE-028, NC-GYM-CARD-PROOF-644
+// @spec NC-GYM-CARD-RULES-LIFE-032, NC-GYM-CARD-RULES-LIFE-033, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-1201
 pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {
+    if input.constants.rules_version() > FOLLOWED {
+        return Vec::new();
+    }
     let v18 = Invariant::V(18);
     let rules_version = input.constants.rules_version();
     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };
@@ -576,16 +730,23 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
     }
     for id in input.constants.slots(SlotKind::Approval) {
         let id = id as u32;
-        let (from, to) = (ApprovalSlot(slot(previous, id)).state(), ApprovalSlot(slot(input.slots, id)).state());
+        let (before, now) = (ApprovalSlot(slot(previous, id)), ApprovalSlot(slot(input.slots, id)));
+        let (from, to) = (before.state(), now.state());
         let allowed = match from {
             _ if from == to => true,
-            state::PENDING => matches!(to, state::OPEN | state::CLEARED | state::DECLINED),
-            state::OPEN => to == state::CLEARED,
+            state::PENDING => matches!(to, state::OPEN | state::CLEARED | state::DECLINED) || to == state::EXPIRED && rules_version >= 4,
+            state::OPEN => to == state::CLEARED || to == state::EXPIRED && rules_version >= 4,
             _ => false,
         };
         f.require(allowed, v18, id, "state", format_args!("{from} or a state that may follow it"), to);
+        if rules_version >= 4 && from == state::OPEN {
+            let (confirmed, second) = (i64::from(before.settled_s()), i64::from(now.settled_s()));
+            let end = confirmed + term(input.constants);
+            f.require(to != state::EXPIRED || second >= end, Invariant::V(29), id, "settled_s", format_args!("at least {end}"), second);
+            f.require(to != state::OPEN || second == confirmed, Invariant::V(30), id, "settled_s", confirmed, second);
+        }
     }
-    for id in input.constants.slots(SlotKind::Ledger).filter(|_| rules_version == 2) {
+    for id in input.constants.slots(SlotKind::Ledger).filter(|_| rules_version >= 2) {
         let id = id as u32;
         let (before, now) = (LedgerSlot(slot(previous, id)), LedgerSlot(slot(input.slots, id)));
         let lost = before.cycles_closed() == now.cycles_closed() && before.past_due() == 1 && now.past_due() == 0;
@@ -627,13 +788,13 @@ fn payment_of(record: &WireRecord, c: &RunConstants) -> Option<(u32, u16)> {
 
 /// Reads an ingress once and notes its accepted CHECKPOINTs and PAYMENTs. Whether a barrier is clean is decided by
 /// structure alone (§8, *Clean barriers*; PROOF-177, PROOF-178). Bytes after the last complete record are no record.
-// @spec NC-GYM-CARD-PROOF-177, NC-GYM-CARD-PROOF-178, NC-GYM-CARD-PROOF-590
+// @spec NC-GYM-CARD-PROOF-177, NC-GYM-CARD-PROOF-178, NC-GYM-CARD-PROOF-590, NC-GYM-CARD-PROOF-1171, NC-GYM-CARD-PROOF-1172
 pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<StreamNotes, ProofError> {
     let mut ingress = BufReader::with_capacity(1 << 16, ingress);
     let mut host = ValidationCtx { layout_id: LAYOUT_ID, slot_count: constants.slot_count(), last_committed_epoch: 0 };
     let mut notes = StreamNotes::default();
-    // The highest number accepted so far, by account.
-    let mut highest: BTreeMap<u32, u16> = BTreeMap::new();
+    // The numbers accepted so far, by account.
+    let mut numbers: BTreeMap<u32, BTreeSet<u16>> = BTreeMap::new();
     let mut last_tick = None;
     // Whether only control records stand after the last effective TICK, or after the start without one.
     let mut clean = true;
@@ -647,12 +808,12 @@ pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<
         let record = record::from_bytes(&bytes);
         if !is_control(record.status_flag) {
             clean = false;
-            if constants.rules_version() == 2 && validate(&record, &host).is_ok() {
+            if constants.rules_version() >= 2 && validate(&record, &host).is_ok() {
                 if let Some((account, number)) = payment_of(&record, constants) {
-                    let taken = highest.get(&account).is_none_or(|&last| number > last);
-                    if taken {
-                        highest.insert(account, number);
-                    }
+                    let before = numbers.entry(account).or_default();
+                    let out_of_turn = |highest: u16| constants.rules_version() >= 3 && !before.contains(&number) && highest - number <= NUMBERS_OWED;
+                    let taken = before.last().is_none_or(|&highest| number > highest || out_of_turn(highest));
+                    before.insert(number);
                     notes.payments.push(PaymentNote { position, account, number, amount: record.primary_value, taken });
                 }
             }
@@ -703,11 +864,11 @@ impl Case {
 }
 
 /// The cases of a scale, those of the smaller scales first (§3; PROOF-197 to PROOF-200, PROOF-595, PROOF-596).
-// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596
+// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-1063
 pub(crate) fn cases(scale: Scale) -> Vec<Case> {
     let whole = |fixture: &str| Case { fixture: fixture.into(), killed: false };
     let mut cases = vec![whole("golden"), whole("hostile"), Case { fixture: "hostile-short".into(), killed: true }];
-    cases.extend([whole("payments"), whole("hostile-payments")]);
+    cases.extend(["payments", "hostile-payments", "fees", "hostile-fees"].map(whole));
     if scale >= Scale::Release {
         cases.extend(mutation_kinds(1).iter().map(|kind| whole(&format!("hostile-{kind}"))));
         cases.push(whole("dense"));
@@ -826,6 +987,13 @@ pub(crate) fn stream_notes_of(dir: &Path, constants: &RunConstants) -> Result<St
     stream_notes(&mut std::fs::File::open(&path).map_err(|e| io_error(&path, &e))?, constants)
 }
 
+/// Requires that the checker evaluated something on the image of a barrier. A single case has no floors, so without this an
+/// image that every invariant skipped would pass.
+// @spec NC-GYM-CARD-PROOF-676
+fn image_judged(report: &mut SuiteReport, name: &dyn Fn(&str) -> String, position: u64, checked: &CheckReport) {
+    report.assert(&name("image judged"), !checked.evaluated.is_empty(), || format!("{}: no invariant was evaluated at {position}", name("image judged")));
+}
+
 /// Checks the kept image of every barrier, in order, each against the one before it.
 fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report: &mut SuiteReport) -> Result<(), ProofError> {
     let (manifest, StreamNotes { barriers, payments }) = stream(dir)?;
@@ -862,6 +1030,7 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
             previous: previous.map(|p| &p.slots[..]),
             payments: Some(&payments),
         });
+        image_judged(report, name, *position, &checked);
         for &invariant in &checked.evaluated {
             let first = checked.violations.iter().find(|v| v.invariant == invariant);
             report.assert(&name(&invariant.name()), first.is_none(), || {
@@ -875,8 +1044,10 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
         let all = barriers.len() as u64;
         let clean = barriers.values().filter(|barrier| barrier.clean).count() as u64;
         report.floor(&name("image kept"), all.max(1));
-        let version_2 = |n: u8| (constants.rules_version() == 2).then_some(n);
-        for n in (1..=13).chain([17]).chain([19, 20, 22].into_iter().filter_map(version_2)) {
+        report.floor(&name("image judged"), all.max(1));
+        let version_2 = |n: u8| (constants.rules_version() >= 2).then_some(n);
+        let version_3 = |n: u8| (constants.rules_version() >= 3).then_some(n);
+        for n in (1..=13).chain([17]).chain([19, 20, 22].into_iter().filter_map(version_2)).chain([24, 25].into_iter().filter_map(version_3)) {
             report.floor(&name(&Invariant::V(n).name()), all.max(1));
         }
         report.floor(&name(&Invariant::WindowOrder.name()), all.max(1));

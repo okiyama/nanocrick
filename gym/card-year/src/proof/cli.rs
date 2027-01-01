@@ -51,9 +51,9 @@ usage:
             lets --apply-rules 4 pass a request limit or run to the end, for comparisons of changed runs
 
 world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last sixteen are
-seven payment settings, which need rules version 2 or higher, two late fee amounts, which need version 3,
-the term of a hold and the share of purchases never cleared, which need version 4, and five settings of
-the request limits, which need version 5:
+seven payment settings, which need rules version 2 or higher, two late fee amounts, which need version 3
+or higher, the term of a hold and the share of purchases never cleared, which need version 4 or higher,
+and five settings of the request limits, which need version 5:
 ";
 
 /// The usage text. It names neither `life`, `timed-life` nor `--pause-at` (PROOF-013).
@@ -177,7 +177,7 @@ impl WorldFlags {
     /// The choice. The named set is the start and the rules version comes next, wherever they stand on the line: a setting
     /// that this version does not have is refused here (PROOF-648, PROOF-654, PROOF-1050, PROOF-1192, PROOF-1238).
     // @spec NC-GYM-CARD-PROOF-575, NC-GYM-CARD-PROOF-576, NC-GYM-CARD-PROOF-577, NC-GYM-CARD-PROOF-647, NC-GYM-CARD-PROOF-648, NC-GYM-CARD-PROOF-654
-    // @spec NC-GYM-CARD-PROOF-1050, NC-GYM-CARD-PROOF-1191, NC-GYM-CARD-PROOF-1192, NC-GYM-CARD-PROOF-1193, NC-GYM-CARD-PROOF-1237, NC-GYM-CARD-PROOF-1238, NC-GYM-CARD-PROOF-1239
+    // @spec NC-GYM-CARD-PROOF-1050, NC-GYM-CARD-PROOF-1051, NC-GYM-CARD-PROOF-1191, NC-GYM-CARD-PROOF-1192, NC-GYM-CARD-PROOF-1193, NC-GYM-CARD-PROOF-1237, NC-GYM-CARD-PROOF-1238, NC-GYM-CARD-PROOF-1239
     fn choice(self) -> Result<WorldChoice, ProofError> {
         if let Some(name) = self.fixture {
             if self.world.is_some() || self.rules_version.is_some() || !self.parameters.is_empty() {

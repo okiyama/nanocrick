@@ -13,9 +13,27 @@ use std::sync::Arc;
 
 /// The streams of §3 that have a name of their own. `hostile-<kind>` and
 /// `hostile-payments-<kind>` are one name per mutation kind.
-pub const NAMES: [&str; 9] = ["golden", "hostile", "short", "hostile-short", "dense", "dense-hostile", "slice", "payments", "hostile-payments"];
+pub const NAMES: [&str; 14] = [
+    "golden",
+    "hostile",
+    "short",
+    "hostile-short",
+    "dense",
+    "dense-hostile",
+    "slice",
+    "payments",
+    "hostile-payments",
+    "fees",
+    "hostile-fees",
+    "expiry",
+    "hostile-expiry",
+    LATE_CLEARINGS,
+];
 
-/// One fixture (§3; PROOF-247 to PROOF-256, PROOF-624 to PROOF-626).
+/// The fixture of the one mutation kind that only rules version 4 has.
+pub const LATE_CLEARINGS: &str = "hostile-expiry-clearing_after_expiry";
+
+/// One fixture (§3; PROOF-247 to PROOF-256, PROOF-624 to PROOF-626, PROOF-1084, PROOF-1085, PROOF-1216 to PROOF-1218).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fixture {
     /// Its name.
@@ -31,10 +49,10 @@ pub const BASE_DIR: &str = "base";
 
 /// The fixture of a name, `hostile-<kind>` and `hostile-payments-<kind>` included; `None` for an unknown name.
 pub fn fixture(name: &str) -> Option<Fixture> {
-    match payments_kinds(name) {
-        Some(_) => payments_over(&WorldParams::payments(), name),
-        None => fixture_over(&WorldParams::slice(), name),
-    }
+    expiry_over(&WorldParams::expiry(), name)
+        .or_else(|| fees_over(&WorldParams::fees(), name))
+        .or_else(|| payments_over(&WorldParams::payments(), name))
+        .or_else(|| fixture_over(&WorldParams::slice(), name))
 }
 
 /// The fixture of a rules version 1 name over the given set in the place of `WorldParams::slice()`; `None` for any other
@@ -105,6 +123,32 @@ pub fn payments_over(payments: &WorldParams, name: &str) -> Option<Fixture> {
     let kinds = payments_kinds(name)?;
     let mutations = (!kinds.is_empty()).then_some(MutationRequest { seed: 1, kinds });
     Some(Fixture { name: name.to_owned(), params: payments.clone(), mutations })
+}
+
+/// The fixture of a rules version 3 name over the given set in the place of `WorldParams::fees()`; `None` for any other
+/// name.
+// @spec NC-GYM-CARD-PROOF-1084, NC-GYM-CARD-PROOF-1085
+pub fn fees_over(fees: &WorldParams, name: &str) -> Option<Fixture> {
+    let mutations = match name {
+        "fees" => None,
+        "hostile-fees" => Some(MutationRequest { seed: 3, kinds: mutation_kinds(3).iter().map(|k| (k.to_string(), 1)).collect() }),
+        _ => return None,
+    };
+    Some(Fixture { name: name.to_owned(), params: fees.clone(), mutations })
+}
+
+/// The fixture of a rules version 4 name over the given set in the place of `WorldParams::expiry()`; `None` for any other
+/// name.
+// @spec NC-GYM-CARD-PROOF-1216, NC-GYM-CARD-PROOF-1217, NC-GYM-CARD-PROOF-1218
+pub fn expiry_over(expiry: &WorldParams, name: &str) -> Option<Fixture> {
+    let kinds = match name {
+        "expiry" => vec![],
+        "hostile-expiry" => mutation_kinds(4).iter().map(|k| (k.to_string(), 1)).collect(),
+        LATE_CLEARINGS => vec![("clearing_after_expiry".to_owned(), 3)],
+        _ => return None,
+    };
+    let mutations = (!kinds.is_empty()).then_some(MutationRequest { seed: 1, kinds });
+    Some(Fixture { name: name.to_owned(), params: expiry.clone(), mutations })
 }
 
 /// The names `hostile-payments-<kind>`, one for each kind that exists only for rules version 2, in table order.

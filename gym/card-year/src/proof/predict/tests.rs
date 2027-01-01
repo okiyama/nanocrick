@@ -91,7 +91,7 @@ fn the_oracle_is_given_every_parameter_the_rules_version_among_them() {
 
 /// The set `expiry`, whose term of three days is not the default. Its parameters are written here, so that a value lost on the
 /// way from the manifest does not hide.
-// @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-216
+// @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-216, NC-GYM-CARD-PROOF-1234
 #[test]
 fn the_model_of_a_manifest_of_version_4_ends_holds_by_the_term_of_the_manifest() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-model-4");

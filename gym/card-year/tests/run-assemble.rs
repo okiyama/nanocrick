@@ -773,7 +773,7 @@ fn an_image_of_the_one_is_foreign_to_the_other(ran: &Manifest, other: &Manifest)
 
 // @spec NC-GYM-CARD-ENGINE-RUN-147
 #[test]
-fn an_image_of_the_same_stream_under_the_other_rules_version_is_foreign() {
+fn an_image_of_the_same_stream_under_another_rules_version_is_foreign() {
     let known = known();
     for (i, lower) in known.iter().enumerate() {
         for (j, higher) in known.iter().enumerate().skip(i + 1) {
@@ -813,6 +813,31 @@ fn an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign() {
         assert_eq!(differing(&ran, &other), ["hold_days", "identity"]);
         an_image_of_the_one_is_foreign_to_the_other(&ran, &other);
         an_image_of_the_one_is_foreign_to_the_other(&other, &ran);
+    }
+}
+
+// @spec NC-GYM-CARD-ENGINE-RUN-201
+#[test]
+fn an_image_of_the_same_stream_under_another_late_fee_is_foreign() {
+    let of = |late_fee_first, late_fee_repeat| {
+        let mut m = manifest_2();
+        let Rules::V2(payments) = m.params.rules else { panic!("a manifest of version 2") };
+        m.params.rules = Rules::V3(payments, LateFeeParams { late_fee_first, late_fee_repeat });
+        m
+    };
+    let ran = of(3_000, 4_100);
+    let lines = |m: &Manifest| String::from_utf8(m.to_bytes()).unwrap().lines().map(str::to_owned).collect::<Vec<_>>();
+    for (line, other) in [("late_fee_first", of(3_001, 4_100)), ("late_fee_repeat", of(3_000, 4_101)), ("late_fee_first", of(0, 4_100)), ("late_fee_repeat", of(3_000, 0))] {
+        // The two manifests differ as the requirement says, and in nothing else.
+        let differ: Vec<String> = lines(&ran).iter().zip(lines(&other)).filter(|(a, b)| *a != b).map(|(_, b)| b.split(" = ").next().unwrap().to_owned()).collect();
+        assert_eq!(differ, [line, "identity"]);
+        for (ran, other) in [(&ran, &other), (&other, &ran)] {
+            let world = SimWorld::new();
+            run_in(&world, ran, shortest_stream());
+            assert_eq!(check_for(ran, &world, Path::new(BASE)), Ok(Images::Valid));
+            let (code, exit_code, _) = check_for(other, &world, Path::new(BASE)).unwrap_err();
+            assert_eq!((code, exit_code), ("CARD-E-IMAGE-FOREIGN", 65), "{line}");
+        }
     }
 }
 

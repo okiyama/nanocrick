@@ -602,8 +602,13 @@ const DUE: u32 = JAN_1 + 23;
 /// A run of twelve statements and three accounts, one settlement step before the due day of statement `v - 1` of
 /// account 1 ends. That statement asks for `minimum_due` over a balance of 700,000; no statement holds a fee.
 fn failing(v: u32, minimum_due: u32) -> Run {
-    let r = Run::new(3, JAN_1, 366, 1).with_fees(FIRST, REPEAT);
-    assert_eq!(r.statements, 12);
+    failing_of(12, 366, v, minimum_due)
+}
+
+/// [`failing`] in a run of so many statements, over so many days.
+fn failing_of(statements: u32, days: u32, v: u32, minimum_due: u32) -> Run {
+    let r = Run::new(3, JAN_1, days, 1).with_fees(FIRST, REPEAT);
+    assert_eq!(r.statements, statements);
     let (l, s) = (r.ledger(1), r.auth(1));
     r.set_all(&[(WORLD, "last_settle_ns", at(DUE, 23).into()), (s, "status", 1), (s, "cycle_day", 9), (s, "credit_limit", LIMIT.into())]);
     r.set_all(&[(s, "open_to_buy", 300_000), (l, "cycles_closed", v.into()), (l, "posted_balance", 700_000)]);
@@ -623,18 +628,22 @@ fn charges(r: &Run, fee: i128) {
 // @spec NC-GYM-CARD-RULES-SETTLE-069, NC-GYM-CARD-RULES-SETTLE-070, NC-GYM-CARD-RULES-SETTLE-071, NC-GYM-CARD-ENGINE-SETTLE-080, NC-GYM-CARD-ENGINE-SETTLE-081, NC-GYM-CARD-ENGINE-SETTLE-082
 #[test]
 fn the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee() {
-    for v in 1..=12 {
+    let one_year = (1..=12).map(|v| (12, 366, v));
+    // The second year, and the end of ten.
+    let later = [13, 14, 18, 19, 20, 24].map(|v| (24, 731, v)).into_iter().chain([(120, 3_653, 120)]);
+    for (statements, days, v) in one_year.chain(later) {
         let table = || {
-            let r = failing(v, 50_000);
-            for c in 0..12 {
+            let r = failing_of(statements, days, v, 50_000);
+            for c in 0..statements {
                 r.set_all(&[(r.statement(0, c), "late_fee", 1_111), (r.statement(2, c), "late_fee", 1_111)]);
             }
-            (v..12).for_each(|c| r.set(r.statement(1, c), "late_fee", 1_111));
+            (v..statements).for_each(|c| r.set(r.statement(1, c), "late_fee", 1_111));
             r
         };
         charges(&table(), 3_000);
-        for j in 0..v {
-            for held in [1, 256, 65_535] {
+        // Behind the twelfth, the statements next to the two ends of the look back.
+        for j in (0..v).filter(|&j| v <= 12 || j < 2 || [8, 7, 6, 5, 1].contains(&(v - j))) {
+            for held in if v <= 12 { &[1, 256, 65_535][..] } else { &[1] }.iter().copied() {
                 let r = table();
                 r.set(r.statement(1, j), "late_fee", held);
                 charges(&r, if j + 6 >= v { 4_100 } else { 3_000 });

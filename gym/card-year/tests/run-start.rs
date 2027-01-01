@@ -1073,6 +1073,21 @@ fn a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused()
     }
 }
 
+// @spec NC-GYM-CARD-ENGINE-RUN-037, NC-GYM-CARD-ENGINE-RUN-136
+#[test]
+fn a_manifest_of_version_3_or_4_with_a_late_fee_out_of_range_is_refused_and_one_at_the_limit_runs() {
+    for to_version in [to_version_3, to_version_4] {
+        for (line, amount) in [("late_fee_first = 2000\n", "late_fee_first"), ("late_fee_repeat = 2900\n", "late_fee_repeat")] {
+            let dir = good_dir("bad-late-fee");
+            to_version(&dir);
+            edit_manifest(&dir, line, &format!("{amount} = 65536\n"));
+            refused_by_both(&dir, &Options::default(), "CARD-E-MANIFEST", 65);
+            edit_manifest(&dir, &format!("{amount} = 65536\n"), &format!("{amount} = 65535\n"));
+            assert_eq!(start(&dir, &Options::default(), &NONE, &mut NoWrappers).unwrap().verdict, Verdict::Pass, "{amount}");
+        }
+    }
+}
+
 /// Three epochs without a TICK after the first; account 1 pays 700 cents in the third.
 fn stream_with_a_payment() -> Vec<WireRecord> {
     let mut payment = data(5, 200, START_NS + 1, 4, 700);
@@ -1676,6 +1691,22 @@ fn on_the_real_file_system_create_sinks_adds_the_missing_file_and_nothing_else()
     write(&dir, "dlq.bin", b"kept");
     create_sinks(&mut FsStorage, &dir, Images::Valid).unwrap();
     assert_eq!(snapshot(&dir), BTreeMap::from([("dlq.bin".to_owned(), Some(b"kept".to_vec())), ("egress.bin".to_owned(), Some(Vec::new()))]));
+}
+
+// The link points nowhere: a check that followed it would find no sink and make one.
+// @spec NC-GYM-CARD-ENGINE-RUN-113
+#[test]
+fn beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is() {
+    for images in [Images::Valid, Images::Invalid] {
+        for sink in ["egress.bin", "dlq.bin"] {
+            let dir = scratch("sinks-dangling");
+            let nowhere = dir.join("nowhere");
+            std::os::unix::fs::symlink(&nowhere, dir.join(sink)).unwrap();
+            create_sinks(&mut FsStorage, &dir, images).unwrap();
+            assert_eq!(std::fs::read_link(dir.join(sink)).unwrap(), nowhere, "{images:?}, {sink}");
+            assert!(!nowhere.exists(), "{images:?}, {sink}: what the link names was made");
+        }
+    }
 }
 
 // A sync of the directory after a failed one may write nothing, so the names are changed again before it.

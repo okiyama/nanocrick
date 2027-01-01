@@ -53,13 +53,15 @@ pub struct StateCounts {
     pub held: i64,
     /// The lines `payments` and `minimums`; `None` at rules version 1, which has neither.
     pub payments: Option<PaymentCounts>,
+    /// The line `fees`; `None` below rules version 3.
+    pub fees: Option<FeeCounts>,
     /// `WORLD.recon_breaks`.
     pub recon_breaks: u32,
     /// `WORLD.ticks_ignored`.
     pub ticks_ignored: u32,
 }
 
-/// The counts of the lines `payments` and `minimums`, which only rules version 2 has (§4; PROOF-583, PROOF-584).
+/// The counts of the lines `payments` and `minimums`, which rules version 1 does not have (§4; PROOF-583, PROOF-584).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PaymentCounts {
     /// Payments on all cut statements and those of the open cycles, cents.
@@ -99,6 +101,26 @@ impl PaymentCounts {
     }
 }
 
+/// The counts of the line `fees`, which rules version 3 and higher have (§4; PROOF-1055).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FeeCounts {
+    /// Late fees on all cut statements, cents.
+    pub on_statements: u64,
+    /// Late fees of the open cycles, which no statement shows yet, cents.
+    pub not_on_a_statement: u64,
+}
+
+impl FeeCounts {
+    /// Sums over the cut statements and the ledgers.
+    // @spec NC-GYM-CARD-PROOF-1055
+    fn of(image: &Image, constants: &RunConstants) -> FeeCounts {
+        let cut = slots_of(image, constants, SlotKind::Statement).map(StatementSlot).filter(|s| s.status() == STATEMENT_IS_CUT);
+        let ledgers = slots_of(image, constants, SlotKind::Ledger).map(LedgerSlot);
+        // Fewer than 2^32 slots of at most 65,535 cents each.
+        FeeCounts { on_statements: cut.map(|s| u64::from(s.late_fee())).sum(), not_on_a_statement: ledgers.map(|l| u64::from(l.cycle_late_fee())).sum() }
+    }
+}
+
 impl StateCounts {
     /// Counts over an image, which must have the slot count of the constants. An approval counts when its slot
     /// holds a byte other than 0: the slot of a request that was never made is all zero.
@@ -131,7 +153,8 @@ impl StateCounts {
             counts.posted = counts.posted.wrapping_add(ledger.posted_balance());
             counts.held = counts.held.wrapping_add(ledger.confirmed_holds());
         }
-        counts.payments = (constants.rules_version() == 2).then(|| PaymentCounts::of(image, constants));
+        counts.payments = (constants.rules_version() >= 2).then(|| PaymentCounts::of(image, constants));
+        counts.fees = (constants.rules_version() >= 3).then(|| FeeCounts::of(image, constants));
         let world = WorldSlot(image.slot(0));
         (counts.recon_breaks, counts.ticks_ignored) = (world.recon_breaks(), world.ticks_ignored());
         counts.responses = named(&responses, responses_of(constants.rules_version()), response::name);
@@ -140,10 +163,13 @@ impl StateCounts {
         counts
     }
     /// The lines as §4 prints them, each with its LF; also the text of `report summary` (PROOF-012).
-    // @spec NC-GYM-CARD-PROOF-012, NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-581
+    // @spec NC-GYM-CARD-PROOF-012, NC-GYM-CARD-PROOF-042, NC-GYM-CARD-PROOF-581, NC-GYM-CARD-PROOF-1054, NC-GYM-CARD-PROOF-1055
     pub fn render(&self) -> String {
         let payments = self.payments.as_ref().map_or_else(String::new, |p| {
             line("payments", format_args!("{} credited, {} waiting", p.credited, p.waiting)) + &line("minimums", format_args!("{} due, {} missed", p.due, p.missed))
+        });
+        let fees = self.fees.as_ref().map_or_else(String::new, |f| {
+            line("fees", format_args!("{} charged, {} not on a statement", f.on_statements + f.not_on_a_statement, f.not_on_a_statement))
         });
         [
             line("responses", pairs(&self.responses)),
@@ -152,6 +178,7 @@ impl StateCounts {
             line("statements", format_args!("{} cut", self.statements)),
             line("balances", format_args!("{} posted, {} held", self.posted, self.held)),
             payments,
+            fees,
             line("world", format_args!("recon_breaks:{} ticks_ignored:{}", self.recon_breaks, self.ticks_ignored)),
         ]
         .concat()

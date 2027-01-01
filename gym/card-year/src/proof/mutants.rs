@@ -27,9 +27,9 @@ pub const MARKER: &str = "MUTANT";
 
 /// What the list has to cover, by the word an entry gives in a line `covers`: the operators, the
 /// sections of the rules on payments and settlement and the checks of `run` (PROOF-378), the harness (PROOF-379),
-/// and the two blind spots (PROOF-380, PROOF-381); and the digest.
+/// and the two blind spots (PROOF-380, PROOF-381); and the digest and the late fees in the report.
 /// The checks of `run` are its refusals and expected values as well as those made once `start` has returned.
-pub const REQUIRED: [&str; 30] = [
+pub const REQUIRED: [&str; 35] = [
     "card.edge",
     "card.network",
     "card.issuer",
@@ -39,6 +39,9 @@ pub const REQUIRED: [&str; 30] = [
     "rules-6.3",
     "rules-6.4",
     "rules-6.5",
+    "rules-6.6",
+    "report-late-fee",
+    "run-memory-and-threads",
     "run-stream-differs",
     "run-stream-lost",
     "run-images-lost",
@@ -51,6 +54,8 @@ pub const REQUIRED: [&str; 30] = [
     "run-export-cursors",
     "run-epoch-lines-agree",
     "run-no-valid-image",
+    "run-files-changed",
+    "run-export-is-the-last-commit",
     "harness-probe-never-kills",
     "harness-parent-skips-resume-check",
     "harness-comparison-always-equal",
@@ -84,7 +89,8 @@ pub struct Mutant {
     pub file: String,
     /// The test expected to fail.
     pub test: NamedTest,
-    /// A test that has to pass on this mutant: the checker's silence over a known blind spot (PROOF-382).
+    /// A test that has to pass on this mutant: the checker's silence over a known blind spot (PROOF-382, PROOF-641), or
+    /// the case without a restart, where only a restart shows the defect (PROOF-1096, PROOF-1190).
     pub silent: Option<NamedTest>,
     /// The source fragment, which occurs once in the file.
     pub find: String,

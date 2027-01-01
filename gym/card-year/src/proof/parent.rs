@@ -3,6 +3,7 @@
 //! (`proof-design.md` §5.1, §5.5).
 
 use super::args::{EpochSelection, KillChoice, RunArgs};
+use super::check::not_followed;
 use super::compare::Difference;
 use super::compare_cmd::compare_dir;
 use super::digest::{digest, summary, SummaryInput};
@@ -133,7 +134,10 @@ pub fn command(args: &RunArgs, dir: &Path, out: &mut dyn Write) -> Result<Comman
         KillChoice::Plans(plans) => rundir::planned_kill_dir(dir, plans),
     };
     let binary = std::env::current_exe().map_err(|e| ProofError::new(74, format!("the running program: {e}")))?;
-    let run = kill_run(&KillRunSpec { stream: dir.to_path_buf(), dir: own, binary, kill, check_invariants: args.check_invariants, scale: None })?;
+    let mut run = kill_run(&KillRunSpec { stream: dir.to_path_buf(), dir: own, binary, kill, check_invariants: args.check_invariants, scale: None })?;
+    if args.check_invariants {
+        run.end.unavailable.extend(not_followed(Manifest::read(&dir.join(files::MANIFEST))?.rules_version()));
+    }
     write!(out, "{}{}", run.kill_list(), run.summary).map_err(|e| ProofError::new(74, format!("stdout: {e}")))?;
     Ok(run.end)
 }
@@ -191,10 +195,12 @@ pub mod assertion {
     pub const EPOCHS: &str = "epochs equal the reference";
     /// The reference agrees with the oracle, in the runs that ask (PROOF-700).
     pub const ORACLE: &str = "reference equals the oracle";
-    /// The killed run agrees with the oracle, for the schedule over `year` (PROOF-623).
+    /// The killed run agrees with the oracle, for the schedule over `year` and the aimed ones (PROOF-623, PROOF-725, PROOF-1087).
     pub const KILLED_ORACLE: &str = "killed run equals the oracle";
-    /// The kill aimed right after a commit landed before the life went on (PROOF-725).
+    /// A kill aimed right after a commit landed before the life went on (PROOF-725, PROOF-1086).
     pub const AT_REST: &str = "the aimed kill landed before the next record";
+    /// The killed run of F0 ends with the fee of its third charge and with its three charges in the balance, each made once (PROOF-1088).
+    pub const FEES: &str = "the killed run ends with the last fee and the balance of F0";
 
     /// Those that have a condition, and so need a row in `scale::FLOORS` (PROOF-143).
     pub const CONDITIONAL: [&str; 6] = [SURVIVOR_INGRESS, SURVIVOR_HEADER, NO_IMAGE, RESUMED_AT, FIRST_EPOCH, RESUMED_ABOVE_0];

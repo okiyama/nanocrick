@@ -20,6 +20,10 @@ use std::path::{Path, PathBuf};
 
 #[path = "proof-matrix/payments.rs"]
 mod payments;
+#[path = "proof-matrix/fees.rs"]
+mod fees;
+#[path = "proof-matrix/expiry.rs"]
+mod expiry;
 
 const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 
@@ -124,12 +128,12 @@ fn a_stream_with_one_cell_too_few_or_too_many_fails_the_suite() {
     }
 }
 
-// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619
+// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090
 #[test]
 fn each_scale_of_the_matrix_adds_streams_to_the_one_before() {
     assert_eq!(matrix::streams(Scale::Fast), ["golden", "hostile", "dense", "hostile-payments"]);
-    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments"]);
-    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "hostile-payments", "slice"]);
+    assert_eq!(matrix::streams(Scale::Release), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments"]);
+    assert_eq!(matrix::streams(Scale::Long), ["golden", "hostile", "dense", "dense-hostile", "payments", "fees", "hostile-payments", "slice"]);
 }
 
 fn outputs(n: u8) -> Golden {
@@ -352,15 +356,16 @@ fn the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here()
 }
 
 /// The arguments of `card-year run` for a set, and the digest the README shows for it.
-const README_DIGESTS: [(&str, &[&str], &str); 3] = [
+const README_DIGESTS: [(&str, &[&str], &str); 4] = [
     ("slice", &[], "fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c"),
     ("payments", &["--world", "payments"], "9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962"),
+    ("fees", &["--world", "fees"], "07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041"),
     ("limits", &["--world", "limits"], "a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142"),
 ];
 
 // @spec NC-GYM-CARD-PROOF-757
 #[test]
-fn a_run_of_slice_of_payments_and_of_limits_prints_the_digests_the_readme_shows() {
+fn a_run_of_slice_of_payments_of_fees_and_of_limits_prints_the_digests_the_readme_shows() {
     let readme = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("README.md")).unwrap();
     for (name, world, held) in README_DIGESTS {
         let around = scratch(&format!("readme-{name}"));
@@ -384,7 +389,8 @@ fn a_name_that_is_no_fixture_has_none() {
 // @spec NC-GYM-CARD-PROOF-247, NC-GYM-CARD-PROOF-248, NC-GYM-CARD-PROOF-249
 #[test]
 fn the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted() {
-    for name in NAMES.iter().filter(|n| !payments::OF_VERSION_TWO.contains(n)).map(|n| n.to_string()).chain(hostile_kinds()) {
+    let of_later_versions = [&payments::OF_VERSION_TWO[..], &fees::OF_VERSION_THREE, &expiry::OF_VERSION_FOUR].concat();
+    for name in NAMES.iter().filter(|n| !of_later_versions.contains(n)).map(|n| n.to_string()).chain(hostile_kinds()) {
         let f = fixture(&name).unwrap();
         assert_eq!(Some(&f), fixture_over(&WorldParams::slice(), &name).as_ref());
         assert_eq!(f.params.validate(), Ok(()), "{name}");
@@ -868,12 +874,12 @@ fn two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count() {
     assert!(same_kill_list(b"", b"").is_err());
 }
 
-// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617
+// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617, NC-GYM-CARD-PROOF-1092
 #[test]
 fn each_scale_of_determinism_adds_a_stream_to_the_one_before() {
     assert_eq!(determinism::streams(Scale::Fast), ["short", "hostile-short", "payments"]);
-    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden"]);
-    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "slice"]);
+    assert_eq!(determinism::streams(Scale::Release), ["short", "hostile-short", "payments", "golden", "fees"]);
+    assert_eq!(determinism::streams(Scale::Long), ["short", "hostile-short", "payments", "golden", "fees", "slice"]);
 }
 
 // @spec NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
@@ -884,6 +890,8 @@ fn every_stream_a_suite_names_is_a_fixture() {
             assert!(NAMES.contains(&name), "{name}");
             if payments::OF_VERSION_TWO.contains(&name) {
                 payments::over_payments(name);
+            } else if fees::OF_VERSION_THREE.contains(&name) {
+                assert_eq!(fixture(name).expect(name).params.rules.version(), 3, "{name}");
             } else {
                 named(name);
             }
@@ -906,15 +914,36 @@ fn the_generator_repeats_itself_for_one_seed_and_not_for_two() {
     assert_eq!(different_ingress(&first, &generated("seed-other", &other)), Ok(()));
 }
 
+/// The two run directories `<prefix>-<name>-1` and `-2` that a case of `determinism` left hold the stream of the fixture `name`,
+/// made here once more. Two runs of any other stream would agree as well.
+fn assert_both_ran(suite: &SuiteContext, prefix: &str, name: &str) {
+    let own = scratch(&format!("own-{}-{prefix}-{name}", suite.scale.name()));
+    make(&fixture(name).unwrap(), &own).unwrap();
+    for n in 1..=2 {
+        let ran = suite.scratch.join(format!("{prefix}-{name}-{n}"));
+        for file in [files::INGRESS, files::MANIFEST] {
+            assert!(std::fs::read(ran.join(file)).unwrap() == std::fs::read(own.join(file)).unwrap(), "{}: {file} is not that of {name}", ran.display());
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-237, NC-GYM-CARD-PROOF-238, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-478, NC-GYM-CARD-RULES-INV-025, NC-GYM-CARD-PROOF-861
+// @spec NC-GYM-CARD-PROOF-617
 #[test]
 fn determinism_passes_at_the_fast_scale() {
-    let report = determinism::determinism(&context("determinism", Scale::Fast)).unwrap();
+    let context = context("determinism", Scale::Fast);
+    let report = determinism::determinism(&context).unwrap();
     assert!(report.passed(), "{}", report.render());
     assert_clean(&report, "stream-repeats", 1);
     assert_clean(&report, "seeds-differ", 1);
     assert_clean(&report, "runs-agree", 4);
     assert_clean(&report, "kill-lists-agree", 1);
+    for name in determinism::streams(Scale::Fast) {
+        assert_both_ran(&context, "runs", name);
+    }
+    for prefix in ["staged-runs", "kills"] {
+        assert_both_ran(&context, prefix, "hostile-short");
+    }
 }
 
 /// `card-year` with another digest in every process whose pipeline has three stages.

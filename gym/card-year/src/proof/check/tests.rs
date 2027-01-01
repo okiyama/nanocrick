@@ -923,10 +923,21 @@ fn inv_029_reports_a_window_that_ends_before_it_begins_at_clean_barriers_and_oth
 // @spec NC-GYM-CARD-PROOF-545, NC-GYM-CARD-PROOF-187
 #[test]
 fn invariants_are_named_as_the_specs_name_them() {
-    let names: Vec<String> = [v(1), v(18), Invariant::WindowOrder].into_iter().map(Invariant::name).collect();
-    assert_eq!(names, ["V1", "V18", "INV-029"]);
+    let names: Vec<String> = [v(1), v(18), v(30), Invariant::WindowOrder].into_iter().map(Invariant::name).collect();
+    assert_eq!(names, ["V1", "V18", "V30", "INV-029"]);
     let others = [Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags].map(Invariant::name);
     assert_eq!(others, ["recon_breaks", "ticks_ignored", "approval_flags"]);
+}
+
+/// Of the versions above 4 a manifest can name 5 alone, so the refusal is asked for directly.
+// @spec NC-GYM-CARD-PROOF-188
+#[test]
+fn the_checker_follows_versions_1_to_4_and_says_why_it_judges_nothing_at_the_next() {
+    assert!((1..=4).all(|version| not_followed(version).is_none()));
+    let why = "are skipped: the checker follows rules versions 1 to 4 alone";
+    for version in [5, 6, u32::MAX] {
+        assert_eq!(not_followed(version), Some(format!("V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags {why}")));
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-186, NC-GYM-CARD-RULES-INV-022, NC-GYM-CARD-RULES-INV-023, NC-GYM-CARD-RULES-INV-024
@@ -1122,7 +1133,8 @@ fn case(fixture: &str, killed: bool) -> Case {
 fn every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short() {
     let of_version_1 = [case("golden", false), case("hostile", false), case("hostile-short", true)];
     let of_version_2 = [case("payments", false), case("hostile-payments", false)];
-    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2].concat());
+    let of_version_3 = [case("fees", false), case("hostile-fees", false)];
+    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3].concat());
 }
 
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-200
@@ -1137,4 +1149,22 @@ fn the_larger_scales_add_dense_every_mutation_kind_and_the_slice() {
     assert!(!release.contains(&case("slice", false)));
     assert!(long.starts_with(&release));
     assert!(long.contains(&case("slice", false)));
+}
+
+// ---- the suite `invariants` ----
+
+// @spec NC-GYM-CARD-PROOF-676
+#[test]
+fn an_image_that_no_invariant_judged_fails_the_suite() {
+    let name = |what: &str| format!("a stream: {what}");
+    let skipped = CheckReport { skipped: vec![(Invariant::V(1), "a reason")], ..CheckReport::default() };
+    let judged = CheckReport { evaluated: vec![Invariant::V(1)], ..CheckReport::default() };
+    for (checked, passes) in [(&judged, true), (&skipped, false), (&CheckReport::default(), false)] {
+        let mut report = SuiteReport::new(Suite::Invariants, crate::proof::scale::Scale::Fast);
+        report.cases_passed = 1;
+        image_judged(&mut report, &name, 7, checked);
+        report.floor(&name("image judged"), 1);
+        assert_eq!(report.passed_with(&[]), passes, "{}", report.render());
+        assert_eq!(report.assertions["a stream: image judged"].evaluated, 1);
+    }
 }
