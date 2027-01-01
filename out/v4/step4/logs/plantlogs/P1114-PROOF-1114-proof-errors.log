@@ -1,0 +1,18 @@
+
+running 1 test
+test plan::a_restarted_run_without_a_tail_in_one_of_the_sinks_fails_the_suite ... FAILED
+
+failures:
+
+---- plan::a_restarted_run_without_a_tail_in_one_of_the_sinks_fails_the_suite stdout ----
+
+thread 'plan::a_restarted_run_without_a_tail_in_one_of_the_sinks_fails_the_suite' (1007047) panicked at gym/card-year/tests/proof-errors/plan.rs:256:13:
+[]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plan::a_restarted_run_without_a_tail_in_one_of_the_sinks_fails_the_suite
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 1.14s
+

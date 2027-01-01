@@ -1,0 +1,20 @@
+
+running 1 test
+test proof::kills::tests::a_killed_run_of_l26_with_an_open_hold_or_held_credit_or_another_second_or_another_egress_fails ... FAILED
+
+failures:
+
+---- proof::kills::tests::a_killed_run_of_l26_with_an_open_hold_or_held_credit_or_another_second_or_another_egress_fails stdout ----
+
+thread 'proof::kills::tests::a_killed_run_of_l26_with_an_open_hold_or_held_credit_or_another_second_or_another_egress_fails' (1104108) panicked at gym/card-year/src/proof/kills/tests.rs:574:9:
+assertion `left == right` failed: slot 7: state 1
+  left: ([(1, 1)], [(1, 0)], true)
+ right: ([(1, 1)], [(1, 1)], true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::kills::tests::a_killed_run_of_l26_with_an_open_hold_or_held_credit_or_another_second_or_another_egress_fails
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 898 filtered out; finished in 0.15s
+

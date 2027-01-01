@@ -1,0 +1,28 @@
+
+running 2 tests
+test defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error ... FAILED
+test defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next ... FAILED
+
+failures:
+
+---- defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error stdout ----
+
+thread 'defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error' (1007208) panicked at gym/card-year/tests/proof-errors/defects.rs:251:5:
+assertion failed: panicked(failure("NC-E-INVARIANT", "stage thread panicked"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next stdout ----
+
+thread '<unnamed>' (1007256) panicked at gym/card-year/tests/proof-errors/defects.rs:44:27:
+a defective program panics on an error
+
+thread 'defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next' (1007207) panicked at gym/card-year/tests/proof-errors/defects.rs:272:5:
+["hostile-short:from-0:64:egress-sync:io:works-again:1,1,1: reports-the-error: required NC-E-IO, exit 74, with the text Some(\"injected: input/output error [call 64]\"), found Failed(NcError { code: \"NC-E-INVARIANT\", exit_code: 70, detail: \"stage thread panicked\", op_index: None, sequence_id: None, violation: None, report: Some(RunReport { records_in: 0, records_out: 0, records_dlq: 0, records_dropped: 0, records_control: 0, epochs_committed: 0, last_epoch: 0, stop: Error }), after_restore: true })"]
+
+
+failures:
+    defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next
+    defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 74 filtered out; finished in 1.28s
+

@@ -1,0 +1,20 @@
+
+running 1 test
+test evidence::breaks_md_has_an_entry_for_each_behaviour_of_the_engine_that_is_unsafe_on_its_own ... FAILED
+
+failures:
+
+---- evidence::breaks_md_has_an_entry_for_each_behaviour_of_the_engine_that_is_unsafe_on_its_own stdout ----
+
+thread 'evidence::breaks_md_has_an_entry_for_each_behaviour_of_the_engine_that_is_unsafe_on_its_own' (1104114) panicked at gym/card-year/tests/proof-evidence/evidence.rs:486:5:
+assertion `left == right` failed
+  left: ["no entry of the class engine names `engine attack N1`: a wrong stream accepted on restore"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    evidence::breaks_md_has_an_entry_for_each_behaviour_of_the_engine_that_is_unsafe_on_its_own
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 124 filtered out; finished in 0.01s
+

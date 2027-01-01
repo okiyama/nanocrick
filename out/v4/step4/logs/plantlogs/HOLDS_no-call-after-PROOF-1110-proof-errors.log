@@ -1,0 +1,18 @@
+
+running 1 test
+test defects::a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name ... FAILED
+
+failures:
+
+---- defects::a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name stdout ----
+
+thread 'defects::a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name' (1098618) panicked at gym/card-year/tests/proof-errors/defects.rs:281:5:
+["hostile-short:from-0:68:write-at:io:works-again:1,1,1: reports-the-error: required NC-E-IO, exit 74, with the text Some(\"injected: input/output error [call 68]\"), found Returned(RunReport { records_in: 1360, records_out: 368, records_dlq: 22, records_dropped: 914, records_control: 56, epochs_committed: 8, last_epoch: 9, stop: EndOfStream })", "hostile-short:from-0:68:write-at:io:works-again:1,1,1: resumes-from-predicted: required the source at record Some(209), that of position 2, found it at Some(1359)"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::a_program_that_goes_on_with_its_commit_after_a_failed_write_fails_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 1.32s
+

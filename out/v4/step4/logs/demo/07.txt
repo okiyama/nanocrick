@@ -1,0 +1,19 @@
+$ card-year run --world expiry --hold-days 30 --dir target/card-year/e30
+identity   9a34b27803038b88165de3cdc7b58f5fa6b28e6999dbc3022b1245f3abb1c229
+rules      4
+stream     6899 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1028 DECLINED_FUNDS:1727 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:90 CLEARED:817 DECLINED:1727 EXPIRED:121
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 72 cut
+balances   1945819 posted, 326915 held
+payments   1759379 credited, 0 waiting
+minimums   200669 due, 15 missed
+fees       44134 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1028 records  59a8165edf70e746bafb4e398c490ca3acbded972c7a247647e912e78bfa5930
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  b8b69bad57f4077cb4238cc645a0ca19e51827fd2cdd7710b5f37040f28e1e53
+digest     7f467769e6e7fd5f5f906d7bc996740d3d3a1e86480be503210ad0ccb2751c0e
+[exit 0]

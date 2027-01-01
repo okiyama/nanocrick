@@ -1,0 +1,45 @@
+$ card-year run --world expiry --kill-seed 7 --dir target/card-year/demo-expiry
+--kill-at restore:0:9:-@1,2/b333/r4/v0+456,0,0x3748e7a14375dd52  # life 0: drew restore, restore_sidecar, survivor 0
+--kill-at egress:5:155:98@3/b3/r16/v1+256,144,0x31af580956479177  # life 1: drew egress, survivor 4
+--kill-at source:7:553:-@2,1/b4096/r2/v0+430,412,0xdc896084707ab7f3  # life 2: drew dlq, survivor 6
+--kill-at commit:7:8:-@2,1/b3/r16/v0+381,61,0xd3589d4b66f7082f  # life 3: drew commit, replacement, sync_data, survivor 6
+--kill-at egress:8:239:120@1,1,1/b3/r1024/v0+302,397,0x99e1b2014fb0fd36  # life 4: drew egress, survivor 7
+--kill-at source:11:1012:-@3/b1/r1/v0+400,324,0x1689dbaf91c2de01  # life 5: drew source, survivor 10
+--kill-at commit:14:5:-@2,1/b2/r1/v1+208,459,0x2820c5a46e6d0416  # life 6: drew commit, cached, write_at, survivor 13
+--kill-at tick:19:1858:-@2,1/b4096/r16/v1+121,32,0x82b4b2522dd1c19f  # life 7: drew tick, survivor 18
+--kill-at restore:18:0:-@2,1/b4096/r2/v1+251,291,0xbdc01407d43f6622  # life 8: drew restore, remove, survivor 18
+--kill-at restore:18:15:-@3/b333/r4/v0+389,438,0x8531996e13708eab  # life 9: drew restore, truncate, survivor 18
+--kill-at commit:22:after:-@3/b7/r1/v1+284,206,0x33460b68bcd0d32a  # life 10: drew commit, cached, survivor 22
+--kill-at source:28:2740:-@1,1,1/b2/r2/v1+380,343,0x9d6592025552e39c  # life 11: drew source, survivor 27
+--kill-at tick:31:3087:-@1,2/b64/r16/v0+444,1,0x0a2a142c0ea94dfb  # life 12: drew tick, survivor 30
+--kill-at commit:35:after:-@1,1,1/b7/r1024/v1+174,389,0x6d8140885a100907  # life 13: drew commit, cached, survivor 35
+--kill-at source:38:3765:-@3/b2/r16/v0+361,44,0xd19bc485f81c3efb  # life 14: drew source, survivor 37
+--kill-at source:41:4011:-@1,2/b4096/r16/v0+505,97,0x29b424818b20113c  # life 15: drew dlq, survivor 40
+--kill-at tick:43:4221:-@1,2/b4096/r16/v0+60,307,0x1957ce63d3d5b133  # life 16: drew tick, survivor 42
+--kill-at egress:43:760:109@1,2/b333/r4/v1+464,338,0x6bf4423534051bc0  # life 17: drew egress, survivor 42
+--kill-at tick:48:4611:-@1,1,1/b2/r1024/v1+33,477,0xda399c7503ea8b22  # life 18: drew tick, survivor 47
+--kill-at restore:47:15:-@3/b64/r16/v1+437,241,0xb91b896c067f33c4  # life 19: drew restore, truncate, survivor 47
+--kill-at tick:49:4777:-@2,1/b2/r1024/v0+359,498,0x7bbdbb5129f35488  # life 20: drew tick, survivor 48
+--kill-at restore:48:3:-@1,2/b64/r4/v0+15,445,0x482ba760b4cf6717  # life 21: drew restore, len, survivor 48
+--kill-at commit:58:4:-@2,1/b7/r1/v1+43,427,0x68590517cb79fbc5  # life 22: drew commit, cached, write_at, survivor 57
+--kill-at commit:65:after:-@2,1/b64/r16/v0+287,180,0xe0fdf5d4b09b9416  # life 23: drew commit, cached, survivor 65
+--kill-at tick:71:6830:-@1,2/b7/r2/v1+178,342,0x3b514d415e659c67  # life 24: drew tick, survivor 70
+--kill-at finish@1,1,1/b333/r2/v1+324,333,0x2f217bd4b83a6928  # life 25: finish
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      resumed from epoch 70 at record 6818
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 EXPIRED:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+[exit 0]

@@ -1,0 +1,20 @@
+
+running 1 test
+test defects::the_next_run_is_predicted_from_the_calls_an_epoch_counts_once_its_image_is_in_place ... FAILED
+
+failures:
+
+---- defects::the_next_run_is_predicted_from_the_calls_an_epoch_counts_once_its_image_is_in_place stdout ----
+
+thread 'defects::the_next_run_is_predicted_from_the_calls_an_epoch_counts_once_its_image_is_in_place' (1007321) panicked at gym/card-year/tests/proof-errors/defects.rs:386:13:
+assertion `left == right` failed: call 4, Late, from 0
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::the_next_run_is_predicted_from_the_calls_an_epoch_counts_once_its_image_is_in_place
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

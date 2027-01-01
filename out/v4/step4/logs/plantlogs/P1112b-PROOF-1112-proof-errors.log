@@ -1,0 +1,20 @@
+
+running 1 test
+test real::the_limit_for_egress_lies_inside_one_push_a_record_or_more_from_either_end ... FAILED
+
+failures:
+
+---- real::the_limit_for_egress_lies_inside_one_push_a_record_or_more_from_either_end stdout ----
+
+thread 'real::the_limit_for_egress_lies_inside_one_push_a_record_or_more_from_either_end' (1007652) panicked at gym/card-year/tests/proof-errors/real.rs:27:9:
+assertion `left == right` failed: [512..1024]
+  left: Some(1024)
+ right: None
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    real::the_limit_for_egress_lies_inside_one_push_a_record_or_more_from_either_end
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

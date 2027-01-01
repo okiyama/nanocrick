@@ -1,0 +1,20 @@
+
+running 1 test
+test plan::the_streams_of_version_2_have_the_parameters_of_short_with_the_settings_of_the_design ... FAILED
+
+failures:
+
+---- plan::the_streams_of_version_2_have_the_parameters_of_short_with_the_settings_of_the_design stdout ----
+
+thread 'plan::the_streams_of_version_2_have_the_parameters_of_short_with_the_settings_of_the_design' (1006922) panicked at gym/card-year/tests/proof-errors/plan.rs:44:5:
+assertion `left == right` failed
+  left: 2
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plan::the_streams_of_version_2_have_the_parameters_of_short_with_the_settings_of_the_design
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

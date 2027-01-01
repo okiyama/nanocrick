@@ -1,0 +1,20 @@
+
+running 1 test
+test plan::call_n_of_its_kind_over_the_three_runs_fixes_the_partition_and_at_fast_how_the_storage_goes_on ... FAILED
+
+failures:
+
+---- plan::call_n_of_its_kind_over_the_three_runs_fixes_the_partition_and_at_fast_how_the_storage_goes_on stdout ----
+
+thread 'plan::call_n_of_its_kind_over_the_three_runs_fixes_the_partition_and_at_fast_how_the_storage_goes_on' (1007153) panicked at gym/card-year/tests/proof-errors/plan.rs:152:13:
+assertion `left == right` failed: Fast, call 0
+  left: {[2, 1]}
+ right: {[3]}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    plan::call_n_of_its_kind_over_the_three_runs_fixes_the_partition_and_at_fast_how_the_storage_goes_on
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 1.15s
+

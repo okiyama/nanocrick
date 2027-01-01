@@ -1,0 +1,26 @@
+
+running 2 tests
+test defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error ... FAILED
+test defects::a_program_that_ignores_a_failed_push_and_stops_at_a_later_error_fails_by_name ... FAILED
+
+failures:
+
+---- defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error stdout ----
+
+thread 'defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error' (1098499) panicked at gym/card-year/tests/proof-errors/defects.rs:235:5:
+assertion failed: report(failure("NC-E-IO", "/sim/sp.a: injected at call 71"),
+    Some("injected at call 7"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- defects::a_program_that_ignores_a_failed_push_and_stops_at_a_later_error_fails_by_name stdout ----
+
+thread 'defects::a_program_that_ignores_a_failed_push_and_stops_at_a_later_error_fails_by_name' (1098498) panicked at gym/card-year/tests/proof-errors/defects.rs:222:5:
+[]
+
+
+failures:
+    defects::a_program_that_ignores_a_failed_push_and_stops_at_a_later_error_fails_by_name
+    defects::success_another_code_another_text_a_panic_and_a_hang_are_each_no_report_of_the_error
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 74 filtered out; finished in 1.28s
+

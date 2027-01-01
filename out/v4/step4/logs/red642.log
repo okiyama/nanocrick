@@ -1,0 +1,228 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 1 test
+test proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte ... FAILED
+
+failures:
+
+---- proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte stdout ----
+
+thread 'proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte' (964686) panicked at gym/card-year/src/proof/measure/tests.rs:1019:9:
+assertion `left == right` failed: - **Platform**: native Linux, kernel 6.18.0-test
+- **CPU**: Some CPU, 16 logical cores
+- **Memory**: 27707256 kB
+- **File system**: ext4 (run directories)
+- **Revision**: `0123456789ab+`, compiled into the program measured; the `+` stands for changes that no commit holds
+- **Build**: debug
+- **Compiler**: rustc 1.0.0-test, compiled into the program measured
+- **Default topology**: partition 3, all three operators in one stage, and batch 4096
+- **Clock**: `CLOCK_MONOTONIC_RAW` for every duration; the smallest step seen between two readings in a row is 7919 ns
+- **Clocks compared**: 160.000 s passed on `CLOCK_MONOTONIC_RAW` and 176.000 s on `CLOCK_MONOTONIC`, whose rate the kernel adjusts and which sleeps and most programs follow, from before the stream was made to after the last timed run; ratio 1.1000, the second to the first. The durations and rates of this section are by the raw clock
+- **CPU time**: from `/proc/self/stat`, in ticks of 10 ms
+- **Lock**: `/tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`, held exclusively over all timed runs
+- **Load bound**: one-minute load average at most 1.00 at the start of a timed run
+- **Highest load seen**: 0.10 at the ends of timed runs, 0.10 while waiting for one to start
+- **Stream**: `slice`: 1000 authorizations, approved and declined, in 4000 records
+- **Digest**: `abababababababababababababababababababababababababababababababab`, reproduced by every timed run
+
+Each number is taken from each run; the median, the minimum and the maximum are those over the runs, and the median of an even number of runs is the lower of the two middle values.
+P6, stand-in latency, is not measured: the rules define no stand-in.
+
+### P1: throughput
+
+`card-year measure --results /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; whole processes of `card-year run`, files read and written, default topology.
+
+The wall time runs from before the process is started to after its exit.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| authorizations per second | per second | 2000 | 1001 | 3002 | 3 |
+| records per second | per second | 2000 | 1001 | 3002 | 3 |
+| wall time of the process | µs | 2.000 | 1.001 | 3.002 | 3 |
+
+### P2: decision latency without files
+
+`card-year measure --results /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; in memory, partition 3, batch 1.
+
+The latency runs from the return of the pull that delivered the AUTH_DECIDE leg to the call of the next pull, for approvals and declines alike. These are service times: a replay offers no record while a commit or a settlement call runs, so a request arriving then would also wait for it (P3).
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| decision p50 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| decision p99 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| decision p99.9 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| decision maximum | µs | 2.000 | 1.001 | 3.002 | 3 |
+| decisions measured | count | 2000 | 1001 | 3002 | 3 |
+| one reading of the clock | ns | 2.000 | 1.001 | 3.002 | 3 |
+
+### P2: answer latency with files, batch 1
+
+`card-year measure --results /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; files read and written, partition 3, batch 1.
+
+The latency runs from the return of the pull that delivered the approved leg to the return of the push that wrote its answer. It counts approvals only: a declined request has no egress record. The answer is then written, and durable only with the next commit. These are service times: a replay offers no record while a commit or a settlement call runs, so a request arriving then would also wait for it (P3).
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| answer p50, batch 1 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer p99, batch 1 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer p99.9, batch 1 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer maximum, batch 1 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answers measured, batch 1 | count | 2000 | 1001 | 3002 | 3 |
+
+### P2: answer latency with files, default batch
+
+`card-year measure --results /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; files read and written, partition 3, default batch.
+
+The latency runs from the return of the pull that delivered the approved leg to the return of the push that wrote its answer. It counts approvals only: a declined request has no egress record. The answer is then written, and durable only with the next commit. One pull brings up to 4096 records, and the engine pushes at each TICK and CHECKPOINT, so an answer waits for every settlement call and commit ahead of it in its pull, and for the settlement call of the TICK that follows it. This is a property of the batch size in a replay, not what a cardholder would wait. The decision itself is the table "decision latency without files".
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| answer p50, default batch | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer p99, default batch | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer p99.9, default batch | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer maximum, default batch | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answers measured, default batch | count | 2000 | 1001 | 3002 | 3 |
+
+### P3: commit pause and settlement pause
+
+`card-year measure --results /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; files read and written, partition 3, default batch.
+
+A commit runs from the call of the egress sync that opens it to the return of the sync that closes it. A settlement call runs from the call of the settlement step to its return.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| commit p50 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| commit maximum | µs | 2.000 | 1.001 | 3.002 | 3 |
+| commits measured | count | 2000 | 1001 | 3002 | 3 |
+| settlement call p50, no statement cut | µs | 2.000 | 1.001 | 3.002 | 3 |
+| settlement call maximum, no statement cut | µs | 2.000 | 1.001 | 3.002 | 3 |
+| settlement calls measured, no statement cut | count | 2000 | 1001 | 3002 | 3 |
+| settlement call p50, statements cut | µs | 2.000 | 1.001 | 3.002 | 3 |
+| settlement call maximum, statements cut | µs | 2.000 | 1.001 | 3.002 | 3 |
+| settlement calls measured, statements cut | count | 2000 | 1001 | 3002 | 3 |
+
+### P4: recovery time
+
+`card-year measure --results /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; from starting the process, files read and written, default topology, killed at the last record of the middle epoch's interval.
+
+The first time runs from before the process is started to the call of its first pull after the restore, the second from the same instant to the call of the pull that starts at the record of the kill.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| to the first pull after the restore | µs | 2.000 | 1.001 | 3.002 | 3 |
+| to the pull at the record of the kill | µs | 2.000 | 1.001 | 3.002 | 3 |
+
+### P5: compute per 1,000 authorizations
+
+`card-year measure --results /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /tmp/claude-1000/s/932045526554/scratchpad/step4.Vp7l/c/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; whole processes of `card-year run`, files read and written, default topology.
+
+The CPU time is the difference between a reading before the process is started and one after its exit.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| user CPU time per 1,000 authorizations | ms | 2.000 | 1.001 | 3.002 | 3 |
+| system CPU time per 1,000 authorizations | ms | 2.000 | 1.001 | 3.002 | 3 |
+
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 898 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`

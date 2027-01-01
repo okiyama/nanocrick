@@ -1,0 +1,27 @@
+
+running 2 tests
+test plan::the_two_hostile_streams_run_at_every_scale_and_the_two_unmutated_ones_at_the_larger ... FAILED
+test the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2 ... FAILED
+
+failures:
+
+---- plan::the_two_hostile_streams_run_at_every_scale_and_the_two_unmutated_ones_at_the_larger stdout ----
+
+thread 'plan::the_two_hostile_streams_run_at_every_scale_and_the_two_unmutated_ones_at_the_larger' (1006919) panicked at gym/card-year/tests/proof-errors/plan.rs:22:5:
+assertion `left == right` failed
+  left: {"hostile-short"}
+ right: {"hostile-short", "hostile-short-v2"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2 stdout ----
+
+thread 'the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2' (1006920) panicked at gym/card-year/tests/proof-errors.rs:130:113:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "errors has no case \"hostile-short-v2:oracle\" at scale fast" }
+
+
+failures:
+    plan::the_two_hostile_streams_run_at_every_scale_and_the_two_unmutated_ones_at_the_larger
+    the_suite_runs_the_oracle_and_both_limits_over_the_stream_of_version_2
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+

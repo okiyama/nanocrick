@@ -1,0 +1,3 @@
+$ card-year run --rules-version 3 --hold-days 7 --dir target/card-year/no1
+card-year: hold_days is a setting of rules version 4, and these are parameters of version 3
+[exit 64]

@@ -1,0 +1,29 @@
+
+running 2 tests
+test files::an_error_leaves_nothing_half_or_everything_of_the_call_behind ... FAILED
+test files::a_failed_change_of_a_name_or_a_length_happens_only_when_the_error_is_late ... FAILED
+
+failures:
+
+---- files::an_error_leaves_nothing_half_or_everything_of_the_call_behind stdout ----
+
+thread 'files::an_error_leaves_nothing_half_or_everything_of_the_call_behind' (1007096) panicked at gym/card-year/tests/proof-errors/files.rs:127:9:
+assertion `left == right` failed: Late
+  left: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+ right: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 9, 9, 9, 9, 9, 9, 9]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- files::a_failed_change_of_a_name_or_a_length_happens_only_when_the_error_is_late stdout ----
+
+thread 'files::a_failed_change_of_a_name_or_a_length_happens_only_when_the_error_is_late' (1007095) panicked at gym/card-year/tests/proof-errors/files.rs:148:9:
+assertion `left == right` failed: Late
+  left: (false, false)
+ right: (true, true)
+
+
+failures:
+    files::a_failed_change_of_a_name_or_a_length_happens_only_when_the_error_is_late
+    files::an_error_leaves_nothing_half_or_everything_of_the_call_behind
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.00s
+

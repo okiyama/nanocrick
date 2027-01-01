@@ -1,0 +1,5 @@
+$ card-year generate --fixture hostile-expiry-clearing_after_expiry --dir target/card-year/late
+directory  target/card-year/late
+identity   bd96e0edd69fd4b0275a8e2f2181425e3a634116d9ec3c49ee22bf62a881fa83
+stream     6924 records, 886272 bytes
+[exit 0]

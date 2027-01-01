@@ -1,0 +1,20 @@
+
+running 1 test
+test the_design_names_a_defective_subject_for_every_assertion ... FAILED
+
+failures:
+
+---- the_design_names_a_defective_subject_for_every_assertion stdout ----
+
+thread 'the_design_names_a_defective_subject_for_every_assertion' (1104136) panicked at gym/card-year/tests/proof-errors.rs:171:5:
+assertion `left == right` failed
+  left: ["counted-output-synced", "invariants", "limit-fails", "limit-recovers", "loses-both-images", "no-call-after", "no-hang", "no-panic", "oracle-agrees", "outputs-durable", "outputs-equal", "reports-the-error", "restart-finishes", "resumes-from-predicted", "survives-the-cut"]
+ right: ["adapter-passes-on", "counted-output-synced", "invariants", "limit-fails", "limit-recovers", "loses-both-images", "no-call-after", "no-hang", "no-panic", "oracle-agrees", "outputs-durable", "outputs-equal", "reports-the-error", "restart-finishes", "resumes-from-predicted", "survives-the-cut"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_design_names_a_defective_subject_for_every_assertion
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

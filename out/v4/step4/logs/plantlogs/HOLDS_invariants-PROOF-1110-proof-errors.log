@@ -1,0 +1,18 @@
+
+running 1 test
+test defects::a_final_image_that_violates_an_invariant_fails_by_name ... FAILED
+
+failures:
+
+---- defects::a_final_image_that_violates_an_invariant_fails_by_name stdout ----
+
+thread 'defects::a_final_image_that_violates_an_invariant_fails_by_name' (1098942) panicked at gym/card-year/tests/proof-errors/defects.rs:490:5:
+["hostile-short:from-0:57:egress-push:io:works-again:2,1: outputs-equal: differ from the run without faults in export"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::a_final_image_that_violates_an_invariant_fails_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 1.33s
+

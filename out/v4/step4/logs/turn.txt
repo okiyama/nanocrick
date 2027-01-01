@@ -1,0 +1,24 @@
+start red642 2027-01-01T03:07:10-05:00 head 15eafdd5 dirty 0 suspends 18 load 6.82
+red642 exit 101 0 s: 0 passed, 1 failed, 0 ignored
+end red642 2027-01-01T03:07:13-05:00 head 15eafdd5 dirty 0 suspends 18 load 6.68
+start turnA 2027-01-01T03:07:15-05:00 head d5402008 dirty 11 suspends 18 load 6.68
+turnA exit 0 697 s:  passed,  failed,  ignored
+end turnA 2027-01-01T03:18:54-05:00 head d5402008 dirty 11 suspends 18 load 4.17
+start turnB 2027-01-01T03:23:38-05:00 head 6420bf18 dirty 0 suspends 18 load 5.38
+turnB exit 0 1476 s:  passed,  failed,  ignored
+end turnB 2027-01-01T03:48:16-05:00 head 6420bf18 dirty 1 suspends 18 load 4.46
+start leg 2027-01-01T04:07:28-05:00 head 28644b70 dirty 0 suspends 18 load 4.32
+leg exit 101 1154 s: 3220 passed, 1 failed, 20 ignored
+end leg 2027-01-01T04:26:44-05:00 head 28644b70 dirty 0 suspends 18 load 6.21
+start settle-release 2027-01-01T04:27:40-05:00 head 28644b70 dirty 0 suspends 18 load 5.61
+settle-release exit 0 3 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2027-01-01T04:27:45-05:00 head 28644b70 dirty 0 suspends 18 load 5.40
+start look 2027-01-01T04:28:09-05:00 head 08e22978 dirty 0 suspends 18 load 6.16
+look exit 0 766 s: 2 passed, 0 failed, 0 ignored
+end look 2027-01-01T04:40:58-05:00 head 08e22978 dirty 0 suspends 18 load 3.31
+start leg 2027-01-01T04:42:03-05:00 head 0aee7e50 dirty 0 suspends 18 load 3.91
+leg exit 0 1146 s: 3221 passed, 0 failed, 20 ignored
+end leg 2027-01-01T05:01:11-05:00 head 0aee7e50 dirty 0 suspends 18 load 4.96
+start settle-release 2027-01-01T05:22:45-05:00 head 0aee7e50 dirty 0 suspends 18 load 11.35
+settle-release exit 0 2 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2027-01-01T05:22:48-05:00 head 0aee7e50 dirty 0 suspends 18 load 11.35

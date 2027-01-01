@@ -1,0 +1,7 @@
+
+running 2 tests
+test proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte ... ok
+test proof::kills::tests::a_killed_run_of_l26_with_an_open_hold_or_held_credit_or_another_second_or_another_egress_fails ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 897 filtered out; finished in 1.86s
+

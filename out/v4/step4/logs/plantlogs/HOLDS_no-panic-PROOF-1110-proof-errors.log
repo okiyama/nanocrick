@@ -1,0 +1,21 @@
+
+running 1 test
+test defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next ... FAILED
+
+failures:
+
+---- defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next stdout ----
+
+thread '<unnamed>' (1098613) panicked at gym/card-year/tests/proof-errors/defects.rs:44:27:
+a defective program panics on an error
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next' (1098557) panicked at gym/card-year/tests/proof-errors/defects.rs:272:5:
+["hostile-short:from-0:64:egress-sync:io:works-again:1,1,1: reports-the-error: required NC-E-IO, exit 74, with the text Some(\"injected: input/output error [call 64]\"), found Failed(NcError { code: \"NC-E-INVARIANT\", exit_code: 70, detail: \"stage thread panicked\", op_index: None, sequence_id: None, violation: None, report: Some(RunReport { records_in: 0, records_out: 0, records_dlq: 0, records_dropped: 0, records_control: 0, epochs_committed: 0, last_epoch: 0, stop: Error }), after_restore: true })"]
+
+
+failures:
+    defects::a_program_that_panics_on_the_error_fails_by_name_as_the_first_run_and_as_the_next
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 1.32s
+

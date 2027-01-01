@@ -1,0 +1,18 @@
+
+running 1 test
+test defects::a_program_that_does_not_end_after_the_error_and_one_that_hangs_as_the_next_run_fail_by_name ... FAILED
+
+failures:
+
+---- defects::a_program_that_does_not_end_after_the_error_and_one_that_hangs_as_the_next_run_fail_by_name stdout ----
+
+thread 'defects::a_program_that_does_not_end_after_the_error_and_one_that_hangs_as_the_next_run_fail_by_name' (1098433) panicked at gym/card-year/tests/proof-errors/defects.rs:262:5:
+["hostile-short:from-0:64:egress-sync:io:works-again:1,1,1: reports-the-error: required NC-E-IO, exit 74, with the text Some(\"injected: input/output error [call 64]\"), found Hung", "hostile-short:from-0:64:egress-sync:io:works-again:1,1,1: resumes-from-predicted: not evaluated", "hostile-short:from-0:64:egress-sync:io:works-again:1,1,1: restart-finishes: not evaluated", "hostile-short:from-0:64:egress-sync:io:works-again:1,1,1: outputs-equal: not evaluated", "hostile-short:from-0:64:egress-sync:io:works-again:1,1,1: outputs-durable: not evaluated", "hostile-short:from-0:64:egress-sync:io:works-again:1,1,1: invariants: not evaluated"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    defects::a_program_that_does_not_end_after_the_error_and_one_that_hangs_as_the_next_run_fail_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 4.18s
+

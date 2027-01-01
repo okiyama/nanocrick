@@ -1,0 +1,20 @@
+
+running 1 test
+test real::a_command_that_reports_success_or_another_error_under_the_limit_or_ends_short_of_it_fails_by_name ... FAILED
+
+failures:
+
+---- real::a_command_that_reports_success_or_another_error_under_the_limit_or_ends_short_of_it_fails_by_name stdout ----
+
+thread 'real::a_command_that_reports_success_or_another_error_under_the_limit_or_ends_short_of_it_fails_by_name' (1099052) panicked at gym/card-year/tests/proof-errors/real.rs:58:9:
+assertion `left == right` failed: LimitSeen { exit: Some(0), stdout: "digest 0707070707070707070707070707070707070707070707070707070707070707\n", stderr: "error: NC-E-IO (exit 74): run/egress.bin: File too large (os error 27)", digest_file: Some("digest 0707070707070707070707070707070707070707070707070707070707070707\n"), egress_bytes: 5120 }
+  left: []
+ right: ["limit-fails"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    real::a_command_that_reports_success_or_another_error_under_the_limit_or_ends_short_of_it_fails_by_name
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.00s
+

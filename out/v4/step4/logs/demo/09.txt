@@ -1,0 +1,3 @@
+$ card-year run --rules-version 4 --hold-days 0 --dir target/card-year/no2
+card-year: hold_days = 0 is outside 1 to 3660
+[exit 64]

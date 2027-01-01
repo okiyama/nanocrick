@@ -1,0 +1,19 @@
+$ card-year run --dir target/card-year/late
+identity   bd96e0edd69fd4b0275a8e2f2181425e3a634116d9ec3c49ee22bf62a881fa83
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:839 DECLINED:1711 EXPIRED:177
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:3
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  577f7637c9389aaea5c7af6bb1005e51e861d965149e96c086a528323c0b74c7
+digest     4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4
+[exit 0]

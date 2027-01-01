@@ -1,0 +1,64 @@
+
+running 13 tests
+test unsynced::a_second_run_of_fewer_than_five_commits_turns_every_case_red ... ok
+test unsynced::a_second_run_that_does_not_resume_from_the_unsynced_image_turns_the_cases_red ... ok
+test unsynced::a_kill_between_the_rename_and_the_directory_sync_is_healed_by_the_start_of_the_next_run ... ok
+test unsynced::a_restart_that_succeeds_after_a_losing_cut_or_refuses_there_with_another_code_turns_the_accepted_limit_red ... FAILED
+test unsynced::a_second_run_that_stops_before_the_end_of_the_stream_turns_every_case_red ... ok
+test unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red ... FAILED
+test unsynced::a_second_run_that_loses_more_or_less_after_its_third_commit_turns_the_accepted_limit_red ... FAILED
+test unsynced::syncing_the_restored_image_and_the_directory_does_not_close_the_way_of_the_failed_directory_sync ... FAILED
+test unsynced::a_restart_with_wrong_outputs_turns_every_case_red ... ok
+test unsynced::two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third ... FAILED
+test unsynced::a_second_run_that_overwrites_the_older_image_in_place_turns_every_case_red ... FAILED
+test unsynced::an_engine_that_makes_the_restored_image_durable_turns_the_accepted_limit_red_and_the_report_says_so ... ok
+test unsynced::a_restart_that_refuses_after_one_cut_or_after_every_one_turns_every_case_red ... ok
+
+failures:
+
+---- unsynced::a_restart_that_succeeds_after_a_losing_cut_or_refuses_there_with_another_code_turns_the_accepted_limit_red stdout ----
+
+thread 'unsynced::a_restart_that_succeeds_after_a_losing_cut_or_refuses_there_with_another_code_turns_the_accepted_limit_red' (1007660) panicked at gym/card-year/tests/proof-errors/unsynced.rs:559:9:
+one cut: ["hostile-short:unsynced-image:failed-directory-sync: loses-both-images: does not show the accepted limit of B-072 of BREAKS.md"], ["hostile-short:unsynced-image:failed-directory-sync: does not show the accepted limit of B-072 of BREAKS.md"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red stdout ----
+
+thread 'unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red' (1007773) panicked at gym/card-year/tests/proof-errors/unsynced.rs:428:13:
+[], ["hostile-short:unsynced-image:failed-sync: survives: the engine closes this way into B-072 of BREAKS.md"]
+
+---- unsynced::a_second_run_that_loses_more_or_less_after_its_third_commit_turns_the_accepted_limit_red stdout ----
+
+thread 'unsynced::a_second_run_that_loses_more_or_less_after_its_third_commit_turns_the_accepted_limit_red' (1007871) panicked at gym/card-year/tests/proof-errors/unsynced.rs:501:9:
+["hostile-short:unsynced-image:failed-directory-sync: loses-both-images: does not show the accepted limit of B-072 of BREAKS.md"], ["hostile-short:unsynced-image:failed-directory-sync: does not show the accepted limit of B-072 of BREAKS.md"]
+
+---- unsynced::syncing_the_restored_image_and_the_directory_does_not_close_the_way_of_the_failed_directory_sync stdout ----
+
+thread 'unsynced::syncing_the_restored_image_and_the_directory_does_not_close_the_way_of_the_failed_directory_sync' (1011318) panicked at gym/card-year/tests/proof-errors/unsynced.rs:210:5:
+["hostile-short:unsynced-image:failed-directory-sync: loses-both-images: does not show the accepted limit of B-072 of BREAKS.md"], ["hostile-short:unsynced-image:failed-directory-sync: does not show the accepted limit of B-072 of BREAKS.md"]
+
+---- unsynced::two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third stdout ----
+
+thread 'unsynced::two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third' (1012960) panicked at gym/card-year/tests/proof-errors/unsynced.rs:115:9:
+assertion `left == right` failed
+  left: (57, 56)
+ right: (113, 112)
+
+---- unsynced::a_second_run_that_overwrites_the_older_image_in_place_turns_every_case_red stdout ----
+
+thread 'unsynced::a_second_run_that_overwrites_the_older_image_in_place_turns_every_case_red' (1009742) panicked at gym/card-year/tests/proof-errors/unsynced.rs:298:9:
+assertion `left == right` failed: hostile-short:unsynced-image:failed-directory-sync: failed: both images are lost after the calls {37, 38}, required after exactly {73, 74, 109, 110}
+  left: 2
+ right: 6
+
+
+failures:
+    unsynced::a_restart_that_succeeds_after_a_losing_cut_or_refuses_there_with_another_code_turns_the_accepted_limit_red
+    unsynced::a_second_run_that_leaves_out_a_sync_of_an_image_turns_the_cases_of_survival_red
+    unsynced::a_second_run_that_loses_more_or_less_after_its_third_commit_turns_the_accepted_limit_red
+    unsynced::a_second_run_that_overwrites_the_older_image_in_place_turns_every_case_red
+    unsynced::syncing_the_restored_image_and_the_directory_does_not_close_the_way_of_the_failed_directory_sync
+    unsynced::two_ways_leave_an_image_at_every_cut_and_a_failed_directory_sync_loses_both_at_every_second_commit_from_the_third
+
+test result: FAILED. 7 passed; 6 failed; 0 ignored; 0 measured; 63 filtered out; finished in 38.51s
+
