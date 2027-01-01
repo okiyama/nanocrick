@@ -272,6 +272,8 @@ impl Case {
         let holds = HoldParams { hold_days: self.hold_days, uncleared_permille: 0 };
         let params = WorldParams {
             rules: match self.rules_version {
+                1 => Rules::V1,
+                2 => Rules::V2(PaymentParams::default()),
                 3 => Rules::V3(PaymentParams::default(), fees),
                 4 => Rules::V4(PaymentParams::default(), fees, holds),
                 5 => Rules::V5(PaymentParams::default(), fees, holds, LimitParams::default()),
