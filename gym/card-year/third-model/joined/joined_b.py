@@ -104,8 +104,9 @@ def found(c):
 Back = namedtuple('Back', 'cycle item net new day gross mark')  # a credited refund; net: what it takes off
 
 
-def reached(whole, won, most):
-    """`reach` with each case at what it was found to be worth; most(approval): the cap of a purchase that a refund names, or None."""
+def reached(whole, won, most, rest_of=lambda c: MAX):
+    """`reach` with each case at what it was found to be worth; most(approval): the cap of a purchase that a refund names, or None;
+    rest_of(case): the most that a refund has left of it, DISP-168."""
     lots = defaultdict(lambda: ([], []))
     for n, cs in enumerate((whole, won)):
         for c in cs:
@@ -114,7 +115,7 @@ def reached(whole, won, most):
     for item, (w, g) in lots.items():
         cap = most(item) if item else None
         rest = [c for c in g if all(c is not e for e in w)]  # a case in both is one of `whole`
-        x = reach(*([c._replace(credited=found(c)) for c in cs] for cs in (w, rest)))
+        x = reach(*([c._replace(credited=min(found(c), rest_of(c)), disputed=min(c.disputed, rest_of(c))) for c in cs] for cs in (w, rest)))
         out[item] = x if cap is None else min(x, cap)
     return out
 
@@ -137,6 +138,13 @@ class Year(Kept):
     def returned(self, i, item=None):                       # DISP-161
         return sum(b.net - b.new for b in self.backs if b.cycle == i + 1 and not b.mark & 4 and item in (None, b.item))
 
+    def rest_of(self, c, i=None, d=-1):
+        """What a refund has left of a case, where such a refund has come off statement i or off the balance of day d."""
+        if c.refunded and any(b.item == c.item and b.day >= self.s0 + c.opened and (b.day <= d or i is not None and b.cycle + (b.mark & 4 > 0) <= i + 1 and (b.cycle <= i or not b.mark & 4))
+                              for b in self.backs):
+            return c.disputed - c.refunded
+        return MAX
+
     def charged(self, i, item):                             # DISP-162 without its term for disputes
         if item in self.named:
             return max(0, self.posted(item, i) - sum(b.net for b in self.backs if b.item == item and b.cycle <= i) - self.returned(i, item))
@@ -151,7 +159,7 @@ class Year(Kept):
             return here
         if j and not from_start and d <= self.st[j - 1].due:
             return self.charged(j - 1, item) + here
-        return max(0, g(item, 56, 4) - sum(b.net for b in mine if b.day <= d))
+        return max(0, self.posted(item, j) - sum(b.net for b in mine if b.day <= d))
 
     def lifted(self, j, from_start, last, was, now, fees, costs):
         z = self.st[j - 1] if j else None
@@ -162,10 +170,12 @@ class Year(Kept):
         for d in range(begin, last + 1) if was != now else ():
             sight = tuple(self.balance_of(c, j, from_start, d) for c in self.cs)
             caps = {item: self.most(j, from_start, d, item) for item in self.named}
-            key = sight, tuple(caps.values())
+            z_of = j - 1 if j and not from_start and not self.alone and d <= self.st[j - 1].due else None
+            rests = {c: self.rest_of(c, z_of, d) for c in self.cs}
+            key = sight, tuple(caps.values()), tuple(rests.values())
             if key not in known:
                 left = lambda pair: sum(reached([c for c, (there, idle) in zip(self.cs, sight) if idle or there and id(c) in pair[0]],
-                                                [c for c, (there, _) in zip(self.cs, sight) if there and id(c) in pair[1]], caps.get).values())
+                                                [c for c, (there, _) in zip(self.cs, sight) if there and id(c) in pair[1]], caps.get, rests.get).values())
                 known[key] = left(now) - left(was)
             total += known[key]
         return total
@@ -190,7 +200,7 @@ class Year(Kept):
         def most(item):
             cap = self.charged(i, item)
             return None if cap is None else max(0, cap - sum(c.credited for c in self.cs if c.item == item and c.reason != 4 and c.state in (2, 3, 5) and c.closed <= i))
-        out = lambda mine: sum(reached([c for c in now if mine(c)], [c for c in since if mine(c)], most).values())
+        out = lambda mine: sum(reached([c for c in now if mine(c)], [c for c in since if mine(c)], most, lambda c: self.rest_of(c, i)).values())
         bare = z.nb + self.taken[i] - sum(self.st[h].fee for h in range(i)) - sum(self.st[h].cost for h in range(i + 1)) - self.returned(i)
         owed = bare + sum(K[:i]) + sum(J[:i + 1]) - sum(c.credited for c in since if c.g <= i)
         asked = bare + sum(fees) + sum(costs) - out(lambda c: c.g <= i)
@@ -344,7 +354,7 @@ class Model:
     def form(self, r):
         """The application's checks, kind by kind."""
         R, h, kind, amount, second = self.R, le(r, 16, 4), le(r, 20, 2), le(r, 24, 8), le(r, 32, 8)
-        empty = R >= 13 and (kind == 7 or kind in (2, 3) and r[97] == 2)                # asks for nothing and is taken
+        empty = R >= 13 and (kind == 7 or kind in (2, 3) and r[97] == 2) or R >= 17 and kind == 17      # asks for nothing and is taken
         if not (r[44] and (self.start - 1) * DAY <= le(r, 8, 8) < self.stop * DAY and (amount > 0 or empty) and amount <= MAX):
             return False
         zero_from = lambda i: not any(r[i:])
@@ -648,7 +658,7 @@ class Model:
             return 5
         if against:
             return against
-        if cls == 3 and (x > self.g(h, 56, 4, True) or word & 6 == 6 and word >> 12 != le(r, 72, 4)):
+        if cls == 3 and (x and x > self.g(h, 56, 4, True) or word & 6 == 6 and word >> 12 != le(r, 72, 4)):
             return 10
         return 1 if x == 0 or x + self.g(h, 28, 4) <= self.g(h, 8, 8, True) else 2
 
@@ -932,7 +942,11 @@ class Model:
                 x -= twice
                 old -= sum(c.credited for c in won if c.g < self.g(led, 24, 2))
                 young -= sum(c.credited for c in won if c.g == self.g(led, 24, 2))
-            new = max(0, min(young, x - max(0, old)))
+            held = [[c.disputed - c.refunded for c in self.cases(a).values() if c.item == q and c.state == 1 and (c.g == self.g(led, 24, 2)) == k] for k in (False, True)]
+            old, young = max(0, old), max(0, young)
+            calm = max(0, old - sum(held[0]))               # old money that nobody disputes; then the new, then what is in dispute
+            bold = max(0, young - sum(held[1]))
+            new = min(young, max(0, min(x - calm, bold)) + max(0, x - old - bold))
             if posted == 0:
                 mark = 2
             elif gross > posted:
@@ -942,6 +956,9 @@ class Model:
         self.add(led, 0, 8, -x)
         self.s(z, 48, 3, 1 | mark << 8 | c << 16)
         self.s(z, 52, 8, (self.S - 1) // DAY | new << 32)
+        for k, c in (self.cases(a) if q and self.R >= 11 else {}).items():                 # DISP-167
+            if c.item == q and c.state == 1:
+                self.put(k, refunded=max(c.refunded, c.disputed - self.remainder(a, q)))
 
     # -- the dispute desk
     def cases(self, a):
@@ -1005,7 +1022,7 @@ class Model:
             return dict(state=9)
         if c.reason != 1 and c.g < v and now - high > 60:
             return dict(state=10)
-        rest = c.claim if c.reason == 4 else self.remainder(a, c.item) - sum(e.disputed for e in others if e.item == c.item and e.state == 1)
+        rest = c.claim if c.reason == 4 else self.remainder(a, c.item) - sum(e.disputed - e.refunded for e in others if e.item == c.item and e.state == 1)
         if rest < 1:
             return dict(state=11)
         d, cd = calendar(now), self.g(1 + a, 1, 1)
@@ -1018,7 +1035,7 @@ class Model:
 
     def finish(self, a, z, state, wrong, day, counted_to):
         led, c = self.ledger_slot(a), self.cases(a)[z]
-        x = wrong if c.reason == 4 else min(wrong, self.remainder(a, c.item))
+        x = wrong if c.reason == 4 else min(wrong, self.remainder(a, c.item), c.disputed - c.refunded)
         before = self.book(a) if wrong else None
         self.put(z, state=state, closed=self.g(led, 24, 2), credited=x, day=day - self.start if wrong else self.moment(c.found_s) - self.start if state == 6 else 0)
         if wrong:
@@ -1044,10 +1061,10 @@ class Model:
         self.s(led, 40, 8, max(0, total))
         self.s(led, 57, 1, new[0] + 2 * new[1])
 
-    def idle(self, book, d, cs, most, beside=True):
+    def idle(self, book, d, cs, most, beside=True, i=None):
         """What of the balance of day d is not charged because of the cases cs, beside what they have been credited."""
         v, due_of = len(book.st), lambda i: book.st[i].due
-        out = reached([c for c in cs if out_of_balance(c, self.start, v, due_of, d)], [c for c in cs if c.state in (2, 3, 5)], most)
+        out = reached([c for c in cs if out_of_balance(c, self.start, v, due_of, d)], [c for c in cs if c.state in (2, 3, 5)], most, lambda c: book.rest_of(c, i, d if i is None else -1))
         for c in cs if beside else ():
             if c.credited:
                 out[c.item if c.reason != 4 else 0] -= c.credited
@@ -1130,7 +1147,7 @@ class Model:
         if paid < asked:
             if not self.g(led, 57, 1) & 1:
                 there = [k for k in file if k.g <= c or k.reason == 4]
-                unpaid = owed - paid - sum(k.credited for k in file if k.reason == 4 and k.g == v) - self.idle(book, d, there, lambda item: book.charged(c, item))
+                unpaid = owed - paid - sum(k.credited for k in file if k.reason == 4 and k.g == v) - self.idle(book, d, there, lambda item: book.charged(c, item), i=c)
                 self.add(led, 40, 8, max(0, unpaid) * (d + 1 - book.st[c].cut))
             self.bits(led, 57, 2)
         if paid < need:

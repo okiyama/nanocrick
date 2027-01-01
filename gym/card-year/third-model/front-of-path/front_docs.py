@@ -284,7 +284,9 @@ def requirements(m, r):
          len(fields(base)), 0, 7, 8, 11, goes[8], goes[11], 12, 23, goes[12], goes[23], 24, 39, goes[24], goes[39])
     covered = sorted(goes.values())
     first = [o for o in covered if o - 1 not in covered]
-    says('RULES-FRONT-015', r'agree in record bytes (\d+) to (\d+), (\d+) to (\d+) and (\d+) to (\d+), whatever', *(y for o in first for y in (o, next(k for k in range(o, 129) if k + 1 not in covered))))
+    says('RULES-FRONT-015', r'agree in record bytes (\d+) to (\d+), (\d+) to (\d+) and (\d+) to (\d+), and', *(y for o in first for y in (o, next(k for k in range(o, 129) if k + 1 not in covered))))
+    marks = [o for o in range(88, 128) if evidence_a.value(base) != evidence_a.value(base[:88] + bytes(8) + base[96:o] + bytes([base[o] ^ 1]) + base[o + 1:]) and o > 95]
+    says('RULES-FRONT-015', r'where `R` is 13 or higher in (\d+) to (\d+), whatever', marks[0], marks[-1])
     says('RULES-FRONT-013', r'the bytes `([0-9a-f ]+)` \(ASCII `(\w+)`\) when its `entry_mode` \(`u8` at record byte 84\) is (\d) and `([0-9a-f ]+)` \(ASCII `(\w+)`\)',
          evidence_a.LABEL['online'].hex(' '), 'ONLINE', evidence_a.ONLINE, evidence_a.LABEL['card'].hex(' '), 'CARD')
     says('RULES-FRONT-014', r'the first (\d+) bytes, in their order', len(evidence_a.value(base)))

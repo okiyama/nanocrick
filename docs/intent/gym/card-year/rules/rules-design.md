@@ -343,7 +343,7 @@ AUTH, APPROVAL, in version 2 LEDGER and in version 11 DISPUTE are the kinds a re
 | Bytes | Zone | Written at intake by |
 |---|---|---|
 | `0..32` | issuer | the issuer's decision and record keeping, on AUTH and APPROVAL; claims and verdicts, on DISPUTE (version 11, `0..27`) |
-| `32..40` | network | the intake of payments, on LEDGER (version 2); the counters of stand-in, on AUTH (version 6); nothing on APPROVAL, where settlement writes the first four bytes from version 9 on; on DISPUTE two numbers that settlement writes (version 11, `32..36`) |
+| `32..40` | network | the intake of payments, on LEDGER (version 2); the counters of stand-in, on AUTH (version 6); nothing on APPROVAL, where settlement writes the first four bytes from version 9 on; on DISPUTE two numbers and an amount that settlement writes (version 11, `32..40`) |
 | `40..48` | slack | the request limit, on AUTH (version 5) and in bytes 44 and 45 of APPROVAL (version 13); nothing in the other bytes of APPROVAL, of which 40 to 43 are held for a rule added to a running year; nothing on LEDGER, where settlement keeps the sum of daily balances (version 8) |
 | `48..64` | settlement; on AUTH in version 12 network and issuer, at intake (`tokens-design.md` §4.1) | nothing |
 
@@ -1197,8 +1197,8 @@ These areas are not designed here. The bytes listed are held for them and stay z
 | The rest of the account under Regulation Z (a second rate, other fees, refund of a credit balance) | LEDGER `28..32`, `60..64`; bits 2 to 7 of `grace`, and bits 3 to 7 of `flags` on a statement |
 | Clearing and settlement positions | WORLD `32..64`; payload `16..64` of a `REFUND`, for the acquirer |
 | A further rule added to a running year | AUTH `46..48`; APPROVAL `40..44` |
-| The other side of a dispute, between the issuer and the merchant's bank | DISPUTE `36..40`; bits 1 to 7 of `marks` (`disputes-design.md` §13) |
-| Chargebacks | DISPUTE `36..40`; REFUND `28..32` holds what a refund gave back of a dispute's credit (`disputes-design.md` §13.1), and that area adds its own credits to it |
+| The other side of a dispute, between the issuer and the merchant's bank | DISPUTE: bits 1 to 7 of `marks` (`disputes-design.md` §13) |
+| Chargebacks | REFUND `28..32` holds what a refund gave back of a dispute's credit (`disputes-design.md` §13.1), and that area adds its own credits to it |
 | An account that changes its number | payload `32` and `36..64` of the authorization legs. AUTH `48..64` and `secondary_value` are used by version 12 (`tokens-design.md` §4.1), and version 21 never replaces a number (`card-numbers-design.md` §14) |
 
 **A second rate or another kind of fee** needs more bytes than are left. LEDGER has eight free (`28..32`, `60..64`), in two halves that hold no `i64`, and STATEMENT has none. A balance and a sum of daily balances for each further rate take an `i64` each on LEDGER, and each rate has a balance, an interest and a rate to show on a statement (12 CFR 1026.7(b)(4) to (6)). A minimum charge in place of interest would be a fee of its own (comment 7(b)(6)-4), and cannot share `late_fee`, because the repeat amount is decided from that field. The area that brings either sizes a slot kind of its own (§16).

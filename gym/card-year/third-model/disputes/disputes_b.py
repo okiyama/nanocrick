@@ -17,8 +17,8 @@ import interest_b as eight
 from interest_b import DAY_NS, NS, Refused, YEAR, crc_of, dom, envelope  # noqa: F401
 
 MAX = 99_999_999
-SLOT = struct.Struct('<BBBBIIIIIHBBIHHIqBBHHHII')          # a DISPUTE slot; the 4 bytes from 36 on belong to nobody here
-Case = namedtuple('Case', 'legs reason verdict part item claim claim_s found found_s posted g aside disputed nth along net interest state closed '
+SLOT = struct.Struct('<BBBBIIIIIHBBIHHIqBBHHHII')          # a DISPUTE slot; `refunded` stays 0 without refunds
+Case = namedtuple('Case', 'legs reason verdict part item claim claim_s found found_s posted g aside disputed nth along refunded interest state closed '
                           'day opened until fee credited')
 Line = namedtuple('Line', 'nb closing cut due q flag fee paid cost')
 IN_EFFECT = range(1, 7)

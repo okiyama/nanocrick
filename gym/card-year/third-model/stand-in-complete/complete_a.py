@@ -55,7 +55,8 @@ class Model(standin.Model):
         rec = bytes(rec)
         if self.R < V or self.ended or rec[22] != 1 or u(rec, 20, 2) != LATE_KIND or self.host(rec):
             return super().push(rec)
-        if not self.application(rec[:20] + b'\2' + rec[21:]):   # formed like the AUTH_DECIDE it answers
+        amount = rec[24:32] if any(rec[24:32]) else b'\1' + bytes(7)      # 0 answers an extension for 0 (LIFE-218)
+        if not self.application(rec[:20] + b'\2' + rec[21:24] + amount + rec[32:]):    # formed like the AUTH_DECIDE it answers
             return self.dead(rec, 11, 0)
         self.clean = False
         return self.late_answer(rec)

@@ -824,7 +824,7 @@ Merchant, category and issuer are 0 in this example. Each row after the first ch
 | 1 Jan 09:30 | `account_slot` 2, another account | dead letter, reason 11 |
 | 1 Jan 09:30 | `approval_slot` 27, another account | dead letter, reason 11 |
 | 1 Jan 09:30 | `approval_slot` 6, a STATEMENT slot | dead letter, reason 11 |
-| 1 Jan 09:30 | amount 0 | dead letter, reason 11 |
+| 1 Jan 09:30 | amount 0, as the answer to an extension for 0 has it (`LIFE-218`) | dropped |
 | 1 Jan 09:30 | amount 100,000,000 | dead letter, reason 11 |
 | 1 Jan 09:30 | record byte 32 is 1 | dead letter, reason 11 |
 | 1 Jan 09:30 | record byte 84 is 1 | dead letter, reason 11 |

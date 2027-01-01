@@ -68,4 +68,6 @@ def value(rec):
     msg[8:12] = rec[84:88]                                  # entry mode, evidence byte, the two bytes kept for a counter
     msg[12:24] = rec[64:76]                                 # account_slot, approval_slot, merchant
     msg[24:40] = rec[24:40]                                 # primary_value, secondary_value
+    if any(rec[97:100]):                                    # kind and first, which version 13 gives a meaning
+        msg += rec[97:100]
     return hmac256(msg, STATES)[:8]

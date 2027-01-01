@@ -1347,7 +1347,7 @@ Byte 1 of an APPROVAL slot lies in the mask of `card.issuer` at every version. O
 
 ### 14.3 The key and the hash
 
-HMAC-SHA-256 begins with two blocks that hold nothing but the key. They are hashed once, when the operator is built, and the two states of 32 bytes each are run constants like the others (`NC-GYM-CARD-ENGINE-OPS-177`). A value then takes two blocks: one for the message with its padding, one for the outer hash. No allocation is made for it (`NC-GYM-CARD-ENGINE-OPS-178`), and no panic is possible, whatever the record holds (`NC-GYM-CARD-ENGINE-OPS-179`).
+HMAC-SHA-256 begins with two blocks that hold nothing but the key. They are hashed once, when the operator is built, and the two states of 32 bytes each are run constants like the others (`NC-GYM-CARD-ENGINE-OPS-177`). A value then takes two blocks: one for the message with its padding, one for the outer hash. That holds for the 43 bytes of a leg with a mark of version 13 as well (`FRONT-012`). `value` needs no version for them: a leg of an earlier version that is let in has zeros there. No allocation is made for it (`NC-GYM-CARD-ENGINE-OPS-178`), and no panic is possible, whatever the record holds (`NC-GYM-CARD-ENGINE-OPS-179`).
 
 - **The hash** is that of the crate `sha2`, which the package has already for the digests of files. The keyed construction is written out in module `wire`, since the two saved states are the point of it and no crate for it is in the workspace.
 - **The comparison** takes all eight bytes at once. It needs no constant time: the key is printed in the rules, and nothing here is a secret.
@@ -1414,7 +1414,7 @@ Disputes are the rules of `../rules/disputes-design.md`. They bring two record k
 
 `card.edge` checks a dispute record as `../rules/disputes-specs.md` lists it (`NC-GYM-CARD-ENGINE-OPS-191`), and a record of any other kind on a DISPUTE slot (`NC-GYM-CARD-ENGINE-OPS-192`). `card.issuer` writes the leg into bytes `0..27` of the slot (`NC-GYM-CARD-ENGINE-OPS-193`). `card.network` and `card.limit` pass both kinds untouched (`NC-GYM-CARD-ENGINE-OPS-194`).
 
-- **Masks.** Bytes `0..27` lie in the zone of `card.issuer` on every slot (`../rules/rules-design.md` §4.1), so no mask changes. Bytes `32..40` lie in the zone of `card.network`. No operator writes there on a DISPUTE slot (`NC-GYM-CARD-ENGINE-OPS-195`); settlement writes bytes `32..36` while no operator runs, and nobody writes `36..40`.
+- **Masks.** Bytes `0..27` lie in the zone of `card.issuer` on every slot (`../rules/rules-design.md` §4.1), so no mask changes. Bytes `32..40` lie in the zone of `card.network`. No operator writes there on a DISPUTE slot (`NC-GYM-CARD-ENGINE-OPS-195`); settlement writes them while no operator runs.
 - **No egress.** A dispute record that passes is dropped, like a payment.
 - **The rest is as before.** Records of the other kinds have the effect of version 10 (`NC-GYM-CARD-ENGINE-OPS-196`). A record that reaches the operator without the check of `card.edge` does no harm beyond its own bytes (`NC-GYM-CARD-ENGINE-OPS-197`).
 
@@ -1425,7 +1425,7 @@ A step follows the order of `DISP-042` (`NC-GYM-CARD-ENGINE-TICK-111`).
 | Slot | Also written at `R >= 11` |
 |---|---|
 | REFUND | `28..32` (`debit`) |
-| DISPUTE | `27..36`, `40..64` |
+| DISPUTE | `27..64` |
 
 On LEDGER a dispute changes `posted_balance`, `interest_sum` and `grace`, which settlement writes already. No other byte is added (`NC-GYM-CARD-ENGINE-TICK-112`).
 

@@ -284,7 +284,7 @@ class Model:
     def application(self, r):
         h, k, x = u(r, 16, 4), u(r, 20, 2), int.from_bytes(r[24:32], 'little', signed=True)
         first, slot, most, _ = RECORDS.get(k, (TOP, None, 0, None))
-        least = 0 if self.R >= 13 and (k in LEGS and r[97] == 2 or k == 7) else 1
+        least = 0 if self.R >= 13 and (k in LEGS and r[97] == 2 or k == 7) or self.R >= 17 and k == 17 else 1
         if self.R < first or not r[44] & 1 or not self.OPEN_NS <= u(r, 8, 8) < self.END_NS or not least <= x <= most or self.kind(h) != slot:
             return False
         if any(any(r[b] for b in places) for kind, first, last, places in ZERO if kind == k and first <= self.R <= last):
@@ -546,7 +546,7 @@ class Model:
         if f.cls:
             f.good = self.good(s, f.cls, r)
         kind, lock = self.word(s, CARD)[1::3]
-        f.controlled = x > s.card_left or kind in (6, 7) and lock != u(r, 72, 4)
+        f.controlled = 0 < x > s.card_left or kind in (6, 7) and lock != u(r, 72, 4)
         asked = f.routed and (f.good or f.cls == CARD)      # the network passes it on, or answers it for want of an answer in time
         if asked and f.late and f.cls != CARD:
             f.network_yes = self.network_yes(s, n, x)
@@ -879,14 +879,28 @@ class Model:
                 standing = sum(y for y, _ in won) - taken
                 r.debit = min(standing, max(0, T + x + standing - q.posted))
                 led.posted_balance += r.debit
-                e = q.posted - in_cycle - (T - taken - T_new) - sum(y for y, new in won if not new)
-                r.new_part = max(0, min(in_cycle - T_new - sum(y for y, new in won if new), x - r.debit - max(0, e)))
+                off = x - r.debit
+                old = max(0, q.posted - in_cycle - (T - taken - T_new) - sum(y for y, new in won if not new))
+                young = max(0, in_cycle - T_new - sum(y for y, new in won if new))
+                idle = [0, 0]                               # what open disputes are about goes last, the older first: DISP-165
+                for d in self.disputes(a):
+                    if d.approval_slot == r.approval_slot and d.state == DISPUTED:
+                        idle[d.shown_on == c] += d.disputed - d.refunded
+                for size in old - min(old, idle[0]), young - min(young, idle[1]), min(old, idle[0]), min(young, idle[1]):
+                    idle.append(min(size, off))
+                    off -= idle[-1]
+                r.new_part = idle[3] + idle[5]
             else:
                 r.new_part = max(0, min(in_cycle - T_new, x - max(0, q.posted - in_cycle - (T - T_new))))
             r.marks = NOT_POSTED if q.posted == 0 else OVER_REFUNDED if q.posted < T + x else 0
         if 1 <= c <= self.C and self.statement(a, c - 1).due_day < self.first:
             r.marks |= AFTER_TEST
         r.state, r.credited_cycle, r.credited_day = 1, c, (self.S - 1) // DAY_NS
+        if self.R >= 11 and r.approval_slot:                # DISP-167
+            left = self.left(a, r.approval_slot)
+            for d in self.disputes(a):
+                if d.approval_slot == r.approval_slot and d.state == DISPUTED and d.disputed - left > d.refunded:
+                    d.refunded = d.disputed - left
 
     def kept(self, a, led):
         """`u` of REFUND-086: what this step posted, less what the refunds of the cycle have given back of it."""
@@ -1025,7 +1039,7 @@ class Model:
             and (g == v or day <= self.statement(a, g).cut_day)
         posting = not of_purchase or self.at(d.approval_slot).posted and self.at(d.approval_slot).parts >> d.part & 1
         room = d.claim_amount if not of_purchase else self.left(a, d.approval_slot) \
-            - sum(e.disputed for e in others if e.state == DISPUTED and e.approval_slot == d.approval_slot)
+            - sum(e.disputed - e.refunded for e in others if e.state == DISPUTED and e.approval_slot == d.approval_slot)
         for state, applies in ((NOT_OPEN, self.auth(a).status != 1), (NO_SUCH_POSTING, not shown or not posting), (DUPLICATE, again),
                                (TOO_LATE, d.reason != UNAUTHORIZED and g < v and r > self.statement(a, g).cut_day + 60), (NOTHING_LEFT, room <= 0)):
             if applies:
@@ -1041,7 +1055,7 @@ class Model:
     def end_dispute(self, a, d, state, wrong, day, summed):
         """Ends a dispute of which `wrong` was found wrong; `summed`: the last day whose addition is in LEDGER.interest_sum."""
         led = self.ledger(a)
-        x = min(wrong, self.left(a, d.approval_slot)) if d.reason != NOT_CREDITED else wrong                # DISP-143
+        x = min(wrong, self.left(a, d.approval_slot), d.disputed - d.refunded) if d.reason != NOT_CREDITED else wrong                # DISP-143
         before = self.book(a).kept() if wrong else None
         d.state, d.closed_cycle = state, led.cycles_closed
         if wrong:
@@ -1068,10 +1082,11 @@ class Model:
             fall = now.weighed(v, False, summed, ([], older), ([], every), lambda e: e.shown_on == v and e.reason != NOT_CREDITED)
         led.interest_sum, led.grace = max(0, led.interest_sum - fall), first1 * FROM_START | second1 * NOT_IN_FULL
 
-    def set_aside(self, a, d, ds, most, below):
+    def set_aside(self, a, d, ds, most, below, i=None):
         """What the disputes ds keep out of the balance of day d: at most `most(approval)` of a purchase; `below`: beside what they have credited."""
         book, found = self.book(a), disputes_refunds.found
-        out = disputes_refunds.left_out([e for e in ds if book.aside_on(e, d)], [e for e in ds if found(e) and e.state != DISPUTED], lambda app: most(book, app))
+        out = disputes_refunds.left_out([e for e in ds if book.aside_on(e, d)], [e for e in ds if found(e) and e.state != DISPUTED], lambda app: most(book, app),
+                                        lives=book.lives(i, d if i is None else None))
         won = lambda app: sum(e.credited for e in ds if (e.approval_slot if e.reason != NOT_CREDITED else 0) == app) if below else 0
         return sum(max(0, x - won(app)) for app, x in out.items())
 
@@ -1101,7 +1116,7 @@ class Model:
                 ds = [e for e in self.disputes(a) if DISPUTED <= e.state <= WITHDRAWN]
                 missing = sum(e.credited for e in ds if e.reason == NOT_CREDITED and e.shown_on == v)
                 shown = [e for e in ds if e.shown_on <= i or e.reason == NOT_CREDITED]
-                unpaid = book.owed(i, v) - paid - missing - self.set_aside(a, d, shown, lambda book, app: book.charged(i, app), True)
+                unpaid = book.owed(i, v) - paid - missing - self.set_aside(a, d, shown, lambda book, app: book.charged(i, app), True, i)
                 led.interest_sum += max(0, unpaid) * (d + 1 - z.cut_day)
             led.grace |= NOT_IN_FULL
         led.cycle_late_fee = fee or led.cycle_late_fee

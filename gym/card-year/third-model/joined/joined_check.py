@@ -4,6 +4,8 @@ python3 joined_check.py examples [PAGE]     every example of every version on bo
 python3 joined_check.py later               the examples of versions 11 and 13 at every later version up to 20, on both models
 python3 joined_check.py cases               the cases of joined_cases.py, in which rules of several versions meet
 python3 joined_check.py raised              raises each number in the results of P24 and B19 by one, one at a time: each is noticed
+python3 joined_check.py beside [N [FIRST [R]]]   N runs of refunds beside disputes, at version R (11): the table after every day, at 11 also
+                                            against the model of ../disputes/disputes_refunds.py
 python3 joined_check.py compare [N [FIRST [FOLDER]]]   N streams of each folder's own generator on both models: the table and the outputs
                                             after every record; at the end also against model A of that folder, which was written for
                                             its version: only the fields of versions that it does not have may differ.  A
@@ -95,6 +97,35 @@ def raised():
     return ok
 
 
+def beside(n=200, first=0, R=11):
+    """N seeded runs of refunds beside disputes (../disputes/disputes_refunds.py): the table after every day on both models, at version 11
+    also against the model of that folder."""
+    lane, wrong, days = ex.beside, [], 0
+    plain = lane.Model
+    for kind, fields in lane.FIELDS.items():                # models of other folders lay these slots out anew
+        lane.F[kind].update(fields)
+    at = joined_a.Model(**{**lane.RUN, 'R': R})
+    kind = lambda h, i: (at.kind(h), i)                     # network_next and the mark of the entry are not in the lane's model
+    for seed in range(first, first + n):
+        told = []
+        for make in [plain] * (R == 11) + [*(lambda make=make, **par: ex.Beside(make, {**par, 'R': R}) for make in MODELS.values())]:
+            lane.Model, tables = make, []
+            try:
+                lane.play(lane.drawn(seed), look=lambda m, day: tables.append(bytes(m.m.t) if hasattr(m, 'm') else b''.join(bytes(m.slot(h).b) for h in range(m.slot_count))), **lane.HIGH)
+            finally:
+                lane.Model = plain
+            told.append(tables)
+        days += len(told[-1])
+        for d, tables in enumerate(zip(*told)):
+            odd = [(h, i) for h in range(0, len(tables[0]), 64) for i in range(64) if len({t[h + i] for t in tables}) > 1
+                   and (len({t[h + i] for t in tables[-2:]}) > 1 or kind(h // 64, i) not in (('AUTH', 36), ('APPROVAL', 1)))]
+            if odd:
+                wrong.append((seed, 'day %d' % (d + 1), sorted({kind(h // 64, i) for h, i in odd})[:6]))
+                break
+    print('refunds beside disputes at version %d: %d runs, %d days, %d where the models differ' % (R, n, days, len(wrong)), *wrong[:3])
+    return not wrong
+
+
 def parameters(par):
     """A stream's parameters, with those it does not name set to what its models did without them."""
     p = {'F': 0, 'D': 0, **{n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_') and par['R'] > 20}, **par}
@@ -170,6 +201,6 @@ def compare(n=20, first=0, folder=''):
 
 if __name__ == '__main__':
     command, *rest = sys.argv[1:] or ['cases']
-    done = {'examples': examples, 'later': later, 'cases': cases, 'raised': raised, 'compare': compare}[command](*(int(x) if x.isdigit() else x for x in rest))
+    done = {'examples': examples, 'later': later, 'cases': cases, 'raised': raised, 'compare': compare, 'beside': beside}[command](*(int(x) if x.isdigit() else x for x in rest))
     print(command, 'ok' if done else 'FAILED')
     sys.exit(not done)

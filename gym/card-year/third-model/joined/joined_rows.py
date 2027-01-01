@@ -31,13 +31,18 @@ def reader(cell):
         return lambda k: getattr(k, act)(0, num(m[2]), num(m[3]), *more)
     if m := re.fullmatch(f'`REFUND` account 0, refund {n} of request {n}, {n}', cell):
         return lambda k: k.refund(0, num(m[1]), num(m[2]), num(m[3]))
-    m = re.fullmatch(f'request: account 0, request {n}, {n}(?:, `answer_ms` (never|{n}))?(?:, (contactless|keyed|online))?'
+    if m := re.fullmatch(f'`DISPUTE_CLAIM` account 0, dispute {n} about request {n}, {n}, posted on 1 January, statement 0', cell):
+        return lambda k: k.claim(0, num(m[1]), num(m[2]), num(m[3]), 1, 0)
+    if m := re.fullmatch(f'`DISPUTE_VERDICT` account 0, dispute {n}, for the cardholder, {n}', cell):
+        return lambda k: k.verdict(0, num(m[1]), num(m[2]))
+    m = re.fullmatch(f'request: account 0, request {n}, {n}(?:, (estimate)|, extends request {n})?(?:, `answer_ms` (never|{n}))?(?:, (contactless|keyed|online))?'
                      '(?:, (first token|virtual card|by the card itself; its `AUTH_RECORD` by the virtual card))?( with a wrong value)?', cell)
-    ms = 0 if not m[3] else NEVER if m[3] == 'never' else num(m[3])
-    cls = {None: 0, 'first token': 1, 'virtual card': 3}.get(m[6])
+    ms = 0 if not m[5] else NEVER if m[5] == 'never' else num(m[5])
+    mark = (1, 0) if m[3] else (2, num(m[4])) if m[4] else (0, 0)
+    cls = {None: 0, 'first token': 1, 'virtual card': 3}.get(m[8])
 
     def ask(k):
-        made = lambda cls: k.ask(0, num(m[1]), num(m[2]), ENTRIES[m[5]], ms, cls, wrong=bool(m[7]))
+        made = lambda cls: k.ask(0, num(m[1]), num(m[2]), ENTRIES[m[7]], ms, cls, wrong=bool(m[9]), mark=mark)
         return made(cls) if cls is not None else [made(0)[0], made(3)[1]]
     return ask
 
@@ -48,7 +53,7 @@ def state(cell, g):
     for part in cell.split('; '):
         head, rest = part.split(': ', 1)
         kind, h = head.split()
-        n = int(h) - {'APPROVAL': g.P0, 'REFUND': g.Q0}.get(kind, int(h))
+        n = int(h) - {'APPROVAL': g.P0, 'REFUND': g.Q0, 'DISPUTE': g.D0}.get(kind, int(h))
         pairs = re.findall(r'`(\w+)` (?:`(0x[0-9a-f]+)`|(−?[\d,]*\d))', rest)
         assert ', '.join('`%s` %s' % (f, '`%s`' % x if x else v) for f, x, v in pairs) == rest and kind == g.kind(int(h)), cell
         out.update({(kind, 0, f, n): int(x, 16) if x else num(v) for f, x, v in pairs})
@@ -61,7 +66,7 @@ def cases(R=0):
     for sec in re.split(r'^## ', text, flags=re.M)[1:]:
         for ex in re.split(r'^### ', sec, flags=re.M)[1:]:
             name = ex.split('. ')[0]
-            if not re.fullmatch(r'[MWTU]\d+', name):
+            if not re.fullmatch(r'[MWTUX]\d+', name):
                 continue
             run = re.search(r'^Run: (.*)$', ex, re.M)
             par = {} if run else dict(COMMON)
@@ -78,7 +83,7 @@ def cases(R=0):
                     asks = what.startswith('request')
                     rows.append((when, reader(what), OUTCOMES[outcome], *[DEAD if outcome == 'refused' else DROPPED] * asks))
             out[name] = (par, gap and gap.groups(), rows)
-    assert len(out) == 34, sorted(out)
+    assert len(out) == 39, sorted(out)
     return out
 
 

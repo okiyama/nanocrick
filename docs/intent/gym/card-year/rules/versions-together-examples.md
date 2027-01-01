@@ -8,15 +8,16 @@ Each example here needs the rules of two or more rules versions at once, so that
 | W01 to W11 | what a virtual card gets back with reversals and clearing in parts | 20 |
 | T1 to T14 | reversals beside an issuer that answers late or never | 17 |
 | U1 | a request with a wrong proof while the issuer is silent | 17 |
+| X1 to X5 | extending requests beside the issuer's late answer, a virtual card, a refund and a dispute | 13, 17 and 20 |
 
 **Common to all examples**, unless one says otherwise:
 
-- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. M1 to M8 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
-- The slots of account 0 are AUTH 1, LEDGER 3, `statement(0, 0)` 5 and APPROVAL `7 + n` for request `n`. With `N = 4` and `F = 1` the REFUND slot of account 0 is 15.
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. M1 to M8 and X1 to X5 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
+- The slots of account 0 are AUTH 1, LEDGER 3, `statement(0, 0)` 5 and APPROVAL `7 + n` for request `n`. With `N = 4` and `F = 1` the REFUND slot of account 0 is 15, and with `D = 1` beside it the DISPUTE slot is 17.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant, and a CHECKPOINT after each one at 00:00. They are not listed.
 - "Request:" stands for the two authorization legs, which go to issuer 1. They read the chip and carry the correct value for it, unless the row names another entry; `answer_ms` is 0 where the row names none, and "never" is 4,294,967,295. From version 20 on "virtual card" is the number of class 3 of the account.
 - "Dropped" means accepted without output, "**emitted**" that the decision leg went out, and "refused" two dead letters of reason 11. A row **state** gives fields after every record above it and every TICK up to its time.
-- `REVERSAL` states the total taken back so far. `state` is 1 open, 2 cleared, 3 declined, 4 expired and 5 reversed. In `legs`, 1 is the record leg, 4 the report and 32 a reversal; in `flags`, 1 is `NO_APPROVAL`, 2 `OVER_CLEARED`, 4 `AFTER_END` and 32 `UNREPORTED`.
+- `REVERSAL` states the total taken back so far. `state` is 1 open, 2 cleared, 3 declined, 4 expired, 5 reversed and 6 served. In `legs`, 1 is the record leg, 4 the report and 32 a reversal; in `flags`, 1 is `NO_APPROVAL`, 2 `OVER_CLEARED`, 4 `AFTER_END` and 32 `UNREPORTED`.
 
 ## Single sentences
 
@@ -553,3 +554,97 @@ The run has `R = 17`. The value that proves the card is wrong, in a request with
 | **1 Jan 10:00** | **state** | APPROVAL 7: `state` 0, `response` 0, `legs` 0, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
 | 1 Jan 10:30 | request: account 0, request 0, 20,000 | **emitted** |
 | **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `response` 1, `hold` 20,000; AUTH 1: `open_to_buy` 30,000 |
+
+## Extending requests beside later versions
+
+An *estimate* is a request whose amount can still be raised, and a request that *extends* it adds to it, also for 0, which only renews its term (`approval-kinds-design.md` §2).
+
+### X1. A late answer to an extension for 0
+
+Run: `R = 17`.
+
+The issuer answers the extension after nine seconds. Its answer has the amount 0 as the request has, and is accepted (`LIFE-218`). It is a yes, so the log entry becomes 12 and nothing is reserved (`STANDIN-130`, `STANDIN-131`). The step confirms the extension by it, and it joins: no money moves, and the term of the estimate starts anew at 11:00.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 30,000, estimate | **emitted** |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 1, `hold` 30,000, `settled_s` 122,400 |
+| 1 Jan 10:30 | request: account 0, request 1, 0, extends request 0, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 10:30:09 | `LATE_ANSWER` account 0, request 1, 0 | dropped |
+| **1 Jan 10:30:09** | **state** | AUTH 1: `decision_log` `0xc`, `holds_window` 0 |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `hold` 30,000, `settled_s` 126,000; APPROVAL 8: `state` 6, `response` 12 |
+
+### X2. The same on an account over its limit
+
+Run: `R = 17`.
+
+A charge without an approval leaves the account 40,000 over what it may owe. The late answer asks whether 0 is at most `open_to_buy − holds_window`, which is below 0, so it is a late no and changes nothing (`STANDIN-129`). In time the same request would have been approved (`LIFE-154`). The network's approval stands all the same, and the extension joins with its report, an hour later than in X1.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 30,000, estimate | **emitted** |
+| 1 Jan 09:40 | `CLEARING` account 0, request 3, 60,000, part 0, `more` 0 | dropped |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 1, `hold` 30,000, `settled_s` 122,400; AUTH 1: `open_to_buy` −40,000 |
+| 1 Jan 10:30 | request: account 0, request 1, 0, extends request 0, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 10:30:09 | `LATE_ANSWER` account 0, request 1, 0 | dropped |
+| **1 Jan 10:30:09** | **state** | AUTH 1: `decision_log` `0x6`, `holds_window` 0 |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `settled_s` 122,400; APPROVAL 8: `state` 0, `response` 6 |
+| 1 Jan 11:10 | `ADVICE` account 0, request 1, 0 | dropped |
+| **1 Jan 12:00** | **state** | APPROVAL 7: `state` 1, `hold` 30,000, `settled_s` 129,600; APPROVAL 8: `state` 6, `response` 6 |
+
+### X3. An extension for 0 on a virtual card that is overdrawn
+
+Run: `R = 20`.
+
+A charge under an approval that was taken back leaves 10,000 less than nothing on the card. The extension for 0 takes nothing from it and is approved (`ENTRY-017`), as it is on an account over its limit (`LIFE-154`). One for 1 cent is declined by the card.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:10 | request: account 0, request 0, 10,000, online, virtual card | **emitted** |
+| 1 Jan 09:20 | `REVERSAL` account 0, request 0, 10,000 | dropped |
+| 1 Jan 10:10 | request: account 0, request 1, 10,000, estimate, online, virtual card | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 10,000, part 0, `more` 0 | dropped |
+| **1 Jan 11:00** | **state** | AUTH 1: `card_left` −10,000; APPROVAL 8: `state` 1, `hold` 10,000, `settled_s` 126,000 |
+| 1 Jan 11:10 | request: account 0, request 2, 0, extends request 1, online, virtual card | **emitted** |
+| 1 Jan 11:20 | request: account 0, request 3, 1, extends request 1, online, virtual card | dropped |
+| **1 Jan 12:00** | **state** | AUTH 1: `card_left` −10,000; APPROVAL 8: `state` 1, `hold` 10,000, `settled_s` 129,600; APPROVAL 9: `state` 6, `response` 1; APPROVAL 10: `state` 3, `response` 10 |
+
+### X4. Cleared, refunded and disputed under two numbers
+
+Run: `R = 13`, `F = 1`, `D = 1`.
+
+A merchant clears the extension under its own number, although its amount has joined the estimate (`approval-kinds-design.md` §7.5). Then the 25,000 of the purchase come back under the first number, and the cardholder disputes the 10,000 under the second. Refunds and disputes meet by number, so neither sees the other: the refund goes beyond what number 0 has posted, and the dispute finds its 10,000 untouched. Both count in full, and the cardholder has 35,000 for a purchase of 25,000.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 15,000, estimate | **emitted** |
+| 1 Jan 10:30 | request: account 0, request 1, 10,000, extends request 0 | **emitted** |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `hold` 25,000, `request_amount` 25,000; APPROVAL 8: `state` 6, `request_amount` 0 |
+| 1 Jan 11:10 | `CLEARING` account 0, request 0, 15,000, part 0, `more` 0 | dropped |
+| 1 Jan 11:20 | `CLEARING` account 0, request 1, 10,000, part 0, `more` 0 | dropped |
+| **1 Jan 12:00** | **state** | APPROVAL 7: `state` 2, `posted` 15,000; APPROVAL 8: `state` 6, `posted` 10,000, `flags` 0; LEDGER 3: `posted_balance` 25,000 |
+| 1 Jan 12:10 | `REFUND` account 0, refund 0 of request 0, 25,000 | dropped |
+| 1 Jan 13:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 1, 10,000, posted on 1 January, statement 0 | dropped |
+| 1 Jan 13:20 | `DISPUTE_VERDICT` account 0, dispute 0, for the cardholder, 10,000 | dropped |
+| **1 Jan 14:00** | **state** | REFUND 15: `marks` 1; DISPUTE 17: `state` 2, `credited` 10,000, `refunded` 0; LEDGER 3: `posted_balance` −10,000 |
+
+### X5. A join takes an amount out of a block
+
+Run: `R = 17`.
+
+The network approves an extension of 10,000 and reports it, and nothing is lost. The extension joins an estimate that the issuer had approved, and its own amount becomes 0. When the block ends, the sum of its approvals is 0 and the network's sum 10,000, so `standin_breaks` rises (`STANDIN-151`). With extending requests the count is no sign of a lost report (`approval-kinds-design.md` §17).
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 15,000, estimate | **emitted** |
+| 1 Jan 10:30 | request: account 0, request 1, 10,000, extends request 0, `answer_ms` never | **emitted** |
+| 1 Jan 10:40 | `ADVICE` account 0, request 1, 10,000 | dropped |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `hold` 25,000; APPROVAL 8: `state` 6, `request_amount` 0; AUTH 1: `standin_sum` 10,000, `standin_count` 1 |
+| 1 Jan 11:30 | request: account 0, request 2, 1,000 | **emitted** |
+| **2 Jan 00:30** | **state** | AUTH 1: `standin_sum` 0, `standin_count` 0; WORLD 0: `standin_breaks` 1 |

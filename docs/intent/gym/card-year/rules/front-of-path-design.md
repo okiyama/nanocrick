@@ -93,6 +93,7 @@ The value is the first eight bytes of HMAC-SHA-256 (RFC 2104, with the hash of F
 | 20 | 4 | `merchant`, record bytes 72 to 75 |
 | 24 | 8 | `primary_value`, record bytes 24 to 31 |
 | 32 | 8 | `secondary_value`, record bytes 32 to 39, which are zero |
+| 40 | 3 | only from version 13 on, and only where one of them is not zero: `kind` and `first`, record bytes 97 to 99 |
 
 Numbers stand as they stand in the record, least significant byte first. The two legs of one request have the same message, because `category_code`, `domain_id`, `sequence_id` and the time are not in it.
 
@@ -104,9 +105,8 @@ Numbers stand as they stand in the record, least significant byte first. The two
 
 | Changed | Effect |
 |---|---|
-| account, request number, merchant, amount, mode, authentication | the value is wrong: refused |
+| account, request number, merchant, amount, mode, authentication, and from version 13 on `kind` and `first` | the value is wrong: refused |
 | `mcc` | none on the answer. The approval records the category that arrives |
-| `kind`, `first` (version 13) | the value stays correct. An estimate can be made a final request and the other way round, and an extending request can name another one (`approval-kinds-design.md` §13) |
 | `issuer` | the request is not routed, code 4 |
 | `timestamp_ns`, `sequence_id` | none on the answer. No rule compares a time with the value |
 | `answer_ms` | it decides who answers. This field is a fact of the stream about the issuer and no part of a message that a merchant sends, so no real message has a counterpart to protect |
@@ -275,7 +275,7 @@ Each is the card year's own.
 |---|---|---|
 | HR-F1 | Version number, and what it leaves alone | 10; the versions before keep every byte |
 | HR-F2 | Entry modes | six, with these numbers. "Wallet" is none of them: a phone is presented without contact, and what number it held is another fact |
-| HR-F3 | The evidence value | the first eight bytes of HMAC-SHA-256 over the 40 bytes of §4; no algorithm of a payment card |
+| HR-F3 | The evidence value | the first eight bytes of HMAC-SHA-256 over the message of §4; no algorithm of a payment card |
 | HR-F4 | The key | one constant for all runs and accounts, printed here |
 | HR-F5 | What proves itself | chip, contactless and a confirmed online checkout; nothing else can |
 | HR-F6 | A request that proves nothing | approved on credit alone and recorded as claimed |

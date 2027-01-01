@@ -40,7 +40,7 @@ class Card(standin.Card):
 
     def app_ok(self, rec, ts, dom_id, cat, val, sec, flags):
         self.late, self.wrote = self.v17 and cat == V, struct.unpack_from("<H", rec, 78)[0]
-        return super().app_ok(rec, ts, dom_id, 2 if self.late else cat, val, sec, flags)
+        return super().app_ok(rec, ts, dom_id, 2 if self.late else cat, val or int(self.late), sec, flags)
 
     def clearing(self, h, ts, val):
         if self.late:                                       # checked as a leg of its request, and no leg of it

@@ -170,6 +170,8 @@ An approval that is `PENDING` or was claimed without an approval has no excess. 
 | the settling rule took an amount from it in this step | `SERVED` |
 | otherwise | `REVERSED` |
 
+**A number that joined can still have a posting.** The source lets every clearing of a purchase name its first number. A merchant that clears the extension under the extension's own number instead has it posted there: of an estimate of 15,000 under number 0 and an extension of 10,000 under number 1, cleared with 15,000 and 10,000 each under its own number, number 1 is `SERVED` with 10,000 `posted` (X4 of `versions-together-examples.md`). Refunds and disputes meet by number (`disputes-design.md` §13.1), so a refund of 25,000 that names number 0 and a dispute of 10,000 about number 1 are not seen as one: both are credited in full, 35,000 for a purchase of 25,000.
+
 An extending request that this step confirmed and that is `SERVED` without having joined gets `UNMATCHED`. One that came after the final part is the usual case (example W10). One whose whole amount is used or freed in the very step that confirms it is marked as well, although it covered a claim (example W31).
 
 **Over-clearing** compares `posted` with what the number stands at after the settling, so a claim that another number covers carries no `OVER_CLEARED`. On an estimate that has expired it asks only in a step that posts something to it. Its `request_amount` has come down to what was used in time, so a reversal of the rest that comes after the end would otherwise put a claim over that was covered when it was made (example R6).
@@ -359,17 +361,17 @@ A merchant that takes more, claims late, sends an extension twice or claims unde
 | Payments, minimum payment, late fee, interest | None. A hold is owed by nobody, and an extension moves no money. A cycle close, a payment and a join in one step do not touch each other's fields |
 | Request limit | An extending request uses a place like any other |
 | Stand-in | The network can approve an extending request while the issuer is silent, within its own limits, like any request: it knows no kinds and cannot see what is named. The issuer learns of it by the advice, and the request joins in the step that confirms it. So an advice may carry the amount 0 (§4), and the network's sum can be 0 while its count is not (§10, VS2). A claim that is posted under a first number whose advice has not come closes the purchase, and nothing is held for it |
-| Stand-in over days, late answers | A block that ends compares the network's sum with the `request_amount` of the approvals of the block, and a join or the settling between numbers has changed these (§17) |
+| Stand-in over days, late answers | A block that ends compares the network's sum with the `request_amount` of the approvals of the block, and a join or the settling between numbers has changed these (§17). A late answer to an extension for 0 is accepted (`LIFE-218`). It is a yes like any other, except on an account that stands over its limit at that moment: there it is a late no (`STANDIN-129`), although the same answer in time would be a yes (`LIFE-154`). No money hangs on the difference. The network's approval stands, and the extension joins with its report |
 | Merchant refunds | A refund is credited with or without an authorization. The announcement that a merchant can send before a refund is not modelled (§14.1) |
 | Tokens and virtual card numbers | A virtual card for a single use ends at its first approval, and an extending request under it is refused with 9 like any other request. With an amount it would let a stolen number be used twice, since at intake a true extension cannot be told from a false one. One for 0 spends nothing; whether it should pass is open (§17). A stay needs a token or the card itself |
-| Limits by entry method | An extending request takes its points like any other, one for 0 the same number. The *use* of a marked approval is its hold and what is posted. A join moves a hold from one approval to another, and `card_left` follows the use of each marked one, so between two marked approvals it moves nothing |
+| Limits by entry method | An extending request takes its points like any other, one for 0 the same number. The *use* of a marked approval is its hold and what is posted. A join moves a hold from one approval to another, and `card_left` follows the use of each marked one, so between two marked approvals it moves nothing. An extension for 0 uses nothing and is not declined for a `card_left` below 0 (`ENTRY-017`) |
 | Acquirers | A mark for a charge under another merchant than the approved one has to be judged by the number it names. An extension is not compared |
 | Disputes and chargebacks | The kind, `OVER_CLEARED` and `AFTER_END` say whether a claim was covered and in time, which is what a chargeback for want of an authorization asks. **Need:** a claim of an estimate can be flagged `AFTER_END` or `OVER_CLEARED` although the network calls it in time or covered, in four cases: when the record of the extension came after the end of the hold (examples D4, W8), when the advice of it did, when the longest life cut the term short, and when a reversal meant for the old approval took the new hold (§7.7). The slot does not tell these claims from others. That area therefore has to read the records of the purchase, or to treat no claim of an estimate with an extending request as contestable for these flags alone |
 | A change of version inside a run | Possible, and not offered (§1) |
 
 The bytes 32 to 43 and 51 of APPROVAL, its byte 1, bit 2 of `legs` and bits 4 to 7 of `flags` are not used here.
 
-**The evidence value does not cover the mark.** Its message is that of `front-of-path-design.md` §4 and has neither `kind` nor `first`. Whoever can change a request on its way can therefore turn an estimate into a final request, and the proof stays good (§17).
+**The evidence value covers the mark.** `kind` and `first` stand behind the 40 bytes of the message (`front-of-path-design.md` §4) wherever one of them is not 0 (`FRONT-012`), so whoever turns an estimate into a final request on its way, or the other way round, or lets an extending request name another one, makes the proof wrong. A request without kind and `first` has the message of 40 bytes that it has at version 12, and the same value (`LIFE-138`).
 
 ## 14. House Rules and Sources
 
@@ -483,6 +485,11 @@ The lines are in `approval-kinds-specs.md`; the numbers stand for `NC-GYM-CARD-R
 3. Whether an extension should be compared with the merchant of the request it names.
 4. Whether an issuer should look at the first approval before it answers an extension. That needs the approvals in sight at intake.
 5. Whether an extending request for 0 should pass on a virtual card for a single use that is used up. It is refused with 9.
-6. Whether the comparison at the end of a block of stand-in should take the amounts of the records and not `request_amount`. It takes `request_amount`, so a join of an approval of the block with one outside it, or one that is not compared, shows as a break (`WORLD.standin_breaks`).
-7. Whether a late answer (version 17) to an extending request for 0 should be accepted. It is dead-lettered for its amount.
-8. Whether the evidence value should cover `kind` and `first`.
+6. Where the comparison at the end of a block of stand-in (`STANDIN-151`) gets the recorded amounts of the approvals from. It should take them: it takes `request_amount`, so an extension of more than 0 that joined an approval outside its block shows as a break, and `WORLD.standin_breaks` is no sign of a lost report where requests are extended. No field has the amount after the join. What each way costs:
+
+   | Way | Price |
+   |---|---|
+   | The recorded amount stays on the slot | 4 bytes of APPROVAL for each approval. None are free: 32 to 43 are held or used by other versions |
+   | The sum of what joins and settlings have moved into and out of the open block, kept for the account | 4 bytes of AUTH or LEDGER, which are not free either, and a rule for each place that moves an amount |
+   | Only the number of approvals is compared where the block has an extending request | No byte. A report that names a wrong amount, or comes for 0, is then not seen in such a block |
+   | As it stands | No byte and no rule. Every extension for more than 0 that the network approves and that joins outside its block adds 1 |

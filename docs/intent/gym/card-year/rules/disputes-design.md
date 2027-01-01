@@ -128,7 +128,7 @@ A repeated record changes nothing. A second, different one for the same place is
 | 28 to 31 | `disputed` | settlement |
 | 32 to 33 | `turn`: 1 for the first dispute opened about its money, 2 for the second, and so on | settlement |
 | 34 to 35 | `beside`: the `turn` of the dispute about the same money that was open when this one was opened, 0 without one | settlement |
-| 36 to 39 | reserved for the network's side | — |
+| 36 to 39 | `refunded`: what refunds have used up of `disputed` while the dispute was open (§13.1), 0 without one | settlement |
 | 40 to 47 | `interest_credited`, an `i64` | settlement |
 | 48 | `state` | settlement |
 | 49 | `closed_cycle`, the cycle in which the dispute ended | settlement |
@@ -416,7 +416,7 @@ V1 to V30, VL1 to VL5, VS1 to VS6, VP1 to VP8, VI1 to VI6, VR1 to VR8 and VF1 to
 | Id | In version 11 |
 |---|---|
 | V2, V3, V4 | the credits of disputes are taken off the balance, and what a refund gave back of one is added (`DISP-113`) |
-| V13 | bytes 36 to 39 of a DISPUTE slot are 0; bit 2 of `flags` and bytes 28 to 31 of a REFUND slot have a meaning |
+| V13 | bit 2 of `flags` and bytes 28 to 31 of a REFUND slot have a meaning |
 | V19 | the fee in the minimum is the kept fee |
 | V20, V24, V25 | the mark and the fee are those of the smaller minimum, after refunds and disputes |
 | VR1 | a `debit` stands only on a credited refund that names an approval, is no more than the refund less its new part, and all that name one approval are together no more than its disputes credited (`DISP-164`) |
@@ -481,20 +481,23 @@ Each of them is shown by an example. A comparison with a program that was writte
 
 ### 13.1 A Refund of a Disputed Purchase
 
-A refund is the merchant's money, a credit after a dispute the issuer's. Both can concern one purchase, and the same money must come off once. Six rules join them; T1 to T6 are their names in `disputes-refunds-examples.md`.
+A refund is the merchant's money, a credit after a dispute the issuer's. Both can concern one purchase, and the same money must come off once. Nine rules join them, T1 to T9 in `disputes-refunds-examples.md`. The first seven have a paragraph each here; T8 stands in the fifth and T9 in the first.
 
-1. **One figure (T1).** What is left of an approval is what was posted, less what its refunds take off, less what its ended disputes credited (`DISP-142`, `REFUND-083`). A claim is about at most that, less its open disputes. A claim after a refund in full ends in state 11 (RD4).
+1. **One figure (T1).** What is left of an approval is what was posted, less what its refunds take off, less what its ended disputes credited (`DISP-142`, `REFUND-083`). A claim is about at most that, less what its open disputes can still credit. A claim after a refund in full ends in state 11 (RD4).
 2. **The refund first (T2).** The old part of a refund comes off what a statement asks for. For the disputes about the same purchase no more comes off beside it than what the statement still charges for the purchase (`DISP-139`, `DISP-161`, `DISP-162`). Of 150,000 with a purchase of 100,000 in dispute that came back in full, 50,000 stay due, and not nothing (RD1). Where both have room, both come off: a refund may be for another fault than the dispute, and what is in dispute need not be paid (RD3).
-3. **The credit (T3).** A dispute that ends credits at most what the first figure leaves at that moment (`DISP-143`), down to 0.
+3. **The credit (T3).** A dispute that ends credits at most what the first figure leaves at that moment (`DISP-143`), down to 0, and at most what the refunds have left of its own amount (T7).
 4. **The charges (T4).** The kept book leaves out the whole amount that was *found wrong*, also the part that the merchant returned meanwhile (`DISP-160`): 1026.13(e)(1) asks for the charges on the disputed amount, whoever returned it. No byte is needed for it, since the state, `disputed` and `verdict_amount` say it. So a dispute can credit 0 and still give back a late fee and interest (RD6, RD10).
-5. **A purchase of the running cycle (T5).** The sum of a cycle that is free of interest so far takes a new purchase off once, for the refund first and for the dispute only as far as something remains (`DISP-163`, `DISP-165`; RD7).
+5. **A purchase of the running cycle (T5).** The sum of a cycle that is free of interest so far takes a new purchase off once, for the refund first and for the dispute only as far as something remains (`DISP-163`, `DISP-165`; RD7). Of a purchase with money on a statement and in the running cycle a refund takes first what nobody disputes, the older money before the newer, and then what is in dispute (RD14). Otherwise new money that the balance no longer has would go on bearing interest.
 6. **A refund after the credit (T6)** counts in full, as every refund does. The step that credits it takes back what refunds and credits together are above the posting, at most the credits that still stand, and writes that amount into `REFUND.debit` (`DISP-155` to `DISP-159`; RD5, RD9). It is the first figure read in the other order: otherwise the cardholder's money would depend on which came first. The DISPUTE slot does not change, and fees and interest that came back stay with the cardholder. Comment 13(c)(2)-2 lets a creditor take its credit back when the merchant has credited the same error; that the step does it by itself is HR-D15.
+7. **The refund that came first (T7).** A refund that leaves less of the purchase than an open dispute is about has returned a part of what is in dispute. The step that credits it writes that part into `refunded` (`DISP-167`), and the dispute can credit no more than the rest (`DISP-143`), also when a later part has been posted meanwhile. So the day of the verdict does not matter: of 100,000 disputed and refunded, and a later part of 100,000 that nobody disputes, the later part stays owed whether the verdict comes before or after it (RD12). From the refund on, what was returned is no longer set aside either (`DISP-168`): the later part is asked for and bears interest as every purchase does. The days before the refund, and the statements that it came too late for, keep the whole amount (T4).
 
 A step credits the payments first, then the refunds in ascending number, then takes in the claims and then the verdicts (`DISP-042`). A refund and a verdict of one step give the same balance in either order. Which of `credited` and `debit` holds the amount depends on it.
 
 What a refund does to a due test that was already made stays as `refunds-design.md` §7.4 has it, also when a later credit judges the statement again: a refund that came after the test (`AFTER_TEST`) is not put in its place (`DISP-161`).
 
-**What the table cannot say.** What a statement still charges for a purchase is known from the table as long as at most one later cycle has posted to it: `last_cycle_posted` is that cycle's amount (`refunds-design.md` §5.2). For a purchase that clears in parts over three cycles or more the figure for an older statement is too high by the parts of the cycles between, and a credit given after the last part can then bring back more than its charges, in the cardholder's favour. The invariants that read the kept book are not judged for such an account (`DISP-166`).
+**What the table cannot say.** What a statement still charges for a purchase is known from the table as long as at most one later cycle has posted to it: `last_cycle_posted` is that cycle's amount (`refunds-design.md` §5.2). For a purchase that clears in parts over three cycles or more the figure for an older statement is too high by the parts of the cycles between, and a credit given after the last part can then bring back more than its charges, in the cardholder's favour. A day is right in the same bounds (`DISP-163`). The invariants that read the kept book are not judged for such an account (`DISP-166`).
+
+One further effect stays, in the cardholder's favour too. T7 looks at each dispute by itself. With 60,000 and 40,000 of one part of 100,000 in two open disputes, a refund of 30,000 lowers neither, since each is still covered by the 70,000 that are left. Both upheld before a later part, they credit 60,000 and 10,000. After a later part of 30,000 or more they credit 60,000 and 40,000, and set as much aside, also for the days of the same cycle before that part, since `posted` has no days (`DISP-163`).
 
 An unnamed refund meets no dispute. It comes off a statement as before, and nothing of it is a `debit`.
 
@@ -512,7 +515,7 @@ Nothing of it is written here.
   | No later rule lowers a credit; the credit of charges stays | Given. An ended dispute changes in one way only: its credit of charges may grow (§9) |
   | What an open dispute takes off a due test can be read for each purchase | Given: `DISP-139` with only the disputes about the purchase, at the level of the test and at every later one. It is worked out, no field has it |
 
-  Bytes 36 to 39 and bits 1 to 7 of `marks` are free for it.
+  Bits 1 to 7 of `marks` are free for it, and no whole byte: the day of a credit is in `credited_on`.
 - **A statement that is corrected** could count as met after a credit. The past-due mark is where it would show (§6.3).
 - **A second rate** needs the rate of the disputed amount in the kept book and the order of comment 53-3 written out: undisputed amounts first, then by rate.
 - **Returned payments.** A payment that comes back after a credit was in the total that judged the statements again. The cycle total it is taken from has to be the one it was in, and the kept book has to be worked out anew.
@@ -621,7 +624,7 @@ The lines are in `disputes-specs.md`; the numbers stand for `NC-GYM-CARD-RULES-D
 | §10 | 104 to 105, 150 |
 | §11 | 107 to 110 |
 | §12 | 106, 111 to 137, 151 to 152, 164 |
-| §13.1 | 142 to 143, 155 to 163, 165 to 166 |
+| §13.1 | 142 to 143, 155 to 163, 165 to 168 |
 
 Lines of the other rules files that end at version 10 because of version 11: `WIRE-017`, `SETTLE-073`, `STMT-046`, `INTEREST-036`, `-054`, `-055`, `-069`, `-073` and `-076`, `REFUND-002`, `-008`, `-017`, `-020`, `-024`, `-034`, `-039`, `-046` to `-048`, `-050`, `-052`, `-054`, `-056`, `-059`, `-062` to `-067`, `-084`, `-085`, `-088`, `-089`, `-094` and `-095`, and `FRONT-001`, `-043` and `-051`. The lines of this file stand in their place. Where a line of version 9 or 10 stands in the place of an older one, that older line ended before.
 

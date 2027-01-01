@@ -2509,7 +2509,7 @@ What `parts` has to hold is required by the world leaf. `hostile-parts` has a fl
 
 The worked examples of `../rules/approval-parts-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1492`). The others are one stream each, so the suite has **48 parts streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1485`). X2 and X6 run at rules version 5, all others at version 7. In P24 and B19 the network answers for the issuer, and a part or a reversal comes before the advice. In the others no request is late.
 
-**Examples where versions meet.** `../rules/versions-together-examples.md` has the cases that need the rules of more than one version, each at the version it names. M1 to M7, T1 to T14 and U1 are run from that version on (`NC-GYM-CARD-PROOF-1511`), W01 to W11 and M8 with version 20 (`NC-GYM-CARD-PROOF-2439`). M1 to M8 are there because a program with one sentence misread passed every example of its own version. The two models that give their values have every rules version up to 21 (`gym/card-year/third-model/joined/`). They were compared on the worked examples, on the generators of the versions and on streams of their own. *Open:* no generated world has the rules of versions 10 to 21 beside silent issuers, parts and refunds, and few of the streams charge interest in a cycle in which the rule of another version acts. What either would show is not known.
+**Examples where versions meet.** `../rules/versions-together-examples.md` has the cases that need the rules of more than one version, each at the version it names. M1 to M7, T1 to T14, U1, X1, X2, X4 and X5 are run from that version on (`NC-GYM-CARD-PROOF-1511`), W01 to W11, M8 and X3 with version 20 (`NC-GYM-CARD-PROOF-2439`). M1 to M8 are there because a program with one sentence misread passed every example of its own version. The two models that give their values have every rules version up to 21 (`gym/card-year/third-model/joined/`). They were compared on the worked examples, on the generators of the versions and on streams of their own. *Open:* no generated world has the rules of versions 10 to 21 beside silent issuers, parts and refunds, and few of the streams charge interest in a cycle in which the rule of another version acts. What either would show is not known.
 
 - **Streams.** The attack writes each stream itself, as for the expiry cases of §9.5, with a manifest of kind `edited` that states the example's `hold_days` and an `uncleared_permille` of 0. At version 7 it states the four stand-in parameters of the example as well, those that the example does not name at their defaults. The other settings of limits, stand-in and parts that its version has stand there at the defaults of the world leaf.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1486`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1487`).
@@ -3348,7 +3348,7 @@ What this document says of a version-10 stream or image holds for one of version
 
 The worked examples of `../rules/disputes-examples.md` are cases of `attack oracle` at every scale. Those with a table of records are one stream each, so the suite has **92 dispute streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1775`). The other five are tables, asked of the two programs directly (`NC-GYM-CARD-PROOF-1776`). 
 
-The examples of `../rules/disputes-refunds-examples.md` are cases too, **17 streams of a refund beside a dispute** (`NC-GYM-CARD-PROOF-1795` to `NC-GYM-CARD-PROOF-1797`): RD1 with the claim alone, with the refund alone and with both; RD3 with either of the two first; RD4 with the whole and with 40,000 returned; RD8 with and without the refund that arrives; RD9 with each of its two amounts; and RD2, RD5, RD6, RD7, RD10 and RD11 as they stand.
+The examples of `../rules/disputes-refunds-examples.md` are cases too, **25 streams of a refund beside a dispute** (`NC-GYM-CARD-PROOF-1795` to `NC-GYM-CARD-PROOF-1797`): RD1 with the claim alone, with the refund alone and with both; RD3 with either of the two first; RD4 with the whole and with 40,000 returned; RD8 with and without the refund that arrives; RD9 with each of its two amounts; RD12 and RD13 with each of their two days of a verdict; RD15 on the statement and in the running cycle; and RD2, RD5, RD6, RD7, RD10, RD11, RD14 and RD16 as they stand.
 
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1777`).
 - **The stated values.** Each program is held by itself to the values of the example, and the check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1778`, `NC-GYM-CARD-PROOF-1779`).
@@ -3536,6 +3536,11 @@ The mutants of disputes are made in `card.edge`, in `card.issuer`, in settlement
 | The charges on an amount that a refund has returned stay | RD6 |
 | A new purchase leaves the sum of a free cycle twice | RD7 |
 | A refund after a credit takes nothing back | RD5 |
+| A dispute credits a later part in the place of the one that came back | RD12 |
+| An amount that came back stays set aside for good | RD12 |
+| A refund takes the older money first, in dispute or not | RD14 |
+| A refund is asked whether it covers all disputes of its purchase together | RD15 |
+| A new claim finds an older one in its way for what a refund has returned of it | RD16 |
 | Which disputes are open is kept beside the table | the aimed kills of §21.6. The same stream without a stop is run on it as well and is expected to pass |
 | The mark on a statement is not said in its text | E31, by the line of S1 (`NC-GYM-CARD-PROOF-1767`). The invariant checker misses it |
 

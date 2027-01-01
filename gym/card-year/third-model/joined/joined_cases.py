@@ -53,15 +53,15 @@ class Records:
         return (1 + a).to_bytes(4, 'little') + (self.g.P0 + a * self.g.N + n).to_bytes(4, 'little') + (77).to_bytes(4, 'little') \
             + (5_411).to_bytes(2, 'little') + (1 + a % self.I).to_bytes(2, 'little')
 
-    def ask(self, a, n, x, shown=CHIP, ms=0, cls=0, wrong=False, unknown=False):
-        """The two legs of a request; unknown: with a number that nobody has."""
+    def ask(self, a, n, x, shown=CHIP, ms=0, cls=0, wrong=False, unknown=False, mark=(0, 0)):
+        """The two legs of a request; unknown: with a number that nobody has; mark: its kind and first of version 13."""
         out = []
         for kind in 2, 3:
             app = self.g.P0 + a * self.g.N + n
             r = bytearray(self.rec(kind, 1 + a if kind == 2 else app, x, self.body(a, n) + (ms.to_bytes(4, 'little') if self.R >= 6 else b''),
                                    self.owner(a, cls)))
             if self.R >= 10:
-                r[84:86] = bytes(shown)
+                r[84:86], r[97], r[98:100] = bytes(shown), mark[0], mark[1].to_bytes(2, 'little')
                 if shown[1] & 1:
                     r[88:96] = evidence_a.value(bytes(r))   # made for the resolved record
                     r[95] ^= wrong
@@ -80,6 +80,10 @@ class Records:
     def reversal(self, a, n, x): return self.on_approval(8, a, n, x)
     def late(self, a, n, x): return self.rec(17, 1 + a, x, self.body(a, n) + (9_000).to_bytes(4, 'little'))
     def refund(self, a, k, n, x): return self.rec(11, self.g.Q0 + a * self.g.F + k, x, self.body(a, n))
+    def claim(self, a, k, n, x, day, shown, part=0):        # of reason 3; day 1 is the first day of the run
+        return self.rec(9, self.g.D0 + a * self.g.D + k, x, self.body(a, n)[:8] + bytes((3, part, shown, 0)) + (self.g.START_DAY + day - 1).to_bytes(4, 'little'))
+
+    def verdict(self, a, k, x, which=1): return self.rec(10, self.g.D0 + a * self.g.D + k, x, (1 + a).to_bytes(4, 'little') + bytes(4) + bytes((which,)))
     def buy(self, a, n, x): return [*self.ask(a, n, x), self.clear(a, n, x)]
 
     def issue(self, a, cls, kind, last, limit=MOST, merchant=0):
@@ -102,7 +106,8 @@ def play(make, case):
             err.append((what, 'model', got, 'text', want))
 
     def value(kind, a, name, n=0):
-        h = {'WORLD': 0, 'AUTH': 1 + a, 'LEDGER': g.L0 + a, 'STATEMENT': g.S0 + a * g.C + n, 'APPROVAL': g.P0 + a * g.N + n, 'REFUND': g.Q0 + a * g.F + n}[kind]
+        h = {'WORLD': 0, 'AUTH': 1 + a, 'LEDGER': g.L0 + a, 'STATEMENT': g.S0 + a * g.C + n, 'APPROVAL': g.P0 + a * g.N + n, 'REFUND': g.Q0 + a * g.F + n,
+             'DISPUTE': g.D0 + a * g.D + n}[kind]
         if name in ('standin_block', 'standin_count'):
             b = m.slot(h)[38]
             return b >> 5 if name == 'standin_block' else b & 31

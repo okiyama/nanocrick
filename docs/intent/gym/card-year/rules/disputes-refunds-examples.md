@@ -2,7 +2,7 @@
 
 Specs: `disputes-specs.md`. Design: `disputes-design.md` §13.1. A refund is the matter of `refunds-design.md`, a dispute of `disputes-design.md`; here both concern one purchase. `gym/card-year/third-model/disputes/disputes_refunds.py` plays every example.
 
-**The six rules**, by the names that the examples use:
+**The nine rules**, by the names that the examples use:
 
 | Rule | In short | Lines |
 |---|---|---|
@@ -12,6 +12,9 @@ Specs: `disputes-specs.md`. Design: `disputes-design.md` §13.1. A refund is the
 | T4, the charges | fees and interest come back on the whole amount that was found wrong, also where a refund has returned it | `DISP-160` |
 | T5, a purchase of the running cycle | it leaves the sum of a free cycle once, for the refund first | `DISP-163`, `DISP-165` |
 | T6, a refund after the credit | what refunds and credits together are above the posting, at most the credit, is taken back by the step that credits the refund, and stands in `REFUND.debit` | `DISP-156` to `DISP-159` |
+| T7, the refund came first | a refund that leaves less of the purchase than is in dispute lowers what the dispute can still credit, and what it sets aside from then on | `DISP-143`, `DISP-167`, `DISP-168` |
+| T8, undisputed money first | a refund takes what nobody disputes before what is in dispute, and the older before the newer in each | `DISP-165` |
+| T9, a claim after the refund | what an open dispute of the purchase has lost to a refund does not stand in the way of a new claim | `DISP-052`, `DISP-053` |
 
 **The run of every example** is that of `disputes-examples.md`, with `F = 8` places for refunds. "S`c`" is `statement(0, c)`; S0 is cut on 2 January and due on 24 January. Every record stands at 12:00 of the day named, and the late fees are 2,500 (first) and 3,500 (repeat) where an example states one. A claim is of `reason` 3 and names the day on which its purchase was posted and the first statement that shows it, where no other is named. Every refund names the disputed purchase. *Both off* is what a program finds that takes the refund and the dispute off without looking at each other.
 
@@ -91,3 +94,41 @@ As RD1, but nobody decides. The dispute lapses on 1 April with 100,000 in disput
 ## RD11: the refund and the verdict in one step
 
 As RD1, but the refund and the verdict that upholds the 100,000 both come on 20 January. One step finds both. It credits the refund first (`DISP-042`), so nothing is left for the dispute: it ends in state 2 with a `credited` of 0, the refund has a `debit` of 0, and the balance is `150,000 − 100,000 = 50,000`. In the other order `credited` and `debit` would both be 100,000, and the balance the same.
+
+## RD12: a verdict before and after a later part
+
+Rate 73%, and nothing is paid. 100,000 and 50,000 are bought on 1 January, and the first purchase has a part to come. On 3 January the 100,000 are claimed, on 5 January the merchant returns them, and on 10 January the second part of 100,000 is posted, which nobody disputes. The dispute is upheld.
+
+| Verdict | Left of the purchase | `disputed − refunded` | Credited (T7) | Balance after 12 January | *Without T7* |
+|---|---|---|---|---|---|
+| 8 January | `100,000 − 100,000 = 0` | `100,000 − 100,000 = 0` | 0 | 150,000 | *150,000* |
+| 12 January | `200,000 − 100,000 = 100,000` | `100,000 − 100,000 = 0` | 0 | 150,000 | *50,000* |
+
+Without T7 the cardholder would have both the refund and the credit in the second row, and would pay nothing for the second part. The rest of the year is the same in both rows too. The late fee of 24 January is 2,500. S1 has a sum of `50,000 × 23 + 100,000 × 15 + 152,500 × 8 = 3,870,000` cent-days: the 50,000 that S0 still asks for from its cut to the due day, the second part from its day to the due day, and then the balance with the fee. That is 7,740 of interest and a balance of 160,240, and 2 February adds all of these 160,240 to the sum of its cycle: the second part is not in dispute, and it bears interest as every purchase does.
+
+## RD13: what the merchant returned bears no interest from that day on
+
+Rate 73%, and nothing is paid. 100,000 and 500,000 are bought on 1 January, and the first purchase has a part to come. The 100,000 are claimed on 26 January and returned on 30 January. The second part of 100,000 is posted on 10 February. The dispute is upheld on 5 or on 11 February. The day of the verdict makes no difference, and neither does the part.
+
+Interest of S1 comes back for the days on which the 100,000 were owed: 2 to 29 January, `100,000 × 28 = 2,800,000` cent-days or 5,600. The 30th and the 31st of January and the 1st of February are not among them, since the refund had taken the money off already. Nothing is credited for the amount (T3). After 11 February the balance is 633,540.
+
+## RD14: a refund over two statements
+
+Rate 73%, and nothing is paid. 100,000 are bought on 1 January, and a second part of 50,000 is posted on 5 January. The 100,000 are claimed on 10 January; S0 asks for 0 from then on. On 15 January the merchant returns 120,000. Nobody disputes the 50,000, so they go first (T8), and 70,000 of the 100,000 after them.
+
+| | New part | S0 asks for | The day adds | Upheld on 20 January: credited | Balance |
+|---|---|---|---|---|---|
+| with T8 | 50,000 | 0 | 0 | 30,000 | 0 |
+| *the older money first* | *20,000* | *0* | *30,000* | *30,000* | *0* |
+
+With the older money first, 30,000 of the new money would go on adding to the sum of the cycle, although nothing is owed from 20 January on.
+
+## RD15: two claims about one part
+
+100,000 and 50,000 are bought on 1 January. On 5 January 60,000 of the 100,000 are claimed, and on 6 January the other 40,000 with another `reason`, 1. On 10 January the merchant returns 30,000. `100,000 − 30,000 = 70,000` are still charged, less than the `60,000 + 40,000` in dispute, so S0 asks for `150,000 − 30,000 − 70,000 = 50,000` (T2). Each of the two is still covered by the 70,000, so neither has anything `refunded`. Both are upheld on 20 January: the first credits 60,000, the second what is left, `70,000 − 60,000 = 10,000` (T3), and the balance is 50,000.
+
+The same in the running cycle: 50,000 are bought on 1 January, 100,000 and 20,000 on 5 January; 60,000 and 40,000 of the 100,000 are claimed on 6 and 7 January, and the 30,000 come back on 15 January. Before the refund the sum of the free cycle rises each day by `120,000 − 100,000 = 20,000`, and after it by `120,000 − 30,000 − 70,000 = 20,000` (T5). *Both off* adds `120,000 − 30,000 − 100,000`, and so nothing.
+
+## RD16: a claim about a part that is posted after the refund
+
+60,000 are posted on 1 January and claimed on the 5th, and on the 10th the merchant returns 40,000 of them, so the dispute has 40,000 `refunded` and can still credit 20,000. On 15 January a second part of 50,000 is posted, and on the 20th it is claimed. `110,000 − 40,000 = 70,000` are left, and the open dispute claims `60,000 − 40,000 = 20,000` of them, so the new one is opened for the whole 50,000 (T9). Both are upheld on 25 January and credit 20,000 and 50,000: the balance is 0. *The first at its full amount* leaves `70,000 − 60,000 = 10,000` for the second, and the cardholder owes 40,000 after two disputes that were both found right.

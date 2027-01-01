@@ -365,6 +365,8 @@ class Model(eight.Model):
     def day_of(self, second):                               # the day of a stored second, inside the window of this step
         return max(self.from_day, min(self.last_day, self.START_DAY - 1 + second // 86_400))
 
+    def returned_of(self, d): return 0                      # `refunded` of DISP-052; without refunds there is none
+
     def open(self, a, d):
         led, v = self.ledger(a), self.ledger(a).cycles_closed
         r, day, g = self.day_of(d.claim_s), self.START_DAY + d.posted_on, d.shown_on
@@ -375,7 +377,7 @@ class Model(eight.Model):
         same = [e for e in others if e.state != WITHDRAWN and e.reason == d.reason and (e.approval_slot, e.part) == (d.approval_slot, d.part)
                 and (item or (e.posted_on, e.claim_amount) == (d.posted_on, d.claim_amount))]
         left = d.claim_amount if item is None else self.left(a, d.approval_slot) - sum(
-            e.disputed for e in others if e.state == OPENED and e.approval_slot == d.approval_slot)
+            e.disputed - self.returned_of(e) for e in others if e.state == OPENED and e.approval_slot == d.approval_slot)
         if self.auth(a).status != 1:
             d.state = NOT_OPEN
         elif not fits or item and not (item.posted and item.parts >> d.part & 1):

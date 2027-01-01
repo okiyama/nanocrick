@@ -62,7 +62,7 @@ Without the six new values the manifest is made with the defaults, and a manifes
 
 **The record does not say yes or no.** It says that the issuer has reached the request, and the issuer's books say which it is, when the record is applied: the account is open, does not stand at its request limit and has the credit left, or not. So the pipeline, which holds the issuer's books, decides. A stream that stated the answer would only be believed.
 
-A record with a wrong slot, amount or byte is a dead letter with reason 11, as for the other kinds (`STANDIN-104` to `STANDIN-108`; example S117). A record with sound fields is accepted whatever it answers, also when it answers nothing (`STANDIN-109`).
+A record with a wrong slot, amount or byte is a dead letter with reason 11, as for the other kinds (`STANDIN-104` to `STANDIN-108`; example S117); the amount 0 is a good one, since an extension can ask for 0 (`LIFE-218`). A record with sound fields is accepted whatever it answers, also when it answers nothing (`STANDIN-109`).
 
 **It says nothing of the card.** Of its request it has the slots, the amount, the merchant, the category, the issuer and the answer time. How the card was presented and under which number stands on the two authorization legs alone (`front-of-path-design.md` §2, `tokens-design.md` §3.1): bytes `84..128` and `secondary_value` are 0 here, as on a report. So nothing says under which number a late yes was given. The request does.
 
