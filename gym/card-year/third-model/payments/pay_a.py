@@ -17,7 +17,7 @@ TOO_LATE, MINIMUM_MISSED = 1, 2                             # bits of PAYMENT.ma
 NOT_OPEN = -2**63                                           # the balance figure of a day on which the account was not open
 
 F['LEDGER'].update(returned_interest=(32, 8, 1))
-F['PAYMENT'] = dict(legs=(0, 1, 0), returns_refused=(2, 2, 0), amount=(4, 4, 0), refused_count=(8, 4, 0), refused_sum=(16, 8, 0),
+F['PAYMENT'] = dict(legs=(0, 1, 0), returns_refused=(2, 2, 0), amount=(4, 4, 0), refused_count=(8, 4, 0), sum0=(12, 4, 0), sum1=(36, 4, 0), sum2=(60, 4, 0), refused_sum=(16, 8, 0),
                     paid_ns=(24, 8, 0), held=(32, 4, 0), interest_added=(40, 8, 1), state=(48, 1, 0), marks=(49, 1, 0),
                     credited_cycle=(50, 2, 0), credited_day=(52, 2, 0), returned_cycle=(54, 2, 0), returned_day=(56, 2, 0),
                     fee_charged=(58, 2, 0))
@@ -226,6 +226,7 @@ class Model(interest_model.Model):
             if k == v:
                 led.interest_sum, led.grace = q, FROM_START * began + NOT_IN_FULL * fails
                 break
+            self.sum_up(a, k, q)
             more = interest(q, rate) - self.kept(a, k, 'charged')
             self.keep(a, k, 'charged', interest(q, rate))
             self.keep(a, k, 'next_charged', int(fails))
@@ -239,6 +240,12 @@ class Model(interest_model.Model):
         led.returned_interest += added
         if added:                                           # only one that a close had passed can have cost interest
             next(y for y in back if y.credited_cycle < v).interest_added = added
+
+    def sum_up(self, a, k, q):
+        """Keeps on each returned payment the cent-days of cycle k without the payments that came back."""
+        for _, y in self.places(a):
+            if y.state == RETURNED and y.credited_cycle <= k < y.returned_cycle:
+                setattr(y, f'sum{k - y.credited_cycle}', min(q, 2**32 - 1))
 
     # -- the minimum payment
     def late_fee(self, a, limit):

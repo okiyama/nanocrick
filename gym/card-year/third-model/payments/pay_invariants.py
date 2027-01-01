@@ -168,13 +168,14 @@ def check(m, earlier=(), history=None):
             continue
         a, n = divmod(h - m.Y0, m.PLACES + 1)
         b, last, days = y.b, n == m.PLACES, y.returned_day - y.credited_day
-        need(not b[1] and not any(b[12:16]) and not any(b[36:40]) and not any(b[60:]), 'INV-013', h)
-        need(y.legs < 4 and y.state <= 2 and y.marks < 4 and not (last and any(b[4:8] + b[24:] + b[:1])), 'VY2', h)
+        need(not b[1], 'INV-013', h)
+        need(y.legs < 4 and y.state <= 2 and y.marks < 4 and not (last and any(b[4:8] + b[12:16] + b[24:] + b[:1])), 'VY2', h)
         need((not y.legs) == (not y.amount) and y.amount <= MAX and y.held <= y.amount, 'VY2', h)
         need(not y.state or y.legs & 1 and y.credited_day <= max(now, m.START_DAY), 'VY2', h)
         need(y.state != RETURNED or y.legs == 3 and 0 <= days <= RETURN_DAYS and y.credited_cycle <= y.returned_cycle and not y.marks & TOO_LATE, 'VY2', h)
         need(y.state or not any(b[32:]), 'VY2', h)
-        need(y.state == RETURNED or not any(b[40:48] + b[54:]) and not y.marks & MINIMUM_MISSED, 'VY2', h)
+        need(all(not getattr(y, f'sum{j}') or y.state == RETURNED and y.credited_cycle + j < y.returned_cycle for j in range(3)), 'VY2', h)
+        need(y.state == RETURNED or not any(b[40:48] + b[54:60]) and not y.marks & MINIMUM_MISSED, 'VY2', h)
         need(not y.marks & TOO_LATE or y.state == CREDITED and y.legs == 3 and now - y.credited_day > RETURN_DAYS, 'VY2', h)
         need(not y.fee_charged or y.marks & MINIMUM_MISSED, 'VY5', h)
         need(y.interest_added >= 0 and (not y.interest_added or y.credited_cycle < y.returned_cycle), 'VY6', h)
@@ -228,11 +229,11 @@ def check(m, earlier=(), history=None):
         for _, old in earlier:
             for h, x in old.items():
                 y = m.slots[h]
-                if y.b[:4] + y.b[8:24] != x[:4] + x[8:24]:
+                if y.b[:4] + y.b[8:12] + y.b[16:24] != x[:4] + x[8:12] + x[16:24]:
                     need(y.refused_count >= int.from_bytes(x[8:12], 'little') and y.returns_refused >= int.from_bytes(x[2:4], 'little')
                          and (x[0] & ~y.legs) in (0, 2) and (not x[0] & 1 or y.legs & 1), 'VY10', h)
                 need(y.state >= x[48] and not x[49] & ~y.marks and (not x[48] or y.b[4:8] + y.b[24:36] + y.b[50:54] == x[4:8] + x[24:36] + x[50:54])
-                     and (x[48] < 2 or y.b[32:] == x[32:]), 'VY10', h)
+                     and (x[48] < 2 or y.b[32:36] + y.b[40:60] == x[32:36] + x[40:60]), 'VY10', h)
     return sorted(set(bad))
 
 
@@ -256,6 +257,11 @@ def judge_history(m, a, h, need):
         need(y.credited_day == (w['credited'] or (0, 0))[1] and y.returned_day == (w['returned'] or (0, 0))[1], 'VY8', a, n)
     now, led = h.recount(a), m.ledger(a)
     v, cycle = led.cycles_closed, now['cycles'][-1]
+    for n, y in slots.items():                              # VY8: the cent-days kept of the cycles that had closed when it came back
+        for j in range(3):
+            c = y.credited_cycle + j
+            if y.state == RETURNED and c < y.returned_cycle:
+                need(getattr(y, f'sum{j}') == min(now['cycles'][c]['sum'], 2**32 - 1), 'VY8', a, n)
     # VY9: as if the returned payments had never been credited
     need(now['total'] == led.posted_balance and cycle['sum'] == led.interest_sum, 'VY9', a)
     need((cycle['began'], cycle['failed']) == (led.grace & 1, led.grace >> 1), 'VY9', a)

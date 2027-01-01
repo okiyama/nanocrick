@@ -18,7 +18,7 @@ F['REFUND'] = dict(legs=(0, 1, 0), approval_slot=(4, 4, 0), refund_amount=(8, 4,
                    state=(48, 1, 0), marks=(49, 1, 0), credited_cycle=(50, 1, 0), credited_day=(52, 4, 0), new_part=(56, 4, 0))
 FIELDS = {k: dict(F[k]) for k in ('APPROVAL', 'REFUND', 'DISPUTE')}
 OVER_REFUNDED, NOT_POSTED, AFTER_TEST = 1, 2, 4
-WRONG = set()                                               # the joined rules that are left out: T1 to T9
+WRONG = set()                                               # the joined rules that are left out: T1 to T10
 
 
 def found(d):                                               # what was found wrong, whoever has returned it (DISP-160)
@@ -28,6 +28,11 @@ def found(d):                                               # what was found wro
 
 
 def net(r): return r.refund_amount - r.debit                # what a refund lowers a balance by (DISP-157)
+def returned(d, since, there):
+    """What the refunds that have come off there have returned of a dispute: all that is returned, less what the later ones take off (DISP-168)."""
+    return max(0, d.refunded - (0 if 'T10' in WRONG else sum(net(r) for r in since if all(r is not s for s in there))))
+
+
 def old_part(r): return net(r) - r.new_part
 
 
@@ -70,10 +75,10 @@ class Book(A.Book):
 
     def lives(self, i=None, day=None):                      # DISP-168, for statement i or a day, or for either
         def rest(d, x):
-            there = d.refunded and any(self.m.START_DAY + d.opened_on <= r.credited_day
-                                       and (day is not None and r.credited_day <= day or i is not None and (r.credited_cycle <= i or r.credited_cycle == i + 1 and not r.marks & AFTER_TEST))
-                                       for r in self.named(d.approval_slot))
-            return min(x, d.disputed - d.refunded) if there and 'T7' not in WRONG else x
+            since = [r for r in self.named(d.approval_slot) if self.m.START_DAY + d.opened_on <= r.credited_day]
+            there = [r for r in since if day is not None and r.credited_day <= day
+                     or i is not None and (r.credited_cycle <= i or r.credited_cycle == i + 1 and not r.marks & AFTER_TEST)]
+            return min(x, d.disputed - returned(d, since, there)) if d.refunded and there and 'T7' not in WRONG else x
         return rest
 
     def back(self, j, from_start, day):                     # the statement that a day of the sum of cycle j is charged for (DISP-075)
@@ -325,6 +330,10 @@ CASES = [                                                   # example, records, 
     ('RD15', [(1, 'buy', 1, 50_000), (5, 'buy', 0, 100_000), (5, 'buy', 2, 20_000), *HALVES(5, 1), (15, 'refund', 0, 0, 30_000)], HIGH, {14: dict(day_sum=20_000), 15: dict(new_part=30_000, day_sum=20_000)}),
     ('RD16', [(1, 'buy', 0, 60_000, 1), (5, 'claim', 0, 0, 60_000, 1, 0), (10, 'refund', 0, 0, 40_000), (15, 'part', 0, 50_000, 1), (20, 'claim', 1, 0, 50_000, 15, 1, 1),
               UPHELD(25, 60_000), (25, 'found', 1, 1, 50_000)], {}, {20: dict(open_second=50_000), 25: dict(credited=20_000, second=50_000, posted_balance=0)}),
+    *(('RD17', [(1, 'buy', 0, 100_000, 1), (1, 'buy', 1, 500_000), (28, 'claim', 0, 0, 100_000, 1, 0), *back, UPHELD(day, 100_000)], HIGH,
+       {day: dict(credited=0, interest_credited=given, interest_sum=left, posted_balance=owed)})
+      for back, day, given, left, owed in (([(36, 'refund', 0, 0, 40_000), (46, 'refund', 1, 0, 60_000)], 51, 6_200, 10_137_260, 533_540),
+                                           ([(36, 'refund', 0, 0, 40_000), (46, 'refund', 1, 0, 60_000)], 65, 8_359, 2_272_108, 568_027))),
 ]
 
 
@@ -529,7 +538,7 @@ def main(argv):
     n, bad = cases()
     print(len(CASES), 'runs of', len({c[0] for c in CASES}), 'examples,', n, 'values,', len(bad), 'wrong', *bad[:5])
     silent = []
-    for rule in ('T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9'):
+    for rule in ('T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10'):
         WRONG.clear()
         WRONG.add(rule)
         found_by = sorted({b[0] for b in cases()[1]}, key=lambda s: int(s[2:]))

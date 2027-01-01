@@ -194,6 +194,11 @@ class Card(eight.Card):
                     total += bills[c - 1][0] * (d + 1 - statement[c - 1][1])
             if c < v and d == statement[c][0]:              # the day on which cycle c closed
                 due = total * rate // YEAR if began or failed else 0
+                for h in self.payments(a):                  # the cent-days stay on every payment that came back after this close
+                    until = self.g(h, 54, 2)
+                    since = self.g(h, 50, 2)
+                    if self.g(h, 48, 1) == 2 and since <= c < until:
+                        self.s(h, (12, 36, 60)[c - since], 4, min(total if began or failed else 0, 2**32 - 1))
                 more = due - bills[c][1]
                 lifted += more
                 bills[c][1:] = due, failed

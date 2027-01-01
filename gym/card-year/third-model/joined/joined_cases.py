@@ -86,8 +86,8 @@ class Records:
     def offer(self, a, kind, rate, least, window, further):
         return self.rec(16, self.g.O0 + a, least, (1 + a).to_bytes(4, 'little') + bytes((kind, window)) + rate.to_bytes(2, 'little') + bytes((further,)))
 
-    def claim(self, a, k, n, x, day, shown, part=0):        # of reason 3; day 1 is the first day of the run
-        return self.rec(9, self.g.D0 + a * self.g.D + k, x, self.body(a, n)[:8] + bytes((3, part, shown, 0)) + (self.g.START_DAY + day - 1).to_bytes(4, 'little'))
+    def claim(self, a, k, n, x, day, shown, part=0, reason=3):                               # day 1 is the first day of the run
+        return self.rec(9, self.g.D0 + a * self.g.D + k, x, self.body(a, n)[:8] + bytes((reason, part, shown, 0)) + (self.g.START_DAY + day - 1).to_bytes(4, 'little'))
 
     def verdict(self, a, k, x, which=1): return self.rec(10, self.g.D0 + a * self.g.D + k, x, (1 + a).to_bytes(4, 'little') + bytes(4) + bytes((which,)))
     def place(self, a, n): return self.g.M0 + a * (self.g.PLACES + 1) + min(n, self.g.PLACES) if self.R >= 15 else self.g.L0 + a

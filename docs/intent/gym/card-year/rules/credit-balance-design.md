@@ -116,12 +116,14 @@ All are written once, by the step that pays. Every byte not named in the two tab
 | 1 | u8 | `reason` | I | as on the take-back |
 | 20 | u32 | `take_back_s` | I | stored second of the take-back |
 | 24 | u32 | `take_back_amount` | I | |
+| 32 | u32 | `raised` | S | by how much its credit raised `refunded` of an open dispute (§14.1) |
+| 36 | u32 | `stays` | S | what stays of a refund that was taken back (§14.1) |
 | 48 | u8 | `state` | S | 2 `TAKEN_BACK` |
 | 49 | u8 | `marks` | S | bit 3 `TAKE_BACK_REFUSED`, bit 4 `PAID_SINCE` |
 | 51 | u8 | `taken_back_cycle` | S | the cycle that was open |
 | 60 | u32 | `taken_back_day` | S | its day received |
 
-The two marks can be set after the credit, unlike those of version 9. Bytes 28 to 31 are the `debit` of version 11, 2 to 3 and 32 to 47 stay free. A slot can hold a refused take-back before its refund has come (example CB32).
+The two marks can be set after the credit, unlike those of version 9. Bytes 28 to 31 are the `debit` of version 11, 2 to 3 and 40 to 47 stay free. A slot can hold a refused take-back before its refund has come (example CB32).
 
 ## 6. Intake
 
@@ -149,7 +151,7 @@ It is accepted when all of these hold:
 5. `PAID_SINCE` is clear: no payout has been made from the account since the credit;
 6. the room is at 0 or above afterwards.
 
-Then the balance rises by what the refund has taken off it, which is the amount less the `debit` of a dispute (§14.1), and `state`, `taken_back_cycle` and `taken_back_day` are set. Otherwise it is refused as a whole: `TAKE_BACK_REFUSED` is set, bit 1 of `legs` is cleared so that a corrected one can come, and no money moves. What the refused record said stays readable.
+Then the balance rises by what the refund has taken off it, which is the amount less the `debit` of a dispute, and less what was found wrong meanwhile and only the refund has returned (§14.1), and `state`, `taken_back_cycle` and `taken_back_day` are set. Otherwise it is refused as a whole: `TAKE_BACK_REFUSED` is set, bit 1 of `legs` is cleared so that a corrected one can come, and no money moves. What the refused record said stays readable.
 
 Conditions 2 to 4 are the manual's, narrowed (2.11.1, 2.13, HR-C9, §12.1). The card year's issuer agrees exactly when 1 to 6 hold (HR-C8). Conditions 5 and 6 can refuse a take-back in time and in order. The merchant's side then bears its mistake and settles it outside the network.
 
@@ -199,6 +201,8 @@ So the required amount of a statement can only fall after its cut, and whoever h
 A request received on day `r` ends on the first closed day `d` with `d >= r + PAYOUT_DAYS`. In an ordinary stream that is the pay day itself. It is a later one when the pay day lies before the range, which `PAYOUT_DAYS` 0 allows for a request in the window before the first TICK (example CB56).
 
     paid = max(0, min(credit, room))                (HR-C2)
+
+From version 15 on the room is less by held money, and from version 17 on by what the network has approved in the open block (§14.1).
 
 - **The credit is that of this step**, not that of the request (comment 11(a)-2, examples CB5 to CB9).
 - **Open purchases are set against the unused credit limit first**, and only what goes beyond it is kept back. Put another way: the balance rises to 0, or to the limit less the holds when that is below 0.
@@ -341,14 +345,14 @@ Twelve are new:
 | VC2 | one table | every barrier | A payout stands in the place that its day or cycle gives, on the right statement, and neighbours are far enough apart |
 | VC3 | one table | every barrier | An aged payout has `PAYOUT_CYCLES − 1` statements in credit before it, and its own shows 0 |
 | VC4 | one table | every barrier for the first sentence, a clean one for the second | No request waits beyond its pay day. At a clean barrier no request or take-back is unjudged |
-| VC5 | one table | the barrier behind the step that pays, when that step ends at midnight | After an asked payout the balance is the lesser of 0 and the limit less the holds |
-| VC6 | one table | the barrier behind a close at midnight | Where the last `PAYOUT_CYCLES` statements are all in credit, the holds are larger than the limit |
+| VC5 | one table | the barrier behind the step that pays, when that step ends at midnight | After an asked payout the balance is the lesser of 0 and the limit less the holds and, from version 15 on, less the held money. `HELD_BACK` says that the second was less. An account for which the network has answered is left out |
+| VC6 | one table | the barrier behind a close at midnight | Where the last `PAYOUT_CYCLES` statements are all in credit, the holds and the held money are larger than the limit. An account for which the network has answered is left out |
 | VC7 | one table | every barrier | A take-back that was accepted was whole, in time and with a reason, and its refund carries no `PAID_SINCE`. A refused one left its evidence |
 | VC8 | one table | every barrier | A credited refund carries `PAID_SINCE` when a payout was made for its day or a later one, and not when there was none |
-| VC9 | one table | every barrier with `recon_breaks` 0 | What an account owes and has on hold beyond its limit is at most what flagged and joined approvals posted, plus interest and late fees. An account for which the network has answered is left out |
+| VC9 | one table | every barrier with `recon_breaks` 0 | What an account owes and has on hold beyond its limit is at most what flagged and joined approvals posted, plus interest and late fees and, from version 15 on, its returned payments. An account for which the network has answered is left out |
 | VC10 | two tables | every barrier | A payout and a taken-back refund never change, and `ended` never falls |
 | VC11 | one table and the stream before it | every barrier | The request place holds what requests and TICKs give, and a refund's take-back fields one accepted record |
-| VC12 | one table | every barrier | An account was never paid more than came in for it, the credits of disputes included |
+| VC12 | one table | every barrier | An account was never paid more than came in for it, what stays of a refund and the credits of disputes included |
 
 In a run with `R <= 13` a checker neither evaluates nor names VC1 to VC12.
 
@@ -395,7 +399,7 @@ In a run with `R <= 13` a checker neither evaluates nor names VC1 to VC12.
 | HR-C12 | The number of a payout | `RUN_TAG` and slot id |
 | HR-C13 | What a take-back does to refunds credited before it | nothing: old and new part and the marks stay |
 | HR-C14 | Interest on money that a refund had lent for a day | none for that day; afterwards the money is owed like any other (§14.1) |
-| HR-C15 | What a take-back does to an open dispute about the purchase | the credit it can get rises again by what the refund took off |
+| HR-C15 | What a take-back does to a dispute about the purchase | the credit an open one can get rises again by what the refund had taken from it; of one that was won the cardholder keeps what was found wrong |
 
 **What the sources say.** The regulation is 12 CFR Part 1026 with Supplement I in the issue that `../card-year-design.md` §8 names. The manual is Mastercard's Transaction Processing Rules, edition of 9 June 2026.
 
@@ -453,7 +457,7 @@ A take-back of a well-formed stream can still be refused, after a payout or for 
 | Disputes (version 11) | below |
 | Virtual card numbers (version 12) | A refund gives a virtual card nothing back, so a take-back takes nothing from it |
 | Kinds of authorization (version 13) | What an estimate holds, with everything that has joined it, counts in the room like any hold, for its thirty days (CD5). A charge beyond the estimate is row 11 of §9 |
-| A late issuer (versions 6 and 17) | An approval of the network that no record has reported yet has no hold, so the room does not know of it |
+| A late issuer (versions 6 and 17) | An approval of the network that no record has reported yet has no hold. From version 17 on `AUTH.standin_sum` has the sum of the open block, and a payout leaves room for it (`PAYOUT-145`, CD13 of `versions-together-examples.md`). One that was reported while the block is open counts twice for the days that the block lasts, and what is kept back can be asked for again. Under version 6 the room does not know of it |
 
 **Interest.** A balance below 0 counts as 0 on each day, so a payout changes no day's addition. At a close the interest is added first, then the aged payout is made, and the statement shows 0. The running interest of a cycle does not lower a credit before its close.
 
@@ -474,7 +478,11 @@ The second is what is charged.
 
 *A refund beside a dispute is taken back with what it took off.* A purchase of 60,000, disputed and credited with 30,000; then the merchant returns all 60,000. The refund takes 30,000 off, its `debit` is 30,000. Taken back, it puts 30,000 on again, and the 30,000 of the dispute stay with the cardholder.
 
-*The cap of an open dispute rises again* (HR-C15). A refund lowers what an open dispute can still credit (`DISP-167`). Taken back, it gives that room back. `refunded` falls by what the refund took off, and not below 0. A step cannot tell how much of `refunded` that refund had raised. Where a part was posted between two refunds, `refunded` can therefore end too low. The dispute can then credit what the first refund has already returned, at most up to what is left of the purchase. A dispute that was refused because nothing was left stays refused (§17).
+*The cap of an open dispute rises again* (HR-C15). A refund lowers what an open dispute can still credit (`DISP-167`), and its slot keeps by how much, in `raised` (`PAYOUT-142`). Taken back, it gives that much back and no more (`PAYOUT-140`). 100,000 are in dispute; a refund of 60,000 returns 60,000 of them; a part of 200,000 is posted that nobody disputes; a second refund of 100,000 then returns nothing of the dispute, and when it goes, `refunded` stays 60,000 (CD12 of `versions-together-examples.md`). `raised` is one number for a refund. Where it raised `refunded` of several open disputes by different amounts it is the greatest, and each of them gets that much back, as far as the purchase still bears it. What a second refund returns as well as the first counts as raised by the second once the first is gone (`PAYOUT-150`). The other way round the slot says too little: where two refunds return the disputed part only together, the later one has raised `refunded`, and when the earlier one goes, the dispute does not get the part back (§17).
+
+*A claim that was won stays won.* A dispute that ends while its purchase stands refunded credits only what the refund has not returned. When the refund is then taken back, the dispute is judged again: what was found wrong and only the refund has returned *stays* of it (`PAYOUT-146`, `PAYOUT-143`). The take-back puts on the rest. 60,000 claimed, refunded, found wrong and taken back leave 0 owed (CD7). With a refund of 30,000 the dispute credits the other 30,000, and the take-back again puts on nothing (CD10). `stays` is the merchant's loss, as the credit would have been had the dispute ended after the take-back. Everything that reads refunds reads such a slot as two, one that stands and one that went (`PAYOUT-144`), so the balance of a day, a statement and a later claim come out as if the merchant had refunded only what stays. Since nothing is owed, no later statement asks for a minimum and no late fee follows, and that the same claim cannot be made twice costs nothing.
+
+A dispute that was refused because nothing was left stays refused (§17).
 
 **The examples of version 9 that end in credit.** A request is received on 20 February, day 21,234, and paid for 25 February by the step of 26 February. In none of them is a hold open then, so each payout is the whole credit and leaves 0:
 
@@ -511,6 +519,8 @@ What was decided about the area as a whole, with its options, is in `../decision
 | **What a request without a payout leaves** | A count | A slot with a day and a reason | Idle requests have no bound, and slots do. |
 | **A take-back with a wrong reason or amount** | Accepted at intake, refused by the step, marked | Dead-lettered | The amount can only be compared with the slot. The merchant's side finds all refusals in one place. |
 | **The evidence of a refused take-back** | Stays until the next one overwrites it | Cleared with bit 1 of `legs` | A refusal can then be judged again from the table. |
+| **A claim that was won while the refund stood** | What was found wrong stays of the refund | The dispute credits it at the take-back, or the take-back is refused | A credit of an ended dispute would change a statement's story after its cut and need a day of its own. A refusal would leave the merchant without what nobody found wrong. |
+| **How much of `refunded` goes back** | What the refund had raised, kept in its slot | All that it takes off | The second gives a dispute money that another refund has returned already: 100,000 credited in CD12, where 40,000 are right. |
 | **How a take-back knows of a payout** | A mark that the payout sets | Comparing `credited_day` with the days of payouts | Behind missing TICKs the comparison is wrong (CB47). |
 | **The names of the parameters** | `PAYOUT_DAYS`, `PAYOUT_CYCLES` | `N`, `k` | `N` is the number of approvals. |
 
@@ -529,7 +539,7 @@ The lines are in `credit-balance-specs.md`; the numbers stand for `NC-GYM-CARD-R
 | §7.2, a take-back | 038 to 042, 045, 046, 099 to 106 |
 | §7.3, what it gives back | 043, 107 |
 | §7.4, the due test | 044 |
-| §14.1, interest and disputes | 135 to 138, 140 |
+| §14.1, interest, disputes and the network's approvals | 135 to 138, 140, 142 to 147, 150 |
 | §7.5, an asked payout | 047 to 053, 108 |
 | §7.6, an aged payout | 054 to 056, 097, 098, 109 |
 | §7.7, what every payout does | 057 to 060, 110 |
@@ -538,7 +548,7 @@ The lines are in `credit-balance-specs.md`; the numbers stand for `NC-GYM-CARD-R
 | §7.8, statements | 065 to 068, 111 to 114 |
 | §8, whoever sends the money | 069 to 072, 115 |
 | §10, V2, V3, V4, V13, V20, V24, V25, VI5, VR1, VR7 and VR8 | 073 to 080, 129, 130, 139, 141 |
-| §10, VC1 to VC12 | 081 to 092, 116 to 128, 131 to 133 |
+| §10, VC1 to VC12 | 081 to 092, 116 to 128, 131 to 133, 148, 149 |
 | §10, the checker | 093 to 096, 134 |
 
 ## 17. Open Questions
@@ -557,12 +567,9 @@ The lines are in `credit-balance-specs.md`; the numbers stand for `NC-GYM-CARD-R
 4. How often merchants withdraw a refund; every rate of the generator is invented.
 5. Which area closes rows 9 to 11 of §9. The smallest case is CB16: 5,000,000 paid in, a purchase of 5,000,000 approved, its hold ended, 5,000,000 paid out, the purchase charged, 5,000,000 owed at a limit of 100,000. An honest one: 150,000 are paid in advance for an order that is charged on the fifteenth day. (A hotel that sends an estimate has its hold for thirty days.) With a payout in between the cardholder has 150,000 in hand and owes 150,000. This text pays what the holds leave free and cannot see a purchase whose hold has ended. The charge is posted in full by the rules of version 4.
 6. Whether a cardholder may assert a take-back as a billing error (12 CFR 1026.13), which would open again what the merchant has just closed.
-7. What becomes of a dispute that was decided while its purchase stood refunded, when the refund is taken back. Nothing judges it again:
-
-   | A purchase of 60,000, refunded on 10 January | As the lines have it | The other value |
-   |---|---|---|
-   | claimed on 5 January; found for the cardholder on the 11th, in the window before the take-back | the dispute credits 0, since the refund had returned the money; after the take-back the cardholder has won and owes 60,000, on which no interest is charged | 0 owed: the dispute credits what the take-back put on again, or the take-back is refused |
-   | claimed on the 11th, in the window before the take-back | refused, nothing is left (state 11); 60,000 owed and not in dispute | 60,000 in dispute: the claim is judged again |
-
+7. Whether a claim that was refused because a refund had returned everything is judged again when the refund is taken back. 60,000 refunded on 10 January, claimed on the 11th and taken back in the same window: the claim is refused (state 11), and 60,000 are owed and not in dispute. Judged again they would be in dispute.
 8. Which comes first on a day on which a request ends and a dispute lapses. Here the dispute: its credit of 30,000 is paid out the same day (CD1). With the payout first nothing is paid, and the cardholder has to ask again.
 9. A refund and its take-back in one window behind missing TICKs, whose days lie further apart than the day received shows. The step judges both by the day it knows (HR-C9) and accepts.
+10. Which comes first in one step, a take-back or a claim. Here the take-back (`PAYOUT-036`), so the claim of the same window sees the purchase as it stands without the refund.
+11. What a dispute gets back when two refunds have returned the disputed part only together and the earlier one is taken back. 200,000 posted, 50,000 of them in dispute, two refunds of 100,000: the second raises `refunded` to 50,000. When the first goes, 100,000 of the purchase stand, and the dispute can still credit nothing. Without the first refund it would credit 50,000. The slot says what a refund raised and not what it would have raised alone.
+12. A part that is posted on the day on which a refund is taken back. The days between the cut and the due day count the refund on its day whole (`PAYOUT-136`), so that day is given back for the part too: a part of 100,000 costs 100,000 cent-days less, 200 cents at 73% a year, in the cardholder's favour.

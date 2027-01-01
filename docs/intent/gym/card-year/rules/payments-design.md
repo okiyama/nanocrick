@@ -112,22 +112,22 @@ A return is for the whole payment (HR-Y4). A cheque that is presented again is a
 | 2 | u16 | `returns_refused` | I | returns that fitted nothing here; stops at 65,535 |
 | 4 | u32 | `amount` | I | of the payment, or of the return that waits for it |
 | 8 | u32 | `refused_count` | I | payments refused at this place |
-| 12 | 4 × u8 | reserved | — | |
+| 12 | u32 | `sum0` | S | cent-days of the cycle of its credit as they are without the payments that came back (§8.6); stops at `2^32 − 1` |
 | 16 | u64 | `refused_sum` | I | their sum |
 | 24 | u64 | `paid_ns` | I | `timestamp_ns` of the payment |
 | 32 | u32 | `held` | S | the held money (§9.1) |
-| 36 | 4 × u8 | reserved | — | |
+| 36 | u32 | `sum1` | S | the same of the cycle after it |
 | 40 | i64 | `interest_added` | S | interest of closed cycles charged at this return (§8.1) |
 | 48 | u8 | `state` | S | 0 not credited, 1 credited, 2 returned |
-| 49 | u8 | `marks` | S | bit 0 `TOO_LATE`: its return came after 60 days; bit 1 `MINIMUM_MISSED`: a minimum was found unpaid because it came back |
+| 49 | u8 | `marks` | S | bit 0 `TOO_LATE`: its return came after 60 days; bit 1 `MINIMUM_MISSED`: a minimum was found unpaid because it came back; bit 2 `FEE_AGAIN`: `fee_charged` is a fee that a dispute had given back (§8.6) |
 | 50 | u16 | `credited_cycle` | S | `cycles_closed` at the credit |
 | 52 | u16 | `credited_day` | S | day of the credit |
 | 54 | u16 | `returned_cycle` | S | `cycles_closed` at the return |
 | 56 | u16 | `returned_day` | S | day of the return |
 | 58 | u16 | `fee_charged` | S | late fee charged because of this return |
-| 60 | 4 × u8 | reserved | — | |
+| 60 | u32 | `sum2` | S | the same of the one after that |
 
-I is `card.issuer` at intake, S settlement. The slot `payment(a, PLACES)` uses only the refused figures.
+I is `card.issuer` at intake, S settlement. A cycle that closed between a payment and its return is one of three (§8.3). The slot `payment(a, PLACES)` uses only the refused figures.
 
 ### 4.5 The HISTORY slots
 
@@ -135,7 +135,7 @@ Written at settlement alone.
 
 | Slot | Holds | Bytes of entry `j`, at `16 × j` |
 |---|---|---|
-| `k` in `0 ..= 22` | the closed days `d` with `d mod 92 = 4 × k + j` | `balance` `i64`: posted balance less what was posted after the day, below 0 too, or `−2^63` for a day on which the account was not open; `purchases` `i64`: the new purchases of the cycle less the same, never below 0 |
+| `k` in `0 ..= 22` | the closed days `d` with `d mod 92 = 4 × k + j` | `balance` `i64`: posted balance less what was posted after the day, below 0 too, or `−2^63` for a day on which the account was not open; `purchases` `i64`: the new purchases of the cycle less the same, below 0 only where a dispute has given back what an earlier day had left out (`PAY-200`) |
 | 23 | the statements `c` with `c mod 4 = j` | `missing` `i64`; `charged`, 7 bytes, the interest charged for cycle `c` so far; `next_charged`, 1 byte, 1 when cycle `c + 1` began charged |
 
 An entry holds the last day, or the last statement, that fell on it.
@@ -208,7 +208,7 @@ An effective TICK does this for each account:
 4. it takes back those of them whose return is there already;
 5. if a payment was taken back, it forms the interest again (§8) and then makes the test of the minimum again (§7), once for all of them.
 
-Then come the refunds, the claims, the take-backs, the payouts and the verdicts, as at version 14, and the closed days in ascending order, each with the day's addition, the due tests, the disputes that lapse and the cycle closes, and at the end the room (§9.2).
+Then come the refunds, the take-backs, the claims and the verdicts, as at version 14 (`PAYOUT-036`), and the closed days in ascending order, each with the day's addition, the due tests, the disputes that lapse, the asked payout and the cycle close with its aged payout, and at the end the room (§9.2).
 
 **Refunds and take-backs** move what is missing on the last statement as they move the balance, by the amount that the due test counts (`PAY-190`, `PAY-191`). The payments of the step come before them; the sums do not depend on it, and what a payment holds is weighed against the balance before the step's refunds.
 
@@ -265,7 +265,7 @@ When it fails, the payment with the lowest number among those of `z` that this s
 
 It joins `posted_balance` and `cycle_late_fee` in the step of the return, and `fee_charged` on the slot that has the mark. It is owed from the day of the return on.
 
-**One fee in a cycle** (HR-Y7). If `cycle_late_fee` is not 0, no fee is charged and `fee_charged` stays 0. The minimum is recorded as missed all the same (P24). The one that was charged first stands, also when the second would be higher.
+**One fee in a cycle** (HR-Y7), with the exception of §8.6. If `cycle_late_fee` is not 0, no fee is charged and `fee_charged` stays 0. The minimum is recorded as missed all the same (P24). The one that was charged first stands, also when the second would be higher.
 
 **A credit balance can be charged.** A fee of a due test on its due day meets an account that owes something. A fee uncovered by a return can meet one that good money has put in credit since (P27).
 
@@ -351,6 +351,26 @@ The minimum payment of the statement cut in the cycle of the return is
 
 So interest that a return adds is asked for like the interest of the cycle (P3, HR-Y9). A cardholder who has got used to the smaller minimum can miss this one, and is then charged a late fee more than an account that never sent the bad payment and pays the same amounts. That is counted in §17.
 
+### 8.6 An account with a dispute
+
+**What a return does to an account is the same whether or not it has a dispute: it becomes the account without the payment** (HR-Y11). 30,000 are bought on 1 January and 28,000 of them disputed on the 3rd; 2,000 are paid on the 20th and come back on the 28th. The statement stands unpaid with 2,000, so 52,000 cent-days are in the sum after the step, and the 28,000 in dispute bear nothing (PB9 of `versions-together-examples.md`).
+
+§8.1 cannot do that with what it keeps. What a dispute leaves out of a day, of a statement and of a minimum is worked out from the cut statements, by the kept book of `disputes-design.md` §7. A statement that was cut before the return says what was so with the payment. Three things are therefore read otherwise for a cycle that closed between the credit and the return:
+
+| Of the cut statement | Read | Line |
+|---|---|---|
+| the cent-days | from `sum0` to `sum2` of the payment | `PAY-195`, `PAY-210` |
+| the balance | added up from purchases, payments that stand, refunds, credits, payouts, fees and interest | `PAY-196` |
+| whether its full-balance test failed | from the payments that stand and were in time | `PAY-197` |
+
+Then the cycles are judged one after the other as in §8.1. For each the book says what every statement before it would have cost by then, in interest and in fees, and the difference to what it said before the step joins the days and what is missing. Whether a claim found interest running decides if its amount is set aside on the days (`SET_ASIDE`). That is judged again too: with the payment the cycle was free, without it it was not.
+
+**A late fee can be charged again** (HR-Y12). A minimum is missed, the fee is charged, a dispute shows that what was paid late covered what was really due, and the fee goes back. Then the payment comes back. Nothing was paid, and the same account without the payment owes the fee, up to what the minimum would have been. It is charged at the return, although the cycle has had its fee, and stands on the payment with the mark `FEE_AGAIN`. 30,000, minimum 2,500, 28,000 of them disputed, 2,000 paid a day late: 2,500 charged, 2,500 back, and after the return 2,000 charged (PB10). What the dispute has given back stays written on it. A second dispute can give back what is charged and no more: 2,000 in PB10. Without the new charge on the payment the two would have given back 4,500 of 2,500 (`PAY-214`).
+
+**The end of a dispute after a return, or before one,** moves the kept days of the running cycle and what is missing on the last statement by what it moves in the sum (`PAY-199`, `PAY-200`, `PAY-206`). The due day of a disputed account writes what was missing then (`PAY-205`). So a payment that comes back later finds the figures of the account as it is judged now, and a claim that was denied long ago changes nothing (PB11).
+
+**How far it goes.** A `sum` stops at `2^32 − 1` cent-days, an average balance of 1,385,000 dollars over a cycle of 31 days. Beyond that the book of a disputed account reads too little for the cycle. The fee that is charged again is owed from the day of the return, like every fee of a return, so the interest on it is not that of the account without the payment. And a credit that leaves days in credit takes more off the sum of an account than those days had cost (`disputes-design.md` §7.4, item 1); a sum that is formed anew from the days does not (§19).
+
 ## 9. Money Beyond What Was Owed
 
 ### 9.1 What is held
@@ -433,10 +453,10 @@ V1 to V30, VL1 to VL5, VP1 to VP8 and VI1 to VI6 hold at version 15, some in ano
 | V13 | leaves out the bytes that §4 claims, and has the reserved bytes of the two new slot kinds |
 | V14 | VY4 takes its place |
 | V19 | the minimum is that of §8.5 |
-| V20, V24, V25 | VY5 takes their place |
+| V20, V24, V25 | VY5 takes their place for an account without a dispute. For one with a dispute they hold as at version 14, as long as no payment has come back |
 | V21, V22 | not evaluated and not named: the window of payment numbers does not exist |
 | VI1, VI2 | of what they say, the bits that must be 0 stay; the rest is in VY9 |
-| DV4, DV5 | evaluated for accounts without a returned payment (`DISP-127`, `DISP-128`). On others the fee and the interest that a return adds are not what the kept book of the disputes works out |
+| DV4, DV5 | at the end of each cycle for an account without a returned payment (`DISP-127`, `DISP-128`), and for the state of the table on one with a returned payment (`PAY-215`, `PAY-216`): what was printed and added less what the disputes gave back is what the book asks for |
 | VI5 | not evaluated and not named. VY9 has its place, with the recount as it was known when each statement was cut |
 
 Ten are new:
@@ -474,7 +494,9 @@ Ten are new:
 | An open hold is not owed | P31 |
 | New money is credited before the old is taken back | P8 |
 
-They are one gap: `held` is written once, from what was owed at one moment of a step, and VY4 takes it as it stands. What was owed at that moment is in no table when several steps lie between two barriers: a purchase requested at 01:00, held by the step of 02:00, and reversed before midnight has its APPROVAL slot in the next image, but no slot says in which of the day's steps the payment was credited, before the reversal or after it. No invariant can be made of it that holds for every pair of images. Two more programs keep state beside the table. They are right until a process ends, and VY7 and VY8 say so only of a table written after that.
+**A disputed account with a returned payment is judged by less.** Its printed minimum, its past-due marks and the sums of its statements rest on what was so before the return, and one table no longer has that. V19, V20, V24, V25, VI1, VI2, VI5, VY5, VY7 and VY9 are named as skipped for it (`PAY-194`). Balance, interest, grace, credits and fees are held by V2, V3, V4, DV4 and DV5, and by `PAY-213`: a second run of the same records without the payments that came back.
+
+The three of the table are one gap: `held` is written once, from what was owed at one moment of a step, and VY4 takes it as it stands. What was owed at that moment is in no table when several steps lie between two barriers: a purchase requested at 01:00, held by the step of 02:00, and reversed before midnight has its APPROVAL slot in the next image, but no slot says in which of the day's steps the payment was credited, before the reversal or after it. No invariant can be made of it that holds for every pair of images. Two more programs keep state beside the table. They are right until a process ends, and VY7 and VY8 say so only of a table written after that.
 
 ## 14. How the Area Meets the Others
 
@@ -486,7 +508,7 @@ They are one gap: `held` is written once, from what was owed at one moment of a 
 | Request limit | Nothing. Neither a payment nor a return is a request |
 | Reversal and parts | They change what is owed, and the day figures with it. A part posted by a late step is left out of the days before it (`LIFE-142`) |
 | Merchant refunds | The day figures are written after a refund has lowered the balance, and what is missing on a statement falls with a refund of a purchase on it (§6.1). A test made again takes what had to be paid as it was on the due day: a refund that came after the test does not help it (`AFTER_TEST`). PB3, PB5 and PB8 of `versions-together-examples.md` |
-| Disputes | An amount that is set aside is in no day figure and in no test. What a dispute gives back is worked out without the payments that came back (`PAY-188`, `PAY-189`), so a payment that was not honoured earns no fee back (PB6, PB7). A payment can come back after a credit was given; both stand. What else a return does to an account with a dispute is open (§19) |
+| Disputes | An amount that is set aside is in no day figure and in no test. What a dispute gives back is worked out without the payments that came back (`PAY-188`, `PAY-189`), so a payment that was not honoured earns no fee back (PB6, PB7). A payment can come back after a credit was given; both stand. Interest and fees are then those of the same account without the payment (§8.6, PB9 to PB12) |
 | A credit balance paid out | §9.4. A payout can now be followed by a failed test, when the payment behind it comes back, and an account can have been paid out more than it gave for good. `PAYMENT` slots keep what came back, so VC12 holds as it is stated (PB1) |
 | A merchant takes a refund back | It joins the missing amount again, unless the refund came after the test (PB4). Held money leaves it no room (PB2) |
 | Interest | §8 writes the results of its rules anew and changes none of them |
@@ -514,6 +536,8 @@ They are one gap: `held` is written once, from what was owed at one moment of a 
 | HR-Y8 | A returned-payment fee | none |
 | HR-Y9 | Added interest | charged at the return, one division for each cycle, in the next minimum |
 | HR-Y10 | Held money | what a payment brings beyond balance and open holds, for as long as it can come back |
+| HR-Y11 | A return on an account with a dispute | interest, grace and fees become those of the account without the payment |
+| HR-Y12 | A fee that a dispute gave back | charged again when the payment behind it comes back, also in a cycle that has had its fee |
 
 ## 16. Sources
 
@@ -559,6 +583,9 @@ What was decided about the area as a whole is in `../decisions/payments.md`.
 | **Added interest in the minimum** | It is in it | It is left out of the minimum of the statement that first shows it | Below |
 | **What is missing on a statement** | Kept, and moved by payments and returns | Computed from `new_balance` and the payments of a cycle | After a return it also contains interest that no statement had shown |
 | **`interest_added` for several returns in a step** | On the lowest number credited before the running cycle | Divided among them | Which cent belongs to which has no answer: together they made the cycle free |
+| **A return on an account with a dispute** | It becomes the account without the payment | What was missing when the statement was cut counts again | The second charges interest on money in dispute: 696,000 cent-days for 52,000 in PB9 |
+| **A fee that a dispute gave back** | It is charged again when the payment behind it comes back | One fee in a cycle stays one | The second lets a bad payment undo a fee. 0 is charged in PB10, and 2,000 without the payment |
+| **Where the cent-days of a closed cycle are kept** | On the payment that came back | In HISTORY, or worked out from the kept days | HISTORY has four statements, and a dispute can end years later. The days are kept for 92 |
 | **Files** | A design, a specs and an examples file of its own | Sections in those of the versions before | The version reads as one piece |
 
 **The added interest in the minimum, counted.** An account with payments that came back was compared over a year with the same account without them, each with the late fees of its own, in 6,000 drawn years. The good payments are the same on both sides. *Dearer* counts the years at whose end the account with returned payments owes more.
@@ -596,7 +623,8 @@ What was decided about the area as a whole is in `../decisions/payments.md`.
 | `NC-GYM-CARD-RULES-PAY-188` to `NC-GYM-CARD-RULES-PAY-189` | The fee and the payments of a statement, for a dispute that ends | 14 |
 | `NC-GYM-CARD-RULES-PAY-190` to `NC-GYM-CARD-RULES-PAY-191` | Refunds and take-backs in what is missing | 6.1 |
 | `NC-GYM-CARD-RULES-PAY-192` | The room inside a step | 9.4 |
-| `NC-GYM-CARD-RULES-PAY-193` to `NC-GYM-CARD-RULES-PAY-194` | What a checker passes over on a disputed account | 12, 19 |
+| `NC-GYM-CARD-RULES-PAY-194`, `NC-GYM-CARD-RULES-PAY-215` to `NC-GYM-CARD-RULES-PAY-218` | What a checker judges and passes over on a disputed account, and the kept cent-days | 12, 13 |
+| `NC-GYM-CARD-RULES-PAY-195` to `NC-GYM-CARD-RULES-PAY-214` | A payment that comes back to an account with a dispute | 8.6 |
 | `NC-GYM-CARD-RULES-PAY-106` to `NC-GYM-CARD-RULES-PAY-107` | The worked examples | `payments-examples.md` |
 
 ## 19. Open Questions
@@ -605,5 +633,4 @@ What was decided about the area as a whole is in `../decisions/payments.md`.
 2. Whether a returned-payment fee should exist. It would take most of §7.3 back.
 3. What becomes of interest that was given back with a corrected payment when that payment then comes back. No line here gives any back or charges it.
 4. Whether a second payment under a used number should be credited under a number of its own. The sender's numbers would then no longer say which payment is which.
-5. What becomes of a late fee that a dispute gave back, when the payment for which the test had failed or passed then comes back. 30,000 stand on a statement with a minimum of 2,500, 28,000 of them are disputed, and the 2,000 that are left are paid a day late. The fee of 2,500 goes back with the dispute (`DISP-089`). Then the 2,000 come back. `PAY-065` charges nothing, because the minimum is recorded as missed already. With the kept book worked out anew, as `disputes-design.md` §13 asks, the fee would be 2,000.
-6. What the interest of a disputed account becomes when a payment comes back. A purchase of 30,000 on 1 January, 28,000 of it disputed on 3 January, 2,000 paid on 20 January and back on 28 January, on an account whose late fees are 0. The account without the payment has 52,000 cent-days after the step: `2,000 × 23` for the missed statement and `2,000 × 3` since. What is kept in HISTORY as missing was written when the statement was cut, with the disputed amount in it, and §8.1 makes of it `30,000 × 23 + 2,000 × 3 = 696,000`. No line says that a claim lowers what is kept, nor what the end of a dispute does to it, to the kept days and to the interest charged in closed cycles.
+5. Whether a payment that comes back keeps a favour that a dispute has given. `DISP-092` takes `amount × days` off the sum of the running cycle and stops at 0 for the whole sum, so days that the credit leaves below 0 take something off the others. §8.1 forms the sum from the days, and each of them stops at 0 by itself. 100,000 bought on 1 January at 36.5%, nothing paid until 80,000 come on 10 February; 60,000 claimed on 5 February and found wrong on the 20th. The sum is 0 from then on. If 1,000 more were paid on 11 February and come back on the 25th, it is 329,920 cent-days, 329 cents more than without them. The sum would be the same in both if `DISP-092` read the days from version 15 on; then the account without the returned payment would be charged the 329 cents as well.

@@ -10,7 +10,7 @@ import refunds_a as nine
 from refunds_a import *  # noqa: F401,F403  the builders and constants of versions 4, 5, 7 and 9
 
 F['REFUND'].update(reason=(1, 1, 0), take_back_s=(20, 4, 0), take_back_amount=(24, 4, 0), taken_back_cycle=(51, 1, 0),
-                   taken_back_day=(60, 4, 0), debit=(28, 4, 0))      # debit: rules version 11, 0 without disputes
+                   taken_back_day=(60, 4, 0), debit=(28, 4, 0), raised=(32, 4, 0), stays=(36, 4, 0))                         # debit, raised, stays: 0 without disputes
 F['PAYOUT'] = dict(legs=(0, 1, 0), request_s=(4, 4, 0), state=(48, 1, 0), marks=(49, 1, 0), cycle=(50, 1, 0), day=(52, 4, 0),
                    amount=(56, 8, 0), received_day=(52, 4, 0), ended=(56, 4, 0))
 TAKE_BACK_REFUSED, PAID_SINCE = 8, 16                       # bits 3 and 4 of REFUND.marks

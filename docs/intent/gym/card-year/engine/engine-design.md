@@ -1700,11 +1700,11 @@ A step follows `../rules/credit-balance-design.md` §7 (`NC-GYM-CARD-ENGINE-TICK
 
 | Slot | Also written at `R >= 14` |
 |---|---|
-| REFUND | bit 1 of byte 0 (`legs`), `51..52` (`taken_back_cycle`), `60..64` (`taken_back_day`) |
+| REFUND | bit 1 of byte 0 (`legs`), `32..36` (`raised`), `36..40` (`stays`), `51..52` (`taken_back_cycle`), `60..64` (`taken_back_day`) |
 | PAYOUT, the request place | `0..1` (`legs`), `4..8` (`request_s`), `48..49` (`state`), `52..60` (`received_day`, `ended`) |
 | PAYOUT, an asked or aged place | `48..51` (`state`, `marks`, `cycle`), `52..64` (`day`, `amount`) |
 
-- **A take-back gives a dispute its money back.** What the refund had taken from an open dispute, `DISPUTE.refunded`, is lowered by what the refund took off (`NC-GYM-CARD-RULES-PAYOUT-140`). The field is among the bytes of version 11.
+- **A take-back gives a dispute its money back.** What the refund had taken from an open dispute, `DISPUTE.refunded`, is lowered by what the credit of the refund had raised it (`NC-GYM-CARD-RULES-PAYOUT-140`). Where the dispute was won meanwhile, a part of the refund stays instead (`NC-GYM-CARD-RULES-PAYOUT-143`). The field is among the bytes of version 11.
 - **The days between.** The step that judges a take-back first closes the days since the step before, and on all but the last of them the refund still stands (`NC-GYM-CARD-RULES-PAYOUT-135`). So the handler keeps, for the length of one call, what the take-backs of the step have put on again.
 - **The room is computed, not read.** A take-back and a payout come before the step writes `open_to_buy`, so that field still holds the room of the step before (`NC-GYM-CARD-RULES-PAYOUT-037`).
 - **Two places inside a closed day.** The asked payout stands between the disputes that lapse and the cycle close of the same day, and the aged payout inside the close, after the interest and before the statement is written. A step over several days does them day by day.
@@ -1777,7 +1777,7 @@ impl<S: SlotRead> PayoutSlot<S> {
 
 - **Parameters.** `RunConstants::new` takes `PAYOUT_DAYS` and `PAYOUT_CYCLES` from the lines `payout_days` and `payout_cycles` of the manifest. It refuses a value outside its range after `F` and `D` and before the size of the table (`NC-GYM-CARD-ENGINE-RUN-381`, `NC-GYM-CARD-ENGINE-RUN-382`), and a table that is too large (`NC-GYM-CARD-ENGINE-RUN-383`).
 - **Kinds.** The codes 14 and 15 name kinds at version 14 and at no lower one (`NC-GYM-CARD-ENGINE-RUN-384`). `PayoutRequest` is addressed to `SlotKind::PayoutRequest` and named `PAYOUT_REQUEST`, `RefundTakeBack` to `SlotKind::Refund` and named `REFUND_TAKE_BACK`.
-- **Slots.** `locate` gives a `SlotId::Payout` for the slots after the disputes (`NC-GYM-CARD-ENGINE-RUN-385`). `fields`, `field`, `reserved` and `byte_name` know both layouts and the five new fields of REFUND (`NC-GYM-CARD-ENGINE-RUN-386`). `fields` is asked by kind, and one kind has one layout there; hence two of them for one name.
+- **Slots.** `locate` gives a `SlotId::Payout` for the slots after the disputes (`NC-GYM-CARD-ENGINE-RUN-385`). `fields`, `field`, `reserved` and `byte_name` know both layouts and the seven new fields of REFUND (`NC-GYM-CARD-ENGINE-RUN-386`). `fields` is asked by kind, and one kind has one layout there; hence two of them for one name.
 
 ### 18.5 A process that applies another version
 
@@ -1800,9 +1800,9 @@ Rules version 15 is that of `../rules/payments-design.md`, and `PLACES` is its r
 
 ### 19.1 Operators
 
-`card.edge` checks a `PAYMENT` and a `PAYMENT_RETURN` (`NC-GYM-CARD-ENGINE-OPS-301`, `NC-GYM-CARD-ENGINE-OPS-307`) and lets no other record name one of the new slots (`NC-GYM-CARD-ENGINE-OPS-308`). `card.issuer` writes both into `0..32` of the PAYMENT slot (`NC-GYM-CARD-ENGINE-OPS-302`), and the chain drops them (`NC-GYM-CARD-ENGINE-OPS-303`). The network's operator, which writes the window of payment numbers up to version 14, has no payment at version 15 (`NC-GYM-CARD-ENGINE-OPS-304`). For every other record the four operators do what they do at `R = 14` (`NC-GYM-CARD-ENGINE-OPS-305`).
+`card.edge` checks a `PAYMENT` and a `PAYMENT_RETURN` (`NC-GYM-CARD-ENGINE-OPS-301`, `NC-GYM-CARD-ENGINE-OPS-307`) and lets no other record name one of the new slots (`NC-GYM-CARD-ENGINE-OPS-308`). `card.issuer` writes both into `0..12` and `16..32` of the PAYMENT slot (`NC-GYM-CARD-ENGINE-OPS-302`), and the chain drops them (`NC-GYM-CARD-ENGINE-OPS-303`). The network's operator, which writes the window of payment numbers up to version 14, has no payment at version 15 (`NC-GYM-CARD-ENGINE-OPS-304`). For every other record the four operators do what they do at `R = 14` (`NC-GYM-CARD-ENGINE-OPS-305`).
 
-- **Bytes that a mask covers and no operator may write.** On a PAYMENT slot settlement's `held` at `32..36` lies in the mask of the network's operator and `interest_added` at `40..48` in that of `card.limit`; on a HISTORY slot the masks cover the bytes up to 48. Ownership verification sees no write there, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-306`).
+- **Bytes that a mask covers and no operator may write.** On a PAYMENT slot settlement's `sum0` at `12..16` lies in the mask of the issuer's operator, `held` at `32..36` and `sum1` at `36..40` in that of the network's and `interest_added` at `40..48` in that of `card.limit`; on a HISTORY slot the masks cover the bytes up to 48. Ownership verification sees no write there, so a line forbids it (`NC-GYM-CARD-ENGINE-OPS-306`).
 - **One slot is enough.** What `card.issuer` decides, whether a record fits the place, needs the bytes of that slot and of the record. It cannot know whether a payment has been credited, and does not ask.
 
 ### 19.2 Settlement
@@ -1812,7 +1812,7 @@ A step follows the order of `../rules/payments-design.md` §6.1 (`NC-GYM-CARD-EN
 | Slot | Also written at version 15 |
 |---|---|
 | LEDGER | `32..40`, as `returned_interest` |
-| PAYMENT | `32..36`, `40..60` |
+| PAYMENT | `12..16` (`sum0`), `32..64` |
 | HISTORY | all |
 
 No other byte is added (`NC-GYM-CARD-ENGINE-TICK-182`).
@@ -1821,7 +1821,7 @@ No other byte is added (`NC-GYM-CARD-ENGINE-TICK-182`).
 - **The kept figures are in the table alone** (`NC-GYM-CARD-ENGINE-SETTLE-232`). A handler that keeps them beside it gives every right number until a process ends.
 - **Every account on every closed day.** The two figures of a day are written also for an account that nothing has touched (`NC-GYM-CARD-ENGINE-TICK-183`).
 - **Interest of a closed cycle** is formed with one division from a product that can need more than 64 bits, as at the versions before (`NC-GYM-CARD-ENGINE-TICK-185`).
-- **The test of the minimum** compares in 64 bits, as at the versions before (`NC-GYM-CARD-ENGINE-TICK-187`), and brings the same fees where no return has charged one in the cycle (`NC-GYM-CARD-ENGINE-TICK-188`). A step that takes nothing back needs only the last statement for it where the account has no dispute (`NC-GYM-CARD-ENGINE-SETTLE-234`); a return can need the four before.
+- **The test of the minimum** compares in 64 bits, as at the versions before (`NC-GYM-CARD-ENGINE-TICK-187`), and brings the same fees where no return has charged one in the cycle (`NC-GYM-CARD-ENGINE-TICK-188`). A step that takes nothing back needs only the last statement for it where the account has no dispute (`NC-GYM-CARD-ENGINE-SETTLE-234`); a return can need the four before. A return to an account with a dispute reads every cut statement of the account and its DISPUTE and REFUND slots, like the end of a dispute.
 - **Damaged tables** within the bounds give no panic (`NC-GYM-CARD-ENGINE-TICK-186`).
 - **Restarts.** A run resumed on any day between a credit and its return goes on as one that never stopped (`NC-GYM-CARD-ENGINE-SETTLE-231`).
 

@@ -41,7 +41,7 @@ NOT_OPEN, NO_SUCH_POSTING, DUPLICATE, TOO_LATE, NOTHING_LEFT = range(7, 12)
 UPHELD, DENY, WITHDRAW = 1, 2, 3                            # DISPUTE.verdict
 UNAUTHORIZED, NOT_AS_AGREED, NOT_CREDITED = 1, 3, 4         # DISPUTE.reason
 IN_DISPUTE = 4                                              # STATEMENT.flags
-RETURNED, OVERDUE, MISSED, RETURN_DAYS = 2, 1, 2, 60        # PAYMENT.state, its two marks TOO_LATE and MINIMUM_MISSED, PAY-043
+RETURNED, OVERDUE, MISSED, FEE_AGAIN, RETURN_DAYS = 2, 1, 2, 4, 60                         # PAYMENT.state, its marks TOO_LATE, MINIMUM_MISSED and FEE_AGAIN, PAY-043
 KEPT_DAYS, KEPT_STATEMENTS, HISTORY, SHUT = 92, 4, 24, -1 << 63                                # of HISTORY: PAY-035, -036
 IN_OFFER = 16                                               # APPROVAL.flags
 PROMOTIONAL, DEFERRED = 1, 2                                # OFFER.offer_kind
@@ -81,11 +81,11 @@ F = {  # name: (offset, width, signed)
                      last_cycle_posted=(32, 4, 0), first_number=(44, 2, 0), first_day=(46, 2, 0), state=(48, 1, 0), response=(49, 1, 0), flags=(50, 1, 0), last_cycle=(51, 1, 0),
                      hold=(52, 4, 0), posted=(56, 4, 0), settled_s=(60, 4, 0)),
     'REFUND': dict(legs=(0, 1, 0), reason=(1, 1, 0), approval_slot=(4, 4, 0), refund_amount=(8, 4, 0), refund_s=(12, 4, 0), merchant=(16, 4, 0),
-                   take_back_s=(20, 4, 0), take_back_amount=(24, 4, 0), debit=(28, 4, 0), state=(48, 1, 0), marks=(49, 1, 0), credited_cycle=(50, 1, 0),
+                   take_back_s=(20, 4, 0), take_back_amount=(24, 4, 0), debit=(28, 4, 0), raised=(32, 4, 0), stays=(36, 4, 0), state=(48, 1, 0), marks=(49, 1, 0), credited_cycle=(50, 1, 0),
                    taken_back_cycle=(51, 1, 0), credited_day=(52, 4, 0), new_part=(56, 4, 0), taken_back_day=(60, 4, 0)),
     'PAYOUT': dict(legs=(0, 1, 0), request_s=(4, 4, 0), state=(48, 1, 0), marks=(49, 1, 0), cycle=(50, 1, 0), day=(52, 4, 0), amount=(56, 8, 0),
                    received_day=(52, 4, 0), ended=(56, 4, 0)),  # a request place has the last two, the others day and amount: PAYOUT-026, -027
-    'PAYMENT': dict(legs=(0, 1, 0), returns_refused=(2, 2, 0), amount=(4, 4, 0), refused_count=(8, 4, 0), refused_sum=(16, 8, 0), paid_ns=(24, 8, 0),
+    'PAYMENT': dict(legs=(0, 1, 0), returns_refused=(2, 2, 0), amount=(4, 4, 0), refused_count=(8, 4, 0), sum0=(12, 4, 0), sum1=(36, 4, 0), sum2=(60, 4, 0), refused_sum=(16, 8, 0), paid_ns=(24, 8, 0),
                     held=(32, 4, 0), interest_added=(40, 8, 1), state=(48, 1, 0), marks=(49, 1, 0), credited_cycle=(50, 2, 0), credited_day=(52, 2, 0),
                     returned_cycle=(54, 2, 0), returned_day=(56, 2, 0), fee_charged=(58, 2, 0)),                                                 # PAY-033, -034
     'HISTORY': {**{f'balance{k}': (16 * k, 8, 1) for k in range(4)}, **{f'purchases{k}': (16 * k + 8, 8, 1) for k in range(4)},
@@ -236,7 +236,37 @@ class Reading:
     def __init__(self, m):
         self.C, self.START_DAY, self.FIRST, self.REPEAT = m.C, m.START_DAY, m.LATE_FEE_FIRST, m.LATE_FEE_REPEAT
         self.ledger, self.statement, self.auth, self.disputes, self.credited, self.slot = m.ledger, m.statement, m.auth, m.disputes, m.credited, m.at
-        self.refunds, self.places, self.R = m.refunds, m.places, m.R
+        self.places, self.R, self.went_back, self.unjudged, self.payouts = m.places, m.R, m.went_back, m.unjudged, m.payouts
+
+
+class Judged:
+    """A cut statement as it would be without the payments that came back (PAY-195 to -198): the fields are worked out when the Book asks for them."""
+
+    def __init__(self, book, k, z, sum_):
+        self.book, self.k, self.z, self.interest_sum = book, k, z, sum_
+
+    def __getattr__(self, name):
+        if name == 'new_balance':
+            x = self.book.recount(self.k)
+        elif name == 'flags':
+            x = self.z.flags & ~NOT_IN_FULL | NOT_IN_FULL * self.book.failed(self.k)
+        else:
+            return getattr(self.z, name)
+        setattr(self, name, x)
+        return x
+
+
+class Piece:
+    """One of the two refunds that a refund counts as when a part of it stays (PAYOUT-144)."""
+
+    def __init__(self, r, amount, new, **more):
+        self.r = r
+        self.__dict__.update(refund_amount=amount, debit=0, new_part=new, **more)
+
+    def __getattr__(self, name): return getattr(self.r, name)
+
+
+def older_credits(book, new): return [e for e in book.credits(book.v) if e is not new]
 
 
 class TakenBack(BOOK):
@@ -245,15 +275,38 @@ class TakenBack(BOOK):
 
     def __init__(self, m, a):
         super().__init__(m, a)
-        self.stand, self.back_ = self.rs, [r for r in m.refunds(a) if r.state == TAKEN_BACK]
-        self.bounced = [y for _, y in m.places(a) if y.state == RETURNED]
+        self.stand, self.back_ = self.rs, m.went_back(a)
+        self.kept_payments = [y for _, y in m.places(a) if y.state]
+        self.bounced = [y for y in self.kept_payments if y.state == RETURNED and all(y is not x and y.o != x.o for x in m.unjudged)]
+        self.payouts = [y for y in m.payouts(a) if y.state] if self.bounced else []
+        for k in range(min((y.credited_cycle for y in self.bounced), default=self.v), len(self.st)):
+            of = [y for y in self.bounced if y.credited_cycle <= k < y.returned_cycle]
+            if of:                                          # each has the same sum
+                self.st[k] = Judged(self, k, self.st[k], getattr(of[0], 'sum%d' % (k - of[0].credited_cycle)))
+
+    def recount(self, k):                                   # PAY-196
+        st = self.st
+        return (sum(st[c].purchases for c in range(k + 1)) - sum(y.amount for y in self.kept_payments if y.credited_cycle <= k and all(y is not x for x in self.bounced))
+                - sum(r.refund_amount - r.debit for r in self.stand if r.credited_cycle <= k)
+                - sum(r.refund_amount - r.debit for r in self.back_ if r.credited_cycle <= k < r.taken_back_cycle)
+                - sum(d.credited for d in self.ds if d.credited and d.closed_cycle <= k) + sum(y.amount for y in self.payouts if y.cycle <= k)
+                + sum(self.J(h, k) for h in range(k + 1)) + sum(self.K(h, k) for h in range(k)))
+
+    def failed(self, k):                                    # PAY-197: the whole-balance test of cycle k, without the payments that came back
+        if not k:
+            return False
+        i, due = k - 1, self.st[k - 1].due_day
+        in_time = sum(y.amount for y in self.kept_payments if y.credited_cycle == k and y.credited_day <= due and all(y is not x for x in self.bounced))
+        return in_time < self.B(i, k) and not (self.B(i, k) < self.B(i, i) and super().paid(i) - self.came_back(i) >= self.B(i, k))
+
+    def came_back(self, i): return sum(y.amount for y in self.bounced if y.credited_cycle == i + 1)
 
     def fee(self, i):                                       # PAY-188
-        late = any(y.fee_charged for y in self.bounced if y.returned_cycle == i + 1)
-        return sum(y.fee_charged for y in self.bounced if y.credited_cycle == i + 1) + (0 if late else super().fee(i))
+        late = any(y.fee_charged for y in self.bounced if y.returned_cycle == i + 1 and not y.marks & FEE_AGAIN)
+        return sum(y.fee_charged for y in self.bounced if y.credited_cycle == i + 1 and not y.marks & FEE_AGAIN) + (0 if late else super().fee(i))
 
     def paid(self, i):                                      # PAY-189
-        return super().paid(i) - sum(y.amount for y in self.bounced if y.credited_cycle == i + 1)
+        return super().paid(i) - self.came_back(i)
 
     def off(self, i, least):                                # the refunds whose old part is off statement i
         rs = self.rs + [r for r in self.back_ if least or r.taken_back_day >= self.st[i].due_day]
@@ -274,8 +327,9 @@ class TakenBack(BOOK):
             there = day is not None and [r for r in self.on(day) if r.credited_day <= day] or []
             if i is not None:
                 there = there + [r for r in self.rs + [r for r in self.back_ if r.taken_back_cycle > i] if r.credited_cycle <= i] + self.off(i, least)
-            there = [r for r in there if r.approval_slot == d.approval_slot and r.credited_day >= self.m.START_DAY + d.opened_on]
-            return min(x, d.disputed - d.refunded) if d.refunded and there else x
+            since = lambda rs: [r for r in rs if r.approval_slot == d.approval_slot and r.credited_day >= self.m.START_DAY + d.opened_on]
+            there = since(there)
+            return min(x, d.disputed - disputes_refunds.returned(d, since(self.stand), there)) if d.refunded and there else x
         return rest
 
     def on(self, day): return self.stand + [r for r in self.back_ if r.credited_day <= day < r.taken_back_day]
@@ -295,6 +349,16 @@ class TakenBack(BOOK):
         was = self.charged(j - 1, app)
         return None if was is None and not any(r.approval_slot == app for r in self.on(day)) else \
             (self.m.slot(app).posted if was is None else was) + self.fresh_left(j, app, day)
+
+    def out_of(self, j, q, credits, bought=False):
+        """What the disputes keep out of a figure of day q of cycle j: of its balance, or of its purchases."""
+        mine = lambda d: not bought or d.shown_on == j and d.reason != NOT_CREDITED
+        some = [d for d in credits if mine(d)] + [d for d in self.ds if d.marks & disputes_refunds.A.SET_ASIDE and mine(d) and all(d is not e for e in credits)]
+        here = [d for d in some if self.in_sum(d, j, not bought, q)]
+        due = self.st[j - 1].due_day if j and bought else 0
+        aside = [d for d in here if self.aside_on(d, max(q, due) if d.shown_on < j or d.reason == NOT_CREDITED else q)]
+        return sum(disputes_refunds.left_out(aside, [d for d in credits if any(d is e for e in here)], lambda app: self.on_day(j, not bought, app, q, bought),
+                                             lives=self.lives(None if bought else self.back(j, not bought, q), q)).values())
 
     def left_out(self, i, t, missing=False, least=False):
         mine = (lambda d: d.reason == NOT_CREDITED and d.shown_on == i + 1) if missing else (lambda d: d.shown_on <= i)
@@ -353,7 +417,7 @@ class Model:
         self.Z0 = self.O0 + self.A * self.OFFERS            # the first OFFER_STATEMENT slot
         self.slot_count = self.Z0 + self.A * self.C * self.OFFERS
         self.records = {**RECORDS, **PLACED} if R >= 15 else RECORDS
-        self.cases = {}
+        self.cases, self.unjudged = {}, []
         if self.slot_count > 2**32 - 1:
             raise Refused('slot_count')
         self.START_NS, self.END_NS = self.START_DAY * DAY_NS, (self.START_DAY + self.DAYS) * DAY_NS
@@ -386,6 +450,11 @@ class Model:
     def statement(self, a, c): return Slot(self.t, self.S0 + a * self.C + c, 'STATEMENT')
     def approval(self, a, n): return Slot(self.t, self.P0 + a * self.N + n, 'APPROVAL')
     def refunds(self, a): return [Slot(self.t, self.Q0 + a * self.F + k, 'REFUND') for k in range(self.F)]
+    def payouts(self, a): return [self.payout(a, y) for y in range(1, self.Y)]
+
+    def went_back(self, a):
+        """What refunds were taken back of: of one of which a part stays only the rest (PAYOUT-144)."""
+        return [Piece(r, x, min(r.new_part, x)) if r.stays else r for r in self.refunds(a) if r.state == TAKEN_BACK and (x := r.refund_amount - r.debit - r.stays)]
     def offer(self, a): return Slot(self.t, self.O0 + a, 'OFFER')
     def offer_statement(self, a, c): return Slot(self.t, self.Z0 + a * self.C + c, 'OFFER_STATEMENT')
     def payout(self, a, y): return Slot(self.t, self.Y0 + a * self.Y + y, 'PAYOUT')
@@ -827,7 +896,8 @@ class Model:
             if q and q.legs and not q.state:                # PAYOUT-047
                 q.state, q.received_day = 1, (S - 1) // DAY_NS
             self.late2[a] = 0, 0
-            self.undone[a] = [r for r in self.refunds(a) if r.legs & 2 and r.state != TAKEN_BACK and self.take_back(a, r, led)]
+            done = [r.o for r in self.refunds(a) if r.legs & 2 and r.state != TAKEN_BACK and self.take_back(a, r, led)]
+            self.undone[a] = [r for r in self.went_back(a) if r.o in done]
             self.fresh_money[a] = self.kept(a, led)
             self.claims(a)
             if self.OFFERS:
@@ -862,6 +932,7 @@ class Model:
     # -- payments with a place each: PAY-039 to -048, -060 to -074
     def payments_and_returns(self, a, led):
         f, v = self.first, led.cycles_closed
+        self.unjudged = []
         back = self.back(a, led, f)                         # first what was credited before: new money is then weighed against it
         for _, y in self.places(a):
             if y.legs & 1 and not y.state:
@@ -873,8 +944,9 @@ class Model:
         back = [y for _, y in sorted(back + self.back(a, led, f), key=lambda p: p[0])]
         if back:
             if self.disputed(a):
-                raise Undecided('a payment came back to an account with a dispute')
-            self.judge_again(a, f, back)
+                self.judge_disputed(a, f, back)
+            else:
+                self.judge_again(a, f, back)
             self.test_minimum_again(a, f, back)
 
     def back(self, a, led, f):
@@ -887,6 +959,7 @@ class Model:
                     y.state, y.returned_cycle, y.returned_day = RETURNED, led.cycles_closed, f
                     led.posted_balance += y.amount
                     back.append((m, y))
+                    self.unjudged.append(y)
         return back
 
     def shift(self, a, d, x):
@@ -920,6 +993,7 @@ class Model:
             if k == v:
                 led.interest_sum, led.grace = q, FROM_START * began + NOT_IN_FULL * (unpaid > 0)
                 break
+            self.sum_up(a, k, q)
             i = q * rate // 3_650_000
             more = i - self.known(a, k, 'charged')
             self.note(a, k, 'charged', i)
@@ -934,6 +1008,84 @@ class Model:
         led.returned_interest += added
         if added:                                           # only one that a close had passed can have cost interest
             next(y for y in back if y.credited_cycle < v).interest_added = added
+        self.unjudged = []
+
+    def sum_up(self, a, k, q):                              # PAY-195
+        for _, y in self.places(a):
+            if y.state == RETURNED and y.credited_cycle <= k < y.returned_cycle:
+                setattr(y, 'sum%d' % (k - y.credited_cycle), min(q, 2**32 - 1))
+
+    # -- and where the account is disputed: PAY-198 to -204
+    def levels(self, a):
+        """{(h, c): interest and fee of statement h as judged with the credits given up to cycle c}"""
+        b, v = self.book(a), self.ledger(a).cycles_closed
+        return {(h, c): (b.J(h, c), b.K(h, c) if h < c else 0) for c in range(v + 1) for h in range(min(c + 1, v))}
+
+    def withheld(self, a, k, f):
+        """{day: what the disputes keep out of its two figures} from cycle k on, each day with the credits given up to its cycle"""
+        b, v, out = self.book(a), self.ledger(a).cycles_closed, {}
+        for j in range(k, v + 1):
+            for q in range(self.statement(a, j - 1).closing_day + 1 if j else self.START_DAY, self.statement(a, j).closing_day + 1 if j < v else f):
+                out[q] = b.out_of(j, q, b.credits(j)), b.out_of(j, q, b.credits(j), True)
+        return out
+
+    def move(self, a, d, owed, bought):
+        s, k = self.figure(a, d)
+        if getattr(s, f'balance{k}') != SHUT:
+            setattr(s, f'balance{k}', getattr(s, f'balance{k}') + owed)
+            setattr(s, f'purchases{k}', getattr(s, f'purchases{k}') + bought)
+
+    def judge_disputed(self, a, f, back):
+        led, old = self.ledger(a), self.levels(a)
+        v, k0 = led.cycles_closed, min(y.credited_cycle for y in back)
+        on = lambda d, name: getattr(self.figure(a, d)[0], f'{name}{self.figure(a, d)[1]}')
+        for y in back:
+            for d in range(y.credited_day, f):
+                self.shift(a, d, y.amount)
+        for k in range(v):                                  # until it is judged a statement stands as the return before has left it
+            self.sum_up(a, k, self.book(a).st[k].interest_sum)
+        self.unjudged = []
+        for k in range(k0, v + 1):
+            b, z = self.book(a), self.statement(a, k - 1) if k else None
+            new = [(b.J(h, k), b.K(h, k)) for h in range(k)]
+            more = sum(x + y - sum(old[h, k]) for h, (x, y) in enumerate(new))
+            first, end = z.closing_day + 1 if z else self.START_DAY, self.statement(a, k).closing_day if k < v else f - 1
+            for d in range(first, end + 1):
+                self.shift(a, d, more)
+            if k:
+                paid = sum(y.amount for y in back if y.credited_cycle < k or y.credited_cycle == k and y.credited_day <= z.due_day)
+                self.note(a, k - 1, 'missing', self.known(a, k - 1, 'missing') + paid + more)
+            began, fails = k > 0 and b.mark(k - 1, k), k > 0 and z.due_day <= end and b.failed(k)
+            for e in self.disputes(a):                      # PAY-201: opened while no interest ran, or not
+                r = self.START_DAY + e.opened_on
+                if DISPUTED <= e.state <= WITHDRAWN and first <= r <= (end if k < v else f):
+                    was, mark = self.withheld(a, k, f), 0 if began or fails and z.due_day < r else disputes_refunds.A.SET_ASIDE
+                    if mark != e.marks & disputes_refunds.A.SET_ASIDE:
+                        e.marks ^= disputes_refunds.A.SET_ASIDE
+                        for d, x in self.withheld(a, k, f).items():
+                            self.move(a, d, was[d][0] - x[0], was[d][1] - x[1])
+            days = range(first, end + 1)
+            if began:
+                q = sum(max(0, on(d, 'balance')) for d in days)
+            elif fails:
+                unpaid = max(0, self.known(a, k - 1, 'missing'))
+                q = unpaid * (z.due_day + 1 - z.cut_day) - self.lent(a, k - 1, z.due_day, unpaid)
+                q += sum(on(d, 'purchases') if d <= z.due_day else max(0, on(d, 'balance')) for d in days)
+            else:
+                q = 0 if k < v else sum(on(d, 'purchases') for d in days)
+            q = max(0, q)
+            if k < v:
+                self.sum_up(a, k, q)
+        led.interest_sum, led.grace = q, FROM_START * bool(began) + NOT_IN_FULL * bool(fails)
+        interest, fees = (sum(x[n] - old[h, v][n] for h, x in enumerate(new)) for n in (0, 1))
+        led.posted_balance += interest + fees
+        led.returned_interest += interest
+        if interest:
+            next(y for y in back if y.credited_cycle < v).interest_added = interest
+        assert fees >= 0
+        if fees:                                            # PAY-203: a fee that a dispute had given back is charged again
+            first = min(back, key=lambda y: y.credited_cycle)                                 # the one that was credited in the earliest cycle
+            first.fee_charged, first.marks = fees, first.marks | FEE_AGAIN
 
     def needed(self, a, c):
         """U of a statement of an account without a dispute: its minimum, or what the refunds have left of it."""
@@ -954,16 +1106,17 @@ class Model:
             came_back = [y for y in back if y.credited_cycle == c and y.credited_day <= z.due_day]
             own = [y for _, y in self.places(a) if y.state and y.credited_cycle == c]
             missed = led.past_due if c == v else self.statement(a, c).flags & 1
-            limit = self.needed(a, c - 1)
+            book = self.book(a) if self.disputed(a) else None                                     # PAY-204
+            limit, cap = (book.Q(c - 1, v), book.cap(c - 1, v)) if book else (self.needed(a, c - 1),) * 2
             if not came_back or missed or any(y.marks & MISSED for y in own) or sum(y.amount for y in own if y.state == 1 and y.credited_day <= z.due_day) >= limit:
                 continue
             came_back[0].marks |= MISSED
             if c == v:
                 led.past_due = 1
             elif self.statement(a, c).due_day < f:
-                limit = min(limit, self.needed(a, c))
+                cap = min(cap, book.cap(c, v) if book else self.needed(a, c))
             if led.cycle_late_fee == 0:
-                came_back[0].fee_charged = led.cycle_late_fee = self.late_fee(a, v - 1, limit)
+                came_back[0].fee_charged = led.cycle_late_fee = min(cap, book.amount(v - 1, v)) if book else self.late_fee(a, v - 1, cap)
                 led.posted_balance += led.cycle_late_fee
 
     def counted(self, a):
@@ -1333,8 +1486,9 @@ class Model:
 
     # -- refunds
     def credited(self, a, cycle=None, approval=None):
-        return [r for r in self.refunds(a) if r.state == 1 and (cycle is None or r.credited_cycle == cycle)
-                and (approval is None or r.approval_slot == approval)]
+        rs = [r if r.state == 1 else Piece(r, r.stays, r.new_part - min(r.new_part, r.refund_amount - r.debit - r.stays), state=1)
+              for r in self.refunds(a) if r.state == 1 or r.state == TAKEN_BACK and r.stays]
+        return [r for r in rs if (cycle is None or r.credited_cycle == cycle) and (approval is None or r.approval_slot == approval)]
 
     def credit(self, a, r, led):                            # REFUND-035 to -044
         c, x, had = led.cycles_closed, r.refund_amount, self.taken(a)
@@ -1374,6 +1528,8 @@ class Model:
             left = self.left(a, r.approval_slot)
             for d in self.disputes(a):
                 if d.approval_slot == r.approval_slot and d.state == DISPUTED and d.disputed - left > d.refunded:
+                    if self.R >= 14:                        # PAYOUT-142
+                        r.raised = max(r.raised, d.disputed - left - d.refunded)
                     d.refunded = d.disputed - left
 
     def kept(self, a, led):
@@ -1389,18 +1545,25 @@ class Model:
 
     def old_parts(self, a, c, least=False):
         """What the refunds credited since statement c was cut have taken from it; least: for the minimum (PAYOUT-044, -137)."""
-        back = [r for r in self.refunds(a) if r.state == TAKEN_BACK and r.credited_cycle == c + 1 and (least or r.taken_back_day >= self.statement(a, c).due_day)]
+        back = [r for r in self.went_back(a) if r.credited_cycle == c + 1 and (least or r.taken_back_day >= self.statement(a, c).due_day)]
         return sum(r.refund_amount - r.debit - r.new_part for r in self.credited(a, c + 1) + back if not r.marks & AFTER_TEST)
 
     def take_back(self, a, r, led):                         # PAYOUT-038 to -042, -099 to -106, -140
         s, off, today = self.auth(a), r.refund_amount - r.debit, (self.S - 1) // DAY_NS
         room = s.credit_limit - led.posted_balance - led.confirmed_holds - self.held(a, self.first)
+        about = [d for d in self.disputes(a) if r.approval_slot and d.approval_slot == r.approval_slot and d.reason != NOT_CREDITED and DISPUTED <= d.state <= WITHDRAWN]
+        own, bare = {}, self.left(a, r.approval_slot) + off if about else 0                   # PAYOUT-146: what was found wrong, and only the refund has returned; what is left without it
+        for d in about:
+            if d.state != DISPUTED and disputes_refunds.found(d) and self.START_DAY + d.credited_on >= r.credited_day:
+                own[d.o] = max(0, min(bare, min(disputes_refunds.found(d), d.disputed - max(0, d.refunded - r.raised)) - d.credited))
+        stays = min(off, sum(own.values()))
+        off -= stays
         if r.state != 1 or r.take_back_amount != r.refund_amount or r.reason not in (1, 2, 3) or today > r.credited_day + 1 or r.marks & PAID_SINCE or room < off:
             r.marks |= TAKE_BACK_REFUSED
             r.legs &= ~2
             return False
         taken, had = self.taken(a), self.offer(a).offer_balance if self.OFFERS else 0
-        r.state, r.taken_back_cycle, r.taken_back_day = TAKEN_BACK, led.cycles_closed, today
+        r.state, r.taken_back_cycle, r.taken_back_day, r.stays = TAKEN_BACK, led.cycles_closed, today, stays
         if self.runs(a):                                    # OFFER-127, -128: the rest is a new debit, and what it had taken from the statement comes back there
             o, now = self.offer(a), self.taken(a)
             rest = off - sum(taken) + sum(now)
@@ -1414,16 +1577,23 @@ class Model:
             led.posted_balance += off
         c = r.credited_cycle
         if self.R >= 15 and c and c == led.cycles_closed and not r.marks & AFTER_TEST and today < self.statement(a, c - 1).due_day:                # PAY-191
-            self.note(a, c - 1, 'missing', self.known(a, c - 1, 'missing') + off - r.new_part)
-        for d in self.disputes(a):
-            if d.approval_slot == r.approval_slot and r.approval_slot and d.reason != NOT_CREDITED and d.state == DISPUTED:
-                d.refunded = max(0, d.refunded - off)
+            self.note(a, c - 1, 'missing', self.known(a, c - 1, 'missing') + off - min(r.new_part, off))
+        stands, carried = [e for e in self.refunds(a) if r.approval_slot and e.state == 1 and e.approval_slot == r.approval_slot], 0
+        for d in about:                                     # PAYOUT-140, -147
+            rest = max(0, d.refunded - r.raised)
+            if d.state == DISPUTED or d.o in own:
+                there = max(rest, d.disputed - self.left(a, r.approval_slot) if d.state == DISPUTED else d.disputed - d.credited - bare)
+                carried = max(carried, there - rest)
+                d.refunded = min(d.refunded, there + own.get(d.o, 0))
+        if stands and carried:                              # PAYOUT-150: what another refund returns as well is from now on raised by that one
+            e = max(stands, key=lambda e: (e.credited_day, e.o))
+            e.raised = min(e.refund_amount, e.raised + carried)
         return True
 
     def lent(self, a, c, d, unpaid):
         """The cent-days of an unpaid rest on which a refund stood that was then taken back in time: PAYOUT-136."""
         z = self.statement(a, c)
-        back = [r for r in self.refunds(a) if r.state == TAKEN_BACK and r.credited_cycle == c + 1 and not r.marks & AFTER_TEST and r.taken_back_day < z.due_day]
+        back = [r for r in self.went_back(a) if r.credited_cycle == c + 1 and not r.marks & AFTER_TEST and r.taken_back_day < z.due_day]
         return sum(min(unpaid, sum(r.refund_amount - r.debit - r.new_part for r in back if r.credited_day <= q < r.taken_back_day)) for q in range(z.cut_day, d + 1)) if back else 0
 
     # -- payouts of a credit balance: PAYOUT-047 to -061
@@ -1433,16 +1603,18 @@ class Model:
             return False
         q.state, q.marks, q.cycle, q.day, q.amount = 1, marks, led.cycles_closed, d, x
         led.posted_balance += x
-        for r in self.credited(a):
-            r.marks |= PAID_SINCE
+        for r in self.refunds(a):
+            r.marks |= PAID_SINCE * (r.state == 1)
         return True
+
+    def unknown(self, s): return s.standin_sum if self.R >= 17 else 0                         # PAYOUT-145: what the network approved in the block
 
     def asked_payout(self, a, d, cut):
         q, s, led = self.payout(a, 0), self.auth(a), self.ledger(a)
         if not q.state or q.received_day + self.PAYOUT_DAYS > d:
             return
         credit = -led.posted_balance
-        x = min(credit, s.credit_limit - led.posted_balance - led.confirmed_holds - self.held(a, d + 1))
+        x = min(credit, s.credit_limit - led.posted_balance - led.confirmed_holds - self.held(a, d + 1) - self.unknown(s))
         if s.status == 1 and x > 0 and not self.pay(a, 1 + (d - self.START_DAY) // (self.PAYOUT_DAYS + 1), d, x, HELD_BACK * (x < credit)):
             return
         q.legs = q.request_s = q.state = q.received_day = 0
@@ -1451,7 +1623,7 @@ class Model:
     def aged_payout(self, a, c, d):                         # at the close of cycle c, its interest posted
         s, led, k = self.auth(a), self.ledger(a), self.PAYOUT_CYCLES
         credit = -led.posted_balance
-        if k and c >= k - 1 and credit > 0 and all(self.statement(a, j).new_balance < 0 for j in range(c - k + 1, c)) and led.confirmed_holds + self.held(a, d + 1) <= s.credit_limit:
+        if k and c >= k - 1 and credit > 0 and all(self.statement(a, j).new_balance < 0 for j in range(c - k + 1, c)) and led.confirmed_holds + self.held(a, d + 1) + self.unknown(s) <= s.credit_limit:
             self.pay(a, 1 + self.asked + c // k, d, credit)
 
     # -- the rules of a closed day
@@ -1631,11 +1803,16 @@ class Model:
         led = self.ledger(a)
         x = min(wrong, self.left(a, d.approval_slot), d.disputed - d.refunded) if d.reason != NOT_CREDITED else wrong                # DISP-143
         before = self.book(a).kept() if wrong else None
+        v = led.cycles_closed
+        due = self.statement(a, v - 1).due_day if v and self.R >= 15 else summed + 1
+        was = self.unpaid(a, v - 1, due) if wrong and due <= summed else 0
         d.state, d.closed_cycle = state, led.cycles_closed
         if wrong:
             d.credited, d.credited_on = x, day - self.START_DAY
             led.posted_balance -= x
             self.set_right(a, d, before, summed, d)
+            if due <= summed:                               # PAY-206
+                self.note(a, v - 1, 'missing', self.known(a, v - 1, 'missing') + self.unpaid(a, v - 1, due) - was)
 
     def set_right(self, a, d, before, summed, new=None):
         """The fees and the interest that the cut statements no longer bear go back, and the running cycle is made to fit: DISP-085 to -094."""
@@ -1644,6 +1821,12 @@ class Model:
         fees, costs = ([x - y for x, y in zip(*pair)] for pair in ((fees0, fees1), (costs0, costs1)))
         d.fee_credited += sum(fees)
         d.interest_credited += sum(costs)
+        if self.R >= 15:                                    # PAY-199, -200: the days of the running cycle that are closed
+            bought = [now.out_of(led.cycles_closed, q, x, True) for q in range(self.first_day(a), summed + 1) for x in (older_credits(now, new), now.credits(led.cycles_closed))]
+            for n, q in enumerate(range(self.first_day(a), summed + 1)):
+                due = self.statement(a, led.cycles_closed - 1).due_day if led.cycles_closed else 0
+                owed = now.out_of(led.cycles_closed, q, now.credits(led.cycles_closed)) - now.out_of(led.cycles_closed, q, older_credits(now, new))
+                self.move(a, q, -owed - sum(x for h, x in enumerate(fees) if h < len(fees) - 1 or q > due) - sum(costs), bought[2 * n] - bought[2 * n + 1])
         led.posted_balance -= sum(fees) + sum(costs)
         v = led.cycles_closed
         every = now.credits(v)
@@ -1679,21 +1862,28 @@ class Model:
                 - self.set_aside(a, d, new, lambda book, app: book.on_day(v, False, app, d, True), False)
         led.interest_sum += max(0, owed - u)
 
+    def unpaid(self, a, i, d):                              # what DISP-102 multiplies, also below 0
+        v, book = i + 1, self.book(a)
+        ds = [e for e in self.disputes(a) if DISPUTED <= e.state <= WITHDRAWN]
+        missing = sum(e.credited for e in ds if e.reason == NOT_CREDITED and e.shown_on == v)
+        shown = [e for e in ds if e.shown_on <= i or e.reason == NOT_CREDITED]
+        return book.owed(i, v) - self.counted(a) - missing - self.set_aside(a, d, shown, lambda book, app: book.charged(i, app), True, i)
+
+    def first_day(self, a):                                 # of the running cycle
+        v = self.ledger(a).cycles_closed
+        return self.statement(a, v - 1).closing_day + 1 if v else self.START_DAY
+
     def disputed_tests(self, a, i, d):
         """Both tests of a due day for an account with a dispute: the minimum, then the whole balance."""
-        if any(y.state == RETURNED for _, y in self.places(a)):
-            raise Undecided('a due day of an account with a dispute and a payment that came back')
         led, book, z, v = self.ledger(a), self.book(a), self.statement(a, i), i + 1
-        paid, fee = self.counted(a), 0
+        paid, fee, unpaid = self.counted(a), 0, self.unpaid(a, i, d)
+        if self.R >= 15:
+            self.note(a, i, 'missing', unpaid)              # PAY-205
         if paid < book.Q(i, v):
             fee = 0 if self.R >= 15 and led.cycle_late_fee else min(book.cap(i, v), book.amount(i, v))
             led.past_due = 1
         if paid < book.B(i, v):
             if not led.grace & FROM_START:
-                ds = [e for e in self.disputes(a) if DISPUTED <= e.state <= WITHDRAWN]
-                missing = sum(e.credited for e in ds if e.reason == NOT_CREDITED and e.shown_on == v)
-                shown = [e for e in ds if e.shown_on <= i or e.reason == NOT_CREDITED]
-                unpaid = book.owed(i, v) - paid - missing - self.set_aside(a, d, shown, lambda book, app: book.charged(i, app), True, i)
                 led.interest_sum += max(0, unpaid) * (d + 1 - z.cut_day) - self.lent(a, i, d, max(0, unpaid))
             led.grace |= NOT_IN_FULL
         led.cycle_late_fee = fee or led.cycle_late_fee

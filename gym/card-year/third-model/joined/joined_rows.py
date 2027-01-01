@@ -35,10 +35,10 @@ def reader(cell):
         return lambda k: k.refund(0, num(m[1]), None, num(m[2]))
     if m := re.fullmatch(f'`RATE_OFFER` account 0, (?:promotional at {n}|deferred), least {n}, window {n}, further {n}', cell):
         return lambda k: k.offer(0, 1 if m[1] else 2, num(m[1] or '0'), *(num(m[i]) for i in (2, 3, 4)))
-    if m := re.fullmatch(f'`DISPUTE_CLAIM` account 0, dispute {n} about request {n}, {n}, posted on (1|2|5) January, statement ([01])', cell):
-        return lambda k: k.claim(0, num(m[1]), num(m[2]), num(m[3]), num(m[4]), num(m[5]))
-    if m := re.fullmatch(f'`DISPUTE_VERDICT` account 0, dispute {n}, for the cardholder, {n}', cell):
-        return lambda k: k.verdict(0, num(m[1]), num(m[2]))
+    if m := re.fullmatch(f'`DISPUTE_CLAIM` account 0, dispute {n} about request {n}, {n}, posted on (1|2|5) January, statement ([01])(?:, reason ([1-4]))?', cell):
+        return lambda k: k.claim(0, num(m[1]), num(m[2]), num(m[3]), num(m[4]), num(m[5]), reason=num(m[6] or '3'))
+    if m := re.fullmatch(f'`DISPUTE_VERDICT` account 0, dispute {n}, (for|against) the cardholder, {n}', cell):
+        return lambda k: k.verdict(0, num(m[1]), num(m[3]), 1 + (m[2] == 'against'))
     if m := re.fullmatch(f'`PAYMENT` account 0, payment {n}, {n}', cell):
         return lambda k: k.pay(0, num(m[1]), num(m[2]))
     if m := re.fullmatch(f'`PAYMENT_RETURN` account 0, payment {n}, {n} of (\\d+ \\w+ \\d+:\\d+)', cell):
@@ -78,7 +78,7 @@ def cases(R=0):
     for sec in re.split(r'^## ', text, flags=re.M)[1:]:
         for ex in re.split(r'^### ', sec, flags=re.M)[1:]:
             name = ex.split('. ')[0]
-            if not re.fullmatch(r'[MWTUX]\d+|(CD|PB|RO)\d', name):
+            if not re.fullmatch(r'[MWTUX]\d+|(CD|PB|RO)\d+', name):
                 continue
             run = re.search(r'^Run: (.*)$', ex, re.M)
             par = {} if run else dict(COMMON)
@@ -95,7 +95,7 @@ def cases(R=0):
                     asks = what.startswith('request')
                     rows.append((when, reader(what), OUTCOMES[outcome], *[DEAD if outcome == 'refused' else DROPPED] * asks))
             out[name] = (par, gap and gap.groups(), rows)
-    assert len(out) == 64, sorted(out)
+    assert len(out) == 73, sorted(out)
     return out
 
 

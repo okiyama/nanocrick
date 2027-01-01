@@ -474,6 +474,7 @@ PLANTED = [  # example, barrier at 00:00 of the day, earlier barrier or None, wi
     ('P3', '6 Feb', None, False, {('LEDGER', 'returned_interest'): 1}, 'VY6'),
     ('P3', '6 Feb', None, False, {('LEDGER', 'returned_interest'): 1, ('payment 0', 'interest_added'): 1, ('LEDGER', 'posted_balance'): 1, ('AUTH', 'open_to_buy'): -1}, None),
     ('P3', '6 Feb', None, True, {('LEDGER', 'returned_interest'): 1, ('payment 0', 'interest_added'): 1, ('LEDGER', 'posted_balance'): 1, ('AUTH', 'open_to_buy'): -1}, 'VY8 VY9'),
+    ('P3', '6 Feb', None, True, {('payment 0', 'sum0'): 1}, 'VY8'),
     ('P56', '6 Mar', None, True, {('payment 0', 'interest_added'): -637, ('payment 1', 'interest_added'): 637}, 'VY8'),
     ('P56', '6 Mar', None, False, {('payment 0', 'interest_added'): -637, ('payment 1', 'interest_added'): 637}, None),
     ('P20', '28 Jan', None, True, {('payment 0', 'marks'): -2, ('payment 1', 'marks'): 2, ('payment 0', 'fee_charged'): -2_500, ('payment 1', 'fee_charged'): 2_500}, 'VY8'),

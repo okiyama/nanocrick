@@ -2,7 +2,7 @@
 
 Specs: `disputes-specs.md`. Design: `disputes-design.md` §13.1. A refund is the matter of `refunds-design.md`, a dispute of `disputes-design.md`; here both concern one purchase. `gym/card-year/third-model/disputes/disputes_refunds.py` plays every example.
 
-**The nine rules**, by the names that the examples use:
+**The ten rules**, by the names that the examples use:
 
 | Rule | In short | Lines |
 |---|---|---|
@@ -15,6 +15,7 @@ Specs: `disputes-specs.md`. Design: `disputes-design.md` §13.1. A refund is the
 | T7, the refund came first | a refund that leaves less of the purchase than is in dispute lowers what the dispute can still credit, and what it sets aside from then on | `DISP-143`, `DISP-167`, `DISP-168` |
 | T8, undisputed money first | a refund takes what nobody disputes before what is in dispute, and the older before the newer in each | `DISP-165` |
 | T9, a claim after the refund | what an open dispute of the purchase has lost to a refund does not stand in the way of a new claim | `DISP-052`, `DISP-053` |
+| T10, each refund from its day | a day or a statement counts as returned only what the refunds that had come off it have returned | `DISP-168` |
 
 **The run of every example** is that of `disputes-examples.md`, with `F = 8` places for refunds. "S`c`" is `statement(0, c)`; S0 is cut on 2 January and due on 24 January. Every record stands at 12:00 of the day named, and the late fees are 2,500 (first) and 3,500 (repeat) where an example states one. A claim is of `reason` 3 and names the day on which its purchase was posted and the first statement that shows it, where no other is named. Every refund names the disputed purchase. *Both off* is what a program finds that takes the refund and the dispute off without looking at each other.
 
@@ -132,3 +133,18 @@ The same in the running cycle: 50,000 are bought on 1 January, 100,000 and 20,00
 ## RD16: a claim about a part that is posted after the refund
 
 60,000 are posted on 1 January and claimed on the 5th, and on the 10th the merchant returns 40,000 of them, so the dispute has 40,000 `refunded` and can still credit 20,000. On 15 January a second part of 50,000 is posted, and on the 20th it is claimed. `110,000 − 40,000 = 70,000` are left, and the open dispute claims `60,000 − 40,000 = 20,000` of them, so the new one is opened for the whole 50,000 (T9). Both are upheld on 25 January and credit 20,000 and 50,000: the balance is 0. *The first at its full amount* leaves `70,000 − 60,000 = 10,000` for the second, and the cardholder owes 40,000 after two disputes that were both found right.
+
+## RD17: two refunds ten days apart
+
+Rate 73%, and nothing is paid, so interest runs. 100,000 and 500,000 are bought on 1 January, and the 100,000 are claimed on 28 January. The merchant returns 40,000 of them on 5 February and the other 60,000 on 15 February. The dispute is upheld on 20 February or on 5 March.
+
+On the ten days from 5 to 14 February only the 40,000 had come off. What was in dispute of the rest, 60,000, was not owed on any of them, so a day keeps out `100,000 − 40,000 = 60,000` beside the refund (T10). A program that takes the 100,000 that both refunds together have returned keeps nothing out there and charges `60,000 × 10 = 600,000` cent-days, 1,200 cents, for money that was found wrong.
+
+| Upheld on | | Interest given back | `interest_sum` after the day | Balance |
+|---|---|---|---|---|
+| 20 February | with T10 | 6,200 | 10,137,260 | 533,540 |
+| 20 February | *without* | *6,200* | *10,737,260* | *533,540* |
+| 5 March | with T10 | 8,359 | 2,272,108 | 568,027 |
+| 5 March | *without* | *7,159* | *2,276,908* | *569,227* |
+
+Upheld on 20 February, a refund of 40,000 alone or of 60,000 alone on 5 February, or one of 100,000 on 15 February, gives the same 10,137,260: once the money was found wrong, the day on which the merchant returned it makes no difference.
