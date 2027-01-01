@@ -7,8 +7,10 @@ use nc_gym_card::proof::evidence::write_measurements;
 use nc_gym_card::proof::fixtures::fixture;
 use nc_gym_card::proof::measure::section::TABLES;
 use nc_gym_card::proof::measure::measure_fixture;
+use nc_gym_card::proof::probe::{Probe, ProbeOptions, Timing};
 use nc_gym_card::proof::CommandEnd;
-use nc_gym_card::world::generate;
+use nc_gym_card::run::{start, Expected, Options};
+use nc_gym_card::world::{generate, Rules, WorldParams};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -141,6 +143,57 @@ fn a_stream_with_payments_is_measured_into_the_section_of_the_year_and_its_rules
     for (_, label, _) in TABLES.iter().flat_map(|t| t.rows) {
         assert!(year.lines().any(|l| l.starts_with(&format!("| {label} |")) && l.ends_with("| 1 |")), "no row {label}");
     }
+}
+
+// The figures of `RESULTS.md` on the look at every approval: `year` at version 3, whose steps do not look, and at version 4,
+// in turn. They are printed and not judged; what is judged is that both runs made the same steps.
+#[test]
+#[ignore = "takes long; run with --release"]
+fn scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_look_at_every_approval() {
+    const DAY_NS: u64 = 86_400_000_000_000;
+    let load = || std::fs::read_to_string("/proc/loadavg").unwrap().split(' ').next().unwrap().to_owned();
+    let dir = scratch("look");
+    let streams = [3, 4].map(|version| {
+        let stream = dir.join(format!("year-{version}"));
+        (version, generate(&WorldParams { rules: Rules::of(version), ..WorldParams::year() }, &stream).unwrap(), stream)
+    });
+    println!("version round | closing a day: steps, median us, maximum us, sum ms | other: steps, median us, sum ms | sum of the commits ms | load");
+    for round in 1..=3 {
+        let steps = streams.each_ref().map(|(version, manifest, stream)| {
+            let run = dir.join("run");
+            std::fs::create_dir(&run).unwrap();
+            for file in ["ingress.bin", "ingress.manifest"] {
+                std::fs::hard_link(stream.join(file), run.join(file)).unwrap();
+            }
+            let before = load();
+            let mut probe = Probe::new(&run, manifest, ProbeOptions { timed: true, ..ProbeOptions::default() }).unwrap();
+            start(&run, &Options::default(), &Expected::default(), &mut probe).unwrap();
+            let (mut closing, mut other, mut opened, mut commits) = (vec![], vec![], 0, 0);
+            for timing in probe.observed().timings {
+                match timing {
+                    // `year` has a TICK at every midnight, and no other step closes a day.
+                    Timing::Settled { timestamp_ns, took_ns } => if timestamp_ns % DAY_NS == 0 { &mut closing } else { &mut other }.push(took_ns),
+                    Timing::CommitOpened { ns } => opened = ns,
+                    Timing::CommitClosed { ns } => commits += ns - opened,
+                    _ => {}
+                }
+            }
+            drop(probe);
+            std::fs::remove_dir_all(&run).unwrap();
+            closing.sort_unstable();
+            other.sort_unstable();
+            let (us, ms) = (|ns: u64| ns as f64 / 1e3, |steps: &[u64]| steps.iter().sum::<u64>() as f64 / 1e6);
+            println!(
+                "{version} {round} | {}, {:.1}, {:.1}, {:.1} | {}, {:.1}, {:.1} | {:.0} | {before} to {}",
+                closing.len(), us(closing[closing.len() / 2]), us(closing[closing.len() - 1]), ms(&closing),
+                other.len(), us(other[other.len() / 2]), ms(&other), commits as f64 / 1e6, load(),
+            );
+            (closing.len(), other.len())
+        });
+        assert_eq!(steps[0], steps[1]);
+        assert!(steps[0].0 >= 365, "{steps:?}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 // The text of this lane and the function of the other fit together.
