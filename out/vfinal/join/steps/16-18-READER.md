@@ -111,6 +111,7 @@ Read at commit `215c190d` of `cc/line`, in a clone of my own. The line before th
 - **Which bytes for (b):** REFUND `32..36`, the place of `raised`. Once the value is counted again, nobody reads `raised`. So it costs **no new byte**. If you want to keep `raised`, `40..44` is free by `ALLOCATION.md`.
 - **The rule:** `refunded` without refund `r` is the greatest, over the other refunds that stand, of `disputed` less what was left right after that refund. Their difference, less what already stays of refunds taken back earlier, is the amount that `r` raised.
 - **With two claims on one purchase** (b) leaves 7 of 438 (one part) and 7 of 599 (several) wrong. Now it is 31 of 435 and 51 of 598. I did not look for the cause.
+- **Beside it:** in the 200 runs of `joined_payouts.py` that I drew, at 15 and at 21, "something stays" counts 0. So those random runs never reached `PAYOUT-143`. Examples CD7 and CD10 carry it alone.
 - **How I know:** by hand, played, and by script on model A (`cure.py 1000`). Not tried on model B.
 
 ### 6. The twin of finding 5: the claim was won *before* the refunds came (`19f04640`, and version 11)
@@ -193,7 +194,28 @@ Read, not worked: PB11 and PB13. All examples agree with both models.
 
 Python only, low priority. Every check ran on my clone at `215c190d` unless the table says otherwise.
 
-@@CHECKS@@
+| Check | Result |
+|---|---|
+| `joined_check.py examples` | exit 0, all pages on both models |
+| `joined_rows.py` | exit 0, 0 differ |
+| `joined_check.py cases`; `joined_hand.py` | exit 0; exit 0 |
+| `joined_check.py compare 20` (fewer streams than the page names) | exit 0 |
+| `joined_payouts.py 200 200 15` (new seeds) | exit 0, 0 wrong |
+| `joined_payouts.py 200 200 21` | exit 0, 0 wrong |
+| **`joined_payouts.py without 3000 1000 15`** (new seeds) | **fails: 8 wrong** (1431, 1852, 2724, 2924, 3248, 3340, 3477, 3729) |
+| `joined_payouts.py without 200 0 15 3000` (late fee) | exit 0; 13 runs put aside for other fees |
+| `joined_rate.py runs 200 200 16`; `lane` | exit 0; exit 0 |
+| `joined_openings.py 200`; `below 200` | exit 0; exit 0 |
+| `joined_vectors.py check` | exit 0, 0 wrong |
+| `rate_check.py examples`, `compare 200` | exit 0; exit 0 |
+| `openings_check.py examples`, `planted`, `compare 200` | exit 0 each |
+| `pay_check.py examples`; `credit_check.py examples` | exit 0; exit 0 |
+| `disputes_refunds.py`, and `runs 200` | exit 0; 0 broken |
+| `rate_prose`, `openings_prose`, `pay_prose`, `credit_prose`, `disputes_prose` | exit 0 each; `pay_prose` leaves 5 numbers unnoticed, as its page says |
+| *On my changed copy of model A:* `joined_check.py examples`, `joined_rows.py` | exit 0, no value changes |
+| *The same:* `without 3000 1000 15` with the wording of finding 4; `without 200 0 15 3000` | 0 wrong; 0 wrong, the same 13 put aside |
+
+**Not run:** `joined_check.py later`; `joined_misread.py`; the `misreadings`, `raised`, `split` and `vectors` parts of the folder checks; `disputes_check.py`; `compare` for the folders of 14 and 15; `joined_payouts.py` at 14, 17 and 20; the `_docs` scripts; `old_lines_v*.py`; anything in Rust.
 
 ## Not verified
 

@@ -1,6 +1,6 @@
 import sys,os
 sys.dont_write_bytecode=True
-J=os.environ.get('JOINED','/tmp/claude-1000/s/932045526554/scratchpad/rd.CEai/nc/gym/card-year/third-model/joined')
+J=os.environ['JOINED']  # the folder gym/card-year/third-model/joined
 sys.path.insert(0,J)
 import joined_a, joined_b, joined_cases as c
 from joined_cases import ns,HOUR,NEVER
