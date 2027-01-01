@@ -70,8 +70,6 @@ pub struct Expiry {
     pub start_day: u32,
     /// `DAYS`.
     pub days: u32,
-    /// `C`, the statement slots of an account.
-    pub cycles: u32,
     /// The cycle day of account 0.
     pub cycle_day: u8,
     /// The TICKs. A CHECKPOINT stands after each one of 00:00.
@@ -97,7 +95,6 @@ const USUAL: Expiry = Expiry {
     hold_days: 7,
     start_day: 21_184,
     days: 31,
-    cycles: 1,
     cycle_day: 28,
     ticks: Ticks::Hourly,
     barrier_at: None,
@@ -328,7 +325,6 @@ pub const EXAMPLES: [Expiry; 33] = [
         id: "L18",
         start_day: 21_215,
         days: 60,
-        cycles: 2,
         records: &[((FEB + 22, 9, 30), REQUEST, 9, 30_000)],
         rows: &[
             ((FEB + 22, 10, 0), 9, [OPEN, 1, 30_000, 0, 0, 1_936_800], [0, 30_000, 0, 0], 20_000),
@@ -342,7 +338,6 @@ pub const EXAMPLES: [Expiry; 33] = [
         id: "L19",
         start_day: 21_519,
         days: 62,
-        cycles: 2,
         records: &[((DEC + 24, 23, 30), REQUEST, 9, 30_000)],
         rows: &[
             ((DEC + 25, 0, 0), 9, [OPEN, 1, 30_000, 0, 0, 2_160_000], [0, 30_000, 0, 0], 20_000),
@@ -453,7 +448,6 @@ pub const EXAMPLES: [Expiry; 33] = [
     Expiry {
         id: "L28",
         days: 60,
-        cycles: 2,
         cycle_day: 5,
         records: &[((JAN + 1, 9, 30), REQUEST, 9, 20_000), ((JAN + 2, 12, 30), CLEARING, 9, 20_000), ((JAN + 21, 9, 30), REQUEST, 10, 10_000), ((FEB + 2, 12, 30), CLEARING, 10, 10_000)],
         rows: &[
@@ -489,7 +483,6 @@ pub const EXAMPLES: [Expiry; 33] = [
         id: "L30",
         hold_days: 3_660,
         days: 3_660,
-        cycles: 121,
         ticks: Ticks::Only(&[(JAN + 1, 0, 0), (JAN_2038 + 7, 0, 0), (JAN_2038 + 8, 0, 0)]),
         records: &[((JAN, 23, 30), REQUEST, 247, 30_000)],
         rows: &[
