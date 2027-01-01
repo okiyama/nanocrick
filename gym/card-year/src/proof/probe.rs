@@ -4,8 +4,8 @@
 //! may hold `unsafe` code, for the foreign calls `kill` and `clock_gettime`.
 
 use super::args::EpochSelection;
-use super::check::{check_image, kept_epochs, stream_notes_of, CheckInput, CheckReport, StreamNotes, Violation};
-use super::epochs::{EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
+use super::check::{at_version, check_image, kept_epochs, stream_notes_of, CheckInput, CheckReport, StreamNotes, Violation};
+use super::epochs::{version_that_committed, EpochLine, Epochs, EpochsWriter, LifeLine, Mark};
 use super::image::{check_belongs, Image};
 use super::life::{Evidence, Phase};
 use super::plan::{Cut, Kill, KillClass, KillIndex};
@@ -590,6 +590,8 @@ struct RunRecords {
     notes: Option<StreamNotes>,
     /// Epoch and slots of the last image checked, or before the first check of the latest earlier one on disk.
     previous: Option<(u64, Vec<u8>)>,
+    /// The epoch this life resumed at, 0 on a fresh start.
+    resumed: u64,
 }
 
 fn unreadable(path: &Path, why: impl std::fmt::Display) -> ProofError {
@@ -647,6 +649,7 @@ impl Records for RunRecords {
         self.constants = *constants;
     }
     fn life(&mut self, line: &LifeLine) -> Result<(), ProofError> {
+        self.resumed = line.epoch_id;
         let applied = Some(self.constants.rules_version()).filter(|version| *version != self.manifest.rules_version());
         self.writer()?.life(line, applied)
     }
@@ -667,7 +670,7 @@ impl Records for RunRecords {
             .and_then(|()| copy_image(image, &to))
             .map_err(|e| ProofError::new(74, format!("{}: {e}", to.display())))
     }
-    // @spec NC-GYM-CARD-PROOF-185
+    // @spec NC-GYM-CARD-PROOF-185, NC-GYM-CARD-PROOF-1277
     fn check(&mut self, image: &Path, header: &SavepointHeader) -> Result<CheckReport, ProofError> {
         let read = image_of(image, header.epoch_id)?;
         if self.previous.is_none() {
@@ -679,8 +682,14 @@ impl Records for RunRecords {
         let path = self.dir.join(files::EGRESS);
         let egress = std::fs::read(&path).map_err(|e| unreadable(&path, &e))?;
         let position = read.header.ingress_record_offset.wrapping_sub(1);
+        // The life that restored an image did not commit it.
+        let constants = if header.epoch_id == self.resumed {
+            at_version(&self.constants, version_that_committed(&self.dir, &read.header, &self.manifest)?)?
+        } else {
+            self.constants
+        };
         let report = check_image(&CheckInput {
-            constants: &self.constants,
+            constants: &constants,
             well_formed: self.well_formed,
             header: &read.header,
             slots: &read.slots,
@@ -712,6 +721,7 @@ impl Probe {
             known: BTreeSet::new(),
             notes: None,
             previous: None,
+            resumed: 0,
         };
         Ok(Probe::with_records(dir, options, Box::new(records)))
     }

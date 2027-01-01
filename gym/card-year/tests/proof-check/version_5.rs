@@ -101,7 +101,8 @@ fn check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it() {
     set(&d, 38, 42, 1);
     let o = check_image(&d, &kept(&d, 38), &[]);
     ends(&o, 1);
-    assert_eq!(failed(&o), ["VL1: epoch 38, slot 1, field cycle_requests: expected 0, found 1"]);
+    let in_cycle = "epoch 38, slot 1, field cycle_requests: expected";
+    assert_eq!(failed(&o), [format!("VL1: {in_cycle} 0, found 1"), format!("VL2: {in_cycle} at most 0, found 1")]);
 }
 
 /// A kill between the commit of epoch 38 and its line leaves the line to the next life, here the third: the second was
@@ -131,7 +132,8 @@ fn an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_befo
     }
 }
 
-/// The life that applies version 5 restores an image of version 4 and judges it as that.
+/// A kill between the commit of epoch 38 and its line: the life that applies version 5 restores the image, judges it since it
+/// has no line, and judges it as one of version 4.
 // @spec NC-GYM-CARD-PROOF-1277, NC-GYM-CARD-PROOF-191, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-PROOF-1275
 #[test]
 fn a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before() {
@@ -139,6 +141,11 @@ fn a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_befo
         let d = scratch(&format!("changed-restored-{broken}")).join("run");
         y1().write(&d);
         ends(&card(&["run", "--dir", s(&d), "--apply-rules", "4", "--stop-at-epoch", "38"]), 0);
+        let path = d.join("epochs.tsv");
+        let recorded = std::fs::read_to_string(&path).unwrap();
+        let kept: String = recorded.split_inclusive('\n').filter(|l| !l.starts_with("epoch\tclosed\t0\t38\t")).collect();
+        assert!(kept.len() < recorded.len());
+        std::fs::write(&path, kept).unwrap();
         if broken {
             let newest = newest(&d);
             let (h, mut slots) = read(&newest);
@@ -153,7 +160,7 @@ fn a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_befo
             assert_eq!(got[0], "V13: epoch 38, slot 1, field reserved: expected 0, found 0x01 at byte 42", "{}", text(&o));
         } else {
             assert_eq!(got, [""; 0], "{}", text(&o));
-            assert!(checked_line(&o).contains("of 61 epochs"), "{}", text(&o));
+            assert!(checked_line(&o).contains("24 of 61 epochs"), "{}", text(&o));
         }
     }
 }

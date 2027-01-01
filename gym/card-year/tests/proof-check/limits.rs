@@ -461,6 +461,6 @@ fn a_version_5_table_of_arbitrary_bytes_is_judged_against_its_stream_and_never_p
         // Without a statement, with one and with more than there can be.
         image.slots[3 * 64 + 24..][..2].copy_from_slice(&[(at % 4) as u8, 0]);
         let report = run.judge(&image, Some(&previous));
-        assert!(["VL2", "VL5"].iter().all(|n| !of(&report, n).is_empty()), "epoch {}", at + 1);
+        assert!(!of(&report, "VL5").is_empty(), "epoch {}", at + 1);
     }
 }

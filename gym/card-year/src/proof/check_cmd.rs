@@ -3,8 +3,9 @@
 
 use super::report_cmd::manifest_file;
 use super::args::{CheckArgs, ImageSource};
-use super::check::{check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, StreamNotes, NOT_FOLLOWED};
+use super::check::{at_version, check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, StreamNotes, NOT_FOLLOWED};
 use super::image::{check_belongs, choose, Choice, Image, RunTag, Standing, Wanted, UNTAGGED};
+use super::epochs::version_that_committed;
 use super::rundir::EPOCHS;
 use super::{rundir, CommandEnd, ProofError};
 use crate::run::{check_inputs, files, run_constants, Options};
@@ -179,8 +180,9 @@ fn counted_egress(path: &Path, records: u64) -> Result<Vec<u8>, ProofError> {
 }
 
 /// The last recorded state of a run directory, or the epoch asked for, against its ingress, its egress and its earlier images.
-/// A savepoint file that is no valid image is named, and an image older than the last recorded epoch is no pass.
-// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-722, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1012, NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-1015, NC-GYM-CARD-PROOF-1154, NC-GYM-CARD-PROOF-1156, NC-GYM-CARD-PROOF-1157
+/// A savepoint file that is no valid image is named, and an image older than the last recorded epoch is no pass. The image is
+/// judged by the rules version of the life that committed it.
+// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-722, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1012, NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-1015, NC-GYM-CARD-PROOF-1154, NC-GYM-CARD-PROOF-1156, NC-GYM-CARD-PROOF-1157, NC-GYM-CARD-PROOF-1277
 fn check_dir(dir: &Path, epoch: Option<u64>, previous: Option<&Path>, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     let manifest = check_inputs(dir, &Options::default())?;
     let constants = run_constants(&manifest)?;
@@ -225,6 +227,7 @@ fn check_dir(dir: &Path, epoch: Option<u64>, previous: Option<&Path>, out: &mut 
     }
     let egress = counted_egress(&dir.join(files::EGRESS), checked.header.egress_record_offset)?;
     let notes = stream_notes_of(dir, &constants)?;
+    let constants = at_version(&constants, version_that_committed(dir, &checked.header, &manifest)?)?;
     let subject = Subject {
         constants: &constants,
         well_formed: manifest.kind() == Kind::WellFormed,

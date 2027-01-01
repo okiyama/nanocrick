@@ -7,9 +7,9 @@ use super::image::Image;
 use super::{pool, rundir, ProofError, Scale, Suite, SuiteContext, SuiteReport};
 use crate::run::{files, run_constants};
 use crate::wire::{
-    dom, fields, flags, legs, log_entry, record, reserved, response, state, statement_flags, ApprovalSlot, AuthSlot, LedgerSlot, PaymentPayload,
-    RecordKind, RunConstants, SlotKind, StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, SECOND_NS, LOG_ENTRIES, MAX_AMOUNT, MAX_PAYMENT_NUMBER,
-    MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, ACCOUNT_IS_PAST_DUE, STATEMENT_IS_CUT,
+    dom, fields, flags, legs, log_entry, record, reserved, response, state, statement_flags, ApprovalSlot, AuthSlot, LedgerSlot, LegPayload, PaymentPayload,
+    RecordKind, RunConstants, RunParams, SlotKind, StatementSlot, WorldSlot, DAY_NS, LAYOUT_ID, SECOND_NS, LOG_ENTRIES, MAX_AMOUNT, MAX_PAYMENT_NUMBER,
+    MINIMUM_PAYMENT_DIVISOR, MINIMUM_PAYMENT_FLOOR, ACCOUNT_IS_PAST_DUE, REQUEST_LIMITS, STATEMENT_IS_CUT,
 };
 use crate::world::{mutation_kinds, Kind, Manifest};
 use nanocrick::abi::{status, NC_RECFLAG_CRC_PRESENT};
@@ -23,17 +23,19 @@ use std::process::Command;
 
 /// The highest rules version whose invariants the checker evaluates. At a higher one it evaluates none of them and names
 /// each as skipped, since those it knows may have another form there.
-const FOLLOWED: u32 = 4;
+const FOLLOWED: u32 = 5;
 /// Why every invariant is skipped above [`FOLLOWED`].
-pub const NOT_FOLLOWED: &str = "the checker follows rules versions 1 to 4 alone";
+pub const NOT_FOLLOWED: &str = "the checker follows rules versions 1 to 5 alone";
 
 /// What a command that was asked for the invariants could not do in a run of this rules version, for its `not done` line.
 // @spec NC-GYM-CARD-PROOF-188
 pub(crate) fn not_followed(rules_version: u32) -> Option<String> {
-    (rules_version > FOLLOWED).then(|| format!("V1 to V{LAST}, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: {NOT_FOLLOWED}"))
+    (rules_version > FOLLOWED).then(|| format!("V1 to V{LAST}, VL1 to VL{LAST_LIMIT}, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: {NOT_FOLLOWED}"))
 }
-/// The last numbered invariant the checker knows, that of rules version 4.
+/// The last V number the checker knows, that of rules version 4.
 const LAST: u8 = 30;
+/// The last VL number, of rules version 5.
+const LAST_LIMIT: u8 = 5;
 
 /// What the checker evaluates (§8, first table).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -41,6 +43,8 @@ pub enum Invariant {
     /// `V1` to `V25` of `rules-design.md` §7 and `V26` to `V30` of `approval-life-design.md` §6, by number; `V19` to `V23`
     /// need rules version 2, `V24` and `V25` version 3, `V26` to `V30` version 4.
     V(u8),
+    /// `VL1` to `VL5` of `mid-year-rule-design.md` §7, by number; they need rules version 5.
+    Limit(u8),
     /// `window_next >= window_base`, `INV-029` of the rules leaf, which has no V number (PROOF-545).
     WindowOrder,
     /// `recon_breaks = 0` in a well-formed stream (PROOF-186).
@@ -52,10 +56,11 @@ pub enum Invariant {
 }
 
 impl Invariant {
-    /// The name every output uses: `V1` to `V30`, `INV-029`, `recon_breaks`, `ticks_ignored`, `approval_flags`.
+    /// The name every output uses: `V1` to `V30`, `VL1` to `VL5`, `INV-029`, `recon_breaks`, `ticks_ignored`, `approval_flags`.
     pub fn name(self) -> String {
         match self {
             Invariant::V(n) => format!("V{n}"),
+            Invariant::Limit(n) => format!("VL{n}"),
             Invariant::WindowOrder => "INV-029".into(),
             Invariant::ReconBreaks => "recon_breaks".into(),
             Invariant::TicksIgnored => "ticks_ignored".into(),
@@ -105,9 +110,9 @@ pub struct CheckInput<'a> {
     pub clean: Option<bool>,
     /// The egress file, at least up to the header's offset; for V17.
     pub egress: Option<&'a [u8]>,
-    /// The slot region of the latest image of an earlier epoch; for V18, V23, V29 and V30.
+    /// The slot region of the latest image of an earlier epoch; for V18, V23, V29, V30 and VL4.
     pub previous: Option<&'a [u8]>,
-    /// The notes of the whole ingress, from [`stream_notes`]; for V22.
+    /// The notes of the whole ingress, from [`stream_notes`]; for V22 and VL5.
     pub notes: Option<&'a StreamNotes>,
 }
 
@@ -138,6 +143,26 @@ pub struct PaymentNote {
     pub taken: bool,
 }
 
+/// What VL5 needs of an accepted `LIMIT_SET` or `AUTH_DECIDE` (`mid-year-rule-design.md` §7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LimitNote {
+    /// Its position in the ingress.
+    pub position: u64,
+    /// The account it is addressed to.
+    pub account: u32,
+    /// What it says.
+    pub what: LimitEvent,
+}
+
+/// See [`LimitNote`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LimitEvent {
+    /// The first accepted `LIMIT_SET` of the account, with its value.
+    Set(u16),
+    /// The number of an accepted `AUTH_DECIDE` after it, above that of every such one before it: a *counting* request.
+    Counts(u32),
+}
+
 /// What the checker notes in one pass over an ingress.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct StreamNotes {
@@ -145,6 +170,10 @@ pub struct StreamNotes {
     pub barriers: BTreeMap<u64, Barrier>,
     /// The accepted PAYMENTs in stream order; none at rules version 1.
     pub payments: Vec<PaymentNote>,
+    /// What VL5 needs of the limits and the requests, in stream order; nothing below rules version 5.
+    pub limits: Vec<LimitNote>,
+    /// The position of the first effective TICK of each UTC day that has one.
+    pub first_ticks: BTreeMap<u64, u64>,
 }
 
 /// The 64 bytes of a slot.
@@ -185,16 +214,18 @@ fn term(constants: &RunConstants) -> i64 {
 // @spec NC-GYM-CARD-PROOF-591, NC-GYM-CARD-PROOF-1056, NC-GYM-CARD-PROOF-1057, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-1199, NC-GYM-CARD-PROOF-1200
 // @spec NC-GYM-CARD-RULES-INV-019, NC-GYM-CARD-RULES-INV-020, NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-INV-035, NC-GYM-CARD-RULES-INV-038
 // @spec NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIFE-035, NC-GYM-CARD-RULES-LIFE-036
+// @spec NC-GYM-CARD-PROOF-1270, NC-GYM-CARD-PROOF-1271, NC-GYM-CARD-PROOF-1272, NC-GYM-CARD-PROOF-1274, NC-GYM-CARD-PROOF-1275, NC-GYM-CARD-PROOF-1278
+// @spec NC-GYM-CARD-RULES-LIMIT-048, NC-GYM-CARD-RULES-LIMIT-049
 pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
     let mut report = CheckReport::default();
     if input.constants.rules_version() > FOLLOWED {
         let others = [Invariant::WindowOrder, Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags];
-        report.skipped = (1..=LAST).map(Invariant::V).chain(others).map(|i| (i, NOT_FOLLOWED)).collect();
+        report.skipped = (1..=LAST).map(Invariant::V).chain((1..=LAST_LIMIT).map(Invariant::Limit)).chain(others).map(|i| (i, NOT_FOLLOWED)).collect();
         return report;
     }
     let mut f = Finder { epoch_id: input.header.epoch_id, violations: Vec::new() };
     let clean = input.clean == Some(true);
-    let [version_2, version_3, version_4] = [2, 3, 4].map(|version| input.constants.rules_version() >= version);
+    let [version_2, version_3, version_4, version_5] = [2, 3, 4, 5].map(|version| input.constants.rules_version() >= version);
 
     world(input, &mut f);
     for account in 0..input.constants.accounts() {
@@ -210,6 +241,9 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
         if version_4 {
             expiries(input, account, &mut f);
         }
+        if version_5 {
+            request_limit(input, account, &mut f);
+        }
     }
     reserved_bytes(input, &mut f);
     report.evaluated.extend((1..=13).map(Invariant::V));
@@ -221,6 +255,9 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
     }
     if version_4 {
         report.evaluated.extend([26, 27, 28].map(Invariant::V));
+    }
+    if version_5 {
+        report.evaluated.extend([1, 2, 3].map(Invariant::Limit));
     }
 
     let when_clean = (14..=16).chain(version_2.then_some(21)).map(Invariant::V);
@@ -236,7 +273,7 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
         }
         None => report.skipped.push((Invariant::V(17), "no egress file")),
     }
-    let between = [Some(18), version_2.then_some(23), version_4.then_some(29), version_4.then_some(30)].into_iter().flatten().map(Invariant::V);
+    let between = [Some(18), version_2.then_some(23), version_4.then_some(29), version_4.then_some(30)].into_iter().flatten().map(Invariant::V).chain(version_5.then_some(Invariant::Limit(4)));
     match input.previous {
         Some(previous) => {
             f.violations.extend(transitions(input, previous));
@@ -251,6 +288,14 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
             report.evaluated.push(Invariant::V(22));
         }
         None => report.skipped.push((Invariant::V(22), "no ingress")),
+    }
+    match input.notes {
+        _ if !version_5 => {}
+        Some(notes) => {
+            arrived_requests(input, notes, &mut f);
+            report.evaluated.push(Invariant::Limit(5));
+        }
+        None => report.skipped.push((Invariant::Limit(5), "no ingress")),
     }
     report.evaluated.push(Invariant::WindowOrder);
     let well_formed_only = [Invariant::ReconBreaks, Invariant::TicksIgnored, Invariant::ApprovalFlags];
@@ -646,6 +691,71 @@ fn expiries(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
     }
 }
 
+/// What one table shows of the request limit of one account: VL1, VL2 and VL3, each with the first field that breaks it.
+// @spec NC-GYM-CARD-RULES-LIMIT-043, NC-GYM-CARD-RULES-LIMIT-044, NC-GYM-CARD-RULES-LIMIT-045, NC-GYM-CARD-RULES-LIMIT-051, NC-GYM-CARD-PROOF-1270, NC-GYM-CARD-PROOF-1273
+fn request_limit(input: &CheckInput<'_>, account: u32, f: &mut Finder) {
+    let c = input.constants;
+    let id = c.auth(account);
+    let a = AuthSlot(slot(input.slots, id));
+    let (limit, count, next) = (a.request_limit(), a.cycle_requests(), a.limit_next());
+    if limit == 0 {
+        if let Some((field, found)) = [("cycle_requests", count), ("limit_next", next)].into_iter().find(|(_, value)| *value != 0) {
+            f.require(false, Invariant::Limit(1), id, field, 0, found);
+        }
+    }
+    let bounds = [("cycle_requests", count, limit), ("cycle_requests", count, next), ("limit_next", next, a.window_next())];
+    if let Some((field, found, most)) = bounds.into_iter().find(|(_, value, most)| value > most) {
+        f.require(false, Invariant::Limit(2), id, field, format_args!("at most {most}"), found);
+    }
+    // The highest request number with the code 5, whose slot or log entry asks the most of `limit_next`.
+    let in_slots = (0..c.approvals()).rfind(|&n| ApprovalSlot(slot(input.slots, c.approval(account, n))).response() == response::DECLINED_LIMIT);
+    let in_log = (0..LOG_ENTRIES).rfind(|&i| log_entry(a.decision_log(), i) == response::DECLINED_LIMIT).map(|i| u32::from(a.window_base()) + i);
+    if let Some(n) = in_slots.max(in_log) {
+        let vl3 = Invariant::Limit(3);
+        if limit == 0 {
+            f.require(false, vl3, id, "request_limit", format_args!("not 0, as request {n} has code 5"), limit);
+        } else if a.status() != 1 {
+            f.require(false, vl3, id, "status", format_args!("1, as request {n} has code 5"), a.status());
+        } else {
+            f.require(n < u32::from(next), vl3, id, "limit_next", format_args!("more than {n}"), next);
+        }
+    }
+}
+
+/// VL5: the limit and the two numbers of every account are those that its records before the barrier give.
+// @spec NC-GYM-CARD-RULES-LIMIT-047, NC-GYM-CARD-PROOF-1272, NC-GYM-CARD-PROOF-1273
+fn arrived_requests(input: &CheckInput<'_>, notes: &StreamNotes, f: &mut Finder) {
+    let c = input.constants;
+    let before = |position: u64| position < input.header.ingress_record_offset;
+    // By account: the limit, one more than the greatest number, and the counting requests of the open cycle.
+    let mut given = vec![(0u16, 0u32, 0u32); c.accounts() as usize];
+    // The position of the last step that closed a cycle of the account, if one did.
+    let closed = |account: u32| cut_statements(input, account).last().and_then(|s| notes.first_ticks.get(&s.cut_day().into())).copied();
+    let closed: Vec<Option<u64>> = (0..c.accounts()).map(closed).collect();
+    for note in notes.limits.iter().take_while(|note| before(note.position)) {
+        let (limit, next, count) = &mut given[note.account as usize];
+        match note.what {
+            LimitEvent::Set(value) => *limit = value,
+            LimitEvent::Counts(number) => {
+                *next = number + 1;
+                *count += u32::from(closed[note.account as usize].is_none_or(|step| note.position > step));
+            }
+        }
+    }
+    for (account, (limit, next, count)) in (0..c.accounts()).zip(given) {
+        let id = c.auth(account);
+        let a = AuthSlot(slot(input.slots, id));
+        let fields = [
+            ("request_limit", u32::from(limit), a.request_limit()),
+            ("cycle_requests", count.min(limit.into()), a.cycle_requests()),
+            ("limit_next", next, a.limit_next()),
+        ];
+        if let Some((field, expected, found)) = fields.into_iter().find(|(_, expected, found)| *expected != u32::from(*found)) {
+            f.require(false, Invariant::Limit(5), id, field, expected, found);
+        }
+    }
+}
+
 /// V13 over every slot.
 // @spec NC-GYM-CARD-RULES-INV-013
 fn reserved_bytes(input: &CheckInput<'_>, f: &mut Finder) {
@@ -705,9 +815,11 @@ fn egress_records(input: &CheckInput<'_>, egress: &[u8], f: &mut Finder) {
     }
 }
 
-/// V18, from rules version 2 on V23 and from version 4 on V29 and V30, between an image and one of an earlier epoch: nothing but what changed without leave.
+/// V18, from rules version 2 on V23, from version 4 on V29 and V30 and from version 5 on VL4, between an image and one of an
+/// earlier epoch: nothing but what changed without leave.
 // @spec NC-GYM-CARD-RULES-INV-018, NC-GYM-CARD-RULES-INV-034, NC-GYM-CARD-RULES-LIFE-028, NC-GYM-CARD-PROOF-644
 // @spec NC-GYM-CARD-RULES-LIFE-032, NC-GYM-CARD-RULES-LIFE-033, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-1201
+// @spec NC-GYM-CARD-RULES-LIMIT-046, NC-GYM-CARD-PROOF-1271, NC-GYM-CARD-PROOF-1273
 pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {
     if input.constants.rules_version() > FOLLOWED {
         return Vec::new();
@@ -752,6 +864,20 @@ pub(crate) fn transitions(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violat
         let lost = before.cycles_closed() == now.cycles_closed() && before.past_due() == 1 && now.past_due() == 0;
         f.require(!lost, Invariant::V(23), id, "past_due", "1, as at the earlier barrier of the same cycle", now.past_due());
     }
+    for account in (0..input.constants.accounts()).filter(|_| rules_version >= 5) {
+        let (id, ledger) = (input.constants.auth(account), input.constants.ledger(account));
+        let (before, now) = (AuthSlot(slot(previous, id)), AuthSlot(slot(input.slots, id)));
+        let [closed, closed_now] = [previous, input.slots].map(|slots| LedgerSlot(slot(slots, ledger)).cycles_closed());
+        let vl4 = Invariant::Limit(4);
+        if before.request_limit() != 0 && now.request_limit() != before.request_limit() {
+            f.require(false, vl4, id, "request_limit", before.request_limit(), now.request_limit());
+        } else if closed == closed_now && now.cycle_requests() < before.cycle_requests() {
+            f.require(false, vl4, id, "cycle_requests", format_args!("at least {}", before.cycle_requests()), now.cycle_requests());
+        } else {
+            let (least, next) = (before.limit_next(), now.limit_next());
+            f.require(next >= least, vl4, id, "limit_next", format_args!("at least {least}"), next);
+        }
+    }
     f.violations
 }
 
@@ -786,15 +912,42 @@ fn payment_of(record: &WireRecord, c: &RunConstants) -> Option<(u32, u16)> {
     accepted.then(|| (account, payload.payment_number()))
 }
 
-/// Reads an ingress once and notes its accepted CHECKPOINTs and PAYMENTs. Whether a barrier is clean is decided by
+/// The account and the value of a `LIMIT_SET` that passes the application checks of `rules-design.md` §3.3 and §3.4, or the
+/// account and the number of such an `AUTH_DECIDE`, written out here and not taken from the operators (PROOF-1272). The host
+/// checks are the engine's.
+// @spec NC-GYM-CARD-PROOF-1272
+fn limit_or_request_of(record: &WireRecord, c: &RunConstants) -> Option<(u32, LimitEvent)> {
+    let account = record.domain_id.checked_sub(c.auth(0)).filter(|&a| a < c.accounts())?;
+    let sound = record.record_flags & NC_RECFLAG_CRC_PRESENT != 0
+        && (c.open_ns()..c.end_ns()).contains(&record.timestamp_ns)
+        && record.secondary_value == 0;
+    if !sound {
+        return None;
+    }
+    if record.category_code == RecordKind::LimitSet.code() {
+        let value = Some(record.primary_value).filter(|v| REQUEST_LIMITS.contains(v) && record.payload == [0; 64])?;
+        return Some((account, LimitEvent::Set(u16::try_from(value).ok()?)));
+    }
+    let payload = LegPayload(&record.payload);
+    let number = payload.approval_slot().checked_sub(c.approval(account, 0)).filter(|&n| n < c.approvals())?;
+    let accepted = record.category_code == RecordKind::AuthDecide.code()
+        && (1..=MAX_AMOUNT).contains(&record.primary_value)
+        && payload.account_slot() == record.domain_id
+        && payload.reserved_is_zero();
+    accepted.then_some((account, LimitEvent::Counts(number)))
+}
+
+/// Reads an ingress once and notes its accepted CHECKPOINTs and PAYMENTs, its effective TICKs, and the limits and requests of VL5. Whether a barrier is clean is decided by
 /// structure alone (§8, *Clean barriers*; PROOF-177, PROOF-178). Bytes after the last complete record are no record.
-// @spec NC-GYM-CARD-PROOF-177, NC-GYM-CARD-PROOF-178, NC-GYM-CARD-PROOF-590, NC-GYM-CARD-PROOF-1171, NC-GYM-CARD-PROOF-1172
+// @spec NC-GYM-CARD-PROOF-177, NC-GYM-CARD-PROOF-178, NC-GYM-CARD-PROOF-590, NC-GYM-CARD-PROOF-1171, NC-GYM-CARD-PROOF-1172, NC-GYM-CARD-PROOF-1272
 pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<StreamNotes, ProofError> {
     let mut ingress = BufReader::with_capacity(1 << 16, ingress);
     let mut host = ValidationCtx { layout_id: LAYOUT_ID, slot_count: constants.slot_count(), last_committed_epoch: 0 };
     let mut notes = StreamNotes::default();
     // The numbers accepted so far, by account.
     let mut numbers: BTreeMap<u32, BTreeSet<u16>> = BTreeMap::new();
+    // By limited account, one more than the greatest request number since its limit.
+    let mut limited: BTreeMap<u32, u32> = BTreeMap::new();
     let mut last_tick = None;
     // Whether only control records stand after the last effective TICK, or after the start without one.
     let mut clean = true;
@@ -816,6 +969,21 @@ pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<
                     before.insert(number);
                     notes.payments.push(PaymentNote { position, account, number, amount: record.primary_value, taken });
                 }
+                if constants.rules_version() >= 5 {
+                    if let Some((account, what)) = limit_or_request_of(&record, constants) {
+                        let new = match (what, limited.get_mut(&account)) {
+                            (LimitEvent::Set(_), None) => limited.insert(account, 0).is_none(),
+                            (LimitEvent::Counts(number), Some(next)) if number >= *next => {
+                                *next = number + 1;
+                                true
+                            }
+                            _ => false,
+                        };
+                        if new {
+                            notes.limits.push(LimitNote { position, account, what });
+                        }
+                    }
+                }
             }
             continue;
         }
@@ -826,6 +994,7 @@ pub fn stream_notes(ingress: &mut dyn Read, constants: &RunConstants) -> Result<
         match record.status_flag {
             status::TICK if (constants.start_ns()..=constants.end_ns()).contains(&ts) && last_tick.is_none_or(|last| ts > last) => {
                 last_tick = Some(ts);
+                notes.first_ticks.entry(ts / DAY_NS).or_insert(position);
                 clean = true;
             }
             status::CHECKPOINT => {
@@ -979,6 +1148,11 @@ fn stream(dir: &Path) -> Result<(Manifest, StreamNotes), ProofError> {
     let manifest = Manifest::read(&dir.join(files::MANIFEST))?;
     let notes = stream_notes_of(dir, &run_constants(&manifest)?)?;
     Ok((manifest, notes))
+}
+
+/// The constants of the same run under another rules version.
+pub(crate) fn at_version(constants: &RunConstants, rules_version: u32) -> Result<RunConstants, ProofError> {
+    RunConstants::new(&RunParams { rules_version, ..*constants.params() }).map_err(|e| ProofError::new(65, e.to_string()))
 }
 
 /// [`stream_notes`] of the ingress of a run directory.
