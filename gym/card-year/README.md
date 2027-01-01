@@ -87,7 +87,7 @@ Paths are relative to `gym/card-year/`.
 | Part | Where | What it does |
 |---|---|---|
 | Operators | `src/ops/` | `card.edge` rejects malformed records, `card.network` checks routing, `card.issuer` decides and records |
-| Settlement | `src/settle/` | Once per virtual hour: confirms approvals, releases holds, posts clearings, closes cycles, cuts statements |
+| Settlement | `src/settle/` | Once per virtual hour: confirms approvals, releases holds, posts clearings, credits payments, closes cycles, cuts statements, charges late fees, ends holds whose term is over |
 | Start checks | `src/run/` | Binds a run directory to its stream, locks it, and refuses a foreign or invalid savepoint |
 | World generator | `src/world/` | Writes the stream from a seed; also makes hostile streams from a fixed list of mutations |
 | Oracle | `oracle/` | A second implementation, written from the rules text alone; it depends on no nanocrick crate |
@@ -177,7 +177,7 @@ The full list is in [proof design §13.2](../../docs/intent/gym/card-year/proof/
 - **Arbitrary input bytes.** The hostile streams come from a fixed list of mutations; there is no fuzzer.
 - **Growth** in accounts and transactions until memory or time runs out.
 - **Other machines.** The suites ran on two, both with Intel processors: one under WSL2 and one under native Linux ([which suites where](#the-attack-suites)). Other processors, file systems other than ext4 and other allocators are not covered.
-- **Rules that do not exist yet:** stand-in, reversals, partial clearing, interest, fees other than a late fee, disputes, tokens. The program follows the rules versions 1 to 4. Version 3 adds the late fee and credits payments that a higher number has overtaken; the generator, the pipeline, the oracle and the commands `generate`, `mutate`, `run`, `check`, `compare`, `export` and `report` follow it. The fixtures `fees` and `hostile-fees`, `--world fees`, and `--rules-version 3` beside another set make streams of version 3; `--late-fee-first` and `--late-fee-repeat` set the amounts of the fee. [Its section](#rules-version-3-the-late-fee) says what version 3 does and which of the suites run it. Version 4 adds the expiry of an approval that is not cleared within a number of days. The generator, the pipeline, the oracle and the same commands follow it, and `check` and `run --check-invariants` judge its five invariants V26 to V30 beside the others. `run` and `report summary` count the expired approvals as `EXPIRED` and those with a clearing posted after the expiry as `AFTER_END`. `--world expiry`, and `--rules-version 4` beside another set, make streams of version 4; `--hold-days` sets the number of days, 7 by default, and `--uncleared-permille` the share of approved purchases that are never cleared, 10 in 1,000 by default. The fixtures `expiry`, `hostile-expiry` and `hostile-expiry-clearing_after_expiry` are streams of version 4 too. The attack suites `oracle` and `invariants` run them: the first two at every scale, the third from `release` on. `kills` runs one worked example with two expiries at every scale, with kills aimed at both, and from `release` on `expiry` under seeded kills; `matrix` and `determinism` run `expiry` from `release` on. `oracle` also runs 33 worked examples of an approval that expires, is cleared around the end of its term, or does neither, at every scale; their results are stated on a page of the rules and required of both programs.
+- **Rules that do not exist yet:** stand-in, reversals, partial clearing, interest, fees other than a late fee, disputes, tokens. The program follows the rules versions 1 to 4; the sections on [payments](#rules-version-2-payments), [the late fee](#rules-version-3-the-late-fee) and [the expiry of a hold](#rules-version-4-the-expiry-of-a-hold) say what each adds and which suites run it.
 - **The invariants alone miss many errors**, such as a wrong decline reason or an exceeded credit limit. Only the oracle finds those, and a misreading of the rules shared by both programs would pass.
 - **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 and B-069 to B-071 describe defects that `sim`, `power` and `barriers` once let through. Those are fixed; the design lists the limits that remain, such as a second power cut during the recovery from a first.
 
@@ -285,3 +285,54 @@ egress and dead letters are equal over their whole length
 **What is attacked.** `oracle` and `invariants` run streams of version 3 at every scale; `oracle` adds worked fee cases and worked cases of overtaken payments, whose results are stated in the design and required of both programs. `kills` runs one worked case that is charged three late fees, with kills aimed at the first two. `matrix` and `determinism` run `fees` from the scale `release` on. `barriers`, `sim`, `power`, `errors`, `engine` and `external` run no stream of version 3, and no suite runs `--world year` at that version.
 
 **What is left out.** There is no interest, no waiver or refund of a fee, no days of courtesy after the due day and no fee of another kind. The total `fees this year` and the text of a line are compared with stated values only in the worked cases, since no savepoint holds them.
+
+## Rules version 4: the expiry of a hold
+
+Version 4 is version 3 in which a hold ends. Below it, an approval that no clearing ever follows holds its amount, and keeps it from being spent, for the rest of the run. `--world expiry` is a small world made for it: 24 accounts over the 71 days from 1 January to 10 March 2028, a term of 3 days, and one approved purchase in five that is never cleared.
+
+```console
+$ cargo run --release -p nc-gym-card --bin card-year -- run --world expiry --dir target/card-year/demo-expiry
+…
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+…
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 EXPIRED:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+…
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+$ cargo run --release -p nc-gym-card --bin card-year -- report decisions target/card-year/demo-expiry --account 0
+…
+request account 0 number 1 APPROVED EXPIRED requested 4664 held 0 posted 0
+…
+```
+
+With `--kill-seed 7` added, the digest is the same. `EXPIRED` counts the approvals that have expired, and `AFTER_END` those of them whose clearing came later and was posted.
+
+**When a hold ends.** The term of a hold runs from the settlement step that confirmed the approval. The hold ends at the first step that stands at or after the end of the term and closes a day, so up to a day late. That step releases the amount and marks the approval as expired; the next decision can use the credit. A clearing that the same step posts comes first, so that hold does not expire.
+
+**A clearing after the expiry** is posted in full, also above the credit limit, and flagged `AFTER_END`. The approval stays `EXPIRED`. The generator makes no such clearing: it refuses a term shorter than the longest time a clearing can take. The mutated fixtures hold some:
+
+```console
+$ cargo run --release -p nc-gym-card --bin card-year -- generate --fixture hostile-expiry-clearing_after_expiry --dir target/card-year/late
+directory  target/card-year/late
+identity   bd96e0edd69fd4b0275a8e2f2181425e3a634116d9ec3c49ee22bf62a881fa83
+stream     6924 records, 886272 bytes
+$ cargo run --release -p nc-gym-card --bin card-year -- run --dir target/card-year/late
+…
+states     PENDING:0 OPEN:28 CLEARED:839 DECLINED:1711 EXPIRED:177
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:3
+…
+digest     4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4
+$ cargo run --release -p nc-gym-card --bin card-year -- report decisions target/card-year/late --account 1
+…
+request account 1 number 143 APPROVED EXPIRED requested 591 held 0 posted 591 AFTER_END
+…
+```
+
+**The settings.** `--rules-version 4` beside another world, or beside none for January, runs that world under version 4. `--hold-days` sets the term, from 1 to 3,660 days and 7 by default. `--uncleared-permille` sets the share of approved purchases that are never cleared, 10 in 1,000 by default. Below version 4 both are refused with exit code 64. The term is one for every approval and merchant, and a house rule: [the rules](../../docs/intent/gym/card-year/rules/approval-life-design.md#8-house-rules-and-sources) say what is reported of a card network's own terms, and how this differs.
+
+`check` and `run --check-invariants` evaluate five more invariants at version 4, V26 to V30. `compare` holds the run against the oracle as at the other versions.
+
+**What is attacked.** `oracle` and `invariants` run `expiry` and `hostile-expiry` at every scale, and the fixture above from `release` on. `oracle` also runs 33 worked examples of an approval that expires, is cleared around the end of its term, or does neither; their results are stated on [a page of the rules](../../docs/intent/gym/card-year/rules/approval-life-examples.md) and required of both programs. `kills` runs one of these examples, which has two expiries, with kills on both sides of each, and from `release` on `expiry` under three seeds. `matrix` and `determinism` run `expiry` from `release` on. `barriers`, `sim`, `power`, `errors`, `engine` and `external` run no stream of version 4, and no suite runs `--world year` at that version.
+
+**What is left out.** No message extends a hold, reverses an approval or clears it in parts. The invariants alone miss several kinds of wrong expiry, which only the oracle finds; [proof design §13.2](../../docs/intent/gym/card-year/proof/proof-design.md#132-not-attacked-or-known-to-be-false) lists them.
