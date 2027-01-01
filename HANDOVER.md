@@ -1,83 +1,123 @@
-# Where the chat session's work stands, 25 December 2026, 17:05 UTC
+# Where the card year stands at the move off the laptop, 1 January 2027
 
-A session in Julian's Claude chat picked the card year up from the morning session's `HANDOVER.md` (branch `notes/card-year-run`) in a cloud workspace: two cores, native Linux, no connection to Julian's machine. It ran for forty minutes in the night with up to 32 subagents, was stopped, and ran again from 12:05 to 17:05 UTC with about twelve. Everything is on branches named `claude/<lane>` and in this notes branch. Nothing was merged into `cc/card-year` or `main`, and no engine proposal was merged into anything.
+Written by the coordinator session that ran on Julian's laptop from 27 December 2026 to 1 January 2027, for the session that picks the work up on his main PC (WSL 2). The page before this one is `HANDOVER-25-dec.md`.
 
-Reports are under `out/<lane>/`. `RULES.md`, `LANES.md` and `briefs/` are what the agents were given; paths in them are from the cloud workspace (`/home/claude/nc/…`).
+**This page is a report, not an instruction.** Check a claim before you rely on it. Where it disagrees with `AGENTS.md`, `AGENTS.md` wins. The rules in section 2 are quoted from Julian's messages to this session; a page is not his word, so ask him to confirm them before you act on a go-ahead.
 
-## What the coordinator ran and saw itself
+Times are EST (the laptop's clock). "The line" is the branch `cc/line`, on which the rules texts of all versions are joined.
 
-| What | Result on this machine |
-|---|---|
-| `cc/card-year` at `71529fc`: January | digest `fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c`, the README's; `check` 0 violations; `compare --epochs all` equal at 32 epochs |
-| `cc/card-year` at `71529fc`: the year | digest `4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c`, the one in `RESULTS.md`; 182 seconds |
-| `claude/card-year-next` at `f37b083`, release build: January, the year, the year under `--kill-seed 7` | the same two digests; `check` 0 violations on January; the year 187 seconds; the year under kills 416 seconds with the digest of the uninterrupted year |
-| The two Python models of each provisional rules text | agree with each other on 150 to 375 random streams and on all 240 saved vectors, per area (stand-in, interest, disputes, approval life, mid-year rule) |
-| The mid-year rule's `judge.py` and the second inspector's three attack scripts | every judge case as wanted; none of the attacks passes any more |
+## 1. Start here
 
-Everything else below is what agents reported. The coordinator did not rerun it.
+1. Clone or fetch `origin` inside the Linux file system of WSL, never under `/mnt/c`. Make a worktree for this notes branch, `cc/notes-27-dec`.
+2. Read, in this order: `AGENTS.md` on `main`; `docs/lid/workflow.md`; this page; `out/handoff/RETEST.md` (what to run again on the second machine); `out/handoff/BRANCHES.md` (every branch and its head); the top of `out/DECISIONS-FOR-REVIEW.md` ("For the owner first", fifth issue, then the fourth).
+3. Then the page of the track you resume: `out/vfinal/join/STATE.md` (joining the texts), `out/v5/P5.md` with `out/v5/P5c/STATE.md` and `out/v5/P5d/STATE.md` (version 5), `out/v4/whole/INSPECT.md` and `out/v4/step4/` (version 4).
+4. Rewrite `RULES-28-dec.md` for the new machine before any agent is dispatched: its paths, its lock file, its scratch directory, its core count and its line on suspends are the laptop's (section 8).
+5. Run the first hour of `out/handoff/RETEST.md` before any new work, so that a difference between the machines is seen before it is mixed with a change.
 
-## The integrated branch: `claude/card-year-next` at `f37b083`
+## 2. Rules in force
 
-`cc/card-year` plus four lanes of the morning's landing queue, each finished, inspected by a zero-context agent and merged in order:
+Julian's, from his brief of 27 December, word for word: "never push without me. Never commit, build or test under /mnt/c. No engine change on a card-year branch. Synthetic data only. Don't build commit 83c3ed1 on fix-files: it's a snapshot that captured planted defects, reverted by the next commit. Keep every break you find in BREAKS.md with its seed."
 
-| Lane | Head | Verdict | What it adds |
-|---|---|---|---|
-| oracle-year | `ec4e531` | MERGE | The year compared with the oracle at all 367 savepoints (one seed has saved output; the other two of the claimed three were not rerun) |
-| fix-files | `5e53c8f` | MERGE | B-074, B-077, B-078, B-079, and a new break: a sink cut short under a run that then died gave a wrong digest with exit 0 (B-093, refused now) |
-| fix-life | `f778f98` | MERGE | B-073, B-086, B-087, B-091, and a flaky test (B-094) |
-| io-errors | `928b9a2` | MERGE | The repair of B-092 shown complete for the sinks in the memory model; a new break left open, B-095 |
+Changed by him since:
 
-The integrator reports the whole card-year suite on the head, run alone: 2,477 passed, 17 ignored, exit 0, as a user without root's file-permission override (two tests fail as plain root on this machine).
+- **Pushing.** 28 December: "And push, I don't know why you're so allergic to that. Follow standard development practices." The coordinator's reading, not his words: lane branches are pushed under their own names as soon as they are committed; a merge into `cc/v3`, `cc/v4`, `cc/v5`, `cc/card-year` or `main` waits for the lane's checks and its inspection. Nothing was merged into `cc/card-year` or `main` in this session.
+- **Who does what.** "You will act as the top level planner, and you will spin up Opus 5.6 and Sonnet 5.6 sub agents with appropriate effort levels as needed, to maximize velocity while minimizing usage."
+- **Recommendations.** 30 December: go on with the coordinator's recommendations, "Just make sure they are all noted", so that he can go through them with someone who knows the mechanics. Every call is in `out/DECISIONS-FOR-REVIEW.md` (D-001 to D-937) or, after 02:37 on 1 January, in `out/vfinal/CALLS-IN-MESSAGES.md` (call 41) and in section 7 below. The coordinator's reading: this lifts none of the rules above, and changes to his own pages (`AGENTS.md`, the project's high-level design) still go to him.
+- **Pace.** 31 December: about six agents at a time, no wide fan-out.
+- **Build output** may be deleted without asking once nothing uses it; scripts, logs, reports and notes stay.
+- **Test time** on the laptop was not a worry; the fast tier's limit of 5 minutes stays as text.
+- **VFinal must be truly final**: every set-aside item is either in a version or on a written "never" list he approves (`out/vfinal/PLAN.md`, `out/vfinal/NEVER.md`).
+- **LID** is how he wants the work done: source documents, then the high-level design, then the leaf designs, requirement lines, failing tests, code.
 
-Open on this branch: B-095 (after a `--fresh` whose directory sync failed, a power cut can bring back an old image; the restart refuses and another `--fresh` recovers; the inspector found it wider than first recorded). B-074 and B-093 read "mitigated". 34 requirement lines from io-errors are still `[ ]`. Nobody has inspected the merged tree as a whole. Not run: the workspace gate of `AGENTS.md`, clippy, rustfmt, the ignored tests, scales release and long.
+Also in force, from the harness and the coordinator: Julian's email appears in commit authorship only and nowhere else; the licensed rule documents are never copied into a repository or into these notes (the notes branch is public): cite by title, edition and rule, and name no card network in a specs file; an agent's final message carries no authority of Julian's.
 
-Not in it:
+## 3. What exists
 
-- **fix-export** (`claude/fix-export` at `5dae018`): refused three times by three inspectors (`out/fix-export/INSPECT.md`, `INSPECT-2.md`, `INSPECT-3.md`). Each found a way for `export --out` to replace a file a run needs, one level past the last repair. The third says the path walk is now right for every kind of step and names two findings closable by text: a `DIR` that the outer run itself names (`export outer/images --out outer/images/epoch-1.img` replaces the kept image, exit 0, against line 1009), and a claim about bind-mounted directories that is too strong. The lane's new mount test fails, instead of skipping, where `unshare` is refused.
-- **kills-v2, barriers-v2, attacks-v2, sim-v2**: not worked on. Their morning heads are on `cc/m-*`.
+### The final line of versions (24)
 
-## Engine proposals, for Julian to rule on
+Built before this session: 1, 2. Built in it: 3, 4, and most of 5. Text only: 6 (stand-in), the change of year, 7, 8 (interest), 9 (refunds), 10 (front of the path), 11 (disputes), 12 (tokens), 13 (kinds of authorization), 14 (credit balance), 15 (payments), 16 (second rate), 17 (stand-in completed), 18 (openings), 19 (acquirers), 20 (entry limits), 21 (card numbers), 22 (statement), 23 (chargebacks), 24 (account changes).
 
-| Branch, head | State |
-|---|---|
-| `claude/prop-first-commit` `c2087f2` | The repair of B-072. A zero-context inspector reproduced the break on the old engine and not on the proposal and judged the repair right (`out/prop-first-commit/INSPECT.md`). Two stale card-year tests were corrected afterwards; no single complete `proof-sim` run exists at the head. To take it means accepting: a restart needs room for three images (with room for two it fails with ENOSPC at every start, images untouched); a later directory sync is relied on to cover a failed one, which the inspector reasons holds on journalled ext4, XFS, btrfs and F2FS and not on ext2, FAT, FUSE or 9p; `CommitStats::truncated` is removed. No real power cut was used |
-| `claude/prop-tickdirty` `b80ec5c` | Untested snapshot of document changes only. Not continued |
-| `prop-restore`, `prop-sinks` | Not inspected: both inspections were cut off twice. The branches are the morning's `cc/m-prop-restore` and `cc/m-prop-sinks` |
+### The rules texts
 
-## Rules for the areas that are not built
+All 20 text branches are final: each has two Python models and a verdict MERGE from a reader who wrote none of it. Heads are in the table at the end of `out/vfinal/FOR-FIX-ROUNDS.md` and in `out/handoff/BRANCHES.md`.
 
-Five provisional rules texts, each built on its decision draft's recommended option. Julian has not ruled on any. Each went through: an author, a zero-context inspector, blind readers where marked, two models written blind from the requirement lines by two different models, and a fold of all findings back into the text. Each branch carries, under `gym/card-year/third-model/<area>/`, the two models, a seeded stream generator and 240 test vectors.
+### The joined line, `cc/line`
 
-| Area | Branch, head | Examples | Notes |
-|---|---|---|---|
-| Stand-in | `claude/sk-stand-in` `73c6fcf` | 53 | Inspector: 0 blocking. Both models matched all 45 first examples before the fold |
-| Interest | `claude/sk-interest` `2893348` | 53 | 3 blocking closed. One rate per account, so 12 CFR 1026.53 is not exercised |
-| Disputes | `claude/sk-disputes` `e54ee8e` | 54 | 3 blocking closed, one of them a gap against 12 CFR 1026.13(e)(1) found by the inspector and both models: a fee on a fee survived a fully upheld dispute |
-| Approval life | `claude/sk-approval-life` `2d4b60e` | 65 | 2 blocking closed. Departs from the draft: a posted part does not renew a hold. The source for that, Mastercard rules 2.8 to 2.10, was read only through a summarising reader |
-| Mid-year rule | `claude/sk-mid-year-rule` `5835ebf` | 40 and more | Inspected twice and corrected twice. The second inspector built comparisons that passed without showing the claim; those are now rejected. Two forgeries still pass and are named in the design: the savepoint header holds no rules version, so "version 3 ran" is attested and not observed |
+On it, in this order: 6, the change of year, 7, 8, 9, 10, 12, 17, 20, 21, 11, 13, 14, 15, 16, 18. Left: 19, 22, 23, 24, then the last join. A fresh reader has read everything up to step 15. **Not yet read by anyone but their author:** the corrections after the reading of 14 and 15 (`19f04640`), step 16, step 18 and the commit `215c190d`. The state, the method and the open questions are in `out/vfinal/join/STATE.md`; the step pages are `out/vfinal/join/steps/`.
 
-After each fold, the same agent had edited the text and both models, so the models are not independent on the lines that changed, and no corrected text has had a fresh inspection except the mid-year rule's first correction. The provisional answers and every fork settled without Julian are in each area's design under "Provisional answers" and in `out/sk-<area>/REPORT.md`.
+No Rust was written for versions 6 to 24. `cc/line` changes documents, Python models and their checks only.
 
-Numbers collide between these texts, because they were written side by side: response code 5 (stand-in, mid-year rule), rules version 4 (all five take it), record kind 6, requirement ids. They must be renumbered when one lands.
+### The built versions
 
-Three decision drafts for areas that had none: `claude/sk-front-of-path` `463002b`, `claude/sk-wire-edge` `453bcc7`, `claude/sk-tokens-vcn` `d3dcc9c`. Each ends in three questions.
+| Version | Branch | State |
+|---|---|---|
+| 3 (late fee) | `cc/v3` `068c789d` | closed, gate green on 31 December |
+| 4 (expiry of a hold) | `cc/v4` `21c5b716`; closing step `cc/v4-close` `0aee7e50` | all 2,228 requirement lines held, none open. The closing step is not merged into `cc/v4`: see section 4 for the gate and the inspection of the whole difference |
+| 5 (a rule that comes into force in mid-year) | `cc/v5` `2ea50b25`; second merge of version 4 `cc/v5-m2` `0076ca87` | checker and comparison joined and inspected. `cc/v5-m2` is under inspection (section 4). Two lanes are begun on top of it and not finished: `cc/v5-suites`, `cc/v5-change`. Then the closing (C5 in `out/v5/P5.md`) |
 
-## Sources
+`cc/card-year` (`84593f62`) and `main` (`743265c3`) were not moved. Versions 3, 4 and 5 reach them only with Julian.
 
-`claude/rules-cite-fixes` at `1fcc25b`: the corrections from two audits of every source citation in rules versions 1 to 3 (`out/cite-regz/`, `out/cite-other/`), documents only, and `docs/intent/gym/card-year/decisions/regulation-z-gaps.md` with seven questions where being true to Regulation Z would change behaviour. On the late fee: the printed text gives safe-harbour amounts, the 2024 rule was stayed on 10 May 2024 and vacated on 15 April 2025, and no official text since states the amounts in force.
+## 4. In flight at the cut
 
-## The cold read
+See `out/handoff/AT-THE-CUT.md`, written in the last minutes on the laptop: the result of the gate on `cc/v4-close`, the two inspections that were running, and where each unfinished lane stopped.
 
-`out/cold-reader/REPORT.md`: twenty items from an agent of a different model that had seen none of the work. First among them: the README says all suites passed while B-072 is open and unnamed there, and its recorded evidence was 31 commits behind the head.
+## 5. What the coordinator saw itself, and what it did not
 
-## Lost or never started
+Seen by the coordinator: that no commit on any branch of this session changes `crates/**` or `conformance/**` (a `git diff` against the lane's base before every merge and push); every fast-forward and push, checked against `git ls-remote`; the gate runs it started (the logs are under `out/**/gate*`).
 
-The six red teams of the night were stopped with no report (`out/rt-*` holds their tools and logs). `a6-oracle` (`claude/a6-oracle` `237f4ec`, the Rust oracle for the late fee) is an unfinished pair of commits. The late-fee pipeline, the full `AGENTS.md` gate on this machine and a second pass over the three new decision drafts were never started.
+Everything else is what agents reported. Each built lane was reported by its author and then judged by an inspector that started with no context, built in its own clone, planted its own defects and ran its own tests; the verdicts and each inspector's "Not verified" section are in `out/v3`, `out/v4`, `out/v5`. Each text was judged the same way by a reader. The coordinator did not rerun the inspectors' work.
 
-## A fault of the coordinator's to know about
+Known weak places, so that nobody takes them for strong:
 
-Commit `83c3ed1` on `claude/fix-files` is a snapshot taken at the night's stop that captured twelve planted defects from a test in progress. `a05ac84` reverts it, and an inspector confirmed nothing survives at the head. Do not build `83c3ed1`.
+- No suite was run at the scale `long` on final code of version 4 or 5. The whole list of mutants (114 on version 4) was last run whole before version 4's 24 were added; those 24 were run alone.
+- The laptop was under load from parallel agents, at times on battery, and was suspended again and again (9 times since its last boot on 27 December). Times in `RESULTS.md` are a loaded laptop's. No run that spanned a suspend was counted.
+- The oracle and the pipeline are two programs by the same authorship. The defence is that each is held to hand-worked values, and that inspectors planted the same defect in both.
+- The joined texts have had their models compared on drawn streams (200 per folder at most); the later steps on fewer. `STATE.md` says which.
 
-## About running agents this way
+## 6. What comes next, in order
 
-The session allowed at most 32 agents at once. Its worker process restarted twice, once at 32 agents and once at two. On two cores, test suites that take minutes on Julian's machine took close to an hour, and the disk filled once from build output.
+1. **Second machine first hour** (`out/handoff/RETEST.md`).
+2. **Version 4:** finish what section 4 left open, fast-forward `cc/v4` to the closing head, then ask Julian about merging toward `cc/card-year`.
+3. **Version 5:** finish the inspection of `cc/v5-m2` if it is open, fast-forward `cc/v5`; finish the suites lane and the `attack change` lane from their `STATE.md`; join them; closing C5 with the whole mutant list and the gate; one inspection of the whole difference.
+4. **The line:** a fresh reader for the fixes, step 16 and step 18; then steps 19, 22, 23, 24 with a reader every two to four steps; then the last join with the open questions gathered in `STATE.md`.
+5. **Code for versions 6 to 24**, version by version from the joined line, in LID order. This is the bulk of what is left and was always meant for the main PC.
+6. **After the last version:** the hardening packages (`out/vfinal/OWNERS.md`, `out/vfinal/TRIAGE-DESIGN.md` §6.5), the cold read and clean of the designs of versions 1 and 2, the engine list for Julian.
+
+## 7. For Julian
+
+The register `out/DECISIONS-FOR-REVIEW.md` is the whole list; its two "For the owner first" lists (fifth issue, then fourth) are where to begin. What the coordinator would put in front of him first:
+
+1. **Charges that no hold covers** are posted in full, also after the credit was paid out (D-880, call 38). Nothing is designed. It waits for chargebacks.
+2. **Money rulings of calls 39 to 41**, all made by the coordinator: the cap of a dispute's credit after a later refund; interest and late fee on a disputed account when a payment comes back, with one stated exception (329 cents against the cardholder in the smallest case; call 41 gives the other way out); a dispute won while refunded, the refund then taken back; the stand-in sum in the room a payout leaves.
+3. **Open and not ruled:** two refunds that only together return what was disputed, the earlier one taken back: 100,000 owed where 50,000 would be right (`out/vfinal/join/steps/14-15-FIXES.md`, item 2).
+4. **The cost of expiry in version 4:** settlement looks at every approval of every account at each step that closes a day: about 28 ms a day against 0.4 ms, about 10 s over the year (`RESULTS.md` on `cc/v4-close`). Accepted by ruling L6 (no timer structure first).
+5. **His own pages:** proposed text for two stale rows of the project's design pages and one README sentence, `out/v4/step4/PROPOSED-PROJECT-PAGES.md`. Nothing was changed.
+6. **Eleven proposed additions to the "never" list** (`out/vfinal/NEVER.md`), the openings fork, the payout after a limit cut, and the older forks: all in the register.
+7. **Two documents to fetch by hand**, neither holding work up now: the current Chargeback Guide (not public) and the ISO 20022 schemas.
+
+## 8. What does not travel, and what is the laptop's
+
+- **`/tmp`.** The agents' scratch clones are gone with the laptop. What mattered was copied under `out/`.
+- **The rule documents.** The texts the versions cite (the Transaction Processing Rules of 9 June 2026, the other rule documents and the three Federal Register texts) are outside every repository, on the laptop. Julian has the PDFs; they must be put on the main PC by him, outside the repository, before a text that cites them is checked again. `out/vfinal/SOURCES.md` lists them by title and edition.
+- **Paths.** Every page written in this session names `/home/julian/Projects/...`, the lock `/home/julian/Projects/machine.lock` and a scratch directory under `/tmp/claude-1000/`. Scripts under `out/**` and `tools-27-dec/gate.sh` hold such paths too.
+- **The machine protocol** (`RULES-28-dec.md`): one lock for every test run, because twelve slow cores made parallel test runs fail on time limits; `CARGO_BUILD_JOBS=4`; suspends counted before and after a run. On a desktop the lock may still be wanted for timing tests, the suspend line is not.
+- **Toolchain on the laptop:** `rustc` 1.101.0 stable, 1.99.1 beside it (the reference machine's, per `RULES-28-dec.md`), target `wasm32-unknown-unknown`, GnuCOBOL 3.1.2, `strace` 6.8, Python 3.12.3.
+- **Branch names that exist only on the laptop.** About thirty lane branches were merged and never pushed under their own names; their commits are on the remote through the branch that took them (the table counts, for each, the commits that are not). `out/handoff/BRANCHES.md` gives each name and head, so `git branch NAME SHA` brings one back.
+- **Memory.** The coordinator's standing notes were kept in the session's own memory, which may not be there on another machine. Section 2 holds all of them that matter.
+- **Left on the laptop by this session:** `~/.rustup` gained the `wasm32-unknown-unknown` target, the toolchain 1.99.1 and, by mistake, `rust-src` on stable; `/etc/systemd/logind.conf.d/10-lid.conf` (lid closed on power does nothing; Julian ran it); about seventy git worktrees under `~/Projects`.
+
+## 9. Faults of the coordinator to know about
+
+- It told an agent to take line numbers "from PROOF-678 upward" and then started other lanes on the same range; caught before a clash, and the block is now shared out in `out/vfinal/ALLOCATION.md`. Two lanes must never number from one open range.
+- A fast-forward by short hash fails without a word. Check the full head first, then `git fetch . lane:target`, push, and read `git ls-remote`.
+- It wrote a ruling (call 39) whose wording an agent then carried out wrongly (`DISP-168`); only the next fresh reader found it. A ruling needs a worked case with figures, or the reader cannot catch this.
+- It once told Julian that six agents were running when five were.
+- On 1 January it let two new lanes start from a merge that was still under inspection, to save time before the move.
+
+## 10. About running agents this way
+
+- The machine lock was the bottleneck from the second day. Writing and compiling ran side by side; every test run queued. Plan lanes so that few long runs are wanted, and batch them.
+- An inspector with no context, its own clone and its own planted defects found something in nearly every lane. An author's "all plants red" was never the whole truth; the inspector's green plants were where the tests were thin.
+- A fresh reader every two to four join steps paid for itself each time.
+- Long-lived agents lose detail at each summary of their context. A lane should fit one agent's life; a page `STATE.md` written before the end is what lets another finish it.
+- Agents run checks twice by mistake, and cannot always stop their own processes. Give each a small fixed number of slots and let surplus runs end by themselves.
