@@ -17,7 +17,7 @@ python3 tokens_check.py mutants   the rows of the table of mutants (proof-design
 python3 tokens_check.py planted   images with one field another, and what a checker reports (proof-design.md section 22)
 python3 tokens_check.py singles   the single steps (proof-design.md section 22): an operator that does not ask for the kind of its slot
                                  is seen on every kind of slot that is not AUTH, and by which record over which content
-python3 tokens_check.py write [N], vectors   writes vectors.json from N streams; both models against it
+python3 tokens_check.py write [N], vectors   writes vectors.json from N streams; what the joined models make of them goes in, and is checked
 """
 import collections
 import json
@@ -504,19 +504,14 @@ def write(n):
         f.write('{"about": ' + json.dumps(head) + ',\n"numbers": [\n' + ',\n'.join(json.dumps(v) for v in nums)
                 + '\n],\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
     print(len(nums), 'numbers,', len(out), 'vectors,', sum(len(v['records']) for v in out), 'records')
-    return True
+    return five.joined('write', 'tokens')
 
 
 def vectors():
     whole = json.load(open(os.path.join(HERE, 'vectors.json'), encoding='utf-8'))
     bad = [v for v in whole['numbers'] if tokens_a.number(*v[:3]) != v[3] or tokens_b.read(v[3]) != (v[1], 1 + v[0] % v[2], v[0] // v[2])]
-    for v in whole['vectors']:
-        recs = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']]
-        for make in (new_a, new_b):
-            if packed(v['name'], v['params'], recs, make) != v:
-                bad.append(v['name'])
-    print(len(whole['numbers']), 'numbers,', len(whole['vectors']), 'vectors;', len(bad), 'differences', bad[:5])
-    return not bad
+    print(len(whole['numbers']), 'numbers;', len(bad), 'differences', bad[:5])
+    return not bad and five.joined('check', 'tokens')
 
 
 if __name__ == '__main__':

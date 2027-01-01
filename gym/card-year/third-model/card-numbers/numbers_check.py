@@ -14,7 +14,7 @@ python3 numbers_check.py twelve    the examples of version 12 with drawn numbers
 python3 numbers_check.py bits      each bit of a committed file changed, one at a time: both models refuse every one
 python3 numbers_check.py mutants   the rows of the table of mutants (proof-design.md section 31)
 python3 numbers_check.py planted   files and images with one thing another, and what a checker reports (proof-design.md section 31)
-python3 numbers_check.py write [N], vectors   writes vectors.json from N streams; both models against it
+python3 numbers_check.py write [N], vectors   writes vectors.json from N streams; what the joined models make of them goes in, and is checked
 """
 import collections
 import json
@@ -567,19 +567,14 @@ def write(n):
         f.write('{"about": ' + json.dumps(head) + ',\n"numbers": [\n' + ',\n'.join(json.dumps(v) for v in nums)
                 + '\n],\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
     print(len(nums), 'numbers,', len(out), 'vectors,', sum(len(v['records']) for v in out), 'records')
-    return True
+    return five.joined('write', 'card-numbers')
 
 
 def vectors():
     whole = json.load(open(os.path.join(HERE, 'vectors.json'), encoding='utf-8'))
     bad = [v for v in whole['numbers'] if numbers_a.make_number(*v[:3]) != v[3] or numbers_b.read(v[3]) != tuple(v[:3])]
-    for v in whole['vectors']:
-        recs = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']]
-        for make in (new_a, new_b):
-            if packed(v['name'], v['params'], recs, make) != v:
-                bad.append(v['name'])
-    print(len(whole['numbers']), 'numbers,', len(whole['vectors']), 'vectors;', len(bad), 'differences', bad[:5])
-    return not bad
+    print(len(whole['numbers']), 'numbers;', len(bad), 'differences', bad[:5])
+    return not bad and five.joined('check', 'card-numbers')
 
 
 if __name__ == '__main__':

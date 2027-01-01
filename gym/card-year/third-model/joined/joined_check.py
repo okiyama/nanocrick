@@ -1,6 +1,7 @@
 """Checks of the two joined models, joined_a.py and joined_b.py.  Standard library only.
 
 python3 joined_check.py examples [PAGE]     every example of every version on both models, by page (PAGE: the beginning of its name)
+python3 joined_check.py later               the examples of versions 11 and 13 at every later version up to 20, on both models
 python3 joined_check.py cases               the cases of joined_cases.py, in which rules of several versions meet
 python3 joined_check.py raised              raises each number in the results of P24 and B19 by one, one at a time: each is noticed
 python3 joined_check.py compare [N [FIRST [FOLDER]]]   N streams of each folder's own generator on both models: the table and the outputs
@@ -56,6 +57,20 @@ def examples(page=''):
     return ok
 
 
+def later():
+    """What versions 11 and 13 say beside the versions that came after them."""
+    ok = True
+    for name, versions in (('disputes-examples.md', (12, 13, 17, 20)), ('disputes-refunds-examples.md', (12, 13, 17, 20)), ('approval-kinds-examples.md', (17, 20))):
+        own = ex.PAGES[name][0]
+        for R in versions:
+            for model, make in MODELS.items():
+                got = ex.play(name, lambda par: make({**par, 'R': R if par['R'] == own else par['R']}))
+                bad = [g for g in got if g[2]]
+                ok &= not bad
+                print('%-30s at version %d, model %s: %d of %d, %d values' % (name, R, model, len(got) - len(bad), len(got), sum(g[1] for g in got)), *bad[:2], flush=True)
+    return ok
+
+
 def cases():
     ok = True
     for model, make in MODELS.items():
@@ -82,7 +97,7 @@ def raised():
 
 def parameters(par):
     """A stream's parameters, with those it does not name set to what its models did without them."""
-    p = {'F': 0, **{n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_') and par['R'] > 20}, **par}
+    p = {'F': 0, 'D': 0, **{n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_') and par['R'] > 20}, **par}
     if par['R'] >= 17 and 'STANDIN_DAY2_SUM' not in par:    # written before a block had days: each day of it allows the same
         p['STANDIN_DAY_SUM'], p['STANDIN_DAY_COUNT'] = par.get('STANDIN_DAY_SUM', 50_000), min(par.get('STANDIN_DAY_COUNT', 5), 31)
         for d in '234':
@@ -155,6 +170,6 @@ def compare(n=20, first=0, folder=''):
 
 if __name__ == '__main__':
     command, *rest = sys.argv[1:] or ['cases']
-    done = {'examples': examples, 'cases': cases, 'raised': raised, 'compare': compare}[command](*(int(x) if x.isdigit() else x for x in rest))
+    done = {'examples': examples, 'later': later, 'cases': cases, 'raised': raised, 'compare': compare}[command](*(int(x) if x.isdigit() else x for x in rest))
     print(command, 'ok' if done else 'FAILED')
     sys.exit(not done)

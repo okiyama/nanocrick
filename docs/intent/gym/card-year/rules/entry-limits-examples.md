@@ -1,6 +1,6 @@
 # entry limits — Worked Examples (rules version 20)
 
-Rules: `entry-limits-design.md`. Requirement lines: `entry-limits-specs.md`. Every number here follows from those lines and from the lines of the versions before. Two models of the rules (`gym/card-year/third-model/entry-limits/`) give every value below, and a script raises each number of a result by one and sees that the example then disagrees. `STANDIN_DAY2_SUM` to `STANDIN_DAY4_SUM` are 75,000 and `STANDIN_DAY2_COUNT` to `STANDIN_DAY4_COUNT` 8 in every example; none reaches the second day of a block. Examples with a reversal or with a charge in parts are in `entry-limits-waiting-examples.md`.
+Rules: `entry-limits-design.md`. Requirement lines: `entry-limits-specs.md`. Every number here follows from those lines and from the lines of the versions before. Two models of the rules (`gym/card-year/third-model/entry-limits/`) give every value below, and a script raises each number of a result by one and sees that the example then disagrees. `STANDIN_DAY2_SUM` to `STANDIN_DAY4_SUM` are 75,000 and `STANDIN_DAY2_COUNT` to `STANDIN_DAY4_COUNT` 8 in every example; none reaches the second day of a block. Examples with a reversal or with a charge in parts are in `versions-together-examples.md`.
 
 **Common to all examples**, unless one says otherwise:
 

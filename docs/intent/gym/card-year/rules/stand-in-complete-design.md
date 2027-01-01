@@ -3,7 +3,7 @@
 Extends: `stand-in-design.md`, `mid-year-rule-design.md`, `approval-life-design.md`, `rules-design.md`
 Stands on: `approval-parts-design.md` (rules version 7), `interest-design.md` (rules version 8), `refunds-design.md` (rules version 9), `front-of-path-design.md` (rules version 10), `disputes-design.md` (rules version 11), `tokens-design.md` (rules version 12)
 EARS: `stand-in-complete-specs.md` (`NC-GYM-CARD-RULES-STANDIN`, from 092 on)
-Worked examples: `stand-in-complete-examples.md`; cases with a reversal or a failed check, worked by hand: `stand-in-complete-examples-waiting.md`
+Worked examples: `stand-in-complete-examples.md`; cases with a reversal or a failed check: `versions-together-examples.md`
 Decision: `../decisions/stand-in-complete.md`
 Models: `gym/card-year/third-model/stand-in-complete/`
 
@@ -431,7 +431,7 @@ None of this is a rule here. What versions 7 to 12 have of it is in §11.
 | Area | The need |
 |---|---|
 | **The change of version in a running year** | That the change is made at a barrier as §16 describes, that each life's limits are its own version's, and that the checker is told the request number of each account at the change |
-| **A shop that hears nothing** | A shop that got no answer in time takes its request back with a reversal for the full amount. That is the source's general duty when an answer cannot be delivered (§19). The rules of version 7 take such a reversal, before the report and after it; that the shop has to send one is a rule for the acquirer's side. The pair, a shop that heard nothing while the network counted an approval, is worked out in `stand-in-complete-examples-waiting.md` |
+| **A shop that hears nothing** | A shop that got no answer in time takes its request back with a reversal for the full amount. That is the source's general duty when an answer cannot be delivered (§19). The rules of version 7 take such a reversal, before the report and after it; that the shop has to send one is a rule for the acquirer's side. The pair, a shop that heard nothing while the network counted an approval, is worked out in `versions-together-examples.md`, T1 to T14 |
 | **Limits by entry method** | Version 20 has them (`entry-limits-design.md`). They do not change the network's answer to a late request, and a late request uses none of their points. A late answer says nothing of how the card was presented, so it cannot be held to them: it is judged as at version 17 |
 | **Disputes** | A clearing marked `NO_APPROVAL` can be one the network refused, and one it approved without the issuer's knowledge. `response` tells them apart |
 

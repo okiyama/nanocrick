@@ -8,7 +8,7 @@ prefix: NC-GYM-CARD-RULES-ENTRY
 Parent: `rules-design.md`, which this document extends and whose terms it uses
 Stands on: `stand-in-complete-design.md` (rules version 17), `tokens-design.md` (rules version 12), `front-of-path-design.md` (rules version 10), `approval-parts-design.md` (rules version 7), `stand-in-design.md` (rules version 6), `mid-year-rule-design.md` (rules version 5), `approval-life-design.md` (rules version 4)
 Specs: `entry-limits-specs.md` (`NC-GYM-CARD-RULES-ENTRY`)
-Examples: `entry-limits-examples.md`; those with reversals and clearing in parts, which wait for a model of both: `entry-limits-waiting-examples.md`
+Examples: `entry-limits-examples.md`; those with reversals and clearing in parts: `versions-together-examples.md`
 Decision: `../decisions/entry-limits.md`
 Models, streams and test vectors: `gym/card-year/third-model/entry-limits/`
 
@@ -216,7 +216,7 @@ Three things around this figure:
 
 - **A virtual card never capped charges, only approvals.** What this version gives up is the cap on the sum of the approvals.
 - The credit limit of the account bounds each approval, and what is charged late counts against it.
-- It is a figure without reversals. With them a merchant need not wait for a hold to end, and there is no yearly number; `entry-limits-waiting-examples.md` has the case.
+- It is a figure without reversals. With them a merchant need not wait for a hold to end, and there is no yearly number; W07 of `versions-together-examples.md` has the case.
 
 ### 5.4 Legs that contradict each other
 

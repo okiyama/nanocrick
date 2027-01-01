@@ -2489,6 +2489,7 @@ Version 7 is version 6 with clearing in parts and reversals. What this document 
 | Name | Stream |
 |---|---|
 | `parts` | The world leaf's set `parts`, its small world of rules version 7. Well formed; 70 days, with purchases cleared in up to six parts, closed in each way or left open, and taken back (`NC-GYM-CARD-PROOF-1459`) |
+| `standin-parts` | The world leaf's set `standin-parts`: silent issuers, and purchases approved by the network that are cleared in parts and taken back before and after the advice. Well formed; 75 days (`NC-GYM-CARD-PROOF-1508`) |
 | `hostile-parts` | `parts` with the mutation kinds of version 7 (`mutation_kinds(7)`) applied once each, but for the nine that aim at an advice or at a late request, 54 to 61 and 63, which have no target in `parts` (`NC-GYM-CARD-PROOF-1460`) |
 | `hostile-parts-<kind>` | `parts` with one of the fifteen kinds that version 6 does not have, applied three times (`NC-GYM-CARD-PROOF-1461`) |
 
@@ -2496,8 +2497,8 @@ What `parts` has to hold is required by the world leaf. `hostile-parts` has a fl
 
 | Suite | `fast` | `release` adds |
 |---|---|---|
-| `oracle` | `parts`, `hostile-parts`, every barrier (`NC-GYM-CARD-PROOF-1464`); the parts cases and the comparisons of versions 6 and 7 (§17.3) | each `hostile-parts-<kind>`, every barrier (`NC-GYM-CARD-PROOF-1465`) |
-| `invariants` | `parts`, `hostile-parts` (`NC-GYM-CARD-PROOF-1466`) | each `hostile-parts-<kind>` |
+| `oracle` | `parts`, `hostile-parts`, every barrier (`NC-GYM-CARD-PROOF-1464`); `standin-parts`, every barrier (`NC-GYM-CARD-PROOF-1509`); the parts cases and the comparisons of versions 6 and 7 (§17.3) | each `hostile-parts-<kind>`, every barrier (`NC-GYM-CARD-PROOF-1465`) |
+| `invariants` | `parts`, `hostile-parts` (`NC-GYM-CARD-PROOF-1466`), `standin-parts` (`NC-GYM-CARD-PROOF-1510`) | each `hostile-parts-<kind>` |
 | `kills` | the stream of the parts case P21: the fixed plans and `P21-aimed` (§17.6) | `parts`: 3 seeds with 25 kills each (`NC-GYM-CARD-PROOF-1467`) |
 | `matrix` | — | `parts` in full (`NC-GYM-CARD-PROOF-1468`) |
 | `determinism` | — | `parts` (`NC-GYM-CARD-PROOF-1469`) |
@@ -2507,6 +2508,8 @@ What `parts` has to hold is required by the world leaf. `hostile-parts` has a fl
 ### 17.3 Parts cases
 
 The worked examples of `../rules/approval-parts-examples.md` are cases of `attack oracle`, at every scale. X4 is a table of run parameters and is asked of the two programs directly (`NC-GYM-CARD-PROOF-1492`). The others are one stream each, so the suite has **48 parts streams** and fails when it ran another number (`NC-GYM-CARD-PROOF-1485`). X2 and X6 run at rules version 5, all others at version 7. In P24 and B19 the network answers for the issuer, and a part or a reversal comes before the advice. In the others no request is late.
+
+**Examples where versions meet.** `../rules/versions-together-examples.md` has the cases that need the rules of more than one version, each at the version it names. M1 to M7, T1 to T14 and U1 are run from that version on (`NC-GYM-CARD-PROOF-1511`), W01 to W11 and M8 with version 20 (`NC-GYM-CARD-PROOF-2439`). M1 to M8 are there because a program with one sentence misread passed every example of its own version. The two models that give their values have every rules version up to 21 (`gym/card-year/third-model/joined/`). They were compared on the worked examples, on the generators of the versions and on streams of their own. *Open:* no generated world has the rules of versions 10 to 21 beside silent issuers, parts and refunds, and few of the streams charge interest in a cycle in which the rule of another version acts. What either would show is not known.
 
 - **Streams.** The attack writes each stream itself, as for the expiry cases of §9.5, with a manifest of kind `edited` that states the example's `hold_days` and an `uncleared_permille` of 0. At version 7 it states the four stand-in parameters of the example as well, those that the example does not name at their defaults. The other settings of limits, stand-in and parts that its version has stand there at the defaults of the world leaf.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot (`NC-GYM-CARD-PROOF-1486`), and no invariant may be violated (`NC-GYM-CARD-PROOF-1487`).
@@ -2564,7 +2567,7 @@ Not attacked, or known to be false:
 | — | The invariants notice every wrong part or reversal | **False**, shown by the test of §17.4 for twelve kinds. The comparison with the oracle finds each, and the parts cases state the values |
 | — | A repeated part number with another amount leaves a trace | **False**. The record is accepted and changes no byte (`../rules/approval-parts-design.md` §9). Only the ingress has it |
 | — | A run or a year that changes to or from version 7 | Not claimed: refused (§17.1) |
-| R6, in part | Stand-in together with parts and reversals | Attacked by P24 and B19 alone, stopped and resumed as well. No request of `parts` is late, so in no generated stream of the suites is an approval by the network cleared in parts or taken back, and no kill falls between a part or a reversal and the advice. The suites run `standin` and its mutated streams at version 6 |
+| R6, in part | Stand-in together with parts and reversals | Attacked by P24 and B19, stopped and resumed as well, and by `standin-parts` in `oracle` and `invariants`. No request of `parts` is late, so no kill of the suites falls between a part or a reversal and the advice but those over the two examples. The suites run `standin` and its mutated streams at version 6 |
 | — | No operator and no step allocates at version 7 while the network answers | **Not attacked**. The allocation test runs `parts`, where nothing is late, and `standin` at version 6 |
 | — | A merchant sends the reversals that a card network requires of it | Not claimed. The rules take what comes and ask for nothing |
 | — | A part above `MAX_AMOUNT`, or parts whose sum overflows a field | The first is dead-lettered. The second cannot happen: X5 has the greatest sum |
@@ -3599,7 +3602,7 @@ The worked examples of `../rules/tokens-examples.md` are cases of `attack oracle
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-1831`).
 - **The stated values.** The pipeline and the oracle are each held by themselves to the values of the example (`NC-GYM-CARD-PROOF-1832`). The check is shown able to fail for each value (`NC-GYM-CARD-PROOF-1833`).
 
-**Known tables.** The streams and tables of `gym/card-year/third-model/tokens/vectors.json`, made by two further programs, are given to the pipeline and to the oracle (`NC-GYM-CARD-PROOF-1835`). The file in the tree was made before the versions were joined, by programs without versions 7 to 9 and 11. Its tables are not true of this text, and it is made again with a model of all versions up to 12 before a test uses it.
+**Known tables.** The streams and tables of `gym/card-year/third-model/tokens/vectors.json`, made by two further programs, are given to the pipeline and to the oracle (`NC-GYM-CARD-PROOF-1835`). The file is made with the two joined models of `gym/card-year/third-model/joined/`, which hold every rules version of this text up to 21, and its `params` name every parameter.
 
 **Versions 11 and 12.** A stream without a number and without a `CREDENTIAL` gives the same at both versions, byte for byte (`NC-GYM-CARD-RULES-TOKEN-004`). The suite runs `presented` and `hostile-presented` with manifests that give version 12, and compares with the runs at version 11 (`NC-GYM-CARD-PROOF-1836`). Kind 13 can give a leg of `hostile-presented` the category code 12, which names no kind at version 11. At version 12 such a record is a `CREDENTIAL` without a number, so it is a dead letter with the same reason at both. The check is shown able to fail with `credentialed` against itself without its numbers (`NC-GYM-CARD-PROOF-1837`).
 
@@ -4178,13 +4181,13 @@ What `limited` has to hold is required by the world leaf (`../world/world-design
 
 The worked examples of `../rules/entry-limits-examples.md` are cases of `attack oracle`, at every scale. E13 and E35 are tables of pairs and of parameters and are asked of the two programs directly (`NC-GYM-CARD-PROOF-2414`). The others are one stream each, E34 at rules version 12 and all others at 20, so the suite has **44 entry cases** and fails when it ran another number (`NC-GYM-CARD-PROOF-2410`).
 
-**Reversals and parts.** The examples W01 to W11 of `../rules/entry-limits-waiting-examples.md` are cases of `attack oracle` as well, run and judged as entry cases and counted apart from the 44 (`NC-GYM-CARD-PROOF-2439`). Version 20 is not built without them: a program that gives a virtual card too much back after a reversal passes all 44, and the card can then be spent twice. *Open:* their streams have to be worked out from the tables with a model that has versions 7 and 20 together.
+**Reversals and parts.** The examples W01 to W11 and M8 of `../rules/versions-together-examples.md` are cases of `attack oracle` as well, run and judged as entry cases and counted apart from the 44 (`NC-GYM-CARD-PROOF-2439`). Version 20 is not built without them: a program that gives a virtual card too much back after a reversal passes all 44, and the card can then be spent twice.
 
 - **Streams.** The attack writes each stream itself, as for the credential cases of §22.3. At a row that says the process is killed and resumed, the life ends there and the next begins from the last image.
 - **Pipeline and oracle** must agree on both sinks and, at every barrier, on every slot, and no invariant may be violated (`NC-GYM-CARD-PROOF-2411`).
 - **The stated values.** The pipeline and the oracle are each held by themselves to the values of the example (`NC-GYM-CARD-PROOF-2412`). The check is shown able to fail for each value (`NC-GYM-CARD-PROOF-2413`).
 
-**Known tables.** The streams and tables of `gym/card-year/third-model/entry-limits/vectors.json`, made by two further programs, are given to the pipeline and to the oracle (`NC-GYM-CARD-PROOF-2415`). The file in the tree was made before the versions were joined, by programs without versions 7 to 9, 11, 13 and 17. Its tables are not true of this text, and it is made again with a model of all versions up to 20 before a test uses it.
+**Known tables.** The streams and tables of `gym/card-year/third-model/entry-limits/vectors.json`, made by two further programs, are given to the pipeline and to the oracle (`NC-GYM-CARD-PROOF-2415`). The file is made with the two joined models of `gym/card-year/third-model/joined/`, which hold every rules version of this text up to 21, and its `params` name every parameter.
 
 **Versions 17 and 20.** Two comparisons, each byte for byte:
 
@@ -4397,7 +4400,7 @@ One question is new: **does a run bring back what stands beside the table, in st
 | `resolved` | The world leaf's set `resolved`, its small world of rules version 21. Well formed (`NC-GYM-CARD-PROOF-2479`) |
 | `hostile-resolved` | `resolved` with each of the kinds 1 to 64, 95 to 105, 116 to 124, 164 to 173 and 190 to 202 applied once (`NC-GYM-CARD-PROOF-2480`) |
 | `hostile-resolved-<kind>` | `resolved` with one of the nine kinds that only version 21 has, applied three times (`NC-GYM-CARD-PROOF-2481`) |
-| `numbers-aimed` | The stream `aimed` of `gym/card-year/third-model/card-numbers/vectors.json`: 30 records and five CHECKPOINTs. In its second and in its third interval a number is used before it is created, and used again in the interval after that (`NC-GYM-CARD-PROOF-2482`). The file in the tree was made before the versions were joined, by programs without versions 7 to 9, 11, 13, 17 and 20. Its tables are not true of this text, and it is made again with a model of all versions up to 21 before a test uses it (`NC-GYM-CARD-PROOF-2497`) |
+| `numbers-aimed` | The stream `aimed` of `gym/card-year/third-model/card-numbers/vectors.json`: 30 records and five CHECKPOINTs. In its second and in its third interval a number is used before it is created, and used again in the interval after that (`NC-GYM-CARD-PROOF-2482`). The file is made with the two joined models, as that of `tokens` is (§22), and a test holds the pipeline and the oracle to its tables (`NC-GYM-CARD-PROOF-2497`) |
 | `numbers-flood` | `resolved`, and behind each of its requests ten more by numbers that nobody has, each number another one (`NC-GYM-CARD-PROOF-2483`) |
 
 | Suite | `fast` | `release` adds |

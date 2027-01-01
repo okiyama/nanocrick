@@ -19,7 +19,7 @@ import evidence_a
 from joined_a import CARD, F, Model as Geometry, number, seal
 
 HOUR, NEVER, MOST = 3_600 * 10**9, 2**32 - 1, 99_999_999
-RUN = dict(A=2, START_DAY=21_184, N=4, I=4, F=0, LATE_FEE_FIRST=0, LATE_FEE_REPEAT=0)
+RUN = dict(A=2, START_DAY=21_184, N=4, I=4, F=0, D=0, LATE_FEE_FIRST=0, LATE_FEE_REPEAT=0)
 CHIP, CONTACTLESS, KEYED, ONLINE = (1, 1), (2, 1), (4, 0), (6, 0)                          # entry_mode, evidence
 DROPPED, EMITTED, DEAD = 'dropped', 'emitted', 'dead letter 11'
 ENTRY_OFF = dict(ENTRY_MAX_SWIPED=0, ENTRY_MAX_KEYED=0, ENTRY_MAX_ON_FILE=0, ENTRY_MAX_ONLINE=0, ENTRY_POINTS=0)
@@ -27,7 +27,7 @@ ENTRY_OFF = dict(ENTRY_MAX_SWIPED=0, ENTRY_MAX_KEYED=0, ENTRY_MAX_ON_FILE=0, ENT
 
 def ns(text):
     """'1 Jan 09:30' of 2028, or '31 Dec 23:00' of the day before the range."""
-    t = datetime.datetime.strptime(('2027 ' if 'Dec' in text else '2028 ') + text, '%Y %d %b %H:%M')
+    t = datetime.datetime.strptime(('2027 ' if 'Dec' in text else '2028 ') + text, '%Y %d %b %H:%M:%S' if text.count(':') == 2 else '%Y %d %b %H:%M')
     return int(t.replace(tzinfo=datetime.timezone.utc).timestamp()) * 10**9
 
 
@@ -35,7 +35,7 @@ class Records:
     """The records of a run by the names that the cases use."""
 
     def __init__(self, par):
-        self.g = Geometry(**par)
+        self.g = Geometry(**{k: v for k, v in par.items() if k not in ('PRIOR_R', 'PRIOR_TAG', 'CHANGE_EPOCH')})
         self.R, self.I = self.g.R, self.g.I
 
     def rec(self, kind, slot, x, body=b'', second=0):

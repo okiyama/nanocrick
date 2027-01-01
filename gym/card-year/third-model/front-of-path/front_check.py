@@ -14,7 +14,7 @@ python3 front_check.py examples  both models against ../../../../docs/intent/gym
 python3 front_check.py raised    raises every number of the examples' results by one and deletes every row, one at a time
 python3 front_check.py mutants   the rows of the table of mutants (proof-design.md section 20.7)
 python3 front_check.py planted   images with one field another, and what a checker reports (proof-design.md section 20.4)
-python3 front_check.py write [N], vectors   writes vectors.json from N streams; both models against it
+python3 front_check.py write [N], vectors   writes vectors.json from N streams; what the joined models make of them goes in, and is checked
 """
 import collections
 import json
@@ -556,29 +556,20 @@ def write(n):
         f.write('{"about": ' + json.dumps(head) + ',\n"evidence_key": "' + evidence_a.KEY.hex() + '",\n"values": [\n'
                 + ',\n'.join(json.dumps(v) for v in vals) + '\n],\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
     print(len(vals), 'values,', len(out), 'vectors,', sum(len(v['records']) for v in out), 'records')
-    return True
+    return five.joined('write', 'front-of-path')
 
 
 def vectors():
     whole = json.load(open(os.path.join(HERE, 'vectors.json'), encoding='utf-8'))
-    bad, seen = [], collections.Counter()
+    bad = []
     import hashlib
     import hmac
     for msg, mac in whole['values']:
         m, key = bytes.fromhex(msg), bytes.fromhex(whole['evidence_key'])
         if {hmac.new(key, m, hashlib.sha256).hexdigest(), evidence_b.hmac256(m, evidence_b.keyed(key)).hex()} != {mac}:
             bad.append(msg)
-    for v in whole['vectors']:
-        recs, d = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']], v['params']
-        for make in (new_a, new_b):
-            if packed(v['name'], d, recs, make) != v:
-                bad.append(v['name'])
-        m = played(new_a, d, recs)[0]
-        got = [m.approval(a, n) for a in range(m.A) for n in range(m.N)]
-        seen.update([f"version {d['R']}"] + [f'with a result {k}' for k in (1, 2) if any(q.presentation >> 5 == k for q in got)]
-                    + ['with a refused leg'] * any(e[46] == 11 and e[45] == 0 and streams.is_(e, 2, 3) and front_a.formed(e) and front_a.result(e) == 3 for e in m.dlq))
-    print(len(whole['values']), 'values,', len(whole['vectors']), 'vectors;', len(bad), 'differences', bad[:5], dict(sorted(seen.items())))
-    return not bad
+    print(len(whole['values']), 'values;', len(bad), 'differences', bad[:5])
+    return not bad and five.joined('check', 'front-of-path')
 
 
 if __name__ == '__main__':

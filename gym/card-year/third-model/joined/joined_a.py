@@ -1,9 +1,11 @@
-"""Model A of the card year with every rules version that the design has (1 to 10, 12, 17, 20, 21) and a changed year, driven by tables.
+"""Model A of the card year with every rules version that the design has (1 to 13, 17, 20, 21) and a changed year, driven by tables.
 
 What a version adds is a row with the versions it holds for: PARAMETERS (the run parameters and their ranges), F (the fields of the
 slots), RECORDS (the record kinds), ZERO (the bytes that must be zero), ANSWERS (the response codes, the first row that applies
 decides), APPROVAL_RULES and DAY_RULES (the settlement step, in order).  The rows and the functions they name are written from the
 requirement lines of docs/intent/gym/card-year/rules/, whose numbers stand beside them.  Integers only, standard library only.
+From version 13 on a step takes the approvals of a purchase together (settle_account).  What is judged again after a dispute is worked
+out by the Book of ../disputes/disputes_refunds.py, which reads the table alone; the step around it stands here.
 
 Model(R=21, A=2, ...).push(record); slot(h) is the 64 bytes of a slot, t the table, egress and dlq the output records.
 Model(PRIOR_R=5, PRIOR_TAG=1, CHANGE_EPOCH=9, R=6, RUN_TAG=2, ...) is a changed year.
@@ -14,21 +16,31 @@ import struct
 import sys
 import types
 import zlib
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'front-of-path'))
+for _d in 'disputes', 'front-of-path':
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', _d))
 import evidence_a
+import disputes_refunds
 
 DAY_NS, NS = 86_400_000_000_000, 1_000_000_000
 MOST, TOP = 99_999_999, 999                                 # the greatest amount; "and every later version"
-VERSIONS = (*range(1, 11), 12, 17, 20, 21)
+VERSIONS = (*range(1, 14), 17, 20, 21)
 PAIRS = ((4, 5), (5, 6))                                    # SWITCH-057
-PENDING, OPEN, CLEARED, DECLINED, EXPIRED, REVERSED = range(6)
-RECORDED, TAKEN, ADVISED, FINAL, SECOND_FINAL, BACK = 1, 2, 4, 8, 16, 32                  # APPROVAL.legs
-NO_APPROVAL, OVER_CLEARED, AFTER_END, UNREPORTED = 1, 2, 4, 32                            # APPROVAL.flags
+PENDING, OPEN, CLEARED, DECLINED, EXPIRED, REVERSED, SERVED = range(7)
+RECORDED, TAKEN, ADVISED, FINAL, SECOND_FINAL, BACK, ESTIMATE, EXTENDING = (1 << k for k in range(8))                 # APPROVAL.legs
+NO_APPROVAL, OVER_CLEARED, AFTER_END, UNMATCHED, UNREPORTED = 1, 2, 4, 8, 32              # APPROVAL.flags
+DAY = 86_400
 FROM_START, NOT_IN_FULL = 1, 2                              # LEDGER.grace
 OVER_REFUNDED, NOT_POSTED, AFTER_TEST = 1, 2, 4             # REFUND.marks
 PROVEN, CLAIMED, REFUSED = 1, 2, 3
 CARD, MARK = 3, 128
 NEVER_ISSUED, ACTIVE, ENDED = range(3)
+ENDS = CLEARED, EXPIRED, REVERSED, SERVED                   # the states of an approval that is over and was not declined
+DISPUTED, CREDITED, CREDITED_PART, DENIED, LAPSED, WITHDRAWN = range(1, 7)                # DISPUTE.state
+NOT_OPEN, NO_SUCH_POSTING, DUPLICATE, TOO_LATE, NOTHING_LEFT = range(7, 12)
+UPHELD, DENY, WITHDRAW = 1, 2, 3                            # DISPUTE.verdict
+UNAUTHORIZED, NOT_AS_AGREED, NOT_CREDITED = 1, 3, 4         # DISPUTE.reason
+IN_DISPUTE = 4                                              # STATEMENT.flags
+BOOK = disputes_refunds.Book
 
 PARAMETERS = [  # name, default, lowest, highest, from version, to version
     ('A', 2, 1, 2**32, 1, TOP), ('START_DAY', 21_184, 1, 60_000, 1, TOP), ('DAYS', 31, 1, 3_660, 1, TOP),
@@ -39,7 +51,8 @@ PARAMETERS = [  # name, default, lowest, highest, from version, to version
     ('STANDIN_DAY2_SUM', 75_000, 0, MOST, 17, TOP), ('STANDIN_DAY3_SUM', 75_000, 0, MOST, 17, TOP), ('STANDIN_DAY4_SUM', 75_000, 0, MOST, 17, TOP),
     ('STANDIN_DAY2_COUNT', 8, 0, 31, 17, TOP), ('STANDIN_DAY3_COUNT', 8, 0, 31, 17, TOP), ('STANDIN_DAY4_COUNT', 8, 0, 31, 17, TOP),
     ('F', 4, 0, 65_535, 9, TOP), ('ENTRY_MAX_SWIPED', 50_000, 0, MOST, 20, TOP), ('ENTRY_MAX_KEYED', 20_000, 0, MOST, 20, TOP),
-    ('ENTRY_MAX_ON_FILE', 100_000, 0, MOST, 20, TOP), ('ENTRY_MAX_ONLINE', 50_000, 0, MOST, 20, TOP), ('ENTRY_POINTS', 100, 0, 255, 20, TOP)]
+    ('ENTRY_MAX_ON_FILE', 100_000, 0, MOST, 20, TOP), ('ENTRY_MAX_ONLINE', 50_000, 0, MOST, 20, TOP), ('ENTRY_POINTS', 100, 0, 255, 20, TOP),
+    ('D', 8, 0, 65_535, 11, TOP), ('ESTIMATE_DAYS', 30, 1, 3_660, 13, TOP), ('ESTIMATE_LIFE_DAYS', 90, 1, 3_660, 13, TOP)]
 CEILING = {3: 'ENTRY_MAX_SWIPED', 4: 'ENTRY_MAX_KEYED', 5: 'ENTRY_MAX_ON_FILE', 6: 'ENTRY_MAX_ONLINE'}
 
 F = {  # name: (offset, width, signed)
@@ -57,23 +70,25 @@ F = {  # name: (offset, width, signed)
                       late_fee=(42, 2, 0), minimum_due=(44, 4, 0), payments=(48, 8, 1), interest_sum=(56, 8, 1)),
     'APPROVAL': dict(legs=(0, 1, 0), presentation=(1, 1, 0), mcc=(2, 2, 0), request_amount=(4, 4, 0), request_s=(8, 4, 0), merchant=(12, 4, 0),
                      clearing_amount=(16, 4, 0), clearing_s=(20, 4, 0), parts=(24, 4, 0), reversed_amount=(28, 4, 0),
-                     last_cycle_posted=(32, 4, 0), state=(48, 1, 0), response=(49, 1, 0), flags=(50, 1, 0), last_cycle=(51, 1, 0),
+                     last_cycle_posted=(32, 4, 0), first_number=(44, 2, 0), first_day=(46, 2, 0), state=(48, 1, 0), response=(49, 1, 0), flags=(50, 1, 0), last_cycle=(51, 1, 0),
                      hold=(52, 4, 0), posted=(56, 4, 0), settled_s=(60, 4, 0)),
     'REFUND': dict(legs=(0, 1, 0), approval_slot=(4, 4, 0), refund_amount=(8, 4, 0), refund_s=(12, 4, 0), merchant=(16, 4, 0),
-                   state=(48, 1, 0), marks=(49, 1, 0), credited_cycle=(50, 1, 0), credited_day=(52, 4, 0), new_part=(56, 4, 0)),
+                   debit=(28, 4, 0), state=(48, 1, 0), marks=(49, 1, 0), credited_cycle=(50, 1, 0), credited_day=(52, 4, 0), new_part=(56, 4, 0)),
+    'DISPUTE': {f: w for f, w in disputes_refunds.F['DISPUTE'].items()},                  # DISP-011 to -019
 }
 
 RECORDS = {  # category_code: (from version, the slot it is addressed to, the greatest amount, the function that applies it)
     1: (1, 'AUTH', MOST, 'account_open'), 2: (1, 'AUTH', MOST, 'auth_decide'), 3: (1, 'APPROVAL', MOST, 'auth_record'),
     4: (1, 'APPROVAL', MOST, 'clearing'), 5: (2, 'LEDGER', MOST, 'payment'), 6: (5, 'AUTH', 65_535, 'limit_set'),
     7: (6, 'APPROVAL', MOST, 'advice'), 8: (7, 'APPROVAL', MOST, 'reversal'), 11: (9, 'REFUND', MOST, 'refund'),
-    12: (12, 'AUTH', MOST, 'credential'), 17: (17, 'AUTH', MOST, 'late_answer')}
+    9: (11, 'DISPUTE', MOST, 'claim'), 10: (11, 'DISPUTE', MOST, 'verdict'), 12: (12, 'AUTH', MOST, 'credential'), 17: (17, 'AUTH', MOST, 'late_answer')}
 LEGS = 2, 3
 NAMES_AN_APPROVAL = 2, 3, 4, 7, 8, 17
 
 ZERO = [  # category_code, from version, to version, the record bytes that must be zero
     (1, 1, 7, range(65, 128)), (1, 8, TOP, (65, *range(68, 128))),
-    *((k, 1, 5, range(80, 128)) for k in LEGS), *((k, 6, 9, range(84, 128)) for k in LEGS), *((k, 10, TOP, (86, 87, *range(96, 128))) for k in LEGS),
+    *((k, 1, 5, range(80, 128)) for k in LEGS), *((k, 6, 9, range(84, 128)) for k in LEGS), *((k, 10, 12, (86, 87, *range(96, 128))) for k in LEGS),
+    *((k, 13, TOP, (86, 87, 96, *range(100, 128))) for k in LEGS), (9, 1, TOP, (75, *range(80, 128))), (10, 1, TOP, (*range(68, 72), *range(73, 128))),
     (4, 1, 6, range(80, 128)), (4, 7, TOP, range(82, 128)), (5, 1, TOP, range(70, 128)), (6, 1, TOP, range(64, 128)),
     (7, 1, TOP, range(80, 128)), (8, 1, TOP, range(80, 128)), (11, 1, TOP, range(80, 128)), (12, 1, TOP, (67, *range(72, 128))),
     (17, 1, TOP, range(84, 128))]
@@ -89,13 +104,14 @@ ANSWERS = [  # response code, from version, to version, when.  f: the facts of o
     (5, 5, TOP, lambda f: not f.within),
     (11, 20, TOP, lambda f: f.limited and not f.passed),                                  # ENTRY-016
     (10, 12, TOP, lambda f: f.cls == CARD and f.controlled),                              # TOKEN-037, ENTRY-017
-    (2, 1, TOP, lambda f: f.amount > f.left),
+    (2, 1, TOP, lambda f: f.amount > f.left and f.amount),                                # an amount of 0 asks for no credit: KINDS of version 13
     (1, 1, TOP, lambda f: True)]
 
 APPROVAL_RULES = [  # from version, to version, rule: LIFE-072
     (1, TOP, 'confirm'), (1, 6, 'post_whole'), (7, TOP, 'post_parts'), (7, TOP, 'release'), (7, TOP, 'over_clearing'), (4, TOP, 'expire')]
 DAY_RULES = [  # the rules of a closed day, each for every account before the next: INTEREST-019, REFUND-034
-    (8, TOP, 'day_addition'), (2, TOP, 'due_test'), (8, TOP, 'full_balance_test'), (1, TOP, 'cycle_close')]
+    (8, TOP, 'day_addition'), (2, TOP, 'due_test'), (8, TOP, 'full_balance_test'), (11, TOP, 'silence'),
+    (1, TOP, 'cycle_close')]
 
 CODE_OPENS = {1: 1, 6: 6, 12: 17}                           # response code: from this version on it opens a hold
 FITS = {1: 2, 2: 5, 3: 6}                                   # kind of a token: the one entry mode it is good for (TOKEN-029)
@@ -162,6 +178,14 @@ class Slot:
         self.t[self.o + o:self.o + o + n] = (v % (1 << 8 * n)).to_bytes(n, 'little')
 
 
+class Reading:
+    """A table as the Book of ../disputes/disputes_refunds.py reads it."""
+
+    def __init__(self, m):
+        self.C, self.START_DAY, self.FIRST, self.REPEAT = m.C, m.START_DAY, m.LATE_FEE_FIRST, m.LATE_FEE_REPEAT
+        self.ledger, self.statement, self.auth, self.disputes, self.credited, self.slot = m.ledger, m.statement, m.auth, m.disputes, m.credited, m.at
+
+
 class Model:
     def __init__(self, R=21, PRIOR_R=None, PRIOR_TAG=1, CHANGE_EPOCH=1, **kw):
         if R not in VERSIONS:
@@ -188,7 +212,9 @@ class Model:
         self.C = len({(date(d).year, date(d).month) for d in range(self.START_DAY, self.START_DAY + self.DAYS)})
         self.L0, self.S0, self.P0 = 1 + self.A, 1 + 2 * self.A, 1 + self.A * (2 + self.C)
         self.Q0 = self.P0 + self.A * self.N                 # the first REFUND slot, or the end of the table
-        self.slot_count = self.Q0 + self.A * self.F
+        self.D0 = self.Q0 + self.A * self.F                 # the first DISPUTE slot
+        self.slot_count = self.D0 + self.A * self.D
+        self.cases = {}
         if self.slot_count > 2**32 - 1:
             raise Refused('slot_count')
         self.START_NS, self.END_NS = self.START_DAY * DAY_NS, (self.START_DAY + self.DAYS) * DAY_NS
@@ -210,7 +236,7 @@ class Model:
     # -- slots
     def kind(self, h):
         return next(k for k, end in (('WORLD', 1), ('AUTH', self.L0), ('LEDGER', self.S0), ('STATEMENT', self.P0),
-                                     ('APPROVAL', self.Q0), ('REFUND', self.slot_count)) if h < end)
+                                     ('APPROVAL', self.Q0), ('REFUND', self.D0), ('DISPUTE', self.slot_count)) if h < end)
 
     def slot(self, h): return bytes(self.t[64 * h:64 * h + 64])
     def at(self, h): return Slot(self.t, h, self.kind(h))
@@ -258,13 +284,16 @@ class Model:
     def application(self, r):
         h, k, x = u(r, 16, 4), u(r, 20, 2), int.from_bytes(r[24:32], 'little', signed=True)
         first, slot, most, _ = RECORDS.get(k, (TOP, None, 0, None))
-        if self.R < first or not r[44] & 1 or not self.OPEN_NS <= u(r, 8, 8) < self.END_NS or not 1 <= x <= most or self.kind(h) != slot:
+        least = 0 if self.R >= 13 and (k in LEGS and r[97] == 2 or k == 7) else 1
+        if self.R < first or not r[44] & 1 or not self.OPEN_NS <= u(r, 8, 8) < self.END_NS or not least <= x <= most or self.kind(h) != slot:
             return False
         if any(any(r[b] for b in places) for kind, first, last, places in ZERO if kind == k and first <= self.R <= last):
             return False
         acc, app = u(r, 64, 4), u(r, 68, 4)
         if k in NAMES_AN_APPROVAL and not (1 <= acc <= self.A and self.P0 <= app < self.Q0 and (app - self.P0) // self.N == acc - 1
                                            and h == (acc if slot == 'AUTH' else app)):
+            return False
+        if k in LEGS and self.R >= 13 and not (r[97] < 2 and u(r, 98, 2) == 0 or r[97] == 2 and u(r, 98, 2) < (app - self.P0) % self.N):
             return False
         if k in LEGS and self.R >= 10 and not self.presented(r) or not self.second_value(k, h, acc, u(r, 32, 8)):
             return False
@@ -295,6 +324,17 @@ class Model:
 
     def fits_5(self, r):
         return u(r, 64, 4) + self.A == u(r, 16, 4) and u(r, 68, 2) != 65_535
+
+    def fits_9(self, r):
+        h, acc, app, reason, part = u(r, 16, 4), u(r, 64, 4), u(r, 68, 4), r[72], r[73]
+        if (h - self.D0) // self.D != acc - 1 or r[74] > self.C or not self.START_DAY <= u(r, 76, 4) < self.START_DAY + self.DAYS:
+            return False
+        if reason == NOT_CREDITED:
+            return app == part == 0
+        return reason in (UNAUTHORIZED, NOT_AS_AGREED) and part <= 31 and self.P0 <= app < self.Q0 and (app - self.P0) // self.N == acc - 1
+
+    def fits_10(self, r):
+        return (u(r, 16, 4) - self.D0) // self.D == u(r, 64, 4) - 1 and r[72] in (UPHELD, DENY, WITHDRAW)
 
     def fits_11(self, r):
         a, app = (u(r, 16, 4) - self.Q0) // self.F, u(r, 68, 4)
@@ -346,6 +386,8 @@ class Model:
 
     def auth_record(self, r):
         s = self.at(u(r, 16, 4))
+        if self.R >= 13 and r[97] == 2 and s.first_number == 0:
+            s.first_number = u(r, 98, 2) + 1
         if s.legs & RECORDED:
             return
         s.legs |= RECORDED
@@ -353,6 +395,8 @@ class Model:
         if self.R >= 10:                                    # FRONT-040, ENTRY-027
             marked = self.R >= 20 and self.cls(u(r, 32, 8)) == CARD and s.posted == 0
             s.presentation = r[84] + 8 * (r[85] >> 1) + 32 * result(r) + MARK * marked
+        if self.R >= 13:
+            s.legs |= (0, ESTIMATE, ESTIMATE | EXTENDING)[r[97]]
 
     def clearing(self, r):
         s, part, more = self.at(u(r, 16, 4)), r[80], r[81]
@@ -378,6 +422,23 @@ class Model:
         s = self.at(u(r, 16, 4))
         if s.legs == 0:
             s.legs, s.approval_slot, s.refund_amount, s.refund_s, s.merchant = 1, u(r, 68, 4), u(r, 24, 8), self.sec(r), u(r, 72, 4)
+
+    def claim(self, r):
+        d = self.at(u(r, 16, 4))
+        said = dict(reason=r[72], part=r[73], approval_slot=u(r, 68, 4), claim_amount=u(r, 24, 8), shown_on=r[74], posted_on=u(r, 76, 4) - self.START_DAY)
+        if d.legs & 1:
+            d.legs |= 4 * any(getattr(d, f) != x for f, x in said.items())
+            return
+        d.legs, d.claim_s = d.legs | 1, self.sec(r)
+        for f, x in said.items():
+            setattr(d, f, x)
+
+    def verdict(self, r):
+        d = self.at(u(r, 16, 4))
+        if d.legs & 2:
+            d.legs |= 8 * ((d.verdict, d.verdict_amount) != (r[72], u(r, 24, 8)))
+            return
+        d.legs, d.verdict, d.verdict_amount, d.verdict_s = d.legs | 2, r[72], u(r, 24, 8), self.sec(r)
 
     def limit_set(self, r):
         s = self.at(u(r, 16, 4))
@@ -541,17 +602,24 @@ class Model:
         for a in range(self.A):
             led = self.ledger(a)
             self.window_close(a, w, led)
-            for n in range(self.N):
+            if self.R >= 13:
+                self.settle_account(a, led)
+            for n in range(self.N if self.R < 13 else 0):
                 s = self.approval(a, n)
                 if any(self.t[s.o:s.o + 64]):               # no rule applies to an untouched slot
                     self.settle_approval(a, s, led, rules)
             x = self.window(led)                            # the payments
+            again = self.credited_now(a) if x and self.R >= 11 else []
+            before = self.book(a).kept() if again else None
             led.posted_balance, led.cycle_payments, led.payments_u48 = led.posted_balance - x, led.cycle_payments + x, led.payments_u48 - x
+            if again:                                       # a payment after a credit of the same cycle: judged again
+                self.set_right(a, again[0], before, self.first - 1)
             self.step_cycle = led.cycles_closed
             for r in self.refunds(a):
                 if r.legs and r.state == 0:
                     self.credit(a, r, led)
             self.fresh_money[a] = self.kept(a, led)
+            self.claims(a)
         for d in range(self.first, self.last):
             for rule in self.rows(DAY_RULES):
                 for a in range(self.A):
@@ -590,12 +658,9 @@ class Model:
             s.card_left = max(-2**31, min(MOST, s.card_left + d))
 
     def settle_approval(self, a, s, led, rules):
-        before, was = s.hold + s.posted, s.state
         self.confirmed = False
         for rule in rules:
             rule(s, led)
-        if self.R >= 20 and s.presentation & MARK:          # ENTRY-029
-            self.give_back(self.auth(a), before + (s.request_amount if self.confirmed else 0) - s.hold - s.posted)
 
     def confirm(self, s, led):
         code = s.response
@@ -662,6 +727,139 @@ class Model:
             led.confirmed_holds -= s.hold
             s.state, s.hold, s.settled_s = EXPIRED, 0, self.now
 
+    # -- the approvals of a purchase together: KINDS of version 13
+    def stands(self, s): return max(0, s.request_amount - s.reversed_amount)
+
+    def purchases(self, a):
+        out, root = {}, {}
+        for n in range(self.N):
+            s = self.approval(a, n)
+            if any(self.t[s.o:s.o + 64]):
+                m = s.first_number - 1 if s.legs & EXTENDING else n
+                root[n] = root.get(m, m)
+                out.setdefault(root[n], []).append(s)
+        return out
+
+    def settle_account(self, a, led):
+        now, closes = self.now, self.last > self.first
+        groups = list(self.purchases(a).values())
+        every = [s for g in groups for s in g]                # every rule reads the slots of one purchase together
+        fresh, joined, given = set(), set(), set()
+        before = {s.o for s in every if s.state == OPEN}
+        was = {s.o: s.hold + s.posted for s in every}
+        for s in every:
+            st, self.confirmed = s.state, False
+            self.confirm(s, led)
+            if self.confirmed:
+                fresh.add(s.o)
+                was[s.o] += s.request_amount
+            elif st == PENDING and s.state == DECLINED and s.legs & ESTIMATE:
+                s.request_amount = 0
+        for g in groups:
+            self.join(g, led, now, closes, fresh, joined)
+            live = any(s.state == OPEN for s in g)
+            quiet = {s.o for s in g if s.state == EXPIRED and s.legs & ESTIMATE and s.posted == s.clearing_amount}
+            for s in g:
+                d = s.clearing_amount - s.posted
+                if d:
+                    self.post(s, led, d)
+                    if s.state != OPEN:
+                        s.settled_s = now
+                        if s.state in ENDS:
+                            s.flags |= 0 if live else AFTER_END
+                        else:
+                            s.flags |= NO_APPROVAL
+                            s.state = CLEARED if s.state == PENDING else s.state
+            self.settle_numbers(g, fresh, before, given)
+            shut = any(s.legs & FINAL or s.state == CLEARED and s.flags & NO_APPROVAL for s in g)
+            for s in g:
+                if s.state == OPEN:
+                    own = 0 if s.legs & FINAL else max(0, self.stands(s) - s.posted)
+                    rest = 0 if shut else own
+                    led.confirmed_holds -= s.hold - rest
+                    s.hold = rest
+                    if rest == 0:
+                        s.settled_s = now
+                        s.state = SERVED if own else CLEARED if s.posted else SERVED if s.o in given else REVERSED
+                if s.o in fresh - joined and s.state == SERVED and s.legs & EXTENDING:
+                    s.flags |= UNMATCHED
+                if s.state in ENDS and not s.flags & NO_APPROVAL and s.posted > self.stands(s) and s.o not in quiet:
+                    s.flags |= OVER_CLEARED
+            if closes:
+                open_now = [s for s in g if s.state == OPEN]
+                for s in open_now:
+                    if self.over(s, now):
+                        led.confirmed_holds -= s.hold
+                        if s.legs & ESTIMATE or len(open_now) > 1:
+                            s.legs |= ESTIMATE
+                            s.request_amount = s.clearing_amount + s.reversed_amount
+                        s.state, s.hold, s.settled_s = EXPIRED, 0, now
+        if self.R >= 20:                                    # ENTRY-029
+            for s in every:
+                if s.presentation & MARK:
+                    self.give_back(self.auth(a), was[s.o] - s.hold - s.posted)
+
+    def life_over(self, s, now):
+        return now >= ((s.first_day or -(-s.settled_s // DAY)) + self.ESTIMATE_LIFE_DAYS) * DAY
+
+    def over(self, s, now):
+        if s.legs & ESTIMATE:
+            return now - s.settled_s >= self.ESTIMATE_DAYS * DAY or self.life_over(s, now)
+        return now - s.settled_s >= self.HOLD_DAYS * DAY
+
+    def join(self, g, led, now, closes, fresh, joined):
+        def last(s):
+            return closes and (self.life_over(s, now) if s.legs & ESTIMATE else self.over(s, now))
+        bearer = next((s for s in g if s.state == OPEN and s.request_amount and not last(s)), None)
+        for s in g:
+            if s.state != OPEN or not s.legs & EXTENDING or bearer is not None and s.o == bearer.o:
+                continue
+            x = s.request_amount
+            if bearer is not None and bearer.request_amount + x <= MOST:
+                if x or bearer.legs & ESTIMATE:
+                    joined.add(s.o)
+                if bearer.legs & ESTIMATE:
+                    bearer.first_day = bearer.first_day or -(-bearer.settled_s // DAY)
+                    bearer.settled_s = max(bearer.settled_s, s.settled_s)
+                bearer.request_amount += x
+                bearer.hold += x
+                led.confirmed_holds += x - s.hold
+            elif x:
+                continue
+            s.request_amount, s.hold, s.state, s.settled_s = 0, 0, SERVED, now
+        first = g[0]
+        if any(s.state == OPEN and s.legs & EXTENDING for s in g) and not first.legs & ESTIMATE and first.legs & 1 and first.state in (DECLINED, *ENDS):
+            first.legs |= ESTIMATE
+            if first.state == DECLINED:
+                first.request_amount = 0
+            elif first.state == EXPIRED:
+                first.request_amount = min(first.request_amount, first.posted + first.reversed_amount)
+
+    def settle_numbers(self, g, fresh, before, given):
+        def left(s):
+            return max(0, s.request_amount - s.reversed_amount - s.clearing_amount)
+        def beyond(s):
+            if s.state == PENDING or s.state == CLEARED and s.flags & NO_APPROVAL:
+                return 0
+            return max(0, s.reversed_amount + s.clearing_amount - s.request_amount)
+        begun = [s for s in g if s.state == OPEN and s.legs & EXTENDING and s.o in fresh]
+        if begun and any(s.state == EXPIRED for s in g) and not any(s.o in before for s in g):
+            n = begun[0]
+            for m in g:
+                if m.state != OPEN:
+                    k = min(left(n), m.clearing_amount)
+                    n.request_amount -= k
+                    m.request_amount += min(k + m.reversed_amount, beyond(m))
+                    if k:
+                        given.add(n.o)
+        for m in g:
+            for o in g:
+                if o.o != m.o and o.state == OPEN and beyond(m) and left(o):
+                    t = min(beyond(m), left(o))
+                    m.request_amount += t
+                    o.request_amount -= t
+                    given.add(o.o)
+
     # -- refunds
     def credited(self, a, cycle=None, approval=None):
         return [r for r in self.refunds(a) if r.state == 1 and (cycle is None or r.credited_cycle == cycle)
@@ -675,7 +873,16 @@ class Model:
             T = sum(o.refund_amount for o in self.credited(a, None, r.approval_slot))
             T_new = sum(o.new_part for o in self.credited(a, c, r.approval_slot))
             in_cycle = q.last_cycle_posted if q.last_cycle == c else 0
-            r.new_part = max(0, min(in_cycle - T_new, x - max(0, q.posted - in_cycle - (T - T_new))))
+            if self.R >= 11:                                # DISP-156, -165: with no dispute the same as below
+                won = [(d.credited, d.shown_on == c) for d in self.disputes(a) if d.approval_slot == r.approval_slot]
+                taken = sum(o.debit for o in self.credited(a, None, r.approval_slot))
+                standing = sum(y for y, _ in won) - taken
+                r.debit = min(standing, max(0, T + x + standing - q.posted))
+                led.posted_balance += r.debit
+                e = q.posted - in_cycle - (T - taken - T_new) - sum(y for y, new in won if not new)
+                r.new_part = max(0, min(in_cycle - T_new - sum(y for y, new in won if new), x - r.debit - max(0, e)))
+            else:
+                r.new_part = max(0, min(in_cycle - T_new, x - max(0, q.posted - in_cycle - (T - T_new))))
             r.marks = NOT_POSTED if q.posted == 0 else OVER_REFUNDED if q.posted < T + x else 0
         if 1 <= c <= self.C and self.statement(a, c - 1).due_day < self.first:
             r.marks |= AFTER_TEST
@@ -691,7 +898,7 @@ class Model:
 
     def old_parts(self, a, c):
         """What the refunds credited since statement c was cut have taken from it."""
-        return sum(r.refund_amount - r.new_part for r in self.credited(a, c + 1))
+        return sum(r.refund_amount - r.debit - r.new_part for r in self.credited(a, c + 1))
 
     # -- the rules of a closed day
     def last_statement(self, a, d):
@@ -701,6 +908,8 @@ class Model:
 
     def day_addition(self, a, d, cut):                      # INTEREST-020, -021, REFUND-084 to -086
         led = self.ledger(a)
+        if self.disputed(a):
+            return self.disputed_day(a, d)
         if self.auth(a).status == 1:
             u = 0 if self.S == (d + 1) * DAY_NS else self.fresh_money[a]
             owed = led.posted_balance if led.grace else led.cycle_purchases - sum(r.new_part for r in self.credited(a, led.cycles_closed))
@@ -710,6 +919,8 @@ class Model:
         led, c = self.ledger(a), self.last_statement(a, d)
         if c is None:
             return
+        if self.disputed(a):
+            return self.disputed_tests(a, c, d)
         z = self.statement(a, c)
         asked = min(z.minimum_due, max(0, z.new_balance - self.old_parts(a, c))) if self.R >= 9 else z.minimum_due
         if asked <= led.cycle_payments:
@@ -722,7 +933,7 @@ class Model:
 
     def full_balance_test(self, a, d, cut):                 # INTEREST-032 to -035, REFUND-088, -089
         led, c = self.ledger(a), self.last_statement(a, d)
-        if c is None:
+        if c is None or self.disputed(a):
             return
         z = self.statement(a, c)
         left = max(0, z.new_balance - self.old_parts(a, c))
@@ -736,6 +947,7 @@ class Model:
         c = led.cycles_closed
         if s.status != 1 or s.cycle_day != date(d).day or c >= self.C:
             return
+        kept = self.book(a).K(c - 1, c) if c and self.disputed(a) else None
         t, i = self.statement(a, c), 0
         if self.R >= 8:
             t.interest_sum = led.interest_sum if led.grace else 0
@@ -751,13 +963,154 @@ class Model:
             t.payments, t.late_fee = led.cycle_payments, led.cycle_late_fee
             t.flags = led.past_due | (led.grace & NOT_IN_FULL)
             b = t.new_balance
-            t.minimum_due = 0 if b <= 0 else min(b, MOST, max(2_500, b // 100 + t.late_fee + i))
+            t.minimum_due = 0 if b <= 0 else min(b, MOST, max(2_500, b // 100 + (t.late_fee if kept is None else kept) + i))
+            t.flags |= IN_DISPUTE * any(d.state == DISPUTED for d in self.disputes(a))
             led.cycle_payments, led.past_due, led.cycle_late_fee = 0, 0, 0
         led.interest_sum, led.grace = 0, led.grace >> 1
         if self.R >= 5:                                     # an older version leaves the bytes as they stand: N5 of SWITCH-034
             s.cycle_requests = 0                            # LIMIT-039
         if self.R >= 20:
             s.entry_points = 0                              # ENTRY-024
+
+    # -- disputes: DISP-040 to -165
+    def disputes(self, a):
+        """The DISPUTE slots that hold something; each is one object for the whole run, since a Book tells them apart by it."""
+        out = []
+        for h in range(self.D0 + a * self.D, self.D0 + (a + 1) * self.D):
+            if self.t[64 * h]:
+                out.append(self.cases.setdefault(h, Slot(self.t, h, 'DISPUTE')))
+        return out
+
+    def disputed(self, a):
+        return self.R >= 11 and any(DISPUTED <= d.state <= WITHDRAWN for d in self.disputes(a))
+
+    def book(self, a):
+        return BOOK(Reading(self), a)
+
+    def credited_now(self, a):
+        v = self.ledger(a).cycles_closed
+        return [d for d in self.disputes(a) if disputes_refunds.found(d) and d.state != DISPUTED and d.closed_cycle == v]
+
+    def takes_off(self, a, app):
+        """What the credited refunds that name an approval take off: DISP-157."""
+        return sum(r.refund_amount - r.debit for r in self.credited(a, None, app))
+
+    def left(self, a, app):                                 # DISP-142
+        won = sum(d.credited for d in self.disputes(a) if d.reason != NOT_CREDITED and d.approval_slot == app)
+        return max(0, self.at(app).posted - self.takes_off(a, app) - won)
+
+    def day_of(self, second):
+        return max(self.first, min((self.S - 1) // DAY_NS, self.START_DAY - 1 + second // DAY))
+
+    def claims(self, a):                                    # the claims of a step, then its verdicts
+        ds = self.disputes(a)
+        for d in ds:
+            if d.legs & 1 and d.state == 0:
+                self.open_dispute(a, d)
+        for d in ds:
+            if d.state == DISPUTED and d.legs & 2 and self.day_of(d.verdict_s) <= self.START_DAY + d.resolve_on:
+                x = min(d.verdict_amount, d.disputed) if d.verdict == UPHELD else 0
+                state = {UPHELD: CREDITED if x == d.disputed else CREDITED_PART, DENY: DENIED, WITHDRAW: WITHDRAWN}[d.verdict]
+                self.end_dispute(a, d, state, x, (self.S - 1) // DAY_NS, self.first - 1)
+                if state == WITHDRAWN:
+                    d.credited_on = self.day_of(d.verdict_s) - self.START_DAY
+
+    def open_dispute(self, a, d):
+        led, r, day, g = self.ledger(a), self.day_of(d.claim_s), self.START_DAY + d.posted_on, d.shown_on
+        v, of_purchase = led.cycles_closed, d.reason != NOT_CREDITED
+        others = [e for e in self.disputes(a) if e is not d and DISPUTED <= e.state <= WITHDRAWN]
+        about = disputes_refunds.error_place
+        again = [e for e in others if e.state != WITHDRAWN and e.reason == d.reason and about(e) == about(d)]
+        shown = g <= v and day <= (self.S - 1) // DAY_NS and (g == 0 or day >= self.statement(a, g - 1).cut_day) \
+            and (g == v or day <= self.statement(a, g).cut_day)
+        posting = not of_purchase or self.at(d.approval_slot).posted and self.at(d.approval_slot).parts >> d.part & 1
+        room = d.claim_amount if not of_purchase else self.left(a, d.approval_slot) \
+            - sum(e.disputed for e in others if e.state == DISPUTED and e.approval_slot == d.approval_slot)
+        for state, applies in ((NOT_OPEN, self.auth(a).status != 1), (NO_SUCH_POSTING, not shown or not posting), (DUPLICATE, again),
+                               (TOO_LATE, d.reason != UNAUTHORIZED and g < v and r > self.statement(a, g).cut_day + 60), (NOTHING_LEFT, room <= 0)):
+            if applies:
+                d.state = state
+                return
+        d.state, d.disputed, d.opened_on = DISPUTED, min(d.claim_amount, room), r - self.START_DAY
+        cuts = [k for k in range(r, r + 124) if date(k).day == self.auth(a).cycle_day]        # the close of the cycle of the receipt and the two after it
+        d.resolve_on = min(r + 90, cuts[2]) - self.START_DAY
+        d.marks = 0 if led.grace else disputes_refunds.A.SET_ASIDE
+        file = [e for e in others if about(e) == about(d)]
+        d.turn, d.beside = len(file) + 1, sum(e.turn for e in file if e.state == DISPUTED)
+
+    def end_dispute(self, a, d, state, wrong, day, summed):
+        """Ends a dispute of which `wrong` was found wrong; `summed`: the last day whose addition is in LEDGER.interest_sum."""
+        led = self.ledger(a)
+        x = min(wrong, self.left(a, d.approval_slot)) if d.reason != NOT_CREDITED else wrong                # DISP-143
+        before = self.book(a).kept() if wrong else None
+        d.state, d.closed_cycle = state, led.cycles_closed
+        if wrong:
+            d.credited, d.credited_on = x, day - self.START_DAY
+            led.posted_balance -= x
+            self.set_right(a, d, before, summed, d)
+
+    def set_right(self, a, d, before, summed, new=None):
+        """The fees and the interest that the cut statements no longer bear go back, and the running cycle is made to fit: DISP-085 to -094."""
+        led, now = self.ledger(a), self.book(a)
+        (fees0, costs0, first0, second0), (fees1, costs1, first1, second1) = before, now.kept()
+        fees, costs = ([x - y for x, y in zip(*pair)] for pair in ((fees0, fees1), (costs0, costs1)))
+        d.fee_credited += sum(fees)
+        d.interest_credited += sum(costs)
+        led.posted_balance -= sum(fees) + sum(costs)
+        v = led.cycles_closed
+        every = now.credits(v)
+        older = [e for e in every if e is not new]
+        if first1 or second1:
+            fall = now.weigh(v, first0, summed, ([], older), ([], every), fees, costs) + (now.regained(v, v) if first0 and not first1 else 0)
+        elif first0 or second0:
+            fall = led.interest_sum
+        else:
+            fall = now.weighed(v, False, summed, ([], older), ([], every), lambda e: e.shown_on == v and e.reason != NOT_CREDITED)
+        led.interest_sum, led.grace = max(0, led.interest_sum - fall), first1 * FROM_START | second1 * NOT_IN_FULL
+
+    def set_aside(self, a, d, ds, most, below):
+        """What the disputes ds keep out of the balance of day d: at most `most(approval)` of a purchase; `below`: beside what they have credited."""
+        book, found = self.book(a), disputes_refunds.found
+        out = disputes_refunds.left_out([e for e in ds if book.aside_on(e, d)], [e for e in ds if found(e) and e.state != DISPUTED], lambda app: most(book, app))
+        won = lambda app: sum(e.credited for e in ds if (e.approval_slot if e.reason != NOT_CREDITED else 0) == app) if below else 0
+        return sum(max(0, x - won(app)) for app, x in out.items())
+
+    def disputed_day(self, a, d):                           # DISP-097, -098
+        led = self.ledger(a)
+        if self.auth(a).status != 1:
+            return
+        v, ds = led.cycles_closed, [e for e in self.disputes(a) if DISPUTED <= e.state <= WITHDRAWN]
+        u = 0 if self.S == (d + 1) * DAY_NS else self.fresh_money[a]
+        if led.grace:
+            owed = led.posted_balance - self.set_aside(a, d, ds, lambda book, app: book.on_day(v, True, app, d), True)
+        else:
+            new = [e for e in ds if e.shown_on == v and e.reason != NOT_CREDITED]
+            owed = led.cycle_purchases - sum(r.new_part for r in self.credited(a, v)) \
+                - self.set_aside(a, d, new, lambda book, app: book.on_day(v, False, app, d, True), False)
+        led.interest_sum += max(0, owed - u)
+
+    def disputed_tests(self, a, i, d):
+        """Both tests of a due day for an account with a dispute: the minimum, then the whole balance."""
+        led, book, z, v = self.ledger(a), self.book(a), self.statement(a, i), i + 1
+        paid, fee = led.cycle_payments, 0
+        if paid < book.Q(i, v):
+            fee = min(book.cap(i, v), book.amount(i, v))
+            led.past_due = 1
+        if paid < book.B(i, v):
+            if not led.grace & FROM_START:
+                ds = [e for e in self.disputes(a) if DISPUTED <= e.state <= WITHDRAWN]
+                missing = sum(e.credited for e in ds if e.reason == NOT_CREDITED and e.shown_on == v)
+                shown = [e for e in ds if e.shown_on <= i or e.reason == NOT_CREDITED]
+                unpaid = book.owed(i, v) - paid - missing - self.set_aside(a, d, shown, lambda book, app: book.charged(i, app), True)
+                led.interest_sum += max(0, unpaid) * (d + 1 - z.cut_day)
+            led.grace |= NOT_IN_FULL
+        led.cycle_late_fee = fee or led.cycle_late_fee
+        led.posted_balance += fee
+
+    def silence(self, a, d, cut):                           # DISP-063: nobody decided until the last day
+        for e in self.disputes(a):
+            if e.state == DISPUTED and self.START_DAY + e.resolve_on == d:
+                self.end_dispute(a, e, LAPSED, e.disputed, d, d)
 
     # -- the end of a step for an account
     def move_block(self, a, s, led, closed, w):             # STANDIN-148 to -156

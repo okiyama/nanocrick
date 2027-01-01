@@ -28,7 +28,7 @@ NEW = {'RULES-ENTRY': (1, 64), 'ENGINE-OPS': (421, 431), 'ENGINE-TICK': (271, 27
        'WORLD': (1671, 1705), 'PROOF': (2391, 2439)}
 NEXT = {'ENGINE-OPS': 451, 'ENGINE-SETTLE': 321, 'ENGINE-RUN': 511, 'WORLD': 1771, 'PROOF': 2471}    # where the block of the next version begins
 ENDS = r'`R` is (6|10|12|17) to 19|`R` is 19 or lower|manifest is 1[27] to 19'
-D, S, E, X = 'rules/entry-limits-design.md', 'rules/entry-limits-specs.md', 'rules/entry-limits-examples.md', 'rules/entry-limits-waiting-examples.md'
+D, S, E = 'rules/entry-limits-design.md', 'rules/entry-limits-specs.md', 'rules/entry-limits-examples.md'
 G, W_, P, R = 'engine/engine-design.md', 'world/world-design.md', 'proof/proof-design.md', 'rules/rules-design.md'
 Q = 'decisions/entry-limits.md'
 GS, WS, PS = 'engine/engine-specs.md', 'world/world-specs.md', 'proof/proof-specs.md'

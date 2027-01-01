@@ -18,7 +18,7 @@ python3 entry_check.py lockout   what a stranger without the key does to the ans
 python3 entry_check.py outages   how often an honest account meets the drop when its requests are lost for some days
 python3 entry_check.py orders    every order of the legs of one approval: the amount left under the mark rule and under the one not taken
 python3 entry_check.py year      what a merchant who charges everything late can take in a year from a card limited to 100 dollars
-python3 entry_check.py write [N], vectors   writes vectors.json from N streams; both models against it
+python3 entry_check.py write [N], vectors   writes vectors.json from N streams; what the joined models make of them goes in, and is checked
 """
 import collections
 import itertools
@@ -697,17 +697,11 @@ def write(n):
     with open(os.path.join(HERE, 'vectors.json'), 'w', encoding='utf-8') as f:
         f.write('{"about": ' + json.dumps(head) + ',\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
     print(len(out), 'vectors,', sum(len(v['records']) for v in out), 'records')
-    return True
+    return five.joined('write', 'entry-limits')
 
 
 def vectors():
-    whole = json.load(open(os.path.join(HERE, 'vectors.json'), encoding='utf-8'))
-    bad = []
-    for v in whole['vectors']:
-        recs = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']]
-        bad += [v['name'] for make in (new_a, new_b) if packed(v['name'], v['params'], recs, make) != v]
-    print(len(whole['vectors']), 'vectors;', len(bad), 'differences', bad[:5])
-    return not bad
+    return five.joined('check', 'entry-limits')
 
 
 if __name__ == '__main__':

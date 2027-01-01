@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import random
+import subprocess
 import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'approval-life'))
@@ -336,6 +337,11 @@ def pack(run, recs, d, name):
                 slots={str(k): life.short(t[64 * k:64 * k + 64]) for k in range(len(t) // 64) if any(t[64 * k:64 * k + 64])},
                 egress=cut(run[2]), dead_letters=[[run[3][i + 45], run[3][i + 46] + 256 * run[3][i + 47]] for i in range(0, len(run[3]), 128)],
                 table_sha256=h(t), egress_sha256=h(run[2]), dead_letters_sha256=h(run[3]))
+
+
+def joined(command, folder):
+    """The joined models write and check the vectors of a folder whose own models lack what later versions bring."""
+    return not subprocess.run([sys.executable, os.path.join(HERE, '..', 'joined', 'joined_vectors.py'), command, folder]).returncode
 
 
 def named_streams():

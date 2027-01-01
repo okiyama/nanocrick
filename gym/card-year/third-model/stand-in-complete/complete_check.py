@@ -14,7 +14,7 @@ python3 complete_check.py examples  both models against stand-in-complete-exampl
                                  with it, and the numbers of values against those stated in complete_examples.py
 python3 complete_check.py raised    raises every number of the examples' results by one, one at a time; each has to be noticed
 python3 complete_check.py planted   images with one field another, and what a checker of one table reports
-python3 complete_check.py write [N], vectors   writes vectors.json from N streams; both models against it
+python3 complete_check.py write [N], vectors   writes vectors.json from N streams; what the joined models make of them goes in, and is checked
 """
 import collections
 import json
@@ -24,6 +24,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, '..', 'stand-in')]
 import standin_check as six
+import limit_check as five
 import complete_a
 import complete_b
 import complete_examples as ex
@@ -445,25 +446,11 @@ def write(n):
     with open(os.path.join(HERE, 'vectors.json'), 'w', encoding='utf-8') as f:
         f.write('{"about": ' + json.dumps(head) + ',\n"vectors": [\n' + ',\n'.join(json.dumps(v, separators=(',', ':')) for v in out) + '\n]}\n')
     print(len(out), 'vectors,', sum(len(v['records']) for v in out), 'records')
-    return True
+    return five.joined('write', 'stand-in-complete')
 
 
 def vectors():
-    vs = json.load(open(os.path.join(HERE, 'vectors.json'), encoding='utf-8'))['vectors']
-    bad, seen = [], collections.Counter()
-    for v in vs:
-        recs, d = [bytes.fromhex(h).ljust(128, b'\0') for h in v['records']], v['params']
-        for make in (new_a, new_b):
-            if six.packed(v['name'], d, recs, make) != v:
-                bad.append(v['name'])
-        first = new_a(d).P0
-        slots = {int(k): bytes.fromhex(s).ljust(64, b'\0') for k, s in v['slots'].items()}
-        seen.update([f"version {d['R']}"] + ['with a late answer'] * any(streams.is_(r, V) for r in recs)
-                    + ['with a break'] * (slots.get(0, bytes(64))[32] > 0)
-                    + sorted({f'with a response {s[49]}' for k, s in slots.items() if k >= first and s[49] in (6, 7, 12)})
-                    + ['with a mark'] * any(s[50] & 32 for k, s in slots.items() if k >= first))
-    print(len(vs), 'vectors;', len(bad), 'differences', bad[:5], dict(sorted(seen.items())))
-    return not bad
+    return five.joined('check', 'stand-in-complete')
 
 
 if __name__ == '__main__':

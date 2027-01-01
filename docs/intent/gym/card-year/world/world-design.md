@@ -108,7 +108,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 
 `accounts`, the dates, `approvals_per_account` and `issuers` are the rules leaf's run parameters `A`, `START_DAY`, `DAYS`, `N` and `I`.
 
-Ten named parameter sets exist:
+Eighteen named parameter sets exist:
 
 - `slice`: the defaults of this section and §2.2, version 1.
 - `year`: `rules_version = 2`, 366 days, 29 February among them. It is `slice` with `end_date = 2028-12-31`, `approvals_per_account = 2048`, the payment settings of §2.4 at their defaults but for `payer_classes`, and a population whose limits fit what it spends, so that most purchases are approved and some are still declined for funds in every month:
@@ -121,17 +121,18 @@ Ten named parameter sets exist:
 - `limits`: a small version 5 world of a whole year, with request limits from August on (§2.7).
 - `standin`: a small version 6 world of eleven weeks, with silent issuers and advices (§2.8).
 - `parts`: `expiry` as a version 7 world, with purchases cleared in parts and taken back (§15.1).
+- `standin-parts`: `standin` as a version 7 world, with parts and reversals of purchases that the network approved (§15.1).
 - `interest`: a small version 8 world of fourteen months, with a rate for each account (§16.1).
 - `refunds`: a small version 9 world whose merchants send money back (§17.1).
 - `presented`: `standin` as a version 10 world, with a presentation on every request and forged ones among them (§18.2).
+- `disputes`: `interest` as a version 11 world, with claims, verdicts and payments that nobody credited (§19.1).
 - `credentialed`: `presented` as a version 12 world, with tokens and virtual cards (§20.2).
+- `stays`: `parts` as a version 13 world, with estimates that are extended, raised, and end (§21.1).
 - `standin-days`: a small version 17 world of four months, with silences of up to five days and late answers (§25.1).
 - `limited`: `credentialed` as a version 20 world, with thieves and with limits by entry method (§28.2).
+- `resolved`: `credentialed` as a version 21 world, with its requests found by the card's number (§29.2).
 
 A year that changes its version has no set of its own. It is one of these sets with an epoch beside it (§4.10).
-
-- `disputes`: `interest` as a version 11 world, with claims, verdicts and payments that nobody credited (§19.1).
-- `stays`: `parts` as a version 13 world, with estimates that are extended, raised, and end (§21.1).
 
 The values of `N` are the card year's own, chosen to hold the busiest account of each set.
 
@@ -426,6 +427,7 @@ Twenty streams are pinned by values committed with the version they belong to. A
 - the set `standin` (§2.8), by its `ingress_sha256` and its stream identity, which also holds the text of a version 6 manifest (`NC-GYM-CARD-WORLD-473`);
 - the set `standin` with every mutation kind of rules version 6 applied once under mutation seed 1 (`NC-GYM-CARD-WORLD-474`);
 - the set `parts` (§15.1), by its `ingress_sha256` and its stream identity, which also holds the text of a version 7 manifest (`NC-GYM-CARD-WORLD-615`);
+- the set `standin-parts` (§15.1), by its `ingress_sha256` and its stream identity (`NC-GYM-CARD-WORLD-682`);
 - the set `parts` with every mutation kind of rules version 7 that has a target in it applied once under mutation seed 1 (§15.5, `NC-GYM-CARD-WORLD-616`);
 - the set `interest` (§16.1), by its `ingress_sha256` and its stream identity, which also holds the text of a version 8 manifest (`NC-GYM-CARD-WORLD-707`);
 - the set `interest` with every mutation kind of rules version 8 that has a target in it applied once under mutation seed 1 (§16.5, `NC-GYM-CARD-WORLD-708`);
@@ -1579,7 +1581,7 @@ From version 7 on `approvals_per_account` is at most 2,047, the bound of the rul
 - **A lag as long as the term, six steps a day.** Parts of one purchase fall into one step, into different steps of a day, and into the last window of the term.
 - **Three cycles.** Purchases around a closing day have their parts on two statements.
 - **Low limits.** Whether later purchases are approved depends on what a part or a reversal released.
-- **Every answer in time.** No issuer is silent and none takes longer than 1,000 ms, against a timer of 2,000. So the network approves nothing, the stream has no advice, and no approval has a flag. What parts and reversals do to an approval that waits for its advice is not in this stream.
+- **Every answer in time.** No issuer is silent and none takes longer than 1,000 ms, against a timer of 2,000. So the network approves nothing, the stream has no advice, and no approval has a flag. What parts and reversals do to an approval that waits for its advice is in the set `standin-parts` below.
 
 What the oracle shows for this stream is the *parts floor*. Like the other floors it stays when the values of the set change:
 
@@ -1597,6 +1599,17 @@ What the oracle shows for this stream is the *parts floor*. Like the other floor
 | Closed for less (`NC-GYM-CARD-WORLD-626`) | an approval with a final part whose `posted` and `reversed_amount` together are less than its `request_amount` |
 | As many parts as the setting allows (`NC-GYM-CARD-WORLD-627`) | an approval with six parts |
 | Credit that a reversal freed is used (`NC-GYM-CARD-WORLD-628`) | a request that is approved, and declined for insufficient credit when the oracle takes the same stream without its `REVERSAL` records |
+
+**The set `standin-parts`** is `standin` (§2.8) with `rules_version = 7`, `settlement_period_s = 21600`, `split_permille = 700`, `split_open_permille = 350` and `reversal_permille = 200`, and `split_parts_max` at its default (`NC-GYM-CARD-WORLD-675`). Its issuers fall silent, so purchases that the network approved are cleared in parts and taken back, before their advice and after it. The oracle shows for it:
+
+| Situation | What there is |
+|---|---|
+| Parts after the advice (`NC-GYM-CARD-WORLD-676`) | an approval with `response` 6 and `flags` 0 whose `posted` at least two steps raised |
+| Advice and part in one step (`NC-GYM-CARD-WORLD-677`) | an approval by the network whose advice and first part one step takes, and which that step leaves open |
+| A partial reversal before the advice (`NC-GYM-CARD-WORLD-678`) | an approval by the network that was taken back in part before its advice, and that its advice opens with a `hold` of the rest |
+| Expired after a part (`NC-GYM-CARD-WORLD-679`) | an approval by the network that is `EXPIRED` with a `posted` other than 0 and no flag |
+| A part before the advice frees no count (`NC-GYM-CARD-WORLD-680`) | an approval by the network whose first part is posted before its advice, and a later request of the same account and day that the network declines for its daily sum or number |
+| Flags of a part before the advice (`NC-GYM-CARD-WORLD-681`) | an approval that ends with `flags` 1 and one that ends with 5 |
 
 ### 15.2 What a merchant sends
 

@@ -9,8 +9,11 @@ each place has to stand there once.
   refunds-interest    was played by a layer over one account; here it is a run with a rate
   stand-in-complete   bit 3 of `legs`; its requests read the chip, as its page says, and the examples of version 6 take what the
                       page's paragraphs on versions 10, 7 and 8 say of version 17
+  approval-kinds      each request reads the chip (../approval-kinds/kinds_joined.py)
+  disputes            E61 has version 10 itself beside version 11
+  disputes-refunds    its runs are those of ../disputes/disputes_refunds.py, and the joined model takes the place of the one there
   entry-limits        `standin_count` is five bits of its byte
-The parameters that a page does not name are those that it says of itself: no refund number from version 10 on, no limit by entry
+The parameters that a page does not name are those that it says of itself: no place for a refund or a dispute from version 10 on, no limit by entry
 method at version 21."""
 import os
 import re
@@ -19,11 +22,13 @@ import types
 HERE = os.path.dirname(os.path.abspath(__file__))
 UP = os.path.join(HERE, '..')
 sys.path[:0] = [HERE] + [os.path.join(UP, d) for d in ('approval-life', 'mid-year-rule', 'stand-in', 'year-change', 'approval-parts', 'interest',
-                                                       'refunds', 'front-of-path', 'tokens', 'stand-in-complete', 'entry-limits', 'card-numbers')]
+                                                       'refunds', 'disputes', 'approval-kinds', 'front-of-path', 'tokens', 'stand-in-complete', 'entry-limits', 'card-numbers')]
 import limit_examples as limit
 import standin_examples as standin
 import change_examples as year
 import joined_a
+import kinds_examples as kinds
+import kinds_joined
 import parts_a
 import standin_a
 import interest_examples as interest
@@ -32,6 +37,7 @@ import front_examples as front
 import tokens_examples as tokens
 import entry_examples as entry
 import numbers_examples as numbers
+import disputes_refunds as beside
 
 
 class Refused(Exception):
@@ -86,15 +92,17 @@ complete.ADDED = set()
 
 
 def of_seventeen():
-    """The table "What version 7 adds": {(example, slot, legs)}, and S42 with the two records that are accepted there."""
+    """The table "What version 7 adds": {(example, slot, legs)}, and S42 with the three records that are accepted there."""
     rows = [[c.strip() for c in l.strip('|').split('|')] for l in complete.text().split('**What version 7 adds.**')[1].split('**What version 8')[0].split('\n') if l.startswith('| S')]
     adds = {(s, int(h), int(v)) for names, _, cell in rows for h, v in re.findall(r'^APPROVAL (\d+): `legs` (\d+)$', cell) for s in names.split(', ')}
+    assert 'The one of S42, 1 Jan 09:30, is dropped' in complete.text().split('**What version 13 adds.**')[1]
     assert [row[2].split(':')[0] for row in rows if row[0] == 'S42'] == ['dropped', 'dropped', 'APPROVAL 7']
 
     def sections():
         for sec in plain_sections():
             if sec.startswith('S42.'):
-                for old, new in (('| `category_code` 8 | dead letter, reason 11 |', '| `category_code` 8 | dropped |'),
+                for old, new in (('| amount 0 | dead letter, reason 11 |', '| amount 0 | dropped |'),      # "What version 13 adds"
+                                 ('| `category_code` 8 | dead letter, reason 11 |', '| `category_code` 8 | dropped |'),
                                  ('with record byte 80 = 1 | dead letter, reason 11 |', 'with record byte 80 = 1 | dropped |'),
                                  ('APPROVAL 7: `legs` 4;', 'APPROVAL 7: `legs` 46;')):
                     assert sec.count(old) == 1, old
@@ -183,6 +191,51 @@ def with_interest(sec, make):
     return count, err
 
 
+disputes = read_again('disputes_examples', 'disputes', [
+    ("        old, new = play(make, par, recs, lives), play(make, {**par, 'R': 11, 'D': 8}, recs, [(11, None)])",
+     "        old, new = play(make, {**par, 'R': 10}, recs, [(10, None)]), play(make, {**par, 'R': 11, 'D': 8}, recs, [(11, None)])")])
+
+
+class Beside:
+    """A joined model by the names that ../disputes/disputes_refunds.py has for its own."""
+
+    def __init__(self, make, par):
+        self.m = m = make(par)
+        g = joined_a.Model(**par)
+        self.A, self.P0, self.P1, self.Q0, self.L0, self.START_DAY, self.START_NS, self.dlq = g.A, g.P0, g.Q0, g.D0, g.L0, g.START_DAY, g.START_NS, m.dlq
+
+    def push(self, r):
+        self.m.push(chip(r))
+        return 'tick' if r[22] == 0xFC else 'applied'
+
+    def slot(self, h): return joined_a.Slot(self.m.t, h, 'REFUND')
+    def ledger(self, a): return joined_a.Slot(self.m.t, self.L0 + a, 'LEDGER')
+    def dispute(self, a, k): return joined_a.Slot(self.m.t, self.Q0 + k, 'DISPUTE')
+
+
+class Asked:
+    """What a statement asks for, by the model's own book."""
+
+    def __init__(self, m, a):
+        book = m.m.book(a)
+        self.B, self.Q = (book.B, book.Q) if hasattr(book, 'B') else (lambda i, t: book.asks[t][i][0], lambda i, t: book.asks[t][i][1])
+
+
+def beside_a_refund(sec, make):
+    plain = beside.CASES, beside.Model, beside.Book
+    beside.CASES = [c for c in plain[0] if c[0] == name(sec)]
+    beside.Model, beside.Book = lambda **par: Beside(make, par), Asked
+    try:
+        return beside.cases()
+    finally:
+        beside.CASES, beside.Model, beside.Book = plain
+
+
+def refund_pages():
+    path = os.path.join(UP, '../../../docs/intent/gym/card-year/rules/disputes-refunds-examples.md')
+    return [s for s in open(path, encoding='utf-8').read().split('\n## ')[1:] if s.startswith('RD')]
+
+
 def refunds_with_interest():
     path = os.path.join(UP, '../../../docs/intent/gym/card-year/rules/refunds-interest-examples.md')
     return open(path, encoding='utf-8').read().split('\n## ')[1:]
@@ -194,6 +247,7 @@ def name(sec):
 
 front.old.field = front.plain_field                          # which adds bit 3 of `legs` for models without version 7
 plain_field = entry.old.field
+kinds.REFUSED.append(Refused)
 entry.old.field = lambda m, g, h, name: plain_field(m, g, h, name) & (31 if name == 'standin_count' else -1)  # STANDIN-113
 
 
@@ -208,6 +262,9 @@ PAGES = {
     'refunds-examples.md': (9, refunds.sections, refunds.example),
     'refunds-interest-examples.md': (9, refunds_with_interest, with_interest),
     'front-of-path-examples.md': (10, front.sections, front.example),
+    'disputes-examples.md': (11, disputes.sections, lambda s, make: disputes.example(s, chipped(make))),
+    'disputes-refunds-examples.md': (11, refund_pages, beside_a_refund),
+    'approval-kinds-examples.md': (13, kinds.sections, lambda s, make: kinds.example(s, kinds_joined.with_chip(make))),
     'tokens-examples.md': (12, tokens.sections, tokens.example),
     'stand-in-complete-examples.md': (17, complete.sections, lambda s, make: complete.example(s, chipped(make))),
     'entry-limits-examples.md': (20, entry.sections, entry.example),
@@ -239,7 +296,7 @@ def play(page, make):
 
 def named_by_the_page(page, make):
     """The model with what the page says of itself beside its list of parameters, and with one kind of refusal."""
-    more = {'F': 0} if page.startswith(('front', 'tokens', 'stand-in-complete', 'entry', 'card')) else {}
+    more = {'F': 0, 'D': 0} if page.startswith(('front', 'tokens', 'stand-in-complete', 'entry', 'card', 'approval-kinds')) else {'F': 0} if page == 'disputes-examples.md' else {}
     if page.startswith('card'):
         more.update({n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_')})
 

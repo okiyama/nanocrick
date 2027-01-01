@@ -1,0 +1,555 @@
+# rules — Worked Examples Where Rules of Several Versions Meet
+
+Each example here needs the rules of two or more rules versions at once, so that the models of one version cannot play it. Every value follows from the requirement lines of the versions; no example adds a rule. The two models that have every version, `gym/card-year/third-model/joined/joined_a.py` and `joined_b.py`, give every value below. `joined_rows.py` in that folder reads the tables of this page, and raises each value by one, one at a time, and sees that the example then disagrees.
+
+| Examples | Show | Rules version |
+|---|---|---|
+| M1 to M8 | single sentences that no example of their own version holds fast | 7, 8, 9, 17 and 20 |
+| W01 to W11 | what a virtual card gets back with reversals and clearing in parts | 20 |
+| T1 to T14 | reversals beside an issuer that answers late or never | 17 |
+| U1 | a request with a wrong proof while the issuer is silent | 17 |
+
+**Common to all examples**, unless one says otherwise:
+
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. M1 to M8 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
+- The slots of account 0 are AUTH 1, LEDGER 3, `statement(0, 0)` 5 and APPROVAL `7 + n` for request `n`. With `N = 4` and `F = 1` the REFUND slot of account 0 is 15.
+- A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant, and a CHECKPOINT after each one at 00:00. They are not listed.
+- "Request:" stands for the two authorization legs, which go to issuer 1. They read the chip and carry the correct value for it, unless the row names another entry; `answer_ms` is 0 where the row names none, and "never" is 4,294,967,295. From version 20 on "virtual card" is the number of class 3 of the account.
+- "Dropped" means accepted without output, "**emitted**" that the decision leg went out, and "refused" two dead letters of reason 11. A row **state** gives fields after every record above it and every TICK up to its time.
+- `REVERSAL` states the total taken back so far. `state` is 1 open, 2 cleared, 3 declined, 4 expired and 5 reversed. In `legs`, 1 is the record leg, 4 the report and 32 a reversal; in `flags`, 1 is `NO_APPROVAL`, 2 `OVER_CLEARED`, 4 `AFTER_END` and 32 `UNREPORTED`.
+
+## Single sentences
+
+### M1. A first part leaves the rest of an approval by the network held
+
+Run: `R = 7`.
+
+20,000 are approved by the network and reported. The first part takes 12,000 and is not the last, so 8,000 stay held (`LIFE-086`), and `100,000 − 12,000 − 8,000 = 80,000` are left to buy with. A program that ends such an approval with its first part shows 88,000.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:40 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| 1 Jan 10:30 | `CLEARING` account 0, request 0, 12,000, part 0, `more` 1 | dropped |
+| **1 Jan 11:30** | **state** | APPROVAL 7: `state` 1, `hold` 8,000, `posted` 12,000, `flags` 0; AUTH 1: `open_to_buy` 80,000 |
+
+### M2. A partial reversal waits for the advice and leaves the rest held
+
+Run: `R = 7`.
+
+5,000 of 20,000 are taken back before the network's report. The step finds both: the report opens the approval with 20,000, and the same step leaves 15,000 held (`LIFE-119`, `LIFE-086`). A program that takes a reversal before the report as the end of the approval holds nothing.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:35 | `REVERSAL` account 0, request 0, 5,000 | dropped |
+| 1 Jan 09:40 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| **1 Jan 10:30** | **state** | APPROVAL 7: `state` 1, `hold` 15,000, `flags` 0; AUTH 1: `open_to_buy` 85,000 |
+
+### M3. A purchase charged before its advice bears interest
+
+Run: `R = 8`.
+
+The charge posts 20,000 without an approval (`LIFE-080`). The day adds what is posted, whoever approved it (`INTEREST-031`): `20,000 × 1` cent-days.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 10:30 | `CLEARING` account 0, request 0, 20,000, part 0, `more` 0 | dropped |
+| **2 Jan 00:30** | **state** | APPROVAL 7: `flags` 1; LEDGER 3: `posted_balance` 20,000, `interest_sum` 20,000 |
+
+### M4. One step posts, credits a refund and closes a day
+
+Run: `R = 9`, `F = 1`. No TICK after 2 Jan 23:00 and before 3 Jan 01:00.
+
+1 January ends with 5,000 posted and adds 5,000. The step of 3 Jan 01:00 posts 3,000, credits 2,000 and closes 2 January. Of its money `u = min(3,000, 8,000 − 2,000) = 3,000` is owed from the end of the step on only (`REFUND-086`), so 2 January adds `8,000 − 2,000 − 3,000 = 3,000` (`REFUND-085`), and the sum is 8,000. A program that takes the refund off the money of the step first has `u = 1,000` and a sum of 10,000.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 10,000 | **emitted** |
+| 1 Jan 10:30 | `CLEARING` account 0, request 0, 5,000, part 0, `more` 1 | dropped |
+| **2 Jan 00:30** | **state** | LEDGER 3: `interest_sum` 5,000 |
+| 2 Jan 23:30 | `CLEARING` account 0, request 0, 3,000, part 1, `more` 1 | dropped |
+| 2 Jan 23:40 | `REFUND` account 0, refund 0 of request 0, 2,000 | dropped |
+| **3 Jan 01:30** | **state** | LEDGER 3: `interest_sum` 8,000, `posted_balance` 6,000; REFUND 15: `new_part` 2,000 |
+
+### M5. A refund of a purchase that was charged without an approval
+
+Run: `R = 9`, `F = 1`.
+
+20,000 are posted, so the refund finds something posted, with an approval or without one (`REFUND-041`): `marks` is 0, and all 5,000 are of the running cycle.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:40 | `CLEARING` account 0, request 0, 20,000, part 0, `more` 0 | dropped |
+| 1 Jan 10:20 | `REFUND` account 0, refund 0 of request 0, 5,000 | dropped |
+| **1 Jan 11:30** | **state** | APPROVAL 7: `flags` 1; REFUND 15: `state` 1, `marks` 0, `new_part` 5,000 |
+
+### M6. A bad number does not mark a block
+
+Run: `R = 17`.
+
+The request with the number of a token that was never issued gets code 9, and the issuer sees no purchase (`STANDIN-125`). The block goes on and is at its second day on 2 January with its 10,000. A program that takes this answer for a sign of the issuer ends the block at midnight.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 10,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:32 | request: account 0, request 1, 100, contactless, first token | dropped |
+| **1 Jan 09:33** | **state** | AUTH 1: `decision_log` `0x96`, `standin_block` 1 |
+| **2 Jan 00:30** | **state** | AUTH 1: `standin_block` 2, `standin_sum` 10,000 |
+
+### M7. A block is compared by what was approved, not by what is left
+
+Run: `R = 17`.
+
+The network approved 20,000, and the issuer knows the purchase with 20,000, of which 5,000 were taken back. The comparison takes the 20,000 on both sides (`STANDIN-151`): no break.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:31 | `LATE_ANSWER` account 0, request 0, 20,000 | dropped |
+| 1 Jan 09:32 | `REVERSAL` account 0, request 0, 5,000 | dropped |
+| **1 Jan 10:30** | **state** | APPROVAL 7: `state` 1, `hold` 15,000 |
+| **5 Jan 00:30** | **state** | AUTH 1: `standin_block` 0; WORLD 0: `standin_breaks` 0 |
+
+### M8. A late yes uses no points
+
+Run: `R = 20`.
+
+The network answered a typed purchase of 10,000. The yes of the issuer that comes after it uses none of the points either (`STANDIN-132`, `ENTRY-013`).
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 10,000, `answer_ms` never, keyed | **emitted** |
+| 1 Jan 09:31 | `LATE_ANSWER` account 0, request 0, 10,000 | dropped |
+| **1 Jan 09:32** | **state** | AUTH 1: `decision_log` `0xc`, `entry_points` 0 |
+
+## What a virtual card gets back with reversals and parts
+
+A part and a reversal change the use of an approval, and `ENTRY-029` moves the amount left by the opposite of that change, as one sum for each approval and step. What version 7 says of the hold is taken as it stands: the step confirms with the whole amount, posts what is not posted, lowers the hold to the rest, and ends what has no rest. In each example one account has credit enough and one virtual card with a limit of 10,000, reusable unless the table says otherwise. The run has `R = 20`.
+
+### W01. A purchase is reversed
+
+Nothing is left of the use, so all 80 come back in the step.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 8,000, `posted` 0 |
+| 2 Jan 09:30 | `REVERSAL` account 0, request 0, 8,000 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 5, `hold` 0, `posted` 0 |
+
+### W02. A part of it is reversed, the rest is charged
+
+30 come back with the reversal. The charge for the other 50 changes a hold into a posting, and the use stays 50.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 8,000, `posted` 0 |
+| 2 Jan 09:30 | `REVERSAL` account 0, request 0, 3,000 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 5,000; APPROVAL 7: `state` 1, `hold` 5,000, `posted` 0 |
+| 3 Jan 09:30 | `CLEARING` account 0, request 0, 5,000, part 0, `more` 0 | dropped |
+| **3 Jan 09:30** | **state** | AUTH 1: `card_left` 5,000 |
+| **3 Jan 10:00** | **state** | AUTH 1: `card_left` 5,000; APPROVAL 7: `state` 2, `hold` 0, `posted` 5,000 |
+
+### W03. Reversed before it is confirmed
+
+One step confirms the whole amount and releases it. The confirmation moves nothing, the release gives 80 back. The reversal does not prevent the mark when it comes before the record leg: `posted` stays 0.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| 1 Jan 09:40 | `REVERSAL` account 0, request 0, 8,000 | dropped |
+| **1 Jan 09:40** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 5, `hold` 0, `posted` 0 |
+
+### W04. Two parts, together less than the approval
+
+After the first part 30 are posted and 50 held: the use is still 80. The final part ends the hold, and the 10 that nobody claimed come back.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 8,000, `posted` 0 |
+| 2 Jan 09:30 | `CLEARING` account 0, request 0, 3,000, part 0, `more` 1 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 5,000, `posted` 3,000 |
+| 3 Jan 09:30 | `CLEARING` account 0, request 0, 4,000, part 1, `more` 0 | dropped |
+| **3 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **3 Jan 10:00** | **state** | AUTH 1: `card_left` 3,000; APPROVAL 7: `state` 2, `hold` 0, `posted` 7,000 |
+
+### W05. Three parts and a reversal in one step
+
+The approval stands at 8,000 − 2,500 = 5,500. Of that 1,000 + 2,000 + 1,500 = 4,500 are posted and 1,000 stay held. The use falls from 8,000 to 5,500, and 2,500 come back as one sum.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 8,000, `posted` 0 |
+| 2 Jan 09:10 | `CLEARING` account 0, request 0, 1,000, part 0, `more` 1 | dropped |
+| **2 Jan 09:10** | **state** | AUTH 1: `card_left` 2,000 |
+| 2 Jan 09:20 | `CLEARING` account 0, request 0, 2,000, part 1, `more` 1 | dropped |
+| **2 Jan 09:20** | **state** | AUTH 1: `card_left` 2,000 |
+| 2 Jan 09:30 | `REVERSAL` account 0, request 0, 2,500 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| 2 Jan 09:40 | `CLEARING` account 0, request 0, 1,500, part 2, `more` 1 | dropped |
+| **2 Jan 09:40** | **state** | AUTH 1: `card_left` 2,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 4,500; APPROVAL 7: `state` 1, `hold` 1,000, `posted` 4,500 |
+
+### W06. A part, the end of the hold, a late part
+
+The end of the hold gives back the 50 that are still held. The late part takes them again.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 8,000, `posted` 0 |
+| 2 Jan 09:30 | `CLEARING` account 0, request 0, 3,000, part 0, `more` 1 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 5,000, `posted` 3,000 |
+| **9 Jan 00:00** | **state** | AUTH 1: `card_left` 7,000; APPROVAL 7: `state` 4, `hold` 0, `posted` 3,000 |
+| 9 Jan 09:30 | `CLEARING` account 0, request 0, 5,000, part 1, `more` 0 | dropped |
+| **9 Jan 09:30** | **state** | AUTH 1: `card_left` 7,000 |
+| **9 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 4, `hold` 0, `posted` 8,000 |
+
+### W07. Approved, reversed, approved again
+
+A merchant reverses each approval and charges all of them afterwards. He need not wait for a hold to end: every hour gives him the whole limit anew. A charge after a reversal is posted in full. Three rounds bring 300 dollars from a card limited to 100.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:10 | request: account 0, request 0, 10,000, online, virtual card | **emitted** |
+| **1 Jan 09:10** | **state** | AUTH 1: `card_left` 0 |
+| 1 Jan 09:20 | `REVERSAL` account 0, request 0, 10,000 | dropped |
+| **1 Jan 09:20** | **state** | AUTH 1: `card_left` 0 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 5, `hold` 0, `posted` 0 |
+| 1 Jan 10:10 | request: account 0, request 1, 10,000, online, virtual card | **emitted** |
+| **1 Jan 10:10** | **state** | AUTH 1: `card_left` 0 |
+| 1 Jan 10:20 | `REVERSAL` account 0, request 1, 10,000 | dropped |
+| **1 Jan 10:20** | **state** | AUTH 1: `card_left` 0 |
+| **1 Jan 11:00** | **state** | AUTH 1: `card_left` 10,000; APPROVAL 8: `state` 5, `hold` 0, `posted` 0 |
+| 1 Jan 11:10 | request: account 0, request 2, 10,000, online, virtual card | **emitted** |
+| **1 Jan 11:10** | **state** | AUTH 1: `card_left` 0 |
+| 1 Jan 11:20 | `REVERSAL` account 0, request 2, 10,000 | dropped |
+| **1 Jan 11:20** | **state** | AUTH 1: `card_left` 0 |
+| **1 Jan 12:00** | **state** | AUTH 1: `card_left` 10,000; APPROVAL 9: `state` 5, `hold` 0, `posted` 0 |
+| 1 Jan 12:10 | `CLEARING` account 0, request 0, 10,000, part 0, `more` 0 | dropped |
+| **1 Jan 12:10** | **state** | AUTH 1: `card_left` 10,000 |
+| 1 Jan 12:20 | `CLEARING` account 0, request 1, 10,000, part 0, `more` 0 | dropped |
+| **1 Jan 12:20** | **state** | AUTH 1: `card_left` 10,000 |
+| 1 Jan 12:30 | `CLEARING` account 0, request 2, 10,000, part 0, `more` 0 | dropped |
+| **1 Jan 12:30** | **state** | AUTH 1: `card_left` 10,000 |
+| **1 Jan 13:00** | **state** | AUTH 1: `card_left` −20,000; APPROVAL 9: `state` 5, `hold` 0, `posted` 10,000 |
+
+### W08. A reversal of more than was approved
+
+The approval stands at 0 and not below. No more comes back than was taken.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 8,000, `posted` 0 |
+| 2 Jan 09:30 | `REVERSAL` account 0, request 0, 12,000 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 5, `hold` 0, `posted` 0 |
+
+### W09. A reversal after the charge
+
+Nothing is held any more, and a reversal does not lower what is posted. The card gets nothing back. The account still owes the 80.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 8,000, `posted` 0 |
+| 2 Jan 09:30 | `CLEARING` account 0, request 0, 8,000, part 0, `more` 0 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 2, `hold` 0, `posted` 8,000 |
+| 3 Jan 09:30 | `REVERSAL` account 0, request 0, 8,000 | dropped |
+| **3 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **3 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 2, `hold` 0, `posted` 8,000 |
+
+### W10. A single-use card
+
+The amount comes back and the card stays ended: the next request gets 9.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, single use, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 8,000, online, virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 2,000; APPROVAL 7: `state` 1, `hold` 8,000, `posted` 0 |
+| 2 Jan 09:30 | `REVERSAL` account 0, request 0, 8,000 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 2,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 5, `hold` 0, `posted` 0 |
+| 2 Jan 10:30 | request: account 0, request 1, 100, online, virtual card | dropped |
+| **2 Jan 10:30** | **state** | AUTH 1: `decision_log` `0x9` |
+| **2 Jan 10:30** | **state** | AUTH 1: `card_left` 10,000 |
+
+### W11. Legs that contradict each other, reversed
+
+The decision was made for the card itself. The virtual card gets 50 that it never gave, as in E27 of `entry-limits-examples.md`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 15 | dropped |
+| 31 Dec 23:00 | `CREDENTIAL` account 0, issue virtual card, reusable, 10,000, last month 3 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 5,000, online, by the card itself; its `AUTH_RECORD` by the virtual card | **emitted** |
+| **1 Jan 09:30** | **state** | AUTH 1: `card_left` 10,000 |
+| **1 Jan 10:00** | **state** | AUTH 1: `card_left` 10,000; APPROVAL 7: `state` 1, `hold` 5,000, `posted` 0 |
+| 2 Jan 09:30 | `REVERSAL` account 0, request 0, 5,000 | dropped |
+| **2 Jan 09:30** | **state** | AUTH 1: `card_left` 10,000 |
+| **2 Jan 10:00** | **state** | AUTH 1: `card_left` 15,000; APPROVAL 7: `state` 5, `hold` 0, `posted` 0 |
+
+### What reversals and virtual cards leave open
+
+- **How often W07 can be repeated.** The credit limit bounds each approval, and what is charged counts against it. A claimed purchase also uses points: with 100 points a merchant gets at most 100 rounds of 99.99 dollars in a cycle, 9,999 dollars, or 50 rounds of 100.00. A purchase with a confirmed online authentication uses none, and then only the number of steps and of request numbers bounds the rounds. The figure of `entry-limits-design.md` §5.3 holds without reversals.
+- **Rule 3 of `entry-limits-design.md` §5 and the state 5.** Only an approval that was open is reversed, and its answer is on it already. So a window close never meets a marked approval in state 5 whose answer it still has to write, and `ENTRY-031` needs no change.
+- **The mark and the parts.** Bit 1 of `legs` says in version 7 that a part was taken. The mark does not look at it but at `posted`, the sum of the parts that a step has posted: one of them before the record leg prevents the mark, as the one charge does here.
+- **A reversal alone in front of the record leg** leaves `posted` at 0. The mark is set (W03).
+
+## A shop that hears nothing takes its request back
+
+The source gives the shop's side a general duty: when the answer cannot be delivered, the request is reversed in full. The run has `R = 17`, account 0 a limit of 50,000, and the purchase is one of 20,000 at 1 January 09:30, request 0. In T1 to T6 the issuer answered in time and the answer was lost on the way to the shop. In T7 to T14 the issuer is silent or late, the network approves and counts 20,000, and its answer does not reach the shop.
+
+### T1. Taken back within the hour
+
+One step opens the hold and frees it.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000 | **emitted** |
+| 1 Jan 09:30:40 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 5, `response` 1, `legs` 33, `hold` 0, `settled_s` 122,400, `posted` 0; AUTH 1: `open_to_buy` 50,000; LEDGER 3: `confirmed_holds` 0 |
+
+### T2. Taken back after the step
+
+The hold is freed one step later.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000 | **emitted** |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 1, `hold` 20,000; AUTH 1: `open_to_buy` 30,000 |
+| 1 Jan 10:20 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 5, `legs` 33, `hold` 0, `settled_s` 126,000; AUTH 1: `open_to_buy` 50,000 |
+
+### T3. The reversal overtakes the request
+
+The reversal stands in the approval's slot and waits for the request. The values are those of T1.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| 1 Jan 09:31 | request: account 0, request 0, 20,000 | **emitted** |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 5, `response` 1, `legs` 33, `hold` 0, `settled_s` 122,400, `posted` 0; AUTH 1: `open_to_buy` 50,000; LEDGER 3: `confirmed_holds` 0 |
+
+### T4. The reversal is lost
+
+Nothing but its term ends the hold.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000 | **emitted** |
+| **8 Jan 23:00** | **state** | APPROVAL 7: `state` 1, `hold` 20,000; AUTH 1: `open_to_buy` 30,000 |
+| **9 Jan 00:00** | **state** | APPROVAL 7: `state` 4, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
+
+### T5. Taken back and charged all the same
+
+A charge always posts and is flagged: nothing was left to claim, so `flags` is `4 + 2 = 6`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000 | **emitted** |
+| 1 Jan 09:30:40 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 5, `response` 1, `legs` 33, `hold` 0, `settled_s` 122,400, `posted` 0; AUTH 1: `open_to_buy` 50,000; LEDGER 3: `confirmed_holds` 0 |
+| 3 Jan 12:20 | `CLEARING` account 0, request 0, 20,000, part 0, `more` 0 | dropped |
+| **3 Jan 13:00** | **state** | APPROVAL 7: `state` 5, `posted` 20,000, `flags` 6; LEDGER 3: `posted_balance` 20,000; AUTH 1: `open_to_buy` 30,000 |
+
+### T6. The issuer had refused
+
+There is nothing to free.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 60,000 | dropped |
+| 1 Jan 09:30:40 | `REVERSAL` account 0, request 0, 60,000 | dropped |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 3, `response` 2, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
+
+### T7. Taken back before the report
+
+The reversal waits, and the report leaves no hold behind. The network's count does not go back: the block still counts 1 and 20,000, so `50,000 − 20,000 = 30,000` is left for its first day. The limits bound what the network promised in the issuer's name. A shop that takes a purchase back gives the promise up, and the network could count it back; nothing read says that it does. The error is towards fewer approvals and ends with the block.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:30:40 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 0, `response` 6, `legs` 33, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
+| 1 Jan 10:30 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 5, `legs` 37, `hold` 0, `flags` 0; AUTH 1: `open_to_buy` 50,000, `standin_count` 1, `standin_sum` 20,000 |
+
+### T8. Taken back after the report
+
+`REVERSED` stands beside `response` 6.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 10:30 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `response` 6, `hold` 20,000; AUTH 1: `open_to_buy` 30,000 |
+| 1 Jan 11:20 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| **1 Jan 12:00** | **state** | APPROVAL 7: `state` 5, `response` 6, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
+
+### T9. Taken back after a late yes
+
+Until the step the 20,000 are reserved, so the request for 40,000 is refused. `recon_breaks` stays 0, since the late yes and the record agree, and `REVERSED` stands beside `response` 12.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` 9,000 | **emitted** |
+| 1 Jan 09:30:09 | `LATE_ANSWER` account 0, request 0, 20,000 | dropped |
+| 1 Jan 09:30:40 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| 1 Jan 09:40 | request: account 0, request 1, 40,000 | dropped |
+| **1 Jan 09:40** | **state** | AUTH 1: `decision_log` `0x2c`, `holds_window` 20,000 |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 5, `response` 12, `hold` 0; AUTH 1: `open_to_buy` 50,000; WORLD 0: `recon_breaks` 0 |
+
+### T10. The network refused
+
+The shop, told nothing, reverses what the network had refused (`response` 7).
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,001, `answer_ms` never | dropped |
+| 1 Jan 09:30:40 | `REVERSAL` account 0, request 0, 20,001 | dropped |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 3, `response` 7, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
+
+### T11. The report comes after the end of the block
+
+An answer in time to another request ends the block at midnight, before any report. The mark and `REVERSED` stand together in the end, so an invariant that wants `flags` 0 on a reversed approval leaves bit 5 out.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:30:40 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| 1 Jan 12:30 | request: account 0, request 1, 100 | **emitted** |
+| **2 Jan 00:00** | **state** | APPROVAL 7: `state` 0, `flags` 32; WORLD 0: `standin_breaks` 1; AUTH 1: `standin_block` 0 |
+| 2 Jan 09:30 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| **2 Jan 10:00** | **state** | APPROVAL 7: `state` 5, `flags` 32, `hold` 0; WORLD 0: `standin_breaks` 1; AUTH 1: `open_to_buy` 49,900 |
+
+### T12. Approved beyond the log
+
+The seventeenth request of an hour has no entry in the log: the shop hears nothing in any case, and reverses. The reversal does not mend the count, and the block ends with a break.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 1, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 2, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 3, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 4, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 5, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 6, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 7, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 8, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 9, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 10, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 11, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 12, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 13, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 14, 100 | **emitted** |
+| 1 Jan 09:30 | request: account 0, request 15, 100 | **emitted** |
+| 1 Jan 09:31 | request: account 0, request 16, 100, `answer_ms` 9,000 | dropped |
+| 1 Jan 09:31:40 | `REVERSAL` account 0, request 16, 100 | dropped |
+| **1 Jan 10:00** | **state** | APPROVAL 23: `state` 3, `response` 15, `hold` 0; AUTH 1: `standin_block` 1 |
+| **5 Jan 00:00** | **state** | WORLD 0: `standin_breaks` 1; AUTH 1: `standin_block` 0; APPROVAL 23: `state` 3, `flags` 0 |
+
+### T13. Taken back and asked again
+
+The shop asks again as request 1, late as well. The network counts both, 40,000 on the first day, and the reversal of request 0 frees request 0 alone.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| 1 Jan 09:30:40 | `REVERSAL` account 0, request 0, 20,000 | dropped |
+| 1 Jan 09:35 | request: account 0, request 1, 20,000, `answer_ms` never | **emitted** |
+| **1 Jan 09:35** | **state** | AUTH 1: `standin_count` 2, `standin_sum` 40,000 |
+| 1 Jan 10:30 | `ADVICE` account 0, request 0, 20,000 | dropped |
+| 1 Jan 10:30 | `ADVICE` account 0, request 1, 20,000 | dropped |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 5, `hold` 0; APPROVAL 8: `state` 1, `hold` 20,000; AUTH 1: `open_to_buy` 30,000, `standin_count` 2, `standin_sum` 40,000 |
+
+### T14. Neither a reversal nor a report
+
+No report comes either. The approval is `PENDING` for good and marked at the end of the block. It has no hold, so there is nothing to free.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` never | **emitted** |
+| **5 Jan 00:00** | **state** | APPROVAL 7: `state` 0, `response` 6, `flags` 32, `hold` 0; WORLD 0: `standin_breaks` 1; AUTH 1: `standin_block` 0, `open_to_buy` 50,000 |
+| **20 Jan 00:00** | **state** | APPROVAL 7: `state` 0, `flags` 32, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
+
+## A failed check while the issuer is silent
+
+### U1. A wrong value, and a late answer that names it
+
+The run has `R = 17`. The value that proves the card is wrong, in a request with an `answer_ms` of 9,000. It is a dead letter before the network or the issuer sees it: no log entry, no count, no sum, no block, and its number stays free. Nine seconds later a late answer names it all the same, finds entry 0 and has no effect, as when nothing was asked (S82 of `stand-in-complete-examples.md`). An open block is not marked by such a request either, in time or late: nobody answered it. The genuine request with the same number is answered as if nothing had come before it, and in time it marks.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` 9,000 with a wrong value | refused |
+| 1 Jan 09:30:09 | `LATE_ANSWER` account 0, request 0, 20,000 | dropped |
+| **1 Jan 09:30:09** | **state** | AUTH 1: `decision_log` `0x0`, `standin_count` 0, `standin_sum` 0, `standin_block` 0, `network_next` 0, `window_next` 0, `holds_window` 0 |
+| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 0, `response` 0, `legs` 0, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
+| 1 Jan 10:30 | request: account 0, request 0, 20,000 | **emitted** |
+| **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `response` 1, `hold` 20,000; AUTH 1: `open_to_buy` 30,000 |

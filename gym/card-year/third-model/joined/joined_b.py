@@ -1,11 +1,13 @@
-"""Model B of the card year with every rules version that the design has (1 to 10, 12, 17, 20, 21) and a changed year, written straight
+"""Model B of the card year with every rules version that the design has (1 to 13, 17, 20, 21) and a changed year, written straight
 down without tables of rules.
 
 It says the same rules another way than joined_a.py.  A request goes through two stations, the network and the issuer, and the first
 that knows an answer returns it.  An approval is not taken through five rules but asked one question, "what does the slot say after
 this step?".  Interest is not added day by day: between two events of an account its balance stands still, and the days since the last
 event are added at once.  A purchase is two pots, what it had posted before the running cycle and in it, and a refund empties the first
-before the second.  A record of version 21 is turned into the record of version 20 that says the same (NUMBER-027) and played as that.
+before the second.  From version 13 on the approvals of a purchase are taken together: two rows of amounts side by side, what the numbers
+claim beyond their approval and what the open ones have left (purchase).  The kept book of disputes is that of ../disputes/disputes_b.py,
+replayed level by level, with the refunds of version 9 laid into it here.  A record of version 21 is turned into the record of version 20 that says the same (NUMBER-027) and played as that.
 The numbers of requirement lines in docs/intent/gym/card-year/rules/ stand where the wording decides.
 
 Model(R=21, A=2, ...).push(record) and the rest as in joined_a.py; the fields are read by offset."""
@@ -13,19 +15,22 @@ import datetime
 import os
 import sys
 from binascii import crc32
-from collections import defaultdict
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'front-of-path'))
+from collections import defaultdict, namedtuple
+for _d in 'disputes', 'front-of-path':
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', _d))
 import evidence_b
+from disputes_b import IN_EFFECT, SLOT, Case, Kept, Line, least, money, out_of_balance, reach
 
 DAY = 86_400 * 10**9
 MAX = 10**8 - 1
 YEAR = 3_650_000
 LOW43 = (1 << 43) - 1
+PENDING, OPEN, CLEARED, DECLINED, EXPIRED, REVERSED, SERVED = range(7)                  # APPROVAL.state
 DEFAULTS = dict(A=2, START_DAY=21_184, DAYS=31, N=4, I=4, RUN_TAG=1, LATE_FEE_FIRST=3_000, LATE_FEE_REPEAT=4_100, HOLD_DAYS=7,
                 STANDIN_TIMER_MS=2_000, STANDIN_MAX_AMOUNT=20_000, STANDIN_DAY_SUM=50_000, STANDIN_DAY_COUNT=5,
                 STANDIN_DAY2_SUM=75_000, STANDIN_DAY3_SUM=75_000, STANDIN_DAY4_SUM=75_000, STANDIN_DAY2_COUNT=8, STANDIN_DAY3_COUNT=8,
                 STANDIN_DAY4_COUNT=8, F=4, ENTRY_MAX_SWIPED=50_000, ENTRY_MAX_KEYED=20_000, ENTRY_MAX_ON_FILE=100_000,
-                ENTRY_MAX_ONLINE=50_000, ENTRY_POINTS=100)
+                ENTRY_MAX_ONLINE=50_000, ENTRY_POINTS=100, D=8, ESTIMATE_DAYS=30, ESTIMATE_LIFE_DAYS=90)
 
 
 class Refused(Exception):
@@ -69,9 +74,137 @@ def class_of(v):
     return v // 10**14 - 90 if v else 0
 
 
+class Req:
+    """One approval as a step of version 13 sees it."""
+    __slots__ = 'h n legs asked claimed back link day0 state answer flags hold posted since was new now got lost joined use'.split()
+
+
+def overlaps(rows, cols):
+    """Two lists of (key, amount) laid end to end from 0: yields (row, col, how much of the two lies over each other)."""
+    i = j = at = 0
+    ri, cj = (rows[0][1] if rows else 0), (cols[0][1] if cols else 0)
+    while i < len(rows) and j < len(cols):
+        end = min(ri, cj)
+        if end > at:
+            yield rows[i][0], cols[j][0], end - at
+        at = end
+        if ri == end:
+            i += 1
+            ri += rows[i][1] if i < len(rows) else 0
+        if cj == end:
+            j += 1
+            cj += cols[j][1] if j < len(cols) else 0
+
+
+def found(c):
+    """What a case was found to be worth, whoever has returned it: DISP-160."""
+    return {2: c.disputed, 3: min(c.found, c.disputed), 5: c.disputed}.get(c.state, 0)
+
+
+Back = namedtuple('Back', 'cycle item net new day gross mark')  # a credited refund; net: what it takes off
+
+
+def reached(whole, won, most):
+    """`reach` with each case at what it was found to be worth; most(approval): the cap of a purchase that a refund names, or None."""
+    lots = defaultdict(lambda: ([], []))
+    for n, cs in enumerate((whole, won)):
+        for c in cs:
+            lots[c.item if c.reason != 4 else 0][n].append(c)
+    out = {}
+    for item, (w, g) in lots.items():
+        cap = most(item) if item else None
+        rest = [c for c in g if all(c is not e for e in w)]  # a case in both is one of `whole`
+        x = reach(*([c._replace(credited=found(c)) for c in cs] for cs in (w, rest)))
+        out[item] = x if cap is None else min(x, cap)
+    return out
+
+
+class Year(Kept):
+    """The kept book beside refunds: DISP-139, -161 to -163.  alone: with the purchases of the running cycle only."""
+
+    def __init__(self, card, a, s0, rate, st, flags, cs, backs, alone=False):
+        super().__init__(card, s0, rate, st, flags, cs, [c for c in cs if c.state in (2, 3, 5)])
+        self.a, self.backs, self.named, self.alone = a, backs, {b.item for b in backs if b.item}, alone
+        self.taken = [sum(c.fee + c.interest for c in self.won if c.closed <= i) for i in range(len(st))]
+
+    def of_cycle(self, v):
+        return Year(self.card, self.a, self.s0, self.rate, self.st, self.flags, [c for c in self.cs if c.g == v and c.reason != 4], self.backs, True)
+
+    def posted(self, item, upto):
+        """What a purchase had posted when cycle `upto` ended."""
+        return self.card.g(item, 56, 4) - (self.card.g(item, 32, 4) if self.card.g(item, 51, 1) > upto else 0)
+
+    def returned(self, i, item=None):                       # DISP-161
+        return sum(b.net - b.new for b in self.backs if b.cycle == i + 1 and not b.mark & 4 and item in (None, b.item))
+
+    def charged(self, i, item):                             # DISP-162 without its term for disputes
+        if item in self.named:
+            return max(0, self.posted(item, i) - sum(b.net for b in self.backs if b.item == item and b.cycle <= i) - self.returned(i, item))
+
+    def most(self, j, from_start, d, item):                 # DISP-163
+        if item not in self.named:
+            return None
+        g, mine = self.card.g, [b for b in self.backs if b.item == item]
+        here = g(item, 32, 4) if g(item, 51, 1) == j else g(item, 56, 4) if g(item, 51, 1) > j else 0
+        here -= sum(b.new for b in mine if b.cycle == j and b.day <= d)
+        if self.alone:
+            return here
+        if j and not from_start and d <= self.st[j - 1].due:
+            return self.charged(j - 1, item) + here
+        return max(0, g(item, 56, 4) - sum(b.net for b in mine if b.day <= d))
+
+    def lifted(self, j, from_start, last, was, now, fees, costs):
+        z = self.st[j - 1] if j else None
+        begin = (z.closing + 1 if from_start else z.cut) if z else self.s0
+        total = max(0, last + 1 - begin) * (sum(costs) + sum(fees[:j - 1] if j else [])) + (max(0, last - z.due) * fees[j - 1] if j else 0)
+        was, now = ([{id(c) for c in part} for part in pair] for pair in (was, now))
+        known = {}
+        for d in range(begin, last + 1) if was != now else ():
+            sight = tuple(self.balance_of(c, j, from_start, d) for c in self.cs)
+            caps = {item: self.most(j, from_start, d, item) for item in self.named}
+            key = sight, tuple(caps.values())
+            if key not in known:
+                left = lambda pair: sum(reached([c for c, (there, idle) in zip(self.cs, sight) if idle or there and id(c) in pair[0]],
+                                                [c for c, (there, _) in zip(self.cs, sight) if there and id(c) in pair[1]], caps.get).values())
+                known[key] = left(now) - left(was)
+            total += known[key]
+        return total
+
+    def ask(self, i, t, K, J, Q):
+        z, s0 = self.st[i], self.s0
+        now = [c for c in self.cs if c.g <= i + (c.reason == 4) and s0 + c.opened <= z.due and (c.state == 1 or c.closed > i)]
+        given = [c for c in self.won if c.closed <= t]
+        fees, costs, seen = [], [], False
+        for j in range(i + 1):
+            r = 0
+            if now and Q[j]:
+                was = self.G[j][j - 1] if j else 0
+                r = self.lifted(j, was, self.st[j].closing, ([], given), (now, given), [x - y for x, y in zip(K, fees)], [x - y for x, y in zip(J[:j], costs)])
+            costs.append(self.cents(Q[j] - r) if now else J[j])
+            if j < i:
+                touched = any(c.g <= j + (c.reason == 4) and s0 + c.opened > self.st[j].due for c in now)
+                fees.append(0 if touched else min(K[j], self.card.p['LATE_FEE_FIRST']) if seen else K[j])
+                seen |= touched
+        since = [c for c in given if c.closed > i]
+
+        def most(item):
+            cap = self.charged(i, item)
+            return None if cap is None else max(0, cap - sum(c.credited for c in self.cs if c.item == item and c.reason != 4 and c.state in (2, 3, 5) and c.closed <= i))
+        out = lambda mine: sum(reached([c for c in now if mine(c)], [c for c in since if mine(c)], most).values())
+        bare = z.nb + self.taken[i] - sum(self.st[h].fee for h in range(i)) - sum(self.st[h].cost for h in range(i + 1)) - self.returned(i)
+        owed = bare + sum(K[:i]) + sum(J[:i + 1]) - sum(c.credited for c in since if c.g <= i)
+        asked = bare + sum(fees) + sum(costs) - out(lambda c: c.g <= i)
+        missing = out(lambda c: c.reason == 4 and c.g == i + 1)
+        cap = max(0, min(asked, least(asked + self.returned(i), costs[i] + (fees[-1] if i else 0))))
+        return asked - missing, cap - missing, cap, owed
+
+    def tariff(self, i, K):
+        return self.card.p['LATE_FEE_REPEAT' if any(K[max(0, i - 6):i]) else 'LATE_FEE_FIRST']
+
+
 class Model:
     def __init__(self, R=21, PRIOR_R=None, PRIOR_TAG=1, CHANGE_EPOCH=1, **given):
-        if R not in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 20, 21):
+        if not (1 <= R <= 13 or R in (17, 20, 21)):
             raise Refused('no such version')
         assert not set(given) - set(DEFAULTS), given
         p = self.p = {**DEFAULTS, **given}
@@ -83,6 +216,8 @@ class Model:
         ok &= R < 6 or within(0, 2**32 - 2, 'STANDIN_TIMER_MS') and within(0, MAX, 'STANDIN_MAX_AMOUNT', 'STANDIN_DAY_SUM')
         ok &= not 6 <= R <= 16 or within(0, 255, 'STANDIN_DAY_COUNT')
         ok &= R < 9 or within(0, 65_535, 'F')
+        ok &= R < 11 or within(0, 65_535, 'D')
+        ok &= R < 13 or within(1, 3_660, 'ESTIMATE_DAYS', 'ESTIMATE_LIFE_DAYS')
         self.limits = [(p['STANDIN_DAY%s_SUM' % d], p['STANDIN_DAY%s_COUNT' % d]) for d in ('', 2, 3, 4)]
         if R >= 17:
             low = 0, 0
@@ -100,13 +235,14 @@ class Model:
         self.last_R, self.last_tag, self.prior, self.change = R, p['RUN_TAG'], PRIOR_R and (PRIOR_R, PRIOR_TAG), CHANGE_EPOCH
         self.R, self.tag = self.prior or (R, p['RUN_TAG'])
         self.A, self.N, self.I = p['A'], p['N'], p['I']
-        self.F = p['F'] if R >= 9 else 0
+        self.F, self.D = p['F'] if R >= 9 else 0, p['D'] if R >= 11 else 0
         self.start, self.stop = p['START_DAY'], p['START_DAY'] + p['DAYS']
         a, b = calendar(self.start), calendar(self.stop - 1)
         self.C = 12 * (b.year - a.year) + b.month - a.month + 1
         self.P0 = 1 + self.A * (2 + self.C)                 # the first APPROVAL slot
         self.Q0 = self.P0 + self.A * self.N                 # the first REFUND slot
-        self.slot_count = self.Q0 + self.A * self.F
+        self.D0 = self.Q0 + self.A * self.F                 # the first DISPUTE slot
+        self.slot_count = self.D0 + self.A * self.D
         if self.slot_count >= 2**32:
             raise Refused('slot_count')
         self.t = bytearray(64 * self.slot_count)
@@ -208,7 +344,8 @@ class Model:
     def form(self, r):
         """The application's checks, kind by kind."""
         R, h, kind, amount, second = self.R, le(r, 16, 4), le(r, 20, 2), le(r, 24, 8), le(r, 32, 8)
-        if not (r[44] and (self.start - 1) * DAY <= le(r, 8, 8) < self.stop * DAY and 1 <= amount <= MAX):
+        empty = R >= 13 and (kind == 7 or kind in (2, 3) and r[97] == 2)                # asks for nothing and is taken
+        if not (r[44] and (self.start - 1) * DAY <= le(r, 8, 8) < self.stop * DAY and (amount > 0 or empty) and amount <= MAX):
             return False
         zero_from = lambda i: not any(r[i:])
         account_ok = 1 <= h <= self.A
@@ -228,6 +365,8 @@ class Model:
         account, approval = le(r, 64, 4), le(r, 68, 4)
         if not 1 <= account <= self.A:
             return False
+        if kind in (9, 10):
+            return R >= 11 and h >= self.D0 and account == 1 + (h - self.D0) // self.D and self.dispute_form(r, account - 1, kind)
         own = 0 <= approval - self.approval_slot(account - 1, 0) < self.N
         if kind == 11:
             return R >= 9 and 0 <= h - self.Q0 - (account - 1) * self.F < self.F and (own or approval == 0) and zero_from(80)
@@ -236,7 +375,11 @@ class Model:
         if kind in (2, 3):
             if R < 10:
                 return zero_from(84 if R >= 6 else 80)
-            return not le(r, 86, 2) and zero_from(96) and self.front(r) in ('proven', 'claimed')
+            if R >= 13:
+                extends, first = r[97] == 2, le(r, 98, 2)
+                if r[97] > 2 or first and not extends or extends and approval - self.approval_slot(account - 1, 0) <= first:
+                    return False
+            return not le(r, 86, 2) and not r[96] and zero_from(97 if R < 13 else 100) and self.front(r) in ('proven', 'claimed')
         if kind == 4:
             return zero_from(80) if R < 7 else r[80] < 32 and r[81] < 2 and zero_from(82)
         if kind == 7:
@@ -244,6 +387,14 @@ class Model:
         if kind == 8:
             return R >= 7 and zero_from(80)
         return kind == 17 and R >= 17 and zero_from(84)
+
+    def dispute_form(self, r, a, kind):
+        if kind == 10:
+            return not any(r[68:72]) and 1 <= r[72] <= 3 and not any(r[73:])
+        item, reason, part, g = le(r, 68, 4), r[72], r[73], r[74]
+        if r[75] or any(r[80:]) or g > self.C or not self.start <= le(r, 76, 4) < self.stop:
+            return False
+        return item == part == 0 if reason == 4 else reason in (1, 3) and part < 32 and self.approval_slot(a, 0) <= item < self.approval_slot(a + 1, 0)
 
     def front(self, r):
         """How the card was shown: malformed, refused, claimed or proven."""
@@ -329,8 +480,10 @@ class Model:
         elif kind == 2:
             self.decide(r, h, x)
         elif kind == 3:
+            if R >= 13 and r[97] == 2 and not self.g(h, 44, 2):
+                self.s(h, 44, 2, 1 + le(r, 98, 2))
             if not self.g(h, 0, 1) & 1:
-                self.bits(h, 0, 1)
+                self.bits(h, 0, 1 | (64 * r[97] + 64 * (r[97] == 2) if R >= 13 else 0))
                 self.s(h, 2, 2, le(r, 76, 2))
                 self.s(h, 4, 12, x | second << 32 | le(r, 72, 4) << 64)
                 if R >= 10:
@@ -364,6 +517,14 @@ class Model:
                 self.s(h, 0, 20, 1 | le(r, 68, 4) << 32 | x << 64 | second << 96 | le(r, 72, 4) << 128)
         elif kind == 12:
             self.credential(r, h, x)
+        elif kind in (9, 10):
+            c = Case(*SLOT.unpack_from(self.t, 64 * h))
+            bit = kind - 8
+            said = dict(reason=r[72], part=r[73], item=le(r, 68, 4), claim=x, posted=le(r, 76, 4) - self.start, g=r[74]) if kind == 9 else dict(verdict=r[72], found=x)
+            if not c.legs & bit:
+                self.put(h, legs=c.legs | bit, **said, **{'claim_s' if kind == 9 else 'found_s': second})
+            elif c._replace(**said) != c:
+                self.put(h, legs=c.legs | 4 * bit)
         else:
             self.late(r, h, x)
 
@@ -489,7 +650,7 @@ class Model:
             return against
         if cls == 3 and (x > self.g(h, 56, 4, True) or word & 6 == 6 and word >> 12 != le(r, 72, 4)):
             return 10
-        return 1 if x + self.g(h, 28, 4) <= self.g(h, 8, 8, True) else 2
+        return 1 if x == 0 or x + self.g(h, 28, 4) <= self.g(h, 8, 8, True) else 2
 
     def late(self, r, h, y):
         i = (le(r, 68, 4) - self.P0) % self.N - self.g(h, 2, 2)
@@ -525,14 +686,20 @@ class Model:
         base = self.g(h, 2, 2)
         self.answers(a, h, led)
         self.fresh = {}                                     # APPROVAL slot: what this step posts to it
-        for q in range(self.approval_slot(a, 0), self.approval_slot(a + 1, 0)):
+        for q in range(self.approval_slot(a, 0), self.approval_slot(a + 1, 0)) if R < 13 else ():
             if any(self.t[64 * q:64 * q + 64]):
                 self.settle(h, led, q)
+        if R >= 13:
+            self.purchases(a, h, led)
         word = self.g(led, 32, 6)
         paid = word & LOW43 if R >= 3 else word
+        recent = [z for z, c in self.cases(a).items() if found(c) and c.closed == self.g(led, 24, 2)] if paid and R >= 11 else []
+        book = recent and self.book(a)
         self.add(led, 32, 6, -paid)
         self.add(led, 48, 8, paid)
         self.add(led, 0, 8, -paid)
+        if recent:
+            self.correct(a, recent[0], book, self.first - 1)
         for k in range(self.F):
             z = self.Q0 + a * self.F + k
             if self.g(z, 0, 1) and not self.g(z, 48, 1):
@@ -587,11 +754,11 @@ class Model:
         asked, claimed, undone = self.g(q, 4, 4), self.g(q, 16, 4), self.g(q, 28, 4)
         hold, posted, since = self.g(q, 52, 4), self.g(q, 56, 4), self.g(q, 60, 4)
         last_part = legs & 8 if R >= 7 else legs & 2        # below version 7 the one clearing is the whole purchase
-        fresh, use = claimed - posted, hold + posted
+        fresh = claimed - posted
         if state == 0 and legs & 1 and answer:
             yes = answer == 1 or answer == 6 and R >= 6 and legs & 4 or answer == 12 and R >= 17
             if yes:
-                state, use = 1, asked                       # a confirmation moves nothing on a virtual card
+                state = 1
             elif answer != 6 or R < 6:
                 state = 3
             since = self.now if state else since
@@ -613,23 +780,137 @@ class Model:
                 flags |= 2
         self.add(led, 8, 8, left - hold)
         if fresh:
-            self.fresh[q] = fresh
-            for o, n, d in (0, 8, fresh), (16, 8, fresh), (26, 2, 1):
-                self.add(led, o, n, d)
-            if R >= 9:
-                c = self.g(led, 24, 2)
-                self.s(q, 32, 4, fresh + self.g(q, 32, 4) * (self.g(q, 51, 1) == c))
-                self.s(q, 51, 1, c)
+            self.book_in(led, q, fresh)
         for o, n, v in (48, 1, state), (50, 1, flags), (52, 4, left), (56, 4, claimed), (60, 4, since):
             self.s(q, o, n, v)
-        if R >= 20 and self.g(q, 1, 1) >= 128:
-            self.back(h, use - left - claimed)
+
+    def book_in(self, led, q, x):
+        """x more is posted to the approval q."""
+        self.fresh[q] = x
+        for o, n, d in (0, 8, x), (16, 8, x), (26, 2, 1):
+            self.add(led, o, n, d)
+        if self.R >= 9:
+            c = self.g(led, 24, 2)
+            self.s(q, 32, 4, x + self.g(q, 32, 4) * (self.g(q, 51, 1) == c))
+            self.s(q, 51, 1, c)
+
+    # -- the approvals of a purchase together, from version 13 on
+    def purchases(self, a, h, led):
+        groups, top, holds = {}, {}, 0
+        for n in range(self.N):
+            q = Req()
+            q.h, q.n, q.new, q.got, q.lost, q.joined = self.approval_slot(a, n), n, False, 0, 0, False
+            q.legs, q.asked, q.claimed, q.back = self.g(q.h, 0, 1), self.g(q.h, 4, 4), self.g(q.h, 16, 4), self.g(q.h, 28, 4)
+            q.link, q.day0, q.state, q.answer, q.flags = (self.g(q.h, o, w) for o, w in ((44, 2), (46, 2), (48, 1), (49, 1), (50, 1)))
+            q.hold, q.posted, q.since = (self.g(q.h, o, 4) for o in (52, 56, 60))
+            q.use = q.hold + q.posted
+            top[n] = top[q.link - 1] if q.legs & 128 else n
+            groups.setdefault(top[n], []).append(q)
+        for g in groups.values():
+            holds -= sum(q.hold for q in g)
+            self.purchase(g, led, self.now, self.end > self.first)
+            holds += sum(q.hold for q in g)
+            for q in g:
+                for o, w, v in ((0, 1, q.legs), (4, 4, q.asked), (46, 2, q.day0), (48, 1, q.state), (50, 1, q.flags), (52, 4, q.hold), (56, 4, q.posted), (60, 4, q.since)):
+                    self.s(q.h, o, w, v)
+                if self.R >= 20 and self.g(q.h, 1, 1) >= 128:
+                    self.back(h, q.use - q.hold - q.posted)
+        self.add(led, 8, 8, holds)
+
+    def born(self, q):
+        """The end of the day on which the approval was first confirmed."""
+        return q.day0 * 86_400 or (q.since + 86_399) // 86_400 * 86_400
+
+    def ends(self, q):
+        """(the end that an extension moves, the end that none moves)"""
+        last = self.born(q) + self.p['ESTIMATE_LIFE_DAYS'] * 86_400
+        return (q.since + self.p['ESTIMATE_DAYS'] * 86_400, last) if q.legs & 64 else (q.since + self.p['HOLD_DAYS'] * 86_400,) * 2
+
+    def purchase(self, g, led, now, closes):
+        some_open_before = any(q.state == OPEN for q in g)
+        expired_before = any(q.state == EXPIRED for q in g)
+        for q in g:
+            q.was, q.now = q.state, False
+            if q.state == PENDING and q.legs & 1 and q.answer and (q.answer != 6 or q.legs & 4):
+                q.state, q.since, q.new = OPEN if q.answer in (1, 6) or q.answer == 12 and self.R >= 17 else DECLINED, now, True
+                q.use += q.asked * (q.state == OPEN)        # for the virtual card: nothing has moved by the confirmation
+                if q.state == DECLINED and q.legs & 64:
+                    q.asked = 0
+        # who bears the hold
+        able = [q for q in g if q.state == OPEN and q.asked and not (closes and now >= self.ends(q)[1])]
+        if able:
+            b = able[0]
+            for q in g:
+                if q is not b and q.state == OPEN and q.legs & 128 and b.asked + q.asked <= MAX:
+                    if b.legs & 64:
+                        b.day0 = self.born(b) // 86_400
+                        b.since = max(b.since, q.since)
+                    q.joined = q.asked > 0 or b.legs & 64 > 0
+                    b.asked, q.asked, q.state, q.since = b.asked + q.asked, 0, SERVED, now
+        for q in g:
+            if q.state == OPEN and q.asked == 0:
+                q.state, q.since = SERVED, now
+        stand = [q for q in g if q.state == OPEN and q.legs & 128]
+        f = g[0]
+        if stand and f.legs & 65 == 1 and f.state not in (PENDING, OPEN):
+            f.legs |= 64
+            if f.state in (DECLINED, EXPIRED):
+                f.asked = 0 if f.state == DECLINED else min(f.asked, f.posted + f.back)
+        live = any(q.state == OPEN for q in g)
+        for q in g:                                         # what is claimed is posted, whatever else holds
+            if q.claimed > q.posted:
+                self.book_in(led, q.h, q.claimed - q.posted)
+                q.posted, q.now = q.claimed, True
+                if q.state != OPEN:
+                    q.since = now
+                    q.flags |= 1 if q.state in (PENDING, DECLINED) else 0 if live else 4
+                    if q.state == PENDING:
+                        q.state = CLEARED
+        # the two rows
+        void = lambda q: q.state == PENDING or q.state == CLEARED and q.flags & 1
+        beyond = lambda q: 0 if void(q) else max(0, q.claimed + q.back - q.asked)
+        spare = lambda q: max(0, q.asked - q.claimed - q.back)
+        full = [q for q in stand if q.new][:1]
+        if full and expired_before and not some_open_before:
+            q, done = full[0], sum(m.claimed for m in g if m.state != OPEN)
+            cut = min(spare(q), done)
+            used = {m.n: x for m, _, x in overlaps([(m, m.claimed) for m in g if m.state != OPEN], [(q, cut)])}
+            for m in g:                                     # the new amount pays for claims, not for what was taken back before
+                if m.state != OPEN:
+                    m.asked += min(used.get(m.n, 0) + m.back, beyond(m))
+            q.asked, q.lost = q.asked - cut, cut
+        for m, o, x in list(overlaps([(q, beyond(q)) for q in g], [(q, spare(q)) for q in g if q.state == OPEN])):
+            m.asked, o.asked, o.lost = m.asked + x, o.asked - x, o.lost + x
+        shut = any(q.legs & 8 or q.state == CLEARED and q.flags & 1 for q in g)
+        for q in g:
+            if q.state == OPEN:
+                q.hold = 0 if shut or q.legs & 8 else spare(q)
+                if not q.hold:
+                    q.since = now
+                    if spare(q) and not q.legs & 8 or not q.posted and q.lost:
+                        q.state = SERVED
+                    else:
+                        q.state = CLEARED if q.posted else REVERSED
+            else:
+                q.hold = 0
+            if q.state == SERVED and q.legs & 128 and q.new and not q.joined:
+                q.flags |= 8
+            if q.state not in (PENDING, OPEN, DECLINED) and not q.flags & 1 and q.posted > max(0, q.asked - q.back) \
+                    and (q.now or q.state != EXPIRED or not q.legs & 64):
+                q.flags |= 2
+        left = [q for q in g if q.state == OPEN]
+        for q in left if closes else ():
+            if now >= min(self.ends(q)):
+                if q.legs & 64 or len(left) > 1:
+                    q.legs |= 64
+                    q.asked = q.claimed + q.back
+                q.state, q.hold, q.since = EXPIRED, 0, now
 
     # -- refunds
     def given_back(self, a):
-        """[(cycle, approval, amount, new part)] of the credited refunds of an account."""
+        """[(cycle, approval, what it takes off, new part)] of the credited refunds of an account."""
         slots = range(self.Q0 + a * self.F, self.Q0 + (a + 1) * self.F)
-        return [(self.g(z, 50, 1), self.g(z, 4, 4), self.g(z, 8, 4), self.g(z, 56, 4)) for z in slots if self.g(z, 48, 1)]
+        return [(self.g(z, 50, 1), self.g(z, 4, 4), self.g(z, 8, 4) - self.g(z, 28, 4), self.g(z, 56, 4)) for z in slots if self.g(z, 48, 1)]
 
     def credit(self, a, led, z):
         c, q, x = self.g(led, 24, 2), self.g(z, 4, 4), self.g(z, 8, 4)
@@ -638,20 +919,139 @@ class Model:
             posted = self.g(q, 56, 4)
             young = self.g(q, 32, 4) if self.g(q, 51, 1) == c else 0
             old = posted - young                            # the two pots of the purchase
+            gross = x + sum(self.g(o, 8, 4) for o in range(self.Q0 + a * self.F, self.Q0 + (a + 1) * self.F) if self.g(o, 48, 1) and self.g(o, 4, 4) == q)
             before = [(k, amount, part) for k, name, amount, part in self.given_back(a) if name == q]
             for k, amount, part in before:
                 old -= amount if k != c else amount - part
                 young -= part if k == c else 0
+            won = [c for c in self.cases(a).values() if c.item == q and c.credited]
+            if won:                                         # the desk has paid a part of it already: what comes twice is taken back
+                standing = sum(c.credited for c in won) - sum(self.g(o, 28, 4) for o in range(self.Q0 + a * self.F, self.Q0 + (a + 1) * self.F) if self.g(o, 48, 1) and self.g(o, 4, 4) == q)
+                twice = max(0, min(standing, gross + standing - posted))
+                self.s(z, 28, 4, twice)
+                x -= twice
+                old -= sum(c.credited for c in won if c.g < self.g(led, 24, 2))
+                young -= sum(c.credited for c in won if c.g == self.g(led, 24, 2))
             new = max(0, min(young, x - max(0, old)))
             if posted == 0:
                 mark = 2
-            elif sum(amount for _, amount, _ in before) + x > posted:
+            elif gross > posted:
                 mark = 1
         if 1 <= c <= self.C and self.g(self.statement_slot(a, c - 1), 32, 4) < self.first:
             mark |= 4
         self.add(led, 0, 8, -x)
         self.s(z, 48, 3, 1 | mark << 8 | c << 16)
         self.s(z, 52, 8, (self.S - 1) // DAY | new << 32)
+
+    # -- the dispute desk
+    def cases(self, a):
+        """The DISPUTE slots of an account that hold something: {slot: Case}."""
+        places = range(self.D0 + a * self.D, self.D0 + (a + 1) * self.D)
+        return {z: Case(*SLOT.unpack_from(self.t, 64 * z)) for z in places if self.t[64 * z]}
+
+    def put(self, z, **new):
+        c = Case(*SLOT.unpack_from(self.t, 64 * z))._replace(**new)
+        SLOT.pack_into(self.t, 64 * z, *c)
+        return c
+
+    def file_of(self, a):
+        return [c for c in self.cases(a).values() if c.state in IN_EFFECT]
+
+    def book(self, a):
+        led, v = self.ledger_slot(a), self.g(self.ledger_slot(a), 24, 2)
+        st, rate = [], self.g(1 + a, 6, 2)
+        for c in range(v):
+            z, n = self.statement_slot(a, c), self.statement_slot(a, c + 1)
+            fee, paid = (self.g(n, 42, 2), self.g(n, 48, 8, True)) if c + 1 < v else (self.g(led, 58, 2), self.g(led, 48, 8, True))
+            q = self.g(z, 56, 8)
+            st.append(Line(self.g(z, 16, 8, True), self.g(z, 24, 4), self.g(z, 28, 4), self.g(z, 32, 4), q, self.g(z, 41, 1) >> 1 & 1, fee, paid, q * rate // YEAR))
+        backs = [Back(self.g(z, 50, 1), self.g(z, 4, 4), self.g(z, 8, 4) - self.g(z, 28, 4), self.g(z, 56, 4), self.g(z, 52, 4), self.g(z, 8, 4), self.g(z, 49, 1))
+                 for z in range(self.Q0 + a * self.F, self.Q0 + (a + 1) * self.F) if self.g(z, 48, 1)]
+        y = Year(self, a, self.start, rate, st, [z.flag for z in st] + [self.g(led, 57, 1) >> 1], self.file_of(a), backs)
+        for t in range(v + 1):
+            y.level(t)
+        return y
+
+    def moment(self, second):
+        """The day of a stored second, inside the window of this step."""
+        return sorted((self.first, self.start - 1 + second // 86_400, (self.S - 1) // DAY))[1]
+
+    def desk(self, a):
+        """The claims of a step, then its verdicts."""
+        for z, c in self.cases(a).items():
+            if c.legs & 1 and not c.state:
+                new = self.put(z, **self.looked_at(a, z, c))
+                if new.state == 1:
+                    file = {e.nth: e.state for k, e in self.cases(a).items() if k != z and e.state in IN_EFFECT and money(e) == money(new)}
+                    self.put(z, nth=max(file, default=0) + 1, along=next((n for n, state in file.items() if state == 1), 0))
+        for z in self.cases(a):
+            c = self.cases(a)[z]
+            if c.state == 1 and c.legs & 2 and self.moment(c.found_s) <= self.start + c.until:
+                x = min(c.found, c.disputed) if c.verdict == 1 else 0
+                self.finish(a, z, {1: 2 + (x < c.disputed), 2: 4, 3: 6}[c.verdict], x, (self.S - 1) // DAY, self.first - 1)
+
+    def looked_at(self, a, z, c):
+        led, now, day, today = self.ledger_slot(a), self.moment(c.claim_s), self.start + c.posted, (self.S - 1) // DAY
+        v = self.g(led, 24, 2)
+        if not self.g(1 + a, 0, 1):
+            return dict(state=7)
+        low = self.g(self.statement_slot(a, c.g - 1), 28, 4) if 0 < c.g <= v else self.start
+        high = self.g(self.statement_slot(a, c.g), 28, 4) if c.g < v else today
+        there = c.reason == 4 or self.g(c.item, 24, 4) >> c.part & 1 and self.g(c.item, 56, 4)
+        if c.g > v or not low <= day <= min(high, today) or not there:
+            return dict(state=8)
+        others = [e for k, e in self.cases(a).items() if k != z and e.state in IN_EFFECT]
+        if any(e.state != 6 and e.reason == c.reason and money(e) == money(c) for e in others):
+            return dict(state=9)
+        if c.reason != 1 and c.g < v and now - high > 60:
+            return dict(state=10)
+        rest = c.claim if c.reason == 4 else self.remainder(a, c.item) - sum(e.disputed for e in others if e.item == c.item and e.state == 1)
+        if rest < 1:
+            return dict(state=11)
+        d, cd = calendar(now), self.g(1 + a, 1, 1)
+        months = d.year * 12 + d.month - 1 + (d.day > cd) + 2
+        end = datetime.date(months // 12, months % 12 + 1, cd).toordinal() - datetime.date(1970, 1, 1).toordinal()
+        return dict(state=1, disputed=min(c.claim, rest), opened=now - self.start, until=min(now + 90, end) - self.start, aside=int(self.g(led, 57, 1) == 0))
+
+    def remainder(self, a, item):                           # DISP-142
+        return max(0, self.g(item, 56, 4) - sum(x for _, q, x, _ in self.given_back(a) if q == item) - sum(c.credited for c in self.file_of(a) if c.item == item and c.reason != 4))
+
+    def finish(self, a, z, state, wrong, day, counted_to):
+        led, c = self.ledger_slot(a), self.cases(a)[z]
+        x = wrong if c.reason == 4 else min(wrong, self.remainder(a, c.item))
+        before = self.book(a) if wrong else None
+        self.put(z, state=state, closed=self.g(led, 24, 2), credited=x, day=day - self.start if wrong else self.moment(c.found_s) - self.start if state == 6 else 0)
+        if wrong:
+            self.add(led, 0, 8, -x)
+            self.correct(a, z, before, counted_to, True)
+
+    def correct(self, a, z, b0, counted_to, ended=False):
+        """Gives back what the book of today no longer charges and that of before (b0) did, and sets the running cycle right."""
+        led, b1, c = self.ledger_slot(a), self.book(a), self.cases(a)[z]
+        v, mine = len(b1.st), next(e for e in b1.cs if e == c)
+        fees, costs = ([p - q for p, q in zip(x[v], y[v])] for x, y in ((b0.K, b1.K), (b0.J, b1.J)))
+        self.put(z, fee=c.fee + sum(fees), interest=c.interest + sum(costs))
+        self.add(led, 0, 8, -sum(fees) - sum(costs))
+        old, new, total = b0.marks(v), b1.marks(v), self.g(led, 40, 8)
+        if new != (0, 0):
+            total -= b1.lifted(v, old[0], counted_to, ([], [e for e in b1.won if not ended or e is not mine]), ([], b1.won), fees, costs)
+            total -= b1.early(v, v) if old[0] and not new[0] else 0
+        elif old != new:
+            total = 0
+        elif ended and c.g == v and c.reason != 4:
+            own = b1.of_cycle(v)
+            total -= own.lifted(v, 0, counted_to, ([], [e for e in own.won if e is not mine]), ([], own.won), [0] * v, [])
+        self.s(led, 40, 8, max(0, total))
+        self.s(led, 57, 1, new[0] + 2 * new[1])
+
+    def idle(self, book, d, cs, most, beside=True):
+        """What of the balance of day d is not charged because of the cases cs, beside what they have been credited."""
+        v, due_of = len(book.st), lambda i: book.st[i].due
+        out = reached([c for c in cs if out_of_balance(c, self.start, v, due_of, d)], [c for c in cs if c.state in (2, 3, 5)], most)
+        for c in cs if beside else ():
+            if c.credited:
+                out[c.item if c.reason != 4 else 0] -= c.credited
+        return sum(max(0, x) for x in out.values())
 
     # -- the closed days of one account: from event to event
     def days(self, a, h, led):
@@ -663,10 +1063,16 @@ class Model:
         self.unsettled = 0                                  # money of this step that is owed only from its end on
         for q, x in self.fresh.items():
             self.unsettled += min(x, self.g(q, 32, 4) - took[q]) if self.R >= 9 else x
+        if self.R >= 11:
+            self.desk(a)
         for d in range(self.first, self.end):
             c = self.g(led, 24, 2)
             if self.R >= 2 and 1 <= c <= self.C and self.g(self.statement_slot(a, c - 1), 32, 4) == d:
                 self.due(a, led, c - 1, d)
+            for z, k in self.cases(a).items():
+                if k.state == 1 and self.start + k.until == d:                          # nobody decided
+                    self.run_to(a, d)
+                    self.finish(a, z, 5, k.disputed, d, d)
             if c < self.C and self.g(h, 0, 2) == 1 | calendar(d).day << 8:
                 self.cycle_close(a, d, self.end)
         self.run_to(a, self.end - 1)
@@ -676,6 +1082,18 @@ class Model:
         n, h, led = d + 1 - self.since[a], 1 + a, self.ledger_slot(a)
         self.since[a] = d + 1
         if n < 1 or self.R < 8 or not self.g(h, 0, 1):
+            return
+        file = self.file_of(a)
+        if file:                                            # day by day: what is set aside changes between events too
+            book, v, charged = self.book(a), self.g(led, 24, 2), self.g(led, 57, 1)
+            for q in range(d + 1 - n, d + 1):
+                if charged:
+                    owed = self.g(led, 0, 8, True) - self.idle(book, q, file, lambda item: book.most(v, True, q, item))
+                else:
+                    own = book.of_cycle(v)
+                    owed = self.g(led, 16, 8, True) - sum(new for k, _, _, new in self.given_back(a) if k == v) \
+                        - self.idle(book, q, own.cs, lambda item: own.most(v, False, q, item), False)
+                self.add(led, 40, 8, max(0, owed - self.unsettled * (self.S != (q + 1) * DAY)))
             return
         if self.g(led, 57, 1):
             owed = self.g(led, 0, 8, True)
@@ -688,6 +1106,8 @@ class Model:
         """The two tests of a due day: the least that is asked, and the whole balance."""
         self.run_to(a, d)
         z, paid = self.statement_slot(a, c), self.g(led, 48, 8, True)
+        if self.file_of(a):
+            return self.disputed_due(a, led, c, d, paid)
         least, balance = self.g(z, 44, 4), self.g(z, 16, 8, True)
         if self.R >= 9:                                     # refunds of older purchases take from the statement
             balance = max(0, balance - sum(x - new for k, _, x, new in self.given_back(a) if k == c + 1))
@@ -703,6 +1123,21 @@ class Model:
             if not self.g(led, 57, 1) & 1:
                 self.add(led, 40, 8, (balance - paid) * (d + 1 - self.g(z, 28, 4)))
             self.bits(led, 57, 2)
+
+    def disputed_due(self, a, led, c, d, paid):
+        book, file, v = self.book(a), self.file_of(a), c + 1
+        asked, need, cap, owed = book.asks[v][c]
+        if paid < asked:
+            if not self.g(led, 57, 1) & 1:
+                there = [k for k in file if k.g <= c or k.reason == 4]
+                unpaid = owed - paid - sum(k.credited for k in file if k.reason == 4 and k.g == v) - self.idle(book, d, there, lambda item: book.charged(c, item))
+                self.add(led, 40, 8, max(0, unpaid) * (d + 1 - book.st[c].cut))
+            self.bits(led, 57, 2)
+        if paid < need:
+            fee = min(cap, book.tariff(c, book.K[v]))
+            self.s(led, 56, 1, 1)
+            self.s(led, 58, 2, fee)
+            self.add(led, 0, 8, fee)
 
     def cycle_close(self, a, d, cut):
         self.run_to(a, d)
@@ -721,14 +1156,17 @@ class Model:
         due_day = cut + 21 + want - due.day
         if want < due.day:
             due_day += (due.replace(day=28) + datetime.timedelta(4)).replace(day=1).toordinal() - due.replace(day=1).toordinal()
-        fee, count = self.g(led, 58, 2), self.g(led, 26, 2)
+        fee, count, file = self.g(led, 58, 2), self.g(led, 26, 2), self.file_of(a)
+        kept = self.book(a).K[c] if file and c else []
         fields = [(0, 8, self.g(self.statement_slot(a, c - 1), 16, 8) if c else 0), (8, 8, self.g(led, 16, 8)), (16, 8, balance), (24, 4, d),
                   (28, 4, cut), (32, 4, due_day), (36, 2, count), (38, 2, c), (40, 1, 1), (41, 1, self.g(led, 56, 1) | marks & 2),
                   (42, 2, fee), (48, 8, self.g(led, 48, 8))]
         for o, n, v in fields:
             self.s(z, o, n, v)
         if self.R >= 2 and balance > 0:
-            self.s(z, 44, 4, min(MAX, balance, max(2_500, balance // 100 + fee + i)))
+            self.s(z, 44, 4, min(MAX, balance, max(2_500, balance // 100 + (kept[-1] if kept else fee) + i)))
+        if any(k.state == 1 for k in file):
+            self.bits(z, 41, 4)
         for o, n in (16, 8), (26, 2), (40, 8), (48, 8), (56, 1), (58, 2):
             self.s(led, o, n, 0)
         self.s(led, 57, 1, marks // 2)
