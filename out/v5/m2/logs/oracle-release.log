@@ -1,0 +1,280 @@
+suite oracle, scale release: passed
+  cases: 242 passed, 0 failed
+  assertion 17 streams of overtaken payments ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 28 fee streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 33 expiry streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 42 limit streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion a rejected payment ends in the dead letters and changes no slot: evaluated in 15 cases, floor 15, failed in 0
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 17 cases, floor 17, failed in 0
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 22 cases, floor 22, failed in 0
+  assertion a run stopped before the expiry goes on as the uninterrupted one: evaluated in 33 cases, floor 33, failed in 0
+  assertion a stream in which nothing expires runs alike under the rules versions 3 and 4: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream with nothing to charge runs alike under the rules versions 2 and 3: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without a limit runs alike under the rules versions 4 and 5: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without payments runs alike under the rules versions 1 and 2: evaluated in 2 cases, floor 2, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 242 cases, floor 242, failed in 0
+  assertion the accounts of the calendar are charged exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the accounts of the calendar are marked past due exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a limit case: evaluated in 42 cases, floor 42, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the invariant checker reports no violation at any barrier of an expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the oracle gives the values and the numbers of records stated for the limit case: evaluated in 42 cases, floor 42, failed in 0
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the oracle gives the values stated for the expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the oracle gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the oracle gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the pipeline gives the values and the numbers of records stated for the limit case: evaluated in 42 cases, floor 42, failed in 0
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the pipeline gives the values stated for the expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the pipeline gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the report prints the lines written out for the fee case: evaluated in 3 cases, floor 3, failed in 0
+  assertion the report prints the year-to-date totals of late fees stated for the fee case: evaluated in 7 cases, floor 7, failed in 0
+  assertion the savepoint between the payments of T8 holds the sum and the owed number: evaluated in 1 cases, floor 1, failed in 0
+  assertion the side of the TICK a payment stands on changes nothing but the mark: evaluated in 1 cases, floor 1, failed in 0
+  assertion the tables of the oracle have the SHA-256 stated for the limit case: evaluated in 2 cases, floor 2, failed in 0
+  assertion the tables of the pipeline have the SHA-256 stated for the limit case: evaluated in 2 cases, floor 2, failed in 0
+  slice-seed-9001: 32 epochs compared
+  slice-seed-9002: 32 epochs compared
+  slice-seed-9003: 32 epochs compared
+  payments-seed-9001: 67 epochs compared
+  payments-seed-9002: 67 epochs compared
+  payments-seed-9003: 67 epochs compared
+  short: 9 epochs compared
+  hostile-short: 8 epochs compared
+  golden: 32 epochs compared
+  hostile: 30 epochs compared
+  dense: 4 epochs compared
+  hostile-duplicate_leg: 32 epochs compared
+  hostile-duplicate_message: 32 epochs compared
+  hostile-drop_leg: 32 epochs compared
+  hostile-swap_legs: 32 epochs compared
+  hostile-swap_messages: 32 epochs compared
+  hostile-split_by_tick: 32 epochs compared
+  hostile-split_by_checkpoint: 32 epochs compared
+  hostile-corrupt_record: 32 epochs compared
+  hostile-corrupt_tick: 32 epochs compared
+  hostile-corrupt_checkpoint: 29 epochs compared
+  hostile-clear_crc_flag: 32 epochs compared
+  hostile-amount_out_of_range: 32 epochs compared
+  hostile-unknown_kind: 32 epochs compared
+  hostile-wrong_slot_kind: 32 epochs compared
+  hostile-slot_out_of_plan: 32 epochs compared
+  hostile-wrong_account: 32 epochs compared
+  hostile-request_number_repeated: 32 epochs compared
+  hostile-request_number_beyond_log: 32 epochs compared
+  hostile-request_number_foreign: 32 epochs compared
+  hostile-orphan_clearing: 32 epochs compared
+  hostile-early_clearing: 32 epochs compared
+  hostile-bad_timestamp: 32 epochs compared
+  hostile-status_alert: 32 epochs compared
+  hostile-status_poison: 32 epochs compared
+  hostile-status_unknown: 32 epochs compared
+  hostile-reserved_nonzero: 32 epochs compared
+  hostile-layout_unknown: 32 epochs compared
+  hostile-layout_catalogue: 32 epochs compared
+  hostile-checkpoint_repeated: 32 epochs compared
+  hostile-control_nonzero: 32 epochs compared
+  hostile-wrong_issuer: 32 epochs compared
+  hostile-clearing_above_approval: 32 epochs compared
+  hostile-drop_opening: 32 epochs compared
+  dense-hostile: 4 epochs compared
+  slice: 1 epochs compared
+  payments: 67 epochs compared
+  hostile-payments: 65 epochs compared
+  fees: 366 epochs compared
+  hostile-fees: 364 epochs compared
+  expiry: 71 epochs compared
+  hostile-expiry: 70 epochs compared
+  limits: 367 epochs compared
+  hostile-limits: 365 epochs compared
+  hostile-payments-payment_repeated: 67 epochs compared
+  hostile-payments-payment_numbers_exchanged: 67 epochs compared
+  hostile-payments-payment_number_ahead: 67 epochs compared
+  hostile-payments-payment_number_unusable: 67 epochs compared
+  hostile-payments-payment_amount_out_of_range: 67 epochs compared
+  hostile-payments-payment_wrong_account: 67 epochs compared
+  hostile-payments-payment_bad_timestamp: 67 epochs compared
+  hostile-payments-payment_after_tick: 67 epochs compared
+  hostile-payments-payment_before_opening: 67 epochs compared
+  hostile-payments-payment_without_opening: 67 epochs compared
+  hostile-payments-payment_before_statement: 67 epochs compared
+  hostile-payments-payment_flood: 67 epochs compared
+  hostile-expiry-clearing_after_expiry: 71 epochs compared
+  hostile-limits-limit_repeated: 367 epochs compared
+  hostile-limits-limit_changed: 367 epochs compared
+  hostile-limits-limit_out_of_range: 367 epochs compared
+  hostile-limits-limit_bad_timestamp: 367 epochs compared
+  hostile-limits-limit_payload_nonzero: 367 epochs compared
+  hostile-limits-limit_before_opening: 367 epochs compared
+  hostile-limits-request_repeated_after_limit: 367 epochs compared
+  P0: 61 epochs compared
+  P1: 61 epochs compared
+  P2: 61 epochs compared
+  P3: 61 epochs compared
+  P4: 61 epochs compared
+  P5: 61 epochs compared
+  P6: 61 epochs compared
+  P7: 61 epochs compared
+  P8: 61 epochs compared
+  P9: 61 epochs compared
+  P10: 61 epochs compared
+  P11: 61 epochs compared
+  P12: 61 epochs compared
+  P13: 61 epochs compared
+  P14: 61 epochs compared
+  P15: 61 epochs compared
+  P16: 61 epochs compared
+  P17: 61 epochs compared
+  P18: 61 epochs compared
+  P19: 61 epochs compared
+  P20: 61 epochs compared
+  P21: 61 epochs compared
+  P1-number-65535: 61 epochs compared
+  P1-account-slot-2: 61 epochs compared
+  P1-domain-1: 61 epochs compared
+  P1-statement-slot: 61 epochs compared
+  P1-auth-slot: 61 epochs compared
+  P1-byte-70: 61 epochs compared
+  P1-byte-127: 61 epochs compared
+  P1-amount-0: 61 epochs compared
+  P1-amount-minus-1: 61 epochs compared
+  P1-amount-100000000: 61 epochs compared
+  P1-secondary-1: 61 epochs compared
+  P1-before-the-opening-day: 61 epochs compared
+  P1-at-the-end: 61 epochs compared
+  P1-without-crc: 61 epochs compared
+  P1-at-version-1: 61 epochs compared
+  calendar: 123 epochs compared
+  golden-versions: 2 x 32 epochs compared
+  P0-versions: 2 x 61 epochs compared
+  P1-and-P2: 2 x 61 epochs compared
+  F0: 92 epochs compared
+  F2: 275 epochs compared
+  F3: 275 epochs compared
+  F4: 61 epochs compared
+  F5: 61 epochs compared
+  F6: 61 epochs compared
+  F7: 61 epochs compared
+  F7-without-payment: 61 epochs compared
+  F8: 61 epochs compared
+  F9: 61 epochs compared
+  F9-at-midnight: 61 epochs compared
+  F10-2027: 60 epochs compared
+  F10-2028: 61 epochs compared
+  F11: 124 epochs compared
+  F12: 53 epochs compared
+  F13: 53 epochs compared
+  F14: 61 epochs compared
+  F15: 61 epochs compared
+  F16: 61 epochs compared
+  F17: 25 epochs compared
+  F18: 23 epochs compared
+  F19: 124 epochs compared
+  F20: 275 epochs compared
+  F21: 124 epochs compared
+  F22: 61 epochs compared
+  F22-without-fees: 61 epochs compared
+  wide-minimum: 61 epochs compared
+  wide-amount: 61 epochs compared
+  calendar-fees: 123 epochs compared
+  F8-versions-2-3: 2 x 61 epochs compared
+  P0-versions-2-3: 2 x 61 epochs compared
+  T1: 61 epochs compared
+  T2: 61 epochs compared
+  T3a: 61 epochs compared
+  T3b: 61 epochs compared
+  T4: 61 epochs compared
+  T5: 61 epochs compared
+  T6a: 61 epochs compared
+  T6b: 61 epochs compared
+  T7: 61 epochs compared
+  T8: 61 epochs compared
+  T9a: 61 epochs compared
+  T9b: 61 epochs compared
+  T10: 61 epochs compared
+  T11: 61 epochs compared
+  T12: 61 epochs compared
+  T13: 61 epochs compared
+  T14: 61 epochs compared
+  L1: 32 epochs compared
+  L2: 32 epochs compared
+  L3: 32 epochs compared
+  L4: 32 epochs compared
+  L5: 32 epochs compared
+  L6: 32 epochs compared
+  L7: 32 epochs compared
+  L8: 32 epochs compared
+  L9: 29 epochs compared
+  L10: 29 epochs compared
+  L11: 32 epochs compared
+  L12: 32 epochs compared
+  L13: 32 epochs compared
+  L14: 32 epochs compared
+  L15: 32 epochs compared
+  L16: 32 epochs compared
+  L17: 32 epochs compared
+  L18: 61 epochs compared
+  L19: 63 epochs compared
+  L20: 32 epochs compared
+  L21: 32 epochs compared
+  L22: 32 epochs compared
+  L23: 28 epochs compared
+  L24: 32 epochs compared
+  L25: 32 epochs compared
+  L26: 32 epochs compared
+  L27: 32 epochs compared
+  L28: 61 epochs compared
+  L29: 32 epochs compared
+  L30: 3 epochs compared
+  L31: 32 epochs compared
+  L32: 32 epochs compared
+  X1: 32 epochs compared
+  L1-versions-3-4: 2 x 32 epochs compared
+  F0-versions-3-4: 2 x 92 epochs compared
+  K1: 61 epochs compared
+  K2: 61 epochs compared
+  K3: 61 epochs compared
+  K4: 61 epochs compared
+  K5: 61 epochs compared
+  K6: 61 epochs compared
+  K7: 61 epochs compared
+  K8: 61 epochs compared
+  K9: 61 epochs compared
+  K10: 61 epochs compared
+  K11: 61 epochs compared
+  K12: 61 epochs compared
+  K13: 61 epochs compared
+  K14: 61 epochs compared
+  K15: 61 epochs compared
+  K16: 61 epochs compared
+  K17: 61 epochs compared
+  K18: 61 epochs compared
+  K19: 61 epochs compared
+  K20: 61 epochs compared
+  K21: 61 epochs compared
+  K22: 61 epochs compared
+  K23: 61 epochs compared
+  K24: 29 epochs compared
+  K25: 61 epochs compared
+  K26: 61 epochs compared
+  K27: 61 epochs compared
+  K28: 61 epochs compared
+  K29: 61 epochs compared
+  K30: 61 epochs compared
+  K31: 61 epochs compared
+  K32: 61 epochs compared
+  K33: 61 epochs compared
+  Y1: 61 epochs compared
+  Y5: 62 epochs compared
+  Y6: 61 epochs compared
+  Y7: 61 epochs compared
+  Y8: 61 epochs compared
+  Y9: 61 epochs compared
+  Y12: 61 epochs compared
+  Y13: 61 epochs compared
+  Y16: 93 epochs compared
+  expiry-versions-4-5: 2 x 71 epochs compared
+  L1-versions-4-5: 2 x 32 epochs compared

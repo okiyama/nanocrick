@@ -1,0 +1,21 @@
+start p1red 2027-01-01T04:26:46-05:00 head 2ea50b25 dirty 3 suspends 18 load 6.21
+p1red exit 1 50 s: 70 passed, 2 failed, 0 ignored
+end p1red 2027-01-01T04:27:38-05:00 head 2ea50b25 dirty 3 suspends 18 load 5.75
+start p1green 2027-01-01T04:41:01-05:00 head 2a130242 dirty 0 suspends 18 load 3.31
+p1green exit 1 58 s: 71 passed, 1 failed, 0 ignored
+end p1green 2027-01-01T04:42:01-05:00 head 2a130242 dirty 0 suspends 18 load 3.99
+start p1green2 2027-01-01T05:01:12-05:00 head c72fc972 dirty 0 suspends 18 load 4.96
+p1green2 exit 0 9 s:  passed,  failed,  ignored
+end p1green2 2027-01-01T05:01:23-05:00 head c72fc972 dirty 0 suspends 18 load 4.73
+start leg 2027-01-01T05:01:25-05:00 head c72fc972 dirty 0 suspends 18 load 4.60
+leg exit 1 1170 s: 3648 passed, 3 failed, 19 ignored
+end leg 2027-01-01T05:20:57-05:00 head c72fc972 dirty 0 suspends 18 load 5.60
+start attacks 2027-01-01T05:20:59-05:00 head c72fc972 dirty 0 suspends 18 load 5.60
+attacks exit 0 103 s:  passed,  failed,  ignored
+end attacks 2027-01-01T05:22:43-05:00 head 0076ca87 dirty 0 suspends 18 load 12.07
+start mutant 2027-01-01T05:22:50-05:00 head 0076ca87 dirty 0 suspends 18 load 10.76
+mutant exit 0 1466 s: 1 passed, 0 failed, 0 ignored
+end mutant 2027-01-01T05:47:17-05:00 head 0076ca87 dirty 0 suspends 18 load 7.05
+start leg2 2027-01-01T05:47:18-05:00 head 0076ca87 dirty 0 suspends 18 load 7.05
+leg2 exit 0 940 s: 3651 passed, 0 failed, 19 ignored
+end leg2 2027-01-01T06:02:59-05:00 head 0076ca87 dirty 0 suspends 18 load 3.83

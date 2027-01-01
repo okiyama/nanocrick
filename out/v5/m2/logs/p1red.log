@@ -1,0 +1,292 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 55 tests
+test proof::compare::payments::tests::limit::each_limit_example_has_as_many_stated_values_as_the_page ... ok
+test proof::compare::payments::tests::limit::an_operator_that_notes_the_count_in_the_ledger_as_well_fails_the_look_at_each_step ... ok
+test proof::compare::payments::tests::limit::a_digest_of_the_page_fails_on_one_other_byte_of_its_table_and_on_no_table ... ok
+test proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings ... ok
+test proof::compare::payments::tests::limit::every_limit_case_is_the_stream_the_page_describes ... ok
+test proof::compare::payments::tests::limit::a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated ... ok
+test proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself ... ok
+test proof::compare::payments::tests::limit::the_limit_cases_are_the_42_examples_of_the_page_with_records_of_their_own ... ok
+test proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other ... ok
+test proof::compare::payments::tests::limit::the_limit_cases_y1_and_y16_hold_every_digest_of_the_page_and_no_other_case_has_one ... ok
+test proof::compare::payments::tests::limit::the_malformed_limit_sets_of_k28_differ_from_a_good_one_in_the_one_byte_the_page_names ... ok
+test proof::compare::payments::tests::limit::every_limit_stream_is_written_with_the_term_of_its_example_and_the_start_checks_accept_it ... ok
+test proof::compare::payments::tests::limit::the_violations_of_a_run_are_read_from_its_output_with_those_of_a_limit ... ok
+test proof::probe::tests::a_call_on_every_other_seam_blocks_for_good_behind_a_kill_that_is_being_carried_out ... ok
+test proof::probe::tests::a_commit_closes_at_sync_dir_after_a_rename_and_at_the_sync_data_after_the_header_in_place ... ok
+test proof::probe::tests::a_drawn_cut_is_resolved_against_the_write_it_meets_and_the_evidence_holds_the_bytes ... ok
+test proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term ... ok
+test proof::probe::tests::a_kill_at_a_call_of_any_class_dies_by_sigkill_after_the_call_and_leaves_evidence_of_it ... ok
+test proof::compare::payments::tests::limit::each_program_is_held_to_the_limit_cases_by_itself ... ok
+test proof::compare::payments::tests::limit::the_oracle_gives_every_value_number_and_digest_stated_for_every_limit_case ... ok
+test proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk ... ok
+test proof::probe::tests::a_pull_is_cut_at_the_planned_position_and_never_to_no_records ... ok
+test proof::probe::tests::a_restore_is_every_call_up_to_and_including_restore_sidecar_and_the_life_line_follows_it ... ok
+test proof::probe::tests::a_life_that_cannot_write_its_evidence_exits_74_inside_the_seam_call_and_never_returns_to_the_engine ... ok
+test proof::probe::tests::a_tick_kill_aimed_at_a_tick_the_host_rejects_never_lands ... ok
+test proof::probe::tests::a_pause_creates_the_file_paused_and_blocks_every_seam_until_the_file_continue_exists ... ok
+test proof::probe::tests::a_timed_probe_notes_each_pull_push_commit_and_settlement_but_no_commit_at_the_end_and_an_untimed_one_reads_no_clock ... ok
+test proof::probe::tests::a_kill_inside_a_sink_record_leaves_every_earlier_record_and_the_planned_bytes_of_that_one ... ok
+test proof::probe::tests::a_run_with_the_probe_leaves_the_files_and_the_report_of_a_run_without_it_in_any_topology ... ok
+test proof::probe::tests::an_image_is_copied_under_another_name_first_and_a_failed_copy_leaves_no_file_of_the_final_name ... ok
+test proof::probe::tests::a_torn_write_puts_exactly_the_planned_leading_bytes_into_the_file ... ok
+test proof::probe::tests::an_index_past_the_last_call_kills_in_the_next_call_of_any_seam_and_says_how_many_there_were ... ok
+test proof::probe::tests::an_epoch_installed_by_a_life_that_died_up_to_the_close_gets_its_line_and_its_copy_at_the_next_restore ... ok
+test proof::probe::tests::every_method_of_the_four_seams_reaches_the_wrapped_object_with_its_arguments_and_returns_its_result ... ok
+test proof::probe::tests::evidence_from_within_a_restore_says_epoch_0_whatever_is_on_disk_and_after_it_the_epoch_restored ... ok
+test proof::probe::tests::each_egress_sync_opens_the_next_commit_and_the_sync_at_the_end_of_the_stream_opens_none ... ok
+test proof::probe::tests::a_tick_kill_strikes_when_the_handler_has_returned_from_the_tick_at_the_planned_position ... ok
+test proof::probe::tests::evidence_that_can_be_written_but_not_synced_ends_the_life_with_74_and_not_with_the_signal ... ok
+test proof::probe::tests::invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_without_a_line_and_a_violation_ends_nothing ... ok
+test proof::compare::payments::tests::limit::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_a_limit_case ... ok
+test proof::probe::tests::the_calls_of_a_creation_a_replacement_and_a_cached_commit_are_those_of_the_commit_table ... ok
+test proof::probe::tests::the_calls_of_a_restore_from_two_images_from_one_and_from_none_are_those_of_the_restore_table ... ok
+test proof::probe::tests::the_raw_monotonic_clock_advances_and_does_not_go_back ... ok
+test proof::probe::toy::the_process_of_a_toy_life ... ok
+test proof::probe::tests::the_evidence_holds_what_happened_where_the_plan_says_something_else ... ok
+test proof::probe::tests::no_seam_call_of_another_thread_completes_once_the_planned_call_was_performed ... ok
+test proof::probe::tests::with_a_kill_planned_no_call_of_another_thread_runs_during_a_call_and_without_one_the_threads_run_side_by_side ... ok
+test proof::probe::tests::every_call_of_a_restore_and_of_a_commit_reaches_the_wrapped_object_before_the_kill_and_no_later_one_does ... ok
+test proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it ... ok
+test proof::compare::payments::tests::limit::a_limit_and_request_numbers_above_32_767_are_counted_by_both_programs ... ok
+test proof::compare::payments::tests::limit::a_run_that_differs_from_the_oracle_fails_its_limit_case ... ok
+test proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions ... ok
+test proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5 ... ok
+test proof::compare::payments::tests::limit::a_suite_that_ran_another_number_of_limit_streams_fails ... ok
+test proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 899 filtered out; finished in 10.16s
+
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 17 tests
+test version_5::check_and_run_refuse_a_version_above_the_last_and_judge_nothing ... ok
+test version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick ... ok
+test version_5::a_wrong_count_in_a_run_over_a_well_formed_stream_breaks_vl4_and_vl5 ... ok
+test version_5::check_and_run_judge_a_run_of_version_5 ... ok
+test version_5::check_judges_the_outputs_that_an_image_of_version_5_counts ... ok
+test version_5::a_run_of_version_5_checks_the_epoch_it_restored ... ok
+test version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it ... ok
+test version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it ... FAILED
+test version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one ... ok
+test version_5::check_of_a_first_part_judges_its_last_state_by_the_version_it_applied ... ok
+test version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it ... ok
+test version_5::a_kill_run_of_version_5_checks_every_epoch ... ok
+test version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read ... FAILED
+test version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before ... ok
+test version_5::compare_names_the_bytes_40_to_47_of_auth_as_reserved_below_version_5 ... ok
+test version_5::a_wrong_count_in_one_image_of_limits_fails_the_suite_invariants ... ok
+test version_5::the_suite_invariants_evaluates_every_invariant_at_every_barrier_of_the_fixtures_of_version_5 ... ok
+
+failures:
+
+---- version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it stdout ----
+
+thread 'version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it' (1497955) panicked at gym/card-year/tests/proof-check/version_5.rs:176:9:
+assertion `left == right` failed: ["--check-invariants"]: identity   db1a4691775e2e150fbbca5bc7d59f1471d77c6982431ac7cbdd8a8eaec90232
+rules      5
+stream     1523 records, 61 epochs, 1441 ticks
+start      resumed from epoch 38 at record 936
+responses  NONE:0 APPROVED:6 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:1 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:2 DECLINED:1 EXPIRED:4
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 2 cut
+balances   650000 posted, 0 held
+payments   3000 credited, 0 waiting
+minimums   15500 due, 1 missed
+fees       3000 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     6 records  b426305bc1503454b9ea87d4730594f1adc7bab276a2a2832a2d06ec1e212a8a
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 61, 16384 bytes  9a04247366a5fa311c1712ba2dfea0df26eb60aac0ab3d7980ff171b065c9a89
+checked    24 of 61 epochs incomplete, exit 2
+skipped    approval_flags (evaluated at 0), recon_breaks (evaluated at 0), ticks_ignored (evaluated at 0)
+digest     47f92b9ef7bf8031f07cf13afb0c42ad8aaf512b072a107f342a32ade28bf260
+not done: invariants were asked for at 61 epochs and checked at 24; an earlier run committed the others
+
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read stdout ----
+
+thread 'version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read' (1498032) panicked at gym/card-year/tests/proof-check/version_5.rs:151:13:
+another first line: version    5, that of the manifest: epochs.tsv does not say which version committed the epoch
+epoch      38
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, VL1, VL2, VL3, VL4, VL5, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   61 clean, 0 not
+violations 0
+judged     the state at epoch 38, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+
+
+
+failures:
+    version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it
+    version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read
+
+test result: FAILED. 15 passed; 2 failed; 0 ignored; 0 measured; 105 filtered out; finished in 38.94s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-check`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-check`

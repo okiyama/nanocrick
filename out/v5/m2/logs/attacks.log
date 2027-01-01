@@ -1,0 +1,10 @@
+invariants fast: exit 0, 1.846426231 s; suite invariants, scale fast: passed;   cases: 11 passed, 0 failed
+oracle fast: exit 0, 8.125424248 s; suite oracle, scale fast: passed;   cases: 181 passed, 0 failed
+kills fast: exit 0, 1.111825685 s; suite kills, scale fast: passed;   cases: 16 passed, 0 failed
+matrix fast: exit 0, 2.307289071 s; suite matrix, scale fast: passed;   cases: 96 passed, 0 failed
+determinism fast: exit 0, .457409015 s; suite determinism, scale fast: passed;   cases: 7 passed, 0 failed
+invariants release: exit 0, 34.834597579 s; suite invariants, scale release: passed;   cases: 65 passed, 0 failed
+oracle release: exit 0, 18.608598099 s; suite oracle, scale release: passed;   cases: 242 passed, 0 failed
+kills release: exit 0, 19.632650348 s; suite kills, scale release: passed;   cases: 106 passed, 0 failed
+matrix release: exit 0, 15.048296157 s; suite matrix, scale release: passed;   cases: 504 passed, 0 failed
+determinism release: exit 0, 1.244476968 s; suite determinism, scale release: passed;   cases: 10 passed, 0 failed
