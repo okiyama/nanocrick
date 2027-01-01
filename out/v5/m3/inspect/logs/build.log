@@ -1,6 +1,4 @@
-   Compiling nc-gym-card-oracle v0.1.0 (/home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/repo/gym/card-year/oracle)
-   Compiling nc-gym-card v0.1.0 (/home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/repo/gym/card-year)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.92s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
   Executable unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)
   Executable unittests src/main.rs (target/debug/deps/card_year-1965f124dfb9f17f)
   Executable tests/alloc.rs (target/debug/deps/alloc-dfa0b375cfb9d6ff)

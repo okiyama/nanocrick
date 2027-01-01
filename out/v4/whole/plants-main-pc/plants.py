@@ -122,6 +122,6 @@ if sys.argv[1] == 'build':
 else:
     # One turn under the lock takes as many plants, not run yet, as fit into 14 minutes.
     began = time.monotonic()
-    for n in sorted(PLANTS, key=lambda n: ('BASE' != n, 'BCPKOLW'.index(n[0]))):
+    for n in sorted(names, key=lambda n: ('BASE' != n, 'BCPKOLW'.index(n[0]))):
         if os.path.exists(f'{LOG}/{n}.done') or time.monotonic() - began > 1200: continue
         run(n); open(f'{LOG}/{n}.done', 'w').close()

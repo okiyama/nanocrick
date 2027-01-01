@@ -1,11 +1,12 @@
 #!/bin/bash
-# Each plant in a clone of its own head: apply, build outside the lock, run under it, take back.
+# Each plant in a clone of its own head: apply, build outside any lock, run in a slot (proof-evidence, proof-measure: alone), take back.
 export PATH="$HOME/.cargo/bin:$HOME/micromamba/envs/nc-tools/bin:$PATH" CARGO_BUILD_JOBS=2
 cd /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/plants || exit 1; L=/home/julian/projects/nanocrick-notes/out/v5/m3/inspect/logs
 one() { p=$1; shift; git checkout -q -- . ; [ -z "$(git status --short)" ] || { echo dirty; exit 1; }
   git apply /home/julian/projects/nanocrick-notes/out/v5/m3/inspect/plants/$p*.patch || { echo "$p no apply"; return; }; : > $L/plant-$p.log
   for a in "$@"; do cargo test -p nc-gym-card --no-run ${a%% -- *} >> $L/plant-$p.log 2>&1 || { echo "$p BUILD FAILED"; git checkout -q -- .; return; }
-    flock ~/projects/machine.lock timeout 1h cargo test -p nc-gym-card --no-fail-fast $a >> $L/plant-$p.log 2>&1
+    case "$a" in *evidence*|*proof-measure*) G="flock $HOME/projects/turnstile.lock flock $HOME/projects/machine.lock";; *) G=$HOME/projects/slot.sh;; esac
+    $G timeout 1h cargo test -p nc-gym-card --no-fail-fast $a >> $L/plant-$p.log 2>&1
     echo "$p [$a] exit $? $(grep '^test result' $L/plant-$p.log | tail -1 | cut -c14-70)"; done
   grep -E '^test .* FAILED' $L/plant-$p.log | sed 's/^/     /' | head -12; git checkout -q -- . ; }
 git rev-parse HEAD

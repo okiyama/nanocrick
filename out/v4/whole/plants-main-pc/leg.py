@@ -17,7 +17,7 @@ for name in names:
         open(f'{LOG}/{name}.LEG-build.log', 'w').write(c.stdout)
         if c.returncode: print(name, 'LEG DOES NOT BUILD', flush=True); continue
         with open(f'{LOG}/{name}.LEG.log', 'w') as o:
-            rc = subprocess.run(['flock', '/home/julian/projects/machine.lock', 'timeout', '3h', *LEG], cwd=R, env=ENV, stdout=o, stderr=subprocess.STDOUT).returncode
+            rc = subprocess.run(['flock', '/home/julian/projects/turnstile.lock', 'flock', '/home/julian/projects/machine.lock', 'timeout', '3h', *LEG], cwd=R, env=ENV, stdout=o, stderr=subprocess.STDOUT).returncode
         out = open(f'{LOG}/{name}.LEG.log', errors='replace').read()
         secs = sum(float(x) for x in re.findall(r'finished in ([\d.]+)s', out))
         print(f'{name} LEG exit {rc}, compiled:', re.findall(r'Compiling (nc-gym\S+)', c.stdout), 'programs', len(re.findall('^test result', out, re.M)),

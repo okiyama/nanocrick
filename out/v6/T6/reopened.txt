@@ -1,0 +1,428 @@
+RULES-LIFE-001	open-ended	6	no end	
+RULES-LIFE-003	open-ended	6	no end	
+RULES-LIFE-004	open-ended	6	no end	
+RULES-LIFE-007	reworded	6	6	
+RULES-LIFE-008	reworded	6	12	
+RULES-LIFE-009	reworded	6	6	
+RULES-LIFE-010	reworded	6	6	
+RULES-LIFE-011	open-ended	6	no end	
+RULES-LIFE-012	open-ended	6	no end	
+RULES-LIFE-013	open-ended	6	no end	
+RULES-LIFE-014	open-ended	6	no end	
+RULES-LIFE-015	open-ended	6	no end	
+RULES-LIFE-016	open-ended	6	no end	
+RULES-LIFE-017	reworded	6	6	
+RULES-LIFE-018	open-ended	6	no end	
+RULES-LIFE-019	open-ended	6	no end	
+RULES-LIFE-020	reworded	6	no end	
+RULES-LIFE-021	reworded	6	6	
+RULES-LIFE-022	open-ended	6	no end	
+RULES-LIFE-023	reworded	6	6	
+RULES-LIFE-024	open-ended	6	no end	
+RULES-LIFE-025	reworded	6	6	
+RULES-LIFE-026	reworded	6	6	
+RULES-LIFE-028	reworded	6	6	
+RULES-LIFE-029	reworded	6	12	
+RULES-LIFE-030	reworded	6	6	
+RULES-LIFE-032	reworded	6	12	
+RULES-LIFE-033	reworded	6	12	
+RULES-LIMIT-003	open-ended	6	no end	
+RULES-LIMIT-004	open-ended	6	no end	
+RULES-LIMIT-005	open-ended	6	no end	
+RULES-LIMIT-007	open-ended	6	no end	
+RULES-LIMIT-008	open-ended	6	no end	
+RULES-LIMIT-009	open-ended	6	no end	
+RULES-LIMIT-010	open-ended	6	no end	
+RULES-LIMIT-015	open-ended	6	no end	
+RULES-LIMIT-016	open-ended	6	no end	
+RULES-LIMIT-017	open-ended	6	no end	
+RULES-LIMIT-018	open-ended	6	no end	
+RULES-LIMIT-019	open-ended	6	no end	
+RULES-LIMIT-020	reworded	6	no end	
+RULES-LIMIT-021	open-ended	6	no end	
+RULES-LIMIT-022	open-ended	6	no end	
+RULES-LIMIT-023	open-ended	6	no end	
+RULES-LIMIT-024	open-ended	6	no end	
+RULES-LIMIT-025	open-ended	6	no end	
+RULES-LIMIT-026	open-ended	6	no end	
+RULES-LIMIT-027	open-ended	6	no end	
+RULES-LIMIT-028	open-ended	6	no end	
+RULES-LIMIT-029	open-ended	6	no end	
+RULES-LIMIT-030	reworded	6	no end	
+RULES-LIMIT-031	open-ended	6	no end	
+RULES-LIMIT-033	open-ended	6	no end	
+RULES-LIMIT-034	open-ended	6	no end	
+RULES-LIMIT-035	open-ended	6	no end	
+RULES-LIMIT-038	open-ended	6	no end	
+RULES-LIMIT-039	open-ended	6	no end	
+RULES-LIMIT-040	open-ended	6	no end	
+RULES-LIMIT-041	open-ended	6	no end	
+RULES-LIMIT-043	open-ended	6	no end	
+RULES-LIMIT-044	open-ended	6	no end	
+RULES-LIMIT-045	open-ended	6	no end	
+RULES-LIMIT-046	open-ended	6	no end	
+RULES-LIMIT-047	reworded	6	no end	
+RULES-WIRE-007	reworded	6	8	
+RULES-WIRE-013	reworded	6	21	
+RULES-WIRE-016	reworded	11	see text	names two fields of the DISPUTE slot
+RULES-WIRE-017	reworded	6	10	
+RULES-WIRE-023	reworded	6	see text	
+RULES-WIRE-030	reworded	6	8	
+RULES-WIRE-038	reworded	6	6	
+RULES-WIRE-039	reworded	6	7	
+RULES-WIRE-074	reworded	6	11	
+RULES-WIRE-076	reworded	6	7	
+RULES-WIRE-083	reworded	7	no end	accepts the parts, rates, kinds and presentations of 7, 8, 10 and 13
+RULES-WIRE-084	reworded	7	no end	names the record kind `REVERSAL`
+RULES-WIRE-085	reworded	7	no end	names the record kind `REVERSAL`
+RULES-WIRE-102	reworded	6	16	
+RULES-WIRE-104	reworded	6	7	
+RULES-WIRE-105	reworded	6	7	
+RULES-WIRE-106	reworded	6	9	
+RULES-WIRE-114	open-ended	6	no end	
+RULES-WIRE-115	reworded	7	no end	names the record kind `REVERSAL`
+RULES-WIRE-124	edge	6	21	
+RULES-WIRE-126	reworded	6	14	
+RULES-WIRE-127	reworded	6	14	
+RULES-WIRE-128	open-ended	6	no end	
+RULES-WIRE-130	reworded	6	14	
+RULES-WIRE-131	reworded	6	14	
+RULES-WIRE-132	reworded	6	14	
+RULES-WIRE-133	open-ended	6	no end	
+RULES-WIRE-134	reworded	6	14	
+RULES-WIRE-139	reworded	6	7	
+RULES-WIRE-141	open-ended	6	no end	
+RULES-WIRE-142	open-ended	6	no end	
+RULES-WIRE-143	open-ended	6	no end	
+RULES-WIRE-148	reworded	6	14	
+RULES-WIRE-149	reworded	6	14	
+RULES-AUTH-042	reworded	6	6	
+RULES-AUTH-046	reworded	6	6	
+RULES-AUTH-049	reworded	6	14	
+RULES-AUTH-050	reworded	6	14	
+RULES-AUTH-053	reworded	6	14	
+RULES-AUTH-055	reworded	6	14	
+RULES-AUTH-056	reworded	6	14	
+RULES-AUTH-057	reworded	6	14	
+RULES-AUTH-073	reworded	6	14	
+RULES-AUTH-074	reworded	6	14	
+RULES-SETTLE-009	open-ended	6	no end	
+RULES-SETTLE-017	reworded	6	16	
+RULES-SETTLE-018	reworded	6	16	
+RULES-SETTLE-031	reworded	6	6	
+RULES-SETTLE-036	reworded	6	6	
+RULES-SETTLE-037	reworded	6	6	
+RULES-SETTLE-038	reworded	6	6	
+RULES-SETTLE-039	reworded	6	12	
+RULES-SETTLE-040	reworded	6	6	
+RULES-SETTLE-046	reworded	6	6	
+RULES-SETTLE-047	reworded	6	6	
+RULES-SETTLE-049	reworded	6	8	
+RULES-SETTLE-050	reworded	6	14	
+RULES-SETTLE-056	reworded	6	12	
+RULES-SETTLE-057	open-ended	6	no end	
+RULES-SETTLE-058	open-ended	6	no end	
+RULES-SETTLE-060	reworded	6	14	
+RULES-SETTLE-061	reworded	6	14	
+RULES-SETTLE-062	reworded	6	14	
+RULES-SETTLE-063	reworded	6	14	
+RULES-SETTLE-064	reworded	6	14	
+RULES-SETTLE-065	open-ended	6	no end	
+RULES-SETTLE-066	reworded	6	14	
+RULES-SETTLE-069	reworded	6	8	
+RULES-SETTLE-070	reworded	6	8	
+RULES-SETTLE-071	reworded	6	8	
+RULES-SETTLE-072	reworded	6	8	
+RULES-SETTLE-073	reworded	6	10	
+RULES-SETTLE-074	open-ended	6	no end	
+RULES-SETTLE-075	open-ended	6	no end	
+RULES-SETTLE-076	open-ended	6	no end	
+RULES-SETTLE-091	open-ended	6	no end	
+RULES-SETTLE-092	reworded	6	14	
+RULES-SETTLE-093	reworded	6	14	
+RULES-STMT-005	reworded	6	17	
+RULES-STMT-008	reworded	6	17	
+RULES-STMT-015	reworded	6	7	
+RULES-STMT-020	reworded	6	7	
+RULES-STMT-027	reworded	6	6	
+RULES-STMT-036	open-ended	6	no end	
+RULES-STMT-037	open-ended	6	no end	
+RULES-STMT-040	reworded	6	7	
+RULES-STMT-041	open-ended	6	no end	
+RULES-STMT-042	open-ended	6	no end	
+RULES-STMT-043	open-ended	6	no end	
+RULES-STMT-044	open-ended	6	no end	
+RULES-STMT-045	reworded	6	8	
+RULES-STMT-046	reworded	6	10	
+RULES-STMT-047	open-ended	6	no end	
+RULES-STMT-048	open-ended	6	no end	
+RULES-STMT-049	open-ended	6	no end	
+RULES-STMT-050	open-ended	6	no end	
+RULES-STMT-052	open-ended	6	no end	
+RULES-STMT-057	open-ended	6	no end	
+RULES-STMT-058	open-ended	6	no end	
+RULES-STMT-059	reworded	6	7	
+RULES-STMT-060	reworded	6	7	
+RULES-STMT-061	open-ended	6	no end	
+RULES-STMT-062	open-ended	6	no end	
+RULES-STMT-063	open-ended	6	no end	
+RULES-STMT-064	open-ended	6	no end	
+RULES-STMT-103	open-ended	6	no end	
+RULES-INV-002	reworded	6	7	
+RULES-INV-003	reworded	6	7	
+RULES-INV-004	reworded	6	8	
+RULES-INV-009	reworded	6	6	
+RULES-INV-013	reworded	6	7	
+RULES-INV-014	reworded	6	14	
+RULES-INV-019	open-ended	6	no end	
+RULES-INV-020	open-ended	6	no end	
+RULES-INV-021	reworded	6	14	
+RULES-INV-030	reworded	6	7	
+RULES-INV-031	reworded	6	7	
+RULES-INV-032	reworded	6	14	
+RULES-INV-033	reworded	6	14	
+RULES-INV-034	open-ended	6	no end	
+RULES-INV-036	reworded	6	8	
+RULES-INV-037	reworded	6	8	
+ENGINE-OPS-003	reworded	6	9	
+ENGINE-OPS-004	reworded	6	11	
+ENGINE-OPS-005	reworded	6	11	
+ENGINE-OPS-008	reworded	6	9	
+ENGINE-OPS-013	reworded	6	19	
+ENGINE-OPS-016	reworded	6	7	
+ENGINE-OPS-021	reworded	6	6	
+ENGINE-OPS-025	reworded	6	11	
+ENGINE-OPS-026	reworded	6	11	
+ENGINE-OPS-028	reworded	6	9	
+ENGINE-OPS-030	reworded	6	14	
+ENGINE-OPS-039	reworded	6	14	
+ENGINE-OPS-041	reworded	6	14	
+ENGINE-OPS-042	open-ended	6	no end	says "at every `R`"
+ENGINE-OPS-043	reworded	6	14	
+ENGINE-OPS-045	reworded	6	14	
+ENGINE-OPS-046	reworded	6	14	
+ENGINE-OPS-047	reworded	6	14	
+ENGINE-OPS-048	reworded	6	14	
+ENGINE-OPS-049	reworded	6	14	
+ENGINE-OPS-051	reworded	6	14	
+ENGINE-OPS-052	reworded	6	14	
+ENGINE-OPS-053	reworded	6	14	
+ENGINE-OPS-054	reworded	6	14	
+ENGINE-OPS-056	open-ended	6	no end	
+ENGINE-OPS-070	open-ended	6	no end	
+ENGINE-OPS-072	open-ended	6	no end	
+ENGINE-OPS-073	open-ended	6	no end	
+ENGINE-OPS-074	open-ended	6	no end	
+ENGINE-TICK-015	reworded	6	no end	says "at every `R`"
+ENGINE-TICK-020	reworded	6	14	
+ENGINE-TICK-021	reworded	6	14	
+ENGINE-TICK-022	reworded	6	7	
+ENGINE-TICK-023	reworded	6	14	
+ENGINE-TICK-026	reworded	6	8	
+ENGINE-TICK-027	reworded	6	8	
+ENGINE-TICK-028	reworded	6	7	
+ENGINE-TICK-029	reworded	6	14	
+ENGINE-TICK-030	reworded	6	14	
+ENGINE-TICK-032	open-ended	6	no end	
+ENGINE-TICK-033	reworded	6	12	
+ENGINE-TICK-035	open-ended	6	no end	
+ENGINE-TICK-037	reworded	6	17	says "at every `R`"
+ENGINE-SETTLE-070	reworded	6	12	
+ENGINE-SETTLE-076	reworded	6	12	
+ENGINE-SETTLE-078	reworded	6	20	
+ENGINE-SETTLE-080	open-ended	6	no end	
+ENGINE-SETTLE-081	open-ended	6	no end	
+ENGINE-SETTLE-082	open-ended	6	no end	
+ENGINE-SETTLE-083	reworded	6	14	
+ENGINE-SETTLE-084	open-ended	6	no end	
+ENGINE-SETTLE-085	open-ended	6	no end	
+ENGINE-SETTLE-087	reworded	6	12	
+ENGINE-SETTLE-088	open-ended	6	no end	
+ENGINE-RUN-004	reworded	6	see text	names the four stand-in parameters and those of 9 and 14
+ENGINE-RUN-036	edge	6	21	
+ENGINE-RUN-045	reworded	year change	see text	four checks of a successor manifest stand in the order
+ENGINE-RUN-069	reworded	6	20	
+ENGINE-RUN-121	reworded	6	20	
+ENGINE-RUN-129	reworded	6	20	
+ENGINE-RUN-144	reworded	6	21	
+ENGINE-RUN-145	edge	6	21	
+ENGINE-RUN-146	edge	6	21	
+ENGINE-RUN-148	edge	6	21	
+ENGINE-RUN-200	open-ended	6	no end	
+ENGINE-RUN-201	open-ended	6	no end	
+ENGINE-RUN-202	open-ended	6	no end	
+ENGINE-RUN-205	open-ended	6	no end	
+ENGINE-RUN-206	open-ended	6	no end	
+ENGINE-RUN-207	open-ended	6	no end	
+ENGINE-RUN-209	open-ended	6	see text	
+ENGINE-RUN-210	open-ended	6	no end	
+ENGINE-RUN-225	open-ended	6	no end	
+ENGINE-RUN-226	open-ended	6	no end	
+WORLD-005	reworded	6	see text	names the sections of the settings of versions 6 to 17 (from §2.8 on)
+WORLD-007	reworded	6	14	
+WORLD-010	reworded	13	see text	another count of requests from 13 on
+WORLD-011	reworded	13	see text	another count of requests from 13 on
+WORLD-028	reworded	6	17	
+WORLD-029	reworded	6	17	
+WORLD-056	reworded	6	6	
+WORLD-060	reworded	6	6	
+WORLD-061	reworded	6	6	
+WORLD-062	reworded	6	6	
+WORLD-063	reworded	6	6	
+WORLD-068	reworded	7	see text	numbers the messages of reversals, refunds, payout requests and take-backs
+WORLD-085	reworded	6	21	
+WORLD-088	reworded	6	21	
+WORLD-091	reworded	6	21	
+WORLD-100	reworded	6	8	
+WORLD-109	reworded	6	21	
+WORLD-120	reworded	6	17	
+WORLD-132	edge	6	21	
+WORLD-150	reworded	6	21	
+WORLD-151	reworded	6	17	
+WORLD-164	reworded	6	21	
+WORLD-165	reworded	6	14	
+WORLD-194	reworded	6	21	
+WORLD-202	reworded	6	21	
+WORLD-216	reworded	6	see text	names the sections of the settings of versions 6 to 17 (from §2.8 on)
+WORLD-243	edge	6	21	
+WORLD-244	edge	6	21	
+WORLD-245	reworded	6	21	
+WORLD-251	open-ended	6	no end	
+WORLD-252	open-ended	6	no end	
+WORLD-253	open-ended	6	no end	
+WORLD-256	open-ended	6	no end	
+WORLD-257	reworded	6	7	
+WORLD-258	open-ended	6	no end	
+WORLD-259	open-ended	6	no end	
+WORLD-260	open-ended	6	no end	
+WORLD-261	open-ended	6	no end	
+WORLD-262	open-ended	6	no end	
+WORLD-263	open-ended	6	no end	
+WORLD-264	open-ended	6	no end	
+WORLD-265	open-ended	6	no end	
+WORLD-266	open-ended	6	no end	
+WORLD-267	open-ended	6	no end	
+WORLD-268	open-ended	6	no end	
+WORLD-269	open-ended	6	no end	
+WORLD-270	reworded	6	14	
+WORLD-271	open-ended	6	no end	
+WORLD-272	open-ended	6	no end	
+WORLD-273	reworded	6	21	
+WORLD-276	reworded	6	21	
+WORLD-277	open-ended	6	no end	
+WORLD-279	reworded	6	21	
+WORLD-280	edge	6	21	
+WORLD-281	reworded	6	21	
+WORLD-282	reworded	6	21	
+WORLD-283	reworded	6	21	
+WORLD-284	reworded	6	21	
+WORLD-285	reworded	6	21	
+WORLD-287	edge	6	21	
+WORLD-289	reworded	6	21	
+WORLD-295	reworded	6	14	
+WORLD-301	reworded	15	see text	another field differs at 15
+WORLD-303	reworded	6	21	
+WORLD-304	edge	6	21	
+WORLD-305	edge	6	21	
+WORLD-312	edge	6	21	
+WORLD-313	edge	6	21	
+WORLD-325	reworded	6	21	
+WORLD-344	edge	6	21	
+WORLD-345	reworded	6	21	
+WORLD-346	reworded	6	21	
+WORLD-349	open-ended	6	see text	
+WORLD-358	reworded	6	21	
+WORLD-360	reworded	6	21	
+WORLD-361	reworded	6	21	
+WORLD-364	reworded	6	21	
+WORLD-374	edge	6	21	
+WORLD-375	reworded	6	21	
+WORLD-376	reworded	6	21	
+WORLD-377	reworded	6	21	
+WORLD-378	open-ended	6	no end	
+WORLD-379	open-ended	6	no end	
+WORLD-381	reworded	6	21	
+WORLD-382	reworded	6	21	
+WORLD-384	reworded	6	21	
+WORLD-385	reworded	6	21	
+WORLD-386	reworded	6	6	
+WORLD-387	open-ended	6	no end	
+WORLD-388	reworded	6	21	
+WORLD-390	reworded	7	7	holds at 7 as well
+WORLD-394	reworded	6	21	
+WORLD-409	edge	6	21	
+WORLD-410	reworded	6	21	
+WORLD-411	reworded	6	21	
+WORLD-412	reworded	6	21	
+WORLD-414	open-ended	6	no end	
+WORLD-415	open-ended	6	no end	
+WORLD-416	open-ended	6	no end	
+WORLD-417	open-ended	6	no end	
+WORLD-418	open-ended	6	no end	
+WORLD-419	reworded	6	21	
+WORLD-423	reworded	6	21	
+WORLD-424	reworded	6	21	
+WORLD-426	reworded	6	21	
+WORLD-427	reworded	6	21	
+WORLD-429	reworded	6	21	
+WORLD-437	reworded	6	21	
+WORLD-438	reworded	6	21	
+WORLD-445	reworded	6	21	
+WORLD-447	reworded	6	21	
+PROOF-004	open-ended	6	no end	
+PROOF-050	reworded	6	20	
+PROOF-083	reworded	6	20	
+PROOF-088	reworded	6	20	
+PROOF-174	reworded	year change	see text	the image `PROOF-1405` names is one of a changed year of two manifests
+PROOF-175	reworded	6	14	
+PROOF-176	reworded	6	14	
+PROOF-182	reworded	6	14	
+PROOF-206	reworded	6	no end	
+PROOF-397	reworded	6	see text	P6 is now the latency of stand-in decisions of `standin` at version 6
+PROOF-435	reworded	6	20	
+PROOF-575	reworded	6	21	
+PROOF-577	edge	6	21	
+PROOF-579	open-ended	6	no end	
+PROOF-580	open-ended	6	no end	
+PROOF-582	open-ended	6	no end	
+PROOF-583	reworded	6	14	
+PROOF-584	open-ended	6	no end	
+PROOF-585	open-ended	6	no end	
+PROOF-586	reworded	6	14	
+PROOF-587	reworded	6	14	
+PROOF-588	reworded	6	14	
+PROOF-589	reworded	6	14	
+PROOF-590	open-ended	6	see text	
+PROOF-591	reworded	6	14	
+PROOF-597	edge	6	21	
+PROOF-639	open-ended	6	no end	
+PROOF-642	open-ended	6	no end	
+PROOF-644	open-ended	6	no end	
+PROOF-646	reworded	6	21	
+PROOF-666	edge	6	21	
+PROOF-1052	open-ended	6	no end	
+PROOF-1053	open-ended	6	no end	
+PROOF-1055	open-ended	6	no end	
+PROOF-1056	reworded	6	14	
+PROOF-1065	open-ended	6	no end	
+PROOF-1067	open-ended	6	no end	
+PROOF-1068	open-ended	6	no end	
+PROOF-1170	open-ended	6	no end	
+PROOF-1171	reworded	6	14	
+PROOF-1174	reworded	6	14	
+PROOF-1177	reworded	6	14	
+PROOF-1194	reworded	6	12	
+PROOF-1196	reworded	6	7	
+PROOF-1197	reworded	6	no end	
+PROOF-1198	open-ended	6	no end	
+PROOF-1200	open-ended	6	no end	
+PROOF-1205	open-ended	6	no end	
+PROOF-1234	open-ended	6	no end	
+PROOF-1240	open-ended	6	no end	
+PROOF-1242	reworded	6	7	
+PROOF-1243	open-ended	6	no end	
+PROOF-1253	open-ended	6	no end	
+PROOF-1270	open-ended	6	no end	
+PROOF-1271	open-ended	6	no end	
+PROOF-1272	open-ended	6	no end	
+PROOF-1278	open-ended	6	no end	

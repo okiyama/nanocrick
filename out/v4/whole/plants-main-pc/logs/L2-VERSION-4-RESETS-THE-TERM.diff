@@ -1,0 +1,15 @@
+ gym/card-year/src/world/params.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/world/params.rs b/gym/card-year/src/world/params.rs
+index 0d90999c..479f6ba2 100644
+--- a/gym/card-year/src/world/params.rs
++++ b/gym/card-year/src/world/params.rs
+@@ -543,7 +543,7 @@ impl WorldParams {
+             1 => Rules::V1,
+             2 => Rules::V2(payments()),
+             3 => Rules::V3(payments(), late_fees()),
+-            4 => Rules::V4(payments(), late_fees(), self.rules.holds().cloned().unwrap_or_default()),
++            4 => Rules::V4(payments(), late_fees(), HoldParams::default()),
+             _ => return Err(usage(format!("rules_version = {version} is none of 1, 2, 3 and 4"))),
+         };
+         Ok(())

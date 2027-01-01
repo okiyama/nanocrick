@@ -1,3 +1,16 @@
+# On the main PC, 1 January 2027: read this first
+
+Head is still `64b8be45`; nothing was committed here and no line was closed. 27 lines `[x]`, 30 open.
+
+- The scripts here are for the laptop. Use `main-pc/held.sh NAME LIMIT COMMAND` (logs and `turn.txt` in `main-pc/`); the caller takes the slot or the machine.
+- Queued, and left running: `shared.sh` (the corrected test as `corrected.log`, then all rows of `plants.py` as `plants.log`) and `alone.sh` (`suite-fast.log`, then `suite-release.log`), both in `~/projects/cy-scratch/p5d.oDqG`. Read `main-pc/turn.txt` for their results. Do not edit or build in the worktree before both are done: they use its `target/`.
+- `plants.py` applies to the head without a miss and compiles, in the clone `p5d.oDqG/plants`.
+- A red row counts only when the message in `plants.log` is about the planted behaviour.
+- `readme.patch` does not apply to `cc/v5-m3` (`e09a6038`): hunks 2 and 3 fail. `readme-m3.patch` is the same text for that branch; a dry run applies it whole.
+- N3 against SWITCH-032: recommended that the line gives way ("a table of zero bytes but for `WORLD.run_tag`"). `start` refuses a tag of 0 (RUN-055), and the next TICK writes it again. Keep SWITCH-032 `[ ]` until the coordinator decides, even when its plants are red.
+
+Then: close the lines, commit, `cargo clean`, the whole leg and `settle` with the machine alone, `FOR-INSPECTOR.md`.
+
 # P5d: the suite `change` of rules version 5. State for the successor
 
 Branch `cc/v5-change`, from `0076ca87`. Nothing is pushed by this lane. 27 lines are marked `[x]`, 30 are open.
