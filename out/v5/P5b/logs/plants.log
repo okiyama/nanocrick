@@ -1,0 +1,81 @@
+start 2026-12-31 22:32:42 suspends 18
+without a plant: 41 {'ok'}
+ok   PROOF-1259 | PARAMS | proof-matrix limits::limits_is_the_set_of_the_world_leaf_with_nothing_changed | assertion `left == right` failed
+ok   PROOF-1260 | KIND-MISSING | proof-matrix limits::hostile_limits_applies_every_kind_of_version_five_once_in_one_request_under_seed_one | assertion `left == right` failed
+ok   PROOF-1260 | SEED-2 | proof-matrix limits::hostile_limits_applies_every_kind_of_version_five_once_in_one_request_under_seed_one | assertion `left == right` failed
+ok   PROOF-1261 | COUNT-2 | proof-matrix limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one | assertion `left == right` failed: limit_repeated
+ok   PROOF-1261 | SEED-2 | proof-matrix limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one | assertion `left == right` failed: limit_repeated
+ok   PROOF-1261 | OTHER-KIND | proof-matrix limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one | assertion `left == right` failed: request_repeated_after_limit
+ok   PROOF-1261 | OTHER-KIND | proof-matrix limits::the_ingress_of_the_seven_fixtures_of_one_kind_has_the_one_hash_held_here | assertion `left == right` failed
+ok   PROOF-1262 | NO-CHANGED | proof-matrix limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening | the count or the seed of hostile-limits changes, never the floor
+ok   PROOF-1262 | NO-BEFORE-OPENING | proof-matrix limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening | the count or the seed of hostile-limits changes, never the floor
+ok   PROOF-1262 | NO-REFUSED | proof-matrix limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening | the count or the seed of hostile-limits changes, never the floor
+ok   PROOF-1263 | ORACLE-OLD-NUMBERS | proof-matrix limits::the_fixture_of_the_requests_repeated_after_a_limit_has_a_leg_from_before_the_limit_that_the_oracle_counts_after_it | the count or the seed of the fixture changes, never the floor
+ok   PROOF-1263 | OTHER-KIND | proof-matrix limits::the_fixture_of_the_requests_repeated_after_a_limit_has_a_leg_from_before_the_limit_that_the_oracle_counts_after_it | the count or the seed of the fixture changes, never the floor
+ok   PROOF-1264 | CASE-MISSING | lib proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_limits_and_release_and_long_those_of_each_new_mutation_kind | assertion `left == right` failed: fast hostile-limits
+ok   PROOF-1264 | CASE-LAST | lib proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_limits_and_release_and_long_those_of_each_new_mutation_kind | assertion `left == right` failed: fast hostile-limits
+ok   PROOF-1264 | CASE-LAST | proof-compare the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_limits | ["hostile-limits: 1 epochs compared"]
+ok   PROOF-1264, 1265 | PIPE-ONE-MORE | proof-compare the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_limits | suite oracle, scale fast: FAILED
+ok   PROOF-1264, 1265 | ORACLE-ONE-MORE | proof-compare the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_limits | suite oracle, scale fast: FAILED
+ok   PROOF-1265 | KIND-CASE-MISSING | lib proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_limits_and_release_and_long_those_of_each_new_mutation_kind | assertion `left == right` failed: release limit_repeated
+ok   PROOF-1281 | STREAM-GONE | lib proof::compare::payments::tests::limit::the_limit_cases_are_the_42_examples_of_the_page_with_records_of_their_own | assertion `left == right` failed
+ok   PROOF-1281 | COUNT-NOT-ASKED | lib proof::compare::payments::tests::limit::a_suite_that_ran_another_number_of_limit_streams_fails | assertion `left == right` failed
+ok   PROOF-1281 | K1-TERM | lib proof::compare::payments::tests::limit::every_limit_case_is_the_stream_the_page_describes | assertion `left == right` failed: K1
+ok   PROOF-1281 | K33-TWO-TICKS-A-DAY | lib proof::compare::payments::tests::limit::every_limit_case_is_the_stream_the_page_describes | assertion `left == right` failed: K33
+ok   PROOF-1281 | WRITE-HOLDS | lib proof::compare::payments::tests::limit::every_limit_stream_is_written_with_the_term_of_its_example_and_the_start_checks_accept_it | assertion `left == right` failed: K1
+ok   PROOF-1282 | AGREE-MUTE | lib proof::compare::payments::tests::limit::a_run_that_differs_from_the_oracle_fails_its_limit_case | K1: suite oracle, scale fast: passed
+BAD  PROOF-1282 | PIPE-REPEATS | proof-compare limit_case_k5_holds_of_the_program_a_user_runs | 
+ok   PROOF-1284 | PIPE-MUTE | lib proof::compare::payments::tests::limit::each_program_is_held_to_the_limit_cases_by_itself | K1: suite oracle, scale fast: passed
+ok   PROOF-1284 | RESPONSES-GONE | lib proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other | assertion `left == right` failed: K1
+ok   PROOF-1284 | EARLIER-ROW | lib proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other | assertion `left == right` failed: K1
+ok   PROOF-1284 | CUT-ONLY | lib proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other | assertion `left == right` failed: Y1
+ok   PROOF-1284 | PIPE-ONE-MORE | proof-compare limit_case_k1_holds_of_the_program_a_user_runs | suite oracle, scale fast: FAILED
+ok   PROOF-1284, 1285 | COUNTS-MUTE | lib proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it | []
+ok   PROOF-1285 | ORACLE-MUTE | lib proof::compare::payments::tests::limit::each_program_is_held_to_the_limit_cases_by_itself | K1: suite oracle, scale fast: passed
+ok   PROOF-1285 | ORACLE-ONE-MORE | lib proof::compare::payments::tests::limit::the_oracle_gives_every_value_number_and_digest_stated_for_every_limit_case | assertion `left == right` failed: K1, epoch 13, slot 1, cycle_requests
+ok   PROOF-1285 | ORACLE-ONE-MORE | proof-compare limit_case_k1_holds_of_the_program_a_user_runs | suite oracle, scale fast: FAILED
+ok   PROOF-1286 | DIGESTS-PIPE-MUTE | lib proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself | Y1: suite oracle, scale fast: passed
+ok   PROOF-1286 | DIGESTS-ORACLE-MUTE | lib proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself | Y1: suite oracle, scale fast: passed
+ok   PROOF-1286 | TAG-76 | proof-compare limit_case_y1_holds_of_the_program_a_user_runs | suite oracle, scale fast: FAILED
+ok   PROOF-1286 | TAG-76 | proof-compare limit_case_y16_holds_of_the_program_a_user_runs | suite oracle, scale fast: FAILED
+ok   PROOF-1287 | PIPE-OTHER-BYTE | lib proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other | read of slot bytes 4..6 outside the owned mask 0x0000ff0000000000
+ok   PROOF-1288 | STEP-BLIND | lib proof::compare::payments::tests::limit::an_operator_that_notes_the_count_in_the_ledger_as_well_fails_the_look_at_each_step | K1 passes
+ok   PROOF-1289 | PIPE-COUNTS-WITHOUT-LIMIT | proof-compare expiry_runs_alike_under_the_rules_versions_4_and_5 | suite oracle, scale fast: FAILED
+ok   PROOF-1289 | PIPE-COUNTS-WITHOUT-LIMIT | proof-compare l1_runs_alike_under_the_rules_versions_4_and_5 | suite oracle, scale fast: FAILED
+ok   PROOF-1289 | ORACLE-COUNTS-WITHOUT-LIMIT | proof-compare expiry_runs_alike_under_the_rules_versions_4_and_5 | suite oracle, scale fast: FAILED
+ok   PROOF-1289 | ORACLE-COUNTS-WITHOUT-LIMIT | proof-compare l1_runs_alike_under_the_rules_versions_4_and_5 | suite oracle, scale fast: FAILED
+ok   PROOF-1289 | SHORT-TERM | lib proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term | L1-versions-4-5
+ok   PROOF-1289 | EQUAL-PIPE | lib proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions | expiry-versions-4-5: suite oracle, scale fast: passed
+ok   PROOF-1289 | EQUAL-ORACLE | lib proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions | expiry-versions-4-5: suite oracle, scale fast: passed
+ok   PROOF-1290 | EQUAL-PIPE | lib proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5 | a difference
+ok   PROOF-1290 | EQUAL-ORACLE | lib proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5 | a difference
+ok   PROOF-1290 | EQUAL-PIPE | proof-compare the_program_a_user_runs_takes_the_limit_of_k1_at_version_5_and_so_fails_the_comparison_of_the_versions | a difference
+ok   PROOF-1290 | EQUAL-ORACLE | proof-compare the_program_a_user_runs_takes_the_limit_of_k1_at_version_5_and_so_fails_the_comparison_of_the_versions | a difference
+ok   PROOF-1294 | LIMIT-FREE | lib proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it | assertion `left == right` failed
+ok   PROOF-1294 | NO-REQUIRED | lib proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it | assertion `left == right` failed
+ok   the arm of EdgeStream | WRITE-FEES | lib proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings | assertion `left == right` failed: late_fee_first = 3000
+ok   the arm of EdgeStream | WRITE-HOLDS | lib proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings | assertion `left == right` failed: hold_days = 7
+ok   PROOF-1067 | NO-FEE | late_fee at_version_5_the_last_statement_asks_for_the_late_fee_as_well | assertion `left == right` failed
+ok   PROOF-1068 | FIRST-DEFAULT | proof-compare a_run_of_version_5_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest | epochs compared: 25   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25)
+ok   PROOF-1068 | REPEAT-DEFAULT | proof-compare a_run_of_version_5_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest | epochs compared: 56   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47
+ok   PROOF-1234 | TERM-DEFAULT | proof-compare a_run_of_version_5_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest | epochs compared: 9   (1, 2, 3, 4, 5, 6, 7, 8, 9)
+ok   PROOF-1234 | TERM-DEFAULT | lib proof::predict::tests::the_model_of_a_manifest_of_version_5_ends_holds_by_the_term_of_the_manifest | the table under a term of three days
+ok   PROOF-1177 | FIELDS-OF-2 | lib proof::compare::tests::the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_5 | assertion `left == right` failed: bit 43
+ok   PROOF-1177 | OWED-FIRST | lib proof::compare::tests::the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_5 | assertion `left == right` failed: bit 0 and two of the owed ones
+ok   PROOF-1177 | FIELDS-OF-2 | proof-compare an_owed_bit_turned_over_in_a_kept_image_of_version_5_is_reported_under_the_same_two_names | field      payments_owed   bytes 32..38: epochs compared: 1   (11)
+ok   PROOF-1177 | OWED-FIRST | proof-compare an_owed_bit_turned_over_in_a_kept_image_of_version_5_is_reported_under_the_same_two_names | field      payments_window   bytes 32..38: epochs compared: 1   (11)
+ok   PROOF-583 | CREDITED-LEDGERS-ONLY | proof-compare a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1 | assertion `left == right` failed
+ok   PROOF-583 | CREDITED-STATEMENTS-ONLY | proof-compare a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end | assertion `left == right` failed
+ok   PROOF-583 | WAITING-WITH-OWED | proof-compare a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end | assertion `left == right` failed
+ok   PROOF-584 | DUE-WITHOUT-FEE | proof-compare a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1 | assertion `left == right` failed
+ok   PROOF-584 | MISSED-LEDGERS-ONLY | proof-compare a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1 | assertion `left == right` failed
+ok   PROOF-584 | MISSED-STATEMENTS-ONLY | proof-compare a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end | assertion `left == right` failed
+ok   PROOF-1055 | FEES-LEDGERS-ONLY | proof-compare a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1 | assertion `left == right` failed
+ok   PROOF-1055 | FEES-STATEMENTS-ONLY | proof-compare a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end | assertion `left == right` failed
+ok   PROOF-1052 | LATE-FEE-0 | proof-compare the_statements_of_the_fee_cases_at_version_5_print_the_late_fees_and_the_totals_of_the_year_the_rules_state | assertion `left == right` failed: statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, 
+ok   PROOF-1053 | YEAR-OF-ONE | proof-compare the_statements_of_the_fee_cases_at_version_5_print_the_late_fees_and_the_totals_of_the_year_the_rules_state | assertion `left == right` failed: statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, 
+ok   the pinned digest | PIPE-ONE-MORE | proof-matrix limits::a_run_of_hostile_limits_prints_the_digest_held_here | failed: EgressRecords: required 2562, found 2606
+without a plant, after: 41 {'ok'}
+bad 1
+exit 1
+end 2026-12-31 22:36:46 suspends 18

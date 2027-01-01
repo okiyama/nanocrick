@@ -1,0 +1,1209 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 95 tests
+test proof::check::tests::a_rejected_checkpoint_is_no_barrier ... ok
+test proof::check::tests::a_decline_for_the_wrong_reason_passes_every_invariant ... ok
+test proof::check::tests::a_violation_carries_invariant_epoch_slot_field_and_both_values ... ok
+test proof::check::tests::a_tick_the_host_rejects_settles_nothing_and_is_a_control_record_all_the_same ... ok
+test proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short ... ok
+test proof::check::tests::a_record_that_is_no_control_record_makes_a_barrier_unclean_even_when_the_host_rejects_it ... ok
+test proof::check::tests::invariants_are_named_as_the_specs_name_them ... ok
+test proof::check::tests::a_barrier_is_clean_when_only_control_records_follow_the_last_effective_tick ... ok
+test proof::check::tests::one_table_and_the_run_parameters_are_enough_for_v1_to_v13_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::a_well_formed_stream_allows_no_recon_break_no_ignored_tick_and_no_flag ... ok
+test proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite ... ok
+test proof::check::tests::inv_029_reports_a_window_that_ends_before_it_begins_at_clean_barriers_and_others ... ok
+test proof::check::tests::a_ledger_that_claims_more_statements_than_exist_breaks_v3_alone_and_hides_no_other_fault ... ok
+test proof::check::tests::payments::a_payment_counts_until_the_first_accepted_end_of_stream ... ok
+test proof::check::tests::payments::a_version_2_ledger_that_claims_more_statements_than_exist_breaks_v3_alone ... ok
+test proof::check::tests::payments::at_version_1_a_byte_of_a_payment_field_breaks_v13_alone_and_is_named_as_reserved ... ok
+test proof::check::tests::a_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::payments::at_version_1_none_of_v19_to_v23_is_evaluated_or_skipped ... ok
+test proof::check::tests::payments::every_scale_covers_payments_and_hostile_payments ... ok
+test proof::check::tests::payments::every_scale_covers_fees_and_hostile_fees ... ok
+test proof::check::tests::payments::one_version_2_table_is_enough_for_v1_to_v13_v19_and_v20_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::payments::the_larger_scales_add_a_payment_fixture_for_each_kind_that_only_version_2_has ... ok
+test proof::check::tests::payments::payments_at_the_ends_of_every_range_are_accepted_and_taken_by_their_numbers ... ok
+test proof::check::tests::payments::the_notes_hold_the_barriers_as_well_and_version_1_has_no_payment ... ok
+test proof::check::tests::payments::v18_names_the_payment_fields_of_a_statement_that_was_already_cut ... ok
+test proof::check::tests::payments::a_version_2_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::payments::v20_says_that_no_mark_fits_when_the_table_contradicts_itself_and_names_no_cause_that_is_not_there ... ok
+test proof::check::tests::payments::v21_reports_a_payment_left_uncredited_at_a_clean_barrier_and_is_skipped_at_any_other ... ok
+test proof::check::tests::payments::v22_compares_the_ledger_with_the_payments_taken_before_the_barrier ... ok
+test proof::check::tests::payments::v22_holds_at_the_ends_of_the_ranges ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_every_statement_by_the_one_directly_before_it ... ok
+test proof::check::tests::payments::v23_reports_a_mark_that_is_gone_while_no_cycle_closed ... ok
+test proof::check::tests::payments::v3_takes_the_payments_off_the_new_balance ... ok
+test proof::check::tests::payments::v2_subtracts_the_payments_on_the_cut_statements_and_those_of_the_open_cycle ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_the_ledger_exactly_after_the_due_day_and_by_what_the_table_shows_later ... ok
+test proof::check::tests::payments::v19_reports_a_minimum_that_is_not_the_one_the_rules_give_for_the_new_balance ... ok
+test proof::check::tests::the_checker_follows_versions_1_to_5_and_says_why_it_judges_nothing_at_the_next ... FAILED
+test proof::check::tests::payments::v4_takes_the_payments_of_the_open_cycle_off_the_balance ... ok
+test proof::check::tests::payments::violations_of_v19_to_v23_carry_the_value_required_and_the_value_found ... ok
+test proof::check::tests::payments::v5_names_the_payment_fields_of_a_statement_that_is_not_cut_yet ... ok
+test proof::check::tests::the_larger_scales_add_dense_every_mutation_kind_and_the_slice ... ok
+test proof::check::tests::the_table_of_a_run_that_has_applied_nothing_breaks_no_invariant ... ok
+test proof::check::tests::v10_reports_a_declined_request_without_record_or_reason_or_with_an_unflagged_posting ... ok
+test proof::check::tests::v11_reports_an_over_cleared_flag_without_an_approved_cleared_and_exceeded_request ... ok
+test proof::check::tests::v12_reports_a_count_of_closed_days_that_does_not_follow_from_the_last_settlement ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_a_statement_by_the_due_day_the_minimum_and_the_payments_between ... ok
+test proof::check::tests::v14_covers_an_account_that_was_never_opened ... ok
+test proof::check::tests::v14_reports_an_open_to_buy_that_is_not_limit_less_balance_less_holds ... ok
+test proof::check::tests::v14_to_v16_are_skipped_by_name_unless_the_barrier_is_known_to_be_clean ... ok
+test proof::check::tests::v15_reports_provisional_figures_left_after_a_settlement ... ok
+test proof::check::tests::v17_counts_an_approved_request_whatever_its_state ... ok
+test proof::check::tests::the_checker_names_neither_the_oracle_nor_the_pipelines_own_rules ... ok
+test proof::check::tests::v17_reads_the_egress_file_only_up_to_the_images_offset ... ok
+test proof::check::tests::v16_reports_a_clearing_not_posted_and_a_decided_request_not_confirmed ... ok
+test proof::check::tests::v17_reports_an_egress_file_that_ends_before_the_images_offset ... ok
+test proof::check::tests::v17_counts_the_approved_entries_of_the_decision_log ... ok
+test proof::check::tests::v17_reports_an_approved_log_entry_past_the_last_request_at_the_auth_slot ... ok
+test proof::check::tests::v17_reports_each_approval_whose_egress_records_are_not_exactly_one ... ok
+test proof::check::tests::v18_allows_the_transitions_of_the_rules_and_reports_every_other_one ... ok
+test proof::check::tests::v1_reports_confirmed_holds_that_are_not_the_sum_of_the_holds ... ok
+test proof::check::tests::v2_reports_a_posted_balance_that_is_not_the_sum_of_the_postings ... ok
+test proof::check::tests::payments::v13_leaves_the_payment_fields_out_at_version_2_and_reports_every_byte_that_is_still_reserved ... ok
+test proof::check::tests::v4_reports_a_balance_that_is_not_the_last_statement_plus_the_open_cycle ... ok
+test proof::check::tests::v5_reaches_every_uncut_statement_and_not_only_the_next_one ... ok
+test proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted ... ok
+test proof::check::tests::v5_reports_any_byte_of_a_statement_that_is_not_cut_yet ... ok
+test proof::check::tests::v3_reports_a_cut_statement_that_is_unmarked_misnumbered_or_out_of_the_chain ... ok
+test proof::check::tests::v6_reports_a_statement_with_a_wrong_closing_or_due_day ... ok
+test proof::check::tests::v9_reports_a_posting_that_contradicts_the_clearing_or_the_state ... ok
+test proof::check::tests::without_an_effective_tick_a_barrier_is_clean_only_when_control_records_alone_precede_it ... ok
+test proof::check_cmd::tests::a_previous_image_that_is_not_of_an_earlier_epoch_is_a_usage_error ... ok
+test proof::check::tests::v18_reports_any_changed_byte_of_a_statement_that_was_already_cut ... ok
+test proof::check_cmd::tests::a_version_1_check_names_none_of_v19_to_v23_whatever_it_is_given ... ok
+test proof::check::tests::v6_takes_the_due_day_of_the_month_from_the_cycle_day_on_both_sides_of_five ... ok
+test proof::check_cmd::tests::a_violation_against_both_earlier_images_is_reported_once_and_one_against_either_is_not_lost ... ok
+test proof::check_cmd::tests::a_violation_is_a_failed_check_that_names_everything_needed_to_find_it ... ok
+test proof::check_cmd::tests::a_version_2_image_outside_a_run_directory_is_judged_by_v19_and_v20_with_v21_to_v23_named_as_skipped ... ok
+test proof::check::tests::v7_reports_a_response_on_the_wrong_side_of_the_window_base ... ok
+test proof::check_cmd::tests::an_image_outside_a_run_directory_passes_with_v14_to_v17_named_as_skipped ... ok
+test proof::check_cmd::tests::an_unclean_barrier_anywhere_in_a_well_formed_stream_is_a_failure ... ok
+test proof::check::tests::v9_reports_a_posting_of_the_right_amount_in_states_pending_and_open ... ok
+test proof::check::tests::v8_reports_a_hold_that_does_not_belong_to_an_open_approved_and_recorded_request ... ok
+test proof::check_cmd::tests::an_image_that_names_no_barrier_of_the_ingress_fails_in_a_run_directory_and_not_outside_one ... ok
+test proof::check_cmd::tests::the_previous_image_makes_v18_part_of_the_check ... ok
+test proof::check_cmd::tests::in_a_run_directory_v17_is_evaluated_and_v14_to_v16_as_the_images_own_barrier_allows ... ok
+test proof::check_cmd::tests::the_output_counts_the_clean_barriers_and_the_others ... ok
+test proof::check_cmd::tests::in_a_version_2_run_directory_v22_is_judged_at_every_barrier_and_v21_at_a_clean_one ... ok
+test proof::check_cmd::tests::v18_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names ... ok
+test proof::check_cmd::tests::v23_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names ... ok
+test proof::check::tests::v13_reports_every_reserved_byte_of_every_slot_kind_and_no_other_byte ... ok
+test proof::check::tests::payments::a_payment_credited_after_the_cut_instead_of_before_passes_every_invariant ... ok
+test proof::check::tests::payments::a_mark_lost_after_a_late_payment_is_found_by_v23_alone ... ok
+test proof::check::tests::payments::a_payment_credited_after_the_cut_instead_of_before_is_found_by_the_comparison ... ok
+test proof::check::tests::payments::a_payment_that_was_wrongly_dead_lettered_and_never_taken_breaks_v22_and_no_other_invariant ... ok
+test proof::check::tests::payments::every_invariant_holds_at_every_barrier_of_the_payment_cases ... ok
+
+failures:
+
+---- proof::check::tests::the_checker_follows_versions_1_to_5_and_says_why_it_judges_nothing_at_the_next stdout ----
+
+thread 'proof::check::tests::the_checker_follows_versions_1_to_5_and_says_why_it_judges_nothing_at_the_next' (1872951) panicked at gym/card-year/src/proof/check/tests.rs:936:5:
+assertion failed: (1..=5).all(|version| not_followed(version).is_none())
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::check::tests::the_checker_follows_versions_1_to_5_and_says_why_it_judges_nothing_at_the_next
+
+test result: FAILED. 94 passed; 1 failed; 0 ignored; 0 measured; 830 filtered out; finished in 0.25s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`
+error: 1 target failed:
+    `-p nc-gym-card --lib`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 83 tests
+test expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other ... FAILED
+test expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given ... FAILED
+test expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired ... FAILED
+test expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest ... FAILED
+test expiry::v26_is_judged_beside_an_earlier_image_and_in_a_well_formed_stream ... FAILED
+test expiry::v26_reads_the_last_step_and_not_the_barrier ... ok
+test expiry::v18_reports_any_changed_byte_of_a_cut_statement_from_version_4_on ... FAILED
+test expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too ... FAILED
+test expiry::below_version_4_v11_allows_the_state_cleared_alone ... ok
+test expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on ... FAILED
+test expiry::v28_names_the_first_wrong_field_of_an_expired_approval ... FAILED
+test expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open ... FAILED
+test expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting ... FAILED
+test expiry::below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped ... ok
+test expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on ... FAILED
+test expiry::a_table_of_arbitrary_bytes_is_reported_from_version_4_on_and_never_panics ... FAILED
+test expiry::without_an_earlier_table_neither_v29_nor_v30_is_reported ... FAILED
+test late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant ... FAILED
+test expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only ... FAILED
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... ok
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... ok
+test late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too ... FAILED
+test late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases ... FAILED
+test expiry::no_invariant_is_broken_where_holds_end_by_time ... ok
+test late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 ... FAILED
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... FAILED
+test late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean ... FAILED
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... FAILED
+test late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3 ... FAILED
+test late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are ... FAILED
+test late_fees::check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one ... ok
+test limits::a_version_5_table_of_arbitrary_bytes_is_judged_against_its_stream_and_never_panics ... FAILED
+test late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant ... FAILED
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... FAILED
+test limits::each_planted_limit_breaks_its_own_invariant_and_no_other ... FAILED
+test limits::vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1 ... FAILED
+test limits::vl1_requires_both_numbers_of_an_account_without_a_limit_to_be_0 ... FAILED
+test limits::the_bytes_40_to_45_of_auth_are_reserved_below_version_5_alone ... FAILED
+test limits::vl1_to_vl5_are_evaluated_at_an_unclean_barrier_too ... FAILED
+test limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number ... FAILED
+test limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered ... FAILED
+test limits::vl4_and_vl5_are_named_as_skipped_where_the_earlier_table_or_the_ingress_is_missing ... FAILED
+test limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle ... FAILED
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... FAILED
+test limits::vl5_does_not_take_the_counting_requests_from_the_image ... FAILED
+test overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant ... FAILED
+test limits::vl5_counts_no_record_that_the_rules_refuse ... FAILED
+test overtaken::a_mark_lost_with_its_fee_is_found_by_v23_alone_and_a_mark_lost_without_it_by_v25_too ... FAILED
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... FAILED
+test overtaken::at_version_2_the_five_bits_belong_to_the_sum_that_waits ... ok
+test overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant ... FAILED
+test overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments ... FAILED
+test overtaken::a_large_payment_out_of_turn_is_taken_like_a_small_one ... ok
+test overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers ... FAILED
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... FAILED
+test overtaken::v22_expects_payment_next_above_the_highest_number_and_not_above_the_last_one ... FAILED
+test overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier ... FAILED
+test overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds ... FAILED
+test limits::vl5_expects_what_the_records_before_the_barrier_give ... FAILED
+test version_4::a_well_formed_stream_of_version_4_allows_no_flag_no_break_and_no_ignored_tick ... ok
+test version_4::a_run_of_version_4_checks_the_epoch_it_restored ... ok
+test version_4::check_and_run_judge_a_run_of_version_4 ... ok
+test version_4::check_compares_a_run_of_version_4_with_the_latest_earlier_image_and_with_the_named_one ... ok
+test version_5::a_flipped_byte_of_a_kept_image_of_version_5_is_named_and_is_no_pass ... FAILED
+test version_4::a_kill_run_of_version_4_checks_every_epoch ... ok
+test version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before ... FAILED
+test version_4::check_judges_the_outputs_that_an_image_of_version_4_counts ... ok
+test version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it ... FAILED
+test version_5::check_and_run_refuse_a_version_above_the_last_and_judge_nothing ... ok
+test version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick ... FAILED
+test version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it ... FAILED
+test version_5::check_and_run_judge_a_run_of_version_5 ... FAILED
+test version_5::a_run_of_version_5_checks_the_epoch_it_restored ... FAILED
+test version_5::a_kill_run_of_version_5_checks_every_epoch ... FAILED
+test overtaken::a_number_is_taken_once_and_within_five_of_the_highest ... ok
+test version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one ... FAILED
+test version_5::check_judges_the_outputs_that_an_image_of_version_5_counts ... FAILED
+test overtaken::the_payments_taken_are_those_the_page_names ... ok
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone ... ok
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file ... ok
+test late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0 ... ok
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants ... ok
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures ... ok
+
+failures:
+
+---- expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other stdout ----
+
+thread 'expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other' (1873015) panicked at gym/card-year/tests/proof-check/expiry.rs:215:13:
+assertion `left == right` failed: row 0
+  left: []
+ right: [("V26", 7, "settled_s", "more than 172800", "122400")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given stdout ----
+
+thread 'expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given' (1873017) panicked at gym/card-year/tests/proof-check/expiry.rs:246:21:
+assertion `left == right` failed: epoch 1, V1
+  left: (false, true)
+ right: (true, false)
+
+---- expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired stdout ----
+
+thread 'expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired' (1873018) panicked at gym/card-year/tests/proof-check/expiry.rs:99:13:
+assertion `left == right` failed
+  left: []
+ right: [(11, "state", "2 or 4", "0")]
+
+---- expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest stdout ----
+
+thread 'expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest' (1873023) panicked at gym/card-year/tests/proof-check/expiry.rs:306:9:
+assertion `left == right` failed
+  left: []
+ right: [(7, "settled_s")]
+
+---- expiry::v26_is_judged_beside_an_earlier_image_and_in_a_well_formed_stream stdout ----
+
+thread 'expiry::v26_is_judged_beside_an_earlier_image_and_in_a_well_formed_stream' (1873022) panicked at gym/card-year/tests/proof-check/expiry.rs:341:9:
+assertion `left == right` failed
+  left: []
+ right: [("V26", 7, "settled_s", "more than 172800", "122400")]
+
+---- expiry::v18_reports_any_changed_byte_of_a_cut_statement_from_version_4_on stdout ----
+
+thread 'expiry::v18_reports_any_changed_byte_of_a_cut_statement_from_version_4_on' (1873021) panicked at gym/card-year/tests/proof-check/expiry.rs:152:13:
+byte 0: []
+
+---- expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too stdout ----
+
+thread 'expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too' (1873025) panicked at gym/card-year/tests/proof-check/expiry.rs:451:13:
+assertion `left == right` failed: V1
+  left: (false, true)
+ right: (true, false)
+
+---- expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on stdout ----
+
+thread 'expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on' (1873019) panicked at gym/card-year/tests/proof-check/expiry.rs:593:9:
+assertion `left == right` failed
+  left: []
+ right: [(V(18), 9, "state")]
+
+---- expiry::v28_names_the_first_wrong_field_of_an_expired_approval stdout ----
+
+thread 'expiry::v28_names_the_first_wrong_field_of_an_expired_approval' (1873027) panicked at gym/card-year/tests/proof-check/expiry.rs:389:13:
+assertion `left == right` failed: 0001
+  left: []
+ right: [("V28", 7, "legs", "bit 0 set", "2")]
+
+---- expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open stdout ----
+
+thread 'expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open' (1873028) panicked at gym/card-year/tests/proof-check/expiry.rs:425:13:
+assertion `left == right` failed: OPEN to 4 at 727199
+  left: [0, 0]
+ right: [1, 0]
+
+---- expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting stdout ----
+
+thread 'expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting' (1873026) panicked at gym/card-year/tests/proof-check/expiry.rs:370:21:
+assertion `left == right` failed: state 0, posted 0, flags 4
+  left: []
+ right: [(7, "flags")]
+
+---- expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on stdout ----
+
+thread 'expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on' (1873011) panicked at gym/card-year/tests/proof-check/expiry.rs:578:13:
+V1: []
+
+---- expiry::a_table_of_arbitrary_bytes_is_reported_from_version_4_on_and_never_panics stdout ----
+
+thread 'expiry::a_table_of_arbitrary_bytes_is_reported_from_version_4_on_and_never_panics' (1873012) panicked at gym/card-year/tests/proof-check/expiry.rs:628:13:
+assertion failed: run.judge(&image, Some(&previous)).violations.len() > 50
+
+---- expiry::without_an_earlier_table_neither_v29_nor_v30_is_reported stdout ----
+
+thread 'expiry::without_an_earlier_table_neither_v29_nor_v30_is_reported' (1873029) panicked at gym/card-year/tests/proof-check/expiry.rs:266:13:
+assertion `left == right` failed
+  left: []
+ right: [(7, "settled_s")]
+
+---- late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant stdout ----
+
+thread 'late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant' (1873034) panicked at gym/card-year/tests/proof-check/late_fees.rs:102:13:
+assertion `left == right` failed: F4, 25.1.
+  left: []
+ right: [("V25", 3, "cycle_late_fee", "2500", "3000")]
+
+---- expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only stdout ----
+
+thread 'expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only' (1873020) panicked at gym/card-year/tests/proof-check/expiry.rs:136:17:
+assertion `left == right` failed: version 5, 0 to 5
+  left: []
+ right: [(9, "state")]
+
+---- late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too stdout ----
+
+thread 'late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too' (1873036) panicked at gym/card-year/tests/proof-check/late_fees.rs:223:9:
+assertion `left == right` failed: the barrier is unclean
+  left: (false, true)
+ right: (true, true)
+
+---- late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases stdout ----
+
+thread 'late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases' (1873049) panicked at gym/card-year/tests/proof-check/late_fees.rs:51:21:
+assertion `left == right` failed: F0, epoch 1, V1
+  left: (false, true)
+ right: (true, false)
+
+---- late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 stdout ----
+
+thread 'late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25' (1873051) panicked at gym/card-year/tests/proof-check/late_fees.rs:75:17:
+assertion `left == right` failed: V1
+  left: (false, true)
+ right: (true, false)
+
+---- late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field stdout ----
+
+thread 'late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field' (1873058) panicked at gym/card-year/tests/proof-check/late_fees.rs:375:17:
+assertion `left == right` failed: slot 3 byte 28
+  left: []
+ right: [(3, "reserved")]
+
+---- late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean stdout ----
+
+thread 'late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean' (1873061) panicked at gym/card-year/tests/proof-check/late_fees.rs:258:13:
+assertion `left != right` failed: V14: a clean barrier
+  left: []
+ right: []
+
+---- late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement stdout ----
+
+thread 'late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement' (1873062) panicked at gym/card-year/tests/proof-check/late_fees.rs:356:13:
+assertion `left == right` failed: -1, 3000
+  left: []
+ right: [(6, "minimum_due")]
+
+---- late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3 stdout ----
+
+thread 'late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3' (1873063) panicked at gym/card-year/tests/proof-check/late_fees.rs:282:13:
+slot 5: []
+
+---- late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are stdout ----
+
+thread 'late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are' (1873067) panicked at gym/card-year/tests/proof-check/late_fees.rs:296:9:
+assertion `left == right` failed
+  left: ([], [])
+ right: ([], [(3, "cycle_late_fee")])
+
+---- limits::a_version_5_table_of_arbitrary_bytes_is_judged_against_its_stream_and_never_panics stdout ----
+
+thread 'limits::a_version_5_table_of_arbitrary_bytes_is_judged_against_its_stream_and_never_panics' (1873081) panicked at gym/card-year/tests/proof-check/limits.rs:464:9:
+epoch 2
+
+---- late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant stdout ----
+
+thread 'late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant' (1873035) panicked at gym/card-year/tests/proof-check/late_fees.rs:117:9:
+assertion `left == right` failed
+  left: []
+ right: [("V24", 13, "late_fee", "4100", "3000")]
+
+---- late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle stdout ----
+
+thread 'late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle' (1873078) panicked at gym/card-year/tests/proof-check/late_fees.rs:312:13:
+assertion `left == right` failed
+  left: ([], [], [])
+ right: ([(3, "posted_balance")], [(6, "new_balance")], [])
+
+---- limits::each_planted_limit_breaks_its_own_invariant_and_no_other stdout ----
+
+thread 'limits::each_planted_limit_breaks_its_own_invariant_and_no_other' (1873082) panicked at gym/card-year/tests/proof-check/limits.rs:126:9:
+assertion `left == right` failed: row 0
+  left: []
+ right: [("VL1", 1, "limit_next", "0", "1")]
+
+---- limits::vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1 stdout ----
+
+thread 'limits::vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1' (1873087) panicked at gym/card-year/tests/proof-check/limits.rs:81:13:
+assertion `left == right` failed: K2, epoch 1
+  left: []
+ right: ["VL1", "VL2", "VL3", "VL5"]
+
+---- limits::vl1_requires_both_numbers_of_an_account_without_a_limit_to_be_0 stdout ----
+
+thread 'limits::vl1_requires_both_numbers_of_an_account_without_a_limit_to_be_0' (1873086) panicked at gym/card-year/tests/proof-check/limits.rs:138:13:
+assertion `left == right` failed: slot 1: 1, 0
+  left: []
+ right: [("VL1", 1, "cycle_requests", "0", "1")]
+
+---- limits::the_bytes_40_to_45_of_auth_are_reserved_below_version_5_alone stdout ----
+
+thread 'limits::the_bytes_40_to_45_of_auth_are_reserved_below_version_5_alone' (1873083) panicked at gym/card-year/tests/proof-check/limits.rs:439:17:
+assertion `left == right` failed: version 5
+  left: []
+ right: [("V13", 1, "reserved", "0", "0x01 at byte 6")]
+
+---- limits::vl1_to_vl5_are_evaluated_at_an_unclean_barrier_too stdout ----
+
+thread 'limits::vl1_to_vl5_are_evaluated_at_an_unclean_barrier_too' (1873088) panicked at gym/card-year/tests/proof-check/limits.rs:305:5:
+assertion `left == right` failed
+  left: ([], [])
+ right: (["VL1", "VL2", "VL3", "VL4", "VL5"], [])
+
+---- limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number stdout ----
+
+thread 'limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number' (1873090) panicked at gym/card-year/tests/proof-check/limits.rs:174:5:
+assertion `left == right` failed
+  left: []
+ right: [("VL3", 1, "request_limit", "not 0, as request 5 has code 5", "0")]
+
+---- limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered stdout ----
+
+thread 'limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered' (1873089) panicked at gym/card-year/tests/proof-check/limits.rs:158:5:
+assertion `left == right` failed
+  left: []
+ right: [("VL2", 1, "cycle_requests", "at most 5", "6")]
+
+---- limits::vl4_and_vl5_are_named_as_skipped_where_the_earlier_table_or_the_ingress_is_missing stdout ----
+
+thread 'limits::vl4_and_vl5_are_named_as_skipped_where_the_earlier_table_or_the_ingress_is_missing' (1873091) panicked at gym/card-year/tests/proof-check/limits.rs:409:9:
+assertion `left == right` failed
+  left: ([], [])
+ right: (["VL1", "VL2", "VL3"], [("VL4", "no image of an earlier epoch"), ("VL5", "no ingress")])
+
+---- limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle stdout ----
+
+thread 'limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle' (1873096) panicked at gym/card-year/tests/proof-check/limits.rs:205:5:
+assertion `left == right` failed
+  left: []
+ right: [("VL4", 1, "request_limit", "2", "3")]
+
+---- late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before stdout ----
+
+thread 'late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before' (1873066) panicked at gym/card-year/tests/proof-check/late_fees.rs:151:13:
+assertion `left == right` failed: another fee
+  left: []
+ right: [(13, "late_fee")]
+
+---- limits::vl5_does_not_take_the_counting_requests_from_the_image stdout ----
+
+thread 'limits::vl5_does_not_take_the_counting_requests_from_the_image' (1873098) panicked at gym/card-year/tests/proof-check/limits.rs:287:5:
+assertion `left == right` failed
+  left: []
+ right: [("VL5", 1, "cycle_requests", "2", "1")]
+
+---- overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant stdout ----
+
+thread 'overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant' (1873103) panicked at gym/card-year/tests/proof-check/overtaken.rs:226:13:
+assertion `left == right` failed: T2
+  left: []
+ right: [("V22", 3, "payments_window", "-8000", "0")]
+
+---- limits::vl5_counts_no_record_that_the_rules_refuse stdout ----
+
+thread 'limits::vl5_counts_no_record_that_the_rules_refuse' (1873097) panicked at gym/card-year/tests/proof-check/limits.rs:366:13:
+assertion `left == right` failed: before the opening
+  left: 0
+ right: 1
+
+---- overtaken::a_mark_lost_with_its_fee_is_found_by_v23_alone_and_a_mark_lost_without_it_by_v25_too stdout ----
+
+thread 'overtaken::a_mark_lost_with_its_fee_is_found_by_v23_alone_and_a_mark_lost_without_it_by_v25_too' (1873104) panicked at gym/card-year/tests/proof-check/overtaken.rs:254:9:
+assertion `left == right` failed
+  left: []
+ right: [("V23", 3, "past_due", "1, as at the earlier barrier of the same cycle", "0")]
+
+---- late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements stdout ----
+
+thread 'late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements' (1873077) panicked at gym/card-year/tests/proof-check/late_fees.rs:178:13:
+assertion `left == right` failed: a cent less
+  left: []
+ right: [(3, "cycle_late_fee", "4100")]
+
+---- overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant stdout ----
+
+thread 'overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant' (1873108) panicked at gym/card-year/tests/proof-check/overtaken.rs:204:13:
+assertion `left == right` failed: T1, 6000
+  left: []
+ right: [("V22", 3, "payments_owed", "0", "1"), ("V22", 3, "payments_window", "6000", "0")]
+
+---- overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments stdout ----
+
+thread 'overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments' (1873110) panicked at gym/card-year/tests/proof-check/overtaken.rs:105:21:
+assertion `left == right` failed: T1, epoch 1, V21
+  left: (false, true)
+ right: (true, false)
+
+---- overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers stdout ----
+
+thread 'overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers' (1873112) panicked at gym/card-year/tests/proof-check/overtaken.rs:157:13:
+assertion failed: report.evaluated.contains(&Invariant::V(21))
+
+---- late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too stdout ----
+
+thread 'late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too' (1873053) panicked at gym/card-year/tests/proof-check/late_fees.rs:204:13:
+assertion `left == right` failed
+  left: []
+ right: [(19, "late_fee")]
+
+---- overtaken::v22_expects_payment_next_above_the_highest_number_and_not_above_the_last_one stdout ----
+
+thread 'overtaken::v22_expects_payment_next_above_the_highest_number_and_not_above_the_last_one' (1873113) panicked at gym/card-year/tests/proof-check/overtaken.rs:238:9:
+assertion `left == right` failed
+  left: []
+ right: [("V22", 3, "payment_next", "2", "1")]
+
+---- overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier stdout ----
+
+thread 'overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier' (1873114) panicked at gym/card-year/tests/proof-check/overtaken.rs:126:17:
+assertion `left == right` failed: 10 January, bit 0
+  left: []
+ right: [("V22", 3, "payments_owed", "0", "1")]
+
+---- overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds stdout ----
+
+thread 'overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds' (1873115) panicked at gym/card-year/tests/proof-check/overtaken.rs:144:17:
+assertion `left == right` failed: T1, 1
+  left: []
+ right: [("V22", 3, "payments_owed", "0", "1")]
+
+---- limits::vl5_expects_what_the_records_before_the_barrier_give stdout ----
+
+thread 'limits::vl5_expects_what_the_records_before_the_barrier_give' (1873101) panicked at gym/card-year/tests/proof-check/limits.rs:271:21:
+assertion `left == right` failed: overtaken, as K8, epoch 1
+  left: []
+ right: [("VL5", 1, "request_limit", "0", "1")]
+
+---- version_5::a_flipped_byte_of_a_kept_image_of_version_5_is_named_and_is_no_pass stdout ----
+
+thread 'version_5::a_flipped_byte_of_a_kept_image_of_version_5_is_named_and_is_no_pass' (1873163) panicked at gym/card-year/tests/proof-check/version_5.rs:57:5:
+epoch      15
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+barriers   16 clean, 0 not
+violations 0
+judged     the state at epoch 15, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+
+---- version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before stdout ----
+
+thread 'version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before' (1873210) panicked at gym/card-year/tests/proof-check/version_5.rs:152:9:
+assertion `left == right` failed: card-year: run: --apply-rules excludes --keep-images
+
+  left: Some(64)
+ right: Some(0)
+
+---- version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it stdout ----
+
+thread 'version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it' (1873221) panicked at gym/card-year/tests/proof-check/version_5.rs:67:9:
+assertion `left == right` failed: card-year: run: --apply-rules excludes --keep-images
+
+  left: Some(64)
+ right: Some(0)
+
+---- version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick stdout ----
+
+thread 'version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick' (1873212) panicked at gym/card-year/tests/proof-check/version_4.rs:226:9:
+assertion `left == right` failed: epoch      16
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+violations 0
+judged     the state at epoch 16, one image alone; the outputs of its run are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(1)
+
+---- version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it stdout ----
+
+thread 'version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it' (1873265) panicked at gym/card-year/tests/proof-check/version_5.rs:67:9:
+assertion `left == right` failed: card-year: run: --apply-rules excludes --keep-images
+
+  left: Some(64)
+ right: Some(0)
+
+---- version_5::check_and_run_judge_a_run_of_version_5 stdout ----
+
+thread 'version_5::check_and_run_judge_a_run_of_version_5' (1873225) panicked at gym/card-year/tests/proof-check/version_4.rs:60:5:
+assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+rules      5
+stream     405 records, 16 epochs, 91 ticks
+start      fresh
+responses  NONE:0 APPROVED:57 DECLINED_FUNDS:4 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:60 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:47 DECLINED:64 EXPIRED:10
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 4 cut
+balances   280476 posted, 0 held
+payments   0 credited, 0 waiting
+minimums   10000 due, 0 missed
+fees       0 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     57 records  07baa87d5f07de95e9849ad52a7632580f7eae8de92ffcdf1f5642324dd9b198
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 16, 77824 bytes  07c3cc742fd2fe66f9187963a04bc31eb0d2e7784b0eae2b688e1b6a2658cea2
+checked    0 of 16 epochs incomplete, exit 2
+kept       16 of 16 images
+digest     458addb024938e140e78a60ba925f773b1fe85484e9731cdff1aff6b244a4d59
+not done: invariants were asked for at 16 epochs and checked at 0; V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- version_5::a_run_of_version_5_checks_the_epoch_it_restored stdout ----
+
+thread 'version_5::a_run_of_version_5_checks_the_epoch_it_restored' (1873202) panicked at gym/card-year/tests/proof-check/version_4.rs:168:5:
+assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+rules      5
+stream     405 records, 16 epochs, 91 ticks
+start      resumed from epoch 8 at record 204
+responses  NONE:0 APPROVED:57 DECLINED_FUNDS:4 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:60 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:47 DECLINED:64 EXPIRED:10
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 4 cut
+balances   280476 posted, 0 held
+payments   0 credited, 0 waiting
+minimums   10000 due, 0 missed
+fees       0 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     57 records  07baa87d5f07de95e9849ad52a7632580f7eae8de92ffcdf1f5642324dd9b198
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 16, 77824 bytes  07c3cc742fd2fe66f9187963a04bc31eb0d2e7784b0eae2b688e1b6a2658cea2
+checked    0 of 16 epochs incomplete, exit 2
+digest     458addb024938e140e78a60ba925f773b1fe85484e9731cdff1aff6b244a4d59
+not done: invariants were asked for at 16 epochs and checked at 0; V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(1)
+
+---- version_5::a_kill_run_of_version_5_checks_every_epoch stdout ----
+
+thread 'version_5::a_kill_run_of_version_5_checks_every_epoch' (1873176) panicked at gym/card-year/tests/proof-check/version_4.rs:98:5:
+assertion `left == right` failed: --kill-at commit:9:after:-@1,2,1/b2/r1/v0+23,250,0x62066530bfa1767c  # life 0: drew commit, cached, survivor 9
+--kill-at source:14:340:-@1,2,1/b2/r16/v1+368,297,0x944d36f0c2f1b843  # life 1: drew source, survivor 13
+--kill-at finish@1,1,1,1/b1/r1/v1+240,41,0xdaa3ccdcd4372364  # life 2: finish
+identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+rules      5
+stream     405 records, 16 epochs, 91 ticks
+start      resumed from epoch 13 at record 337
+responses  NONE:0 APPROVED:57 DECLINED_FUNDS:4 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:60 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:47 DECLINED:64 EXPIRED:10
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 4 cut
+balances   280476 posted, 0 held
+payments   0 credited, 0 waiting
+minimums   10000 due, 0 missed
+fees       0 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     57 records  07baa87d5f07de95e9849ad52a7632580f7eae8de92ffcdf1f5642324dd9b198
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 16, 77824 bytes  07c3cc742fd2fe66f9187963a04bc31eb0d2e7784b0eae2b688e1b6a2658cea2
+checked    0 of 16 epochs incomplete, exit 2
+digest     458addb024938e140e78a60ba925f773b1fe85484e9731cdff1aff6b244a4d59
+not done: the invariants of 0 of 16 epochs were checked
+not done: V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one stdout ----
+
+thread 'version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one' (1873236) panicked at gym/card-year/tests/proof-check/version_4.rs:136:13:
+assertion `left == right` failed: epoch      61
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+barriers   61 clean, 0 not
+violations 0
+judged     the state at epoch 61, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- version_5::check_judges_the_outputs_that_an_image_of_version_5_counts stdout ----
+
+thread 'version_5::check_judges_the_outputs_that_an_image_of_version_5_counts' (1873272) panicked at gym/card-year/tests/proof-check/version_4.rs:185:5:
+assertion `left == right` failed: epoch      16
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+barriers   16 clean, 0 not
+violations 0
+judged     the state at epoch 16, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+
+failures:
+    expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on
+    expiry::a_table_of_arbitrary_bytes_is_reported_from_version_4_on_and_never_panics
+    expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other
+    expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given
+    expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired
+    expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on
+    expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only
+    expiry::v18_reports_any_changed_byte_of_a_cut_statement_from_version_4_on
+    expiry::v26_is_judged_beside_an_earlier_image_and_in_a_well_formed_stream
+    expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest
+    expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too
+    expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting
+    expiry::v28_names_the_first_wrong_field_of_an_expired_approval
+    expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open
+    expiry::without_an_earlier_table_neither_v29_nor_v30_is_reported
+    late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant
+    late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant
+    late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too
+    late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases
+    late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25
+    late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too
+    late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field
+    late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean
+    late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement
+    late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3
+    late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before
+    late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are
+    late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements
+    late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle
+    limits::a_version_5_table_of_arbitrary_bytes_is_judged_against_its_stream_and_never_panics
+    limits::each_planted_limit_breaks_its_own_invariant_and_no_other
+    limits::the_bytes_40_to_45_of_auth_are_reserved_below_version_5_alone
+    limits::vl1_requires_both_numbers_of_an_account_without_a_limit_to_be_0
+    limits::vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1
+    limits::vl1_to_vl5_are_evaluated_at_an_unclean_barrier_too
+    limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered
+    limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number
+    limits::vl4_and_vl5_are_named_as_skipped_where_the_earlier_table_or_the_ingress_is_missing
+    limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle
+    limits::vl5_counts_no_record_that_the_rules_refuse
+    limits::vl5_does_not_take_the_counting_requests_from_the_image
+    limits::vl5_expects_what_the_records_before_the_barrier_give
+    overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant
+    overtaken::a_mark_lost_with_its_fee_is_found_by_v23_alone_and_a_mark_lost_without_it_by_v25_too
+    overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant
+    overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments
+    overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers
+    overtaken::v22_expects_payment_next_above_the_highest_number_and_not_above_the_last_one
+    overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier
+    overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds
+    version_5::a_flipped_byte_of_a_kept_image_of_version_5_is_named_and_is_no_pass
+    version_5::a_kill_run_of_version_5_checks_every_epoch
+    version_5::a_run_of_version_5_checks_the_epoch_it_restored
+    version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before
+    version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick
+    version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it
+    version_5::check_and_run_judge_a_run_of_version_5
+    version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one
+    version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it
+    version_5::check_judges_the_outputs_that_an_image_of_version_5_counts
+
+test result: FAILED. 23 passed; 60 failed; 0 ignored; 0 measured; 29 filtered out; finished in 27.34s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-check`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-check`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+
+running 40 tests
+test expiry::a_statement_of_version_4_has_the_line_of_version_3 ... ok
+test expiry::the_default_directory_name_of_a_mutated_stream_of_version_4_hashes_the_version_before_the_mutations ... ok
+test expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end ... ok
+test expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds ... ok
+test expiry::the_payment_and_fee_counts_of_version_4_are_sums_without_the_owed_numbers ... ok
+test expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand ... ok
+test expiry::the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold ... ok
+test expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists ... ok
+test fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists ... ok
+test expiry::the_default_directory_name_of_version_4_hashes_its_settings_and_its_own_version_line ... ok
+test fees::a_fee_flag_below_version_3_is_refused_whatever_stream_the_directory_holds ... ok
+test expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand ... FAILED
+test fees::a_statement_of_version_3_shows_the_fee_the_total_and_the_greater_amount_before_the_mark ... ok
+test change::a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left ... FAILED
+test expiry::a_manifest_and_the_output_of_a_run_record_the_version_that_the_run_follows ... ok
+test expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand ... ok
+test fees::every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_3 ... ok
+test fees::a_run_of_a_worked_example_prints_the_sums_of_the_page ... ok
+test fees::every_command_names_the_unknown_version_of_a_manifest_with_the_lines_of_version_4 ... ok
+test expiry::the_world_expiry_is_the_stream_of_the_set ... ok
+test expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next ... ok
+test expiry::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_4_too ... ok
+test fees::the_counts_of_version_3_leave_the_owed_numbers_out_and_add_the_line_of_the_fees ... ok
+test fees::the_default_directory_name_of_a_mutated_stream_of_version_3_hashes_the_version_before_the_mutations ... ok
+test fees::the_default_directory_name_of_version_3_hashes_its_own_version_line ... ok
+test fees::the_refusal_of_a_rules_version_names_the_five_that_exist ... ok
+test fees::the_set_and_the_flags_give_the_version_and_the_amounts_wherever_they_stand ... ok
+test fees::a_statement_that_is_cut_in_the_year_after_its_closing_day_counts_in_the_year_of_the_closing_day ... ok
+test fees::the_usage_text_names_the_versions_the_sets_and_both_amounts_of_a_late_fee ... ok
+test expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end ... ok
+test fees::report_prints_the_statements_of_f0_and_f22_as_the_page_has_them ... ok
+test expiry::generate_and_run_make_a_stream_of_version_4_that_states_its_defaults ... ok
+test fees::generate_and_run_make_a_stream_of_version_3_with_the_default_amounts ... ok
+test fees::purchases_payments_and_fees_account_for_the_posted_balances_of_every_fee_case ... ok
+test fees::the_total_of_a_year_runs_on_past_the_twelfth_statement_of_the_account ... ok
+test fees::fees_this_year_adds_up_the_fees_of_the_account_by_the_year_of_the_closing_day ... ok
+test fees::below_version_3_no_line_names_a_late_fee_or_a_total_of_fees ... ok
+test expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1 ... ok
+test fees::run_with_another_rules_version_than_that_of_the_directory_is_refused_at_version_3_too ... ok
+test fees::a_finished_run_of_version_3_prints_what_its_files_say_and_the_digest_of_version_1 ... ok
+
+failures:
+
+---- expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand stdout ----
+
+thread 'expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand' (1873402) panicked at gym/card-year/tests/proof-core/expiry.rs:451:5:
+assertion `left == right` failed
+  left: "statement account 0 cycle 0 closed 2028-01-10 due 2028-02-05 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 4100\nstatement account 0 cycle 1 closed 2028-02-10 due 2028-03-05 previous 600000 purchases 50000 in 1 postings, new balance 650000, payments 3000, minimum due 9500, late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE\n"
+ right: "statement account 0 cycle 0 closed 2028-01-10 due 2028-02-02 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 4100\nstatement account 0 cycle 1 closed 2028-02-10 due 2028-03-04 previous 600000 purchases 50000 in 1 postings, new balance 650000, payments 3000, minimum due 9500, late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- change::a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left stdout ----
+
+thread 'change::a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left' (1873396) panicked at gym/card-year/tests/proof-core/change.rs:444:9:
+assertion `left == right` failed:  --apply-rules 4 --stop-at-epoch 10
+  left: (Some(2), "not done: invariants were asked for at 41 epochs and checked at 10; V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone\n")
+ right: (Some(2), "not done: invariants were asked for at 41 epochs and checked at 10; the run was told to stop at epoch 10\n")
+
+
+failures:
+    change::a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left
+    expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand
+
+test result: FAILED. 38 passed; 2 failed; 0 ignored; 0 measured; 260 filtered out; finished in 6.90s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-core`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-core`

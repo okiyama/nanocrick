@@ -1,0 +1,1190 @@
+262e81e3 Merge commit 'a58113c7' of cc/v4 into cc/v5-m4: the checker, the reports and the comparison at rules version 4, under version 5
+ M ../../docs/intent/gym/card-year/proof/proof-design.md
+ M README.md
+ M oracle/tests/late_fee.rs
+ M src/proof/compare.rs
+ M src/proof/compare/fakes.rs
+ M src/proof/compare/payments.rs
+ M src/proof/compare/payments/tests.rs
+ M src/proof/compare/payments/tests/expiry.rs
+ M src/proof/compare/payments/tests/worked.rs
+ M src/proof/compare/payments/worked.rs
+ M src/proof/compare/tests.rs
+ M src/proof/fixtures.rs
+ M src/proof/predict/tests.rs
+ M tests/proof-compare.rs
+ M tests/proof-matrix.rs
+?? src/proof/compare/payments/limit.rs
+?? src/proof/compare/payments/limits.rs
+?? src/proof/compare/payments/tests/limit.rs
+?? tests/proof-matrix/limits.rs
+start 2026-12-31 22:04:24 suspends 18 load 4.90 8.01 11.33
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: unused import: `limit_set`
+  --> gym/card-year/src/proof/compare/payments.rs:19:68
+   |
+19 | use crate::wire::record::{account_open, checkpoint, end_of_stream, limit_set, payment, reseal, tick, to_bytes};
+   |                                                                    ^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variant `WithoutLimit` is never constructed
+   --> gym/card-year/src/proof/compare/payments.rs:922:5
+    |
+899 | enum EdgeCase {
+    |      -------- variant in this enum
+...
+922 |     WithoutLimit(&'static str),
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `EXPIRY_WITHOUT_LIMIT` is never used
+   --> gym/card-year/src/proof/compare/payments.rs:940:7
+    |
+940 | const EXPIRY_WITHOUT_LIMIT: &str = "expiry-versions-4-5";
+    |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib test) generated 3 warnings (run `cargo fix --lib -p nc-gym-card --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (/home/julian/Projects/nanocrick-v5/target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 95 tests
+test proof::compare::payments::tests::limit::a_digest_of_the_page_fails_on_one_other_byte_of_its_table_and_on_no_table ... FAILED
+test proof::compare::payments::tests::limit::a_limit_and_request_numbers_above_32_767_are_counted_by_both_programs ... FAILED
+test proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5 ... FAILED
+test proof::check::tests::v14_reports_an_open_to_buy_that_is_not_limit_less_balance_less_holds ... ok
+test proof::compare::payments::tests::limit::an_operator_that_notes_the_count_in_the_ledger_as_well_fails_the_look_at_each_step ... FAILED
+test proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other ... FAILED
+test proof::compare::payments::tests::limit::each_limit_example_has_as_many_stated_values_as_the_page ... FAILED
+test proof::compare::payments::tests::every_case_has_an_hourly_tick_and_a_checkpoint_a_day_but_for_the_ticks_p8_and_p21_leave_out ... ok
+test proof::compare::payments::tests::every_case_is_the_stream_of_the_worked_example_but_for_what_the_table_names ... ok
+test proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it ... FAILED
+test proof::compare::payments::tests::limit::every_limit_case_is_the_stream_the_page_describes ... FAILED
+test proof::compare::payments::tests::limit::every_limit_stream_is_written_with_the_term_of_its_example_and_the_start_checks_accept_it ... FAILED
+test proof::barriers::tests::a_case_that_panics_fails_the_suite_by_name_with_the_message_and_every_other_case_is_run ... ok
+test proof::compare::payments::tests::limit::the_limit_cases_are_the_42_examples_of_the_page_with_records_of_their_own ... FAILED
+test proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other ... FAILED
+test proof::compare::payments::tests::limit::the_limit_cases_y1_and_y16_hold_every_digest_of_the_page_and_no_other_case_has_one ... FAILED
+test proof::compare::payments::tests::limit::the_malformed_limit_sets_of_k28_differ_from_a_good_one_in_the_one_byte_the_page_names ... FAILED
+test proof::compare::payments::tests::limit::the_oracle_gives_every_value_number_and_digest_stated_for_every_limit_case ... FAILED
+test proof::compare::payments::tests::p19_a_credit_balance_can_be_spent_beyond_the_credit_limit ... ok
+test proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings ... FAILED
+test proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions ... FAILED
+test proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself ... FAILED
+test proof::compare::payments::tests::limit::a_run_that_differs_from_the_oracle_fails_its_limit_case ... FAILED
+test proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies ... FAILED
+test proof::compare::payments::tests::limit::each_program_is_held_to_the_limit_cases_by_itself ... FAILED
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_release_and_long_those_of_the_late_clearings ... ok
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_late_fees ... ok
+test proof::compare::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_are_reported ... ok
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_five_streams_of_the_fast_tier ... ok
+test proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone ... FAILED
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_limits_and_release_and_long_those_of_each_new_mutation_kind ... FAILED
+test proof::compare::tests::the_release_and_long_scales_add_every_hostile_kind_and_dense_hostile ... ok
+test proof::compare::worlds::tests::every_case_over_every_barrier_of_a_world_set_requires_the_savepoints_of_its_days ... ok
+test proof::compare::worlds::tests::the_release_and_long_scales_compare_every_barrier_of_slice_under_three_further_seeds ... ok
+test proof::kills::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_run ... ok
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments ... FAILED
+test proof::compare::tests::the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_5 ... ok
+test proof::matrix::tests::a_cell_that_ends_with_an_error_fails_with_the_text_of_the_error ... ok
+test proof::kills::tests::a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id ... ok
+test proof::parent::tests::a_life_has_300_seconds_of_quiet_at_scale_fast_and_the_conformance_limit_from_the_command ... ok
+test proof::parent::tests::a_life_limit_that_a_case_demands_takes_the_place_of_that_of_the_scale ... ok
+test proof::matrix::tests::a_cell_that_panics_is_a_failed_case_with_the_message_and_the_other_cells_are_judged ... ok
+test proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term ... FAILED
+test proof::predict::tests::the_oracle_is_given_every_parameter_the_rules_version_among_them ... ok
+test proof::compare::worlds::tests::a_run_that_panics_on_its_own_thread_ends_the_case_with_the_message ... ok
+test proof::compare::payments::tests::worked::each_of_the_five_owed_bits_turned_over_fails_every_case_of_overtaken_payments ... ok
+test proof::rundir::process::tests::the_quiet_limit_counts_looks_and_every_kind_of_change_starts_it_again ... ok
+test proof::suite::tests::an_assertion_without_a_condition_must_be_evaluated_in_every_case ... ok
+test run::assemble::tests::the_chain_of_version_5_is_built_in_each_partition_of_four_and_in_no_other ... ok
+test world::edited::tests::file_counts_of_a_version_5_base_take_code_6_for_a_limit_whatever_its_crc_and_7_for_no_kind ... ok
+test world::generate::tests::a_credit_limit_is_the_bands_low_end_plus_whole_steps_and_never_above_the_band ... ok
+test world::generate::tests::limits_cycle_days_and_rates_of_the_default_world_are_the_ones_worked_out_by_hand ... ok
+test world::generate::tests::payments::limits::a_first_day_and_a_spread_above_255_days_time_the_limits_as_the_draws_say ... ok
+test world::generate::tests::payments::limits::a_limit_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_not_written ... ok
+test world::generate::tests::payments::limits::a_limit_in_the_last_millisecond_of_the_range_is_written ... ok
+test world::generate::tests::payments::limits::a_limit_is_a_message_of_its_own_in_the_one_count_of_the_messages ... ok
+test proof::barriers::tests::a_larger_scale_runs_every_case_of_the_smaller_ones_under_the_same_id_and_none_twice ... ok
+test world::generate::tests::payments::limits::a_share_of_0_gives_no_account_a_limit_and_one_of_1000_every_account_whatever_the_first_draw_is ... ok
+test world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event ... ok
+test world::generate::tests::payments::limits::more_accounts_and_other_settings_leave_the_limits_of_the_existing_accounts_as_they_were ... ok
+test proof::parent::tests::the_end_of_a_life_is_told_apart_by_signal_exit_code_and_time_limit ... ok
+test world::generate::tests::payments::limits::the_share_the_range_and_the_spread_change_only_what_their_own_draw_decides ... ok
+test world::model::tests::the_generators_oracle_refuses_at_a_request_limit_in_a_version_five_world_alone ... ok
+test world::generate::tests::payments::limits::who_is_given_a_limit_how_high_and_when_are_the_four_draws_of_the_accounts_own_stream_in_order ... ok
+test world::mutate::tests::limits::a_finished_target_that_differs_in_one_limit_setting_alone_is_refused_with_64 ... ok
+test world::generate::tests::payments::limits::a_limit_stands_behind_every_other_message_of_its_instant_and_limits_of_one_instant_by_account ... ok
+test world::mutate::tests::limits::a_limit_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_auth_slot ... ok
+test world::mutate::tests::limits::a_mutated_manifest_of_version_5_counts_the_limits_of_the_base_and_the_copies ... ok
+test world::mutate::tests::limits::a_version_5_base_with_a_limit_of_no_account_or_without_an_opening_is_refused_with_65 ... ok
+test world::mutate::tests::limits::a_limit_kind_touches_its_limit_and_two_of_them_the_opening_or_the_request_as_well ... ok
+test world::mutate::tests::limits::a_limit_kind_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged ... ok
+test proof::compare::worlds::tests::a_run_that_ends_with_an_error_fails_the_case_with_that_error_and_no_number ... ok
+test world::mutate::tests::limits::limit_bad_timestamp_gives_the_limit_one_of_four_times_outside_the_range ... ok
+test world::mutate::tests::limits::limit_before_opening_moves_the_limit_unchanged_to_directly_before_its_accounts_opening ... ok
+test world::mutate::tests::limits::each_limit_kind_breaks_what_the_design_names_and_the_rules_reject_the_damaged_limit_alone ... ok
+test world::mutate::tests::limits::limit_changed_steps_over_the_limits_own_amount ... ok
+test world::mutate::tests::limits::limit_out_of_range_gives_the_limit_one_of_five_amounts_that_no_limit_can_have ... ok
+test world::mutate::tests::limits::kinds_that_choose_any_message_or_a_data_record_choose_limits_too ... ok
+test world::mutate::tests::limits::limit_changed_inserts_a_copy_with_any_other_amount_directly_after_the_next_tick ... ok
+test world::mutate::tests::limits::limit_repeated_inserts_a_copy_directly_after_the_next_tick ... ok
+test world::mutate::tests::limits::limit_payload_nonzero_sets_one_payload_byte_to_1 ... ok
+test world::mutate::tests::limits::request_repeated_after_limit_copies_the_accounts_last_request_before_the_limit_behind_the_next_tick_after_it ... ok
+test world::mutate::tests::limits::the_hand_built_bases_of_version_5_are_well_formed_and_the_oracle_takes_them ... ok
+test world::mutate::tests::limits::what_limit_kinds_insert_behind_one_tick_stands_in_the_order_of_the_applications ... ok
+test world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any ... ok
+test world::mutate::tests::payments::an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind ... ok
+test world::mutate::tests::limits::every_other_kind_of_the_lower_versions_leaves_limits_alone_and_looks_past_them ... ok
+test proof::predict::tests::the_model_of_a_manifest_of_version_5_ends_holds_by_the_term_of_the_manifest ... ok
+test proof::rundir::process::tests::a_life_that_stands_still_is_killed_and_the_message_names_the_limit_and_the_directory ... ok
+test proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run ... FAILED
+test proof::compare::payments::tests::limit::a_suite_that_ran_another_number_of_limit_streams_fails ... FAILED
+test proof::compare::payments::tests::every_case_prints_how_many_savepoints_it_compared ... ok
+test proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run ... FAILED
+test proof::parent::tests::a_life_past_its_time_limit_is_killed_with_its_children_and_fails_the_run ... ok
+test proof::rundir::process::tests::a_life_that_runs_far_past_its_limit_is_left_alone_while_a_file_below_its_directory_changes ... ok
+
+failures:
+
+---- proof::compare::payments::tests::limit::a_digest_of_the_page_fails_on_one_other_byte_of_its_table_and_on_no_table stdout ----
+
+thread 'proof::compare::payments::tests::limit::a_digest_of_the_page_fails_on_one_other_byte_of_its_table_and_on_no_table' (1885346) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case Y1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- proof::compare::payments::tests::limit::a_limit_and_request_numbers_above_32_767_are_counted_by_both_programs stdout ----
+
+thread 'proof::compare::payments::tests::limit::a_limit_and_request_numbers_above_32_767_are_counted_by_both_programs' (1885347) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K1
+
+---- proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5 stdout ----
+
+thread 'proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5' (1885348) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K1
+
+---- proof::compare::payments::tests::limit::an_operator_that_notes_the_count_in_the_ledger_as_well_fails_the_look_at_each_step stdout ----
+
+thread 'proof::compare::payments::tests::limit::an_operator_that_notes_the_count_in_the_ledger_as_well_fails_the_look_at_each_step' (1885353) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K1
+
+---- proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other stdout ----
+
+thread 'proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other' (1885354) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:836:85:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"hostile-limits\"" }
+
+---- proof::compare::payments::tests::limit::each_limit_example_has_as_many_stated_values_as_the_page stdout ----
+
+thread 'proof::compare::payments::tests::limit::each_limit_example_has_as_many_stated_values_as_the_page' (1885355) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K1
+
+---- proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it stdout ----
+
+thread 'proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it' (1885358) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:572:5:
+assertion `left == right` failed
+  left: 0
+ right: 6724
+
+---- proof::compare::payments::tests::limit::every_limit_case_is_the_stream_the_page_describes stdout ----
+
+thread 'proof::compare::payments::tests::limit::every_limit_case_is_the_stream_the_page_describes' (1885359) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K1
+
+---- proof::compare::payments::tests::limit::every_limit_stream_is_written_with_the_term_of_its_example_and_the_start_checks_accept_it stdout ----
+
+thread 'proof::compare::payments::tests::limit::every_limit_stream_is_written_with_the_term_of_its_example_and_the_start_checks_accept_it' (1885360) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K1
+
+---- proof::compare::payments::tests::limit::the_limit_cases_are_the_42_examples_of_the_page_with_records_of_their_own stdout ----
+
+thread 'proof::compare::payments::tests::limit::the_limit_cases_are_the_42_examples_of_the_page_with_records_of_their_own' (1885362) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:139:5:
+assertion `left == right` failed
+  left: []
+ right: ["K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13", "K14", "K15", "K16", "K17", "K18", "K19", "K20", "K21", "K22", "K23", "K24", "K25", "K26", "K27", "K28", "K29", "K30", "K31", "K32", "K33", "Y1", "Y5", "Y6", "Y7", "Y8", "Y9", "Y12", "Y13", "Y16"]
+
+---- proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other stdout ----
+
+thread 'proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other' (1885363) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K1
+
+---- proof::compare::payments::tests::limit::the_limit_cases_y1_and_y16_hold_every_digest_of_the_page_and_no_other_case_has_one stdout ----
+
+thread 'proof::compare::payments::tests::limit::the_limit_cases_y1_and_y16_hold_every_digest_of_the_page_and_no_other_case_has_one' (1885364) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K1
+
+---- proof::compare::payments::tests::limit::the_malformed_limit_sets_of_k28_differ_from_a_good_one_in_the_one_byte_the_page_names stdout ----
+
+thread 'proof::compare::payments::tests::limit::the_malformed_limit_sets_of_k28_differ_from_a_good_one_in_the_one_byte_the_page_names' (1885365) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:24:65:
+no case K28
+
+---- proof::compare::payments::tests::limit::the_oracle_gives_every_value_number_and_digest_stated_for_every_limit_case stdout ----
+
+thread 'proof::compare::payments::tests::limit::the_oracle_gives_every_value_number_and_digest_stated_for_every_limit_case' (1885366) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:522:5:
+assertion `left == right` failed
+  left: 0
+ right: 42
+
+---- proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings stdout ----
+
+thread 'proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings' (1885351) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:268:5:
+assertion `left == right` failed
+  left: (4, [2000, 2900], 9)
+ right: (5, [2000, 2900], 9)
+
+---- proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions stdout ----
+
+thread 'proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions' (1885349) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1185:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id expiry-versions-4-5" }
+
+---- proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself stdout ----
+
+thread 'proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself' (1885356) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1185:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id Y1" }
+
+---- proof::compare::payments::tests::limit::a_run_that_differs_from_the_oracle_fails_its_limit_case stdout ----
+
+thread 'proof::compare::payments::tests::limit::a_run_that_differs_from_the_oracle_fails_its_limit_case' (1885350) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1185:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id K1" }
+
+---- proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies stdout ----
+
+thread 'proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies' (1885368) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1205:5:
+assertion `left == right` failed
+  left: ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P1-number-65535", "P1-account-slot-2", "P1-domain-1", "P1-statement-slot", "P1-auth-slot", "P1-byte-70", "P1-byte-127", "P1-amount-0", "P1-amount-minus-1", "P1-amount-100000000", "P1-secondary-1", "P1-before-the-opening-day", "P1-at-the-end", "P1-without-crc", "P1-at-version-1", "calendar", "golden-versions", "P0-versions", "P1-and-P2", "F0", "F2", "F3", "F4", "F5", "F6", "F7", "F7-without-payment", "F8", "F9", "F9-at-midnight", "F10-2027", "F10-2028", "F11", "F12", "F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F22-without-fees", "wide-minimum", "wide-amount", "calendar-fees", "F8-versions-2-3", "P0-versions-2-3", "T1", "T2", "T3a", "T3b", "T4", "T5", "T6a", "T6b", "T7", "T8", "T9a", "T9b", "T10", "T11", "T12", "T13", "T14", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "L27", "L28", "L29", "L30", "L31", "L32", "X1", "L1-versions-3-4", "F0-versions-3-4"]
+ right: ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11", "P12", "P13", "P14", "P15", "P16", "P17", "P18", "P19", "P20", "P21", "P1-number-65535", "P1-account-slot-2", "P1-domain-1", "P1-statement-slot", "P1-auth-slot", "P1-byte-70", "P1-byte-127", "P1-amount-0", "P1-amount-minus-1", "P1-amount-100000000", "P1-secondary-1", "P1-before-the-opening-day", "P1-at-the-end", "P1-without-crc", "P1-at-version-1", "calendar", "golden-versions", "P0-versions", "P1-and-P2", "F0", "F2", "F3", "F4", "F5", "F6", "F7", "F7-without-payment", "F8", "F9", "F9-at-midnight", "F10-2027", "F10-2028", "F11", "F12", "F13", "F14", "F15", "F16", "F17", "F18", "F19", "F20", "F21", "F22", "F22-without-fees", "wide-minimum", "wide-amount", "calendar-fees", "F8-versions-2-3", "P0-versions-2-3", "T1", "T2", "T3a", "T3b", "T4", "T5", "T6a", "T6b", "T7", "T8", "T9a", "T9b", "T10", "T11", "T12", "T13", "T14", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11", "L12", "L13", "L14", "L15", "L16", "L17", "L18", "L19", "L20", "L21", "L22", "L23", "L24", "L25", "L26", "L27", "L28", "L29", "L30", "L31", "L32", "X1", "L1-versions-3-4", "F0-versions-3-4", "K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9", "K10", "K11", "K12", "K13", "K14", "K15", "K16", "K17", "K18", "K19", "K20", "K21", "K22", "K23", "K24", "K25", "K26", "K27", "K28", "K29", "K30", "K31", "K32", "K33", "Y1", "Y5", "Y6", "Y7", "Y8", "Y9", "Y12", "Y13", "Y16", "expiry-versions-4-5", "L1-versions-4-5"]
+
+---- proof::compare::payments::tests::limit::each_program_is_held_to_the_limit_cases_by_itself stdout ----
+
+thread 'proof::compare::payments::tests::limit::each_program_is_held_to_the_limit_cases_by_itself' (1885357) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1185:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id K1" }
+
+---- proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone stdout ----
+
+thread 'proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone' (1885425) panicked at gym/card-year/src/proof/compare/tests.rs:1142:5:
+assertion `left == right` failed
+  left: 9
+ right: 18
+
+---- proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_limits_and_release_and_long_those_of_each_new_mutation_kind stdout ----
+
+thread 'proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_limits_and_release_and_long_those_of_each_new_mutation_kind' (1885422) panicked at gym/card-year/src/proof/compare/tests.rs:1125:13:
+assertion `left == right` failed: fast limits
+  left: []
+ right: [All]
+
+---- proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments stdout ----
+
+thread 'proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments' (1885423) panicked at gym/card-year/src/proof/compare/tests.rs:1091:5:
+assertion `left == right` failed
+  left: 6
+ right: 8
+
+---- proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term stdout ----
+
+thread 'proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term' (1885361) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1185:32:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the payment cases have none with the id expiry-versions-4-5" }
+
+---- proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run stdout ----
+
+thread 'proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run' (1885341) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1479:5:
+assertion `left == right` failed
+  left: (123, 1)
+ right: (167, 1)
+
+---- proof::compare::payments::tests::limit::a_suite_that_ran_another_number_of_limit_streams_fails stdout ----
+
+thread 'proof::compare::payments::tests::limit::a_suite_that_ran_another_number_of_limit_streams_fails' (1885352) panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:652:5:
+assertion `left == right` failed
+  left: (1, 1, 1)
+ right: (1, 1, 0)
+
+---- proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run stdout ----
+
+thread '<unnamed>' (1885418) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1490:9:
+assertion `left != right` failed: an offset out of range
+  left: "P5"
+ right: "P5"
+
+thread 'proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run' (1885342) panicked at gym/card-year/src/proof/compare/payments/tests.rs:1515:5:
+assertion `left == right` failed
+  left: (123, 1)
+ right: (167, 1)
+
+
+failures:
+    proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run
+    proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run
+    proof::compare::payments::tests::limit::a_digest_of_the_page_fails_on_one_other_byte_of_its_table_and_on_no_table
+    proof::compare::payments::tests::limit::a_limit_and_request_numbers_above_32_767_are_counted_by_both_programs
+    proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5
+    proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions
+    proof::compare::payments::tests::limit::a_run_that_differs_from_the_oracle_fails_its_limit_case
+    proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings
+    proof::compare::payments::tests::limit::a_suite_that_ran_another_number_of_limit_streams_fails
+    proof::compare::payments::tests::limit::an_operator_that_notes_the_count_in_the_ledger_as_well_fails_the_look_at_each_step
+    proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other
+    proof::compare::payments::tests::limit::each_limit_example_has_as_many_stated_values_as_the_page
+    proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself
+    proof::compare::payments::tests::limit::each_program_is_held_to_the_limit_cases_by_itself
+    proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it
+    proof::compare::payments::tests::limit::every_limit_case_is_the_stream_the_page_describes
+    proof::compare::payments::tests::limit::every_limit_stream_is_written_with_the_term_of_its_example_and_the_start_checks_accept_it
+    proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term
+    proof::compare::payments::tests::limit::the_limit_cases_are_the_42_examples_of_the_page_with_records_of_their_own
+    proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other
+    proof::compare::payments::tests::limit::the_limit_cases_y1_and_y16_hold_every_digest_of_the_page_and_no_other_case_has_one
+    proof::compare::payments::tests::limit::the_malformed_limit_sets_of_k28_differ_from_a_good_one_in_the_one_byte_the_page_names
+    proof::compare::payments::tests::limit::the_oracle_gives_every_value_number_and_digest_stated_for_every_limit_case
+    proof::compare::payments::tests::the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies
+    proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_limits_and_release_and_long_those_of_each_new_mutation_kind
+    proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_payments
+    proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone
+
+test result: FAILED. 68 passed; 27 failed; 0 ignored; 0 measured; 854 filtered out; finished in 12.66s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`
+exit 101
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: unused import: `limit_set`
+  --> gym/card-year/src/proof/compare/payments.rs:19:68
+   |
+19 | use crate::wire::record::{account_open, checkpoint, end_of_stream, limit_set, payment, reseal, tick, to_bytes};
+   |                                                                    ^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variant `WithoutLimit` is never constructed
+   --> gym/card-year/src/proof/compare/payments.rs:922:5
+    |
+899 | enum EdgeCase {
+    |      -------- variant in this enum
+...
+922 |     WithoutLimit(&'static str),
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `EXPIRY_WITHOUT_LIMIT` is never used
+   --> gym/card-year/src/proof/compare/payments.rs:940:7
+    |
+940 | const EXPIRY_WITHOUT_LIMIT: &str = "expiry-versions-4-5";
+    |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings (run `cargo fix --lib -p nc-gym-card` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/proof-matrix.rs (/home/julian/Projects/nanocrick-v5/target/debug/build/nc-gym-card/616acbff81319c9b/out/proof_matrix-616acbff81319c9b)
+
+running 10 tests
+test limits::hostile_limits_applies_every_kind_of_version_five_once_in_one_request_under_seed_one ... FAILED
+test limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one ... FAILED
+test limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening ... FAILED
+test limits::limits_is_the_set_of_the_world_leaf_with_nothing_changed ... FAILED
+test limits::no_fixture_of_rules_version_five_has_goldens_or_texts ... FAILED
+test limits::no_other_name_is_a_fixture_over_the_set_limits ... ok
+test limits::the_ingress_of_the_seven_fixtures_of_one_kind_has_the_one_hash_held_here ... FAILED
+test limits::the_fixture_of_the_requests_repeated_after_a_limit_has_a_leg_from_before_the_limit_that_the_oracle_counts_after_it ... FAILED
+test limits::a_run_of_hostile_limits_prints_the_digest_held_here ... FAILED
+test a_run_of_slice_of_payments_of_fees_and_of_limits_prints_the_digests_the_readme_shows has been running for over 60 seconds
+test a_run_of_slice_of_payments_of_fees_and_of_limits_prints_the_digests_the_readme_shows ... ok
+
+failures:
+
+---- limits::hostile_limits_applies_every_kind_of_version_five_once_in_one_request_under_seed_one stdout ----
+
+thread 'limits::hostile_limits_applies_every_kind_of_version_five_once_in_one_request_under_seed_one' (1885646) panicked at gym/card-year/tests/proof-matrix/limits.rs:16:45:
+hostile-limits is no name of the program
+
+---- limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one stdout ----
+
+thread 'limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one' (1885645) panicked at gym/card-year/tests/proof-matrix/limits.rs:52:5:
+assertion `left == right` failed
+  left: []
+ right: ["hostile-limits-limit_repeated", "hostile-limits-limit_changed", "hostile-limits-limit_out_of_range", "hostile-limits-limit_bad_timestamp", "hostile-limits-limit_payload_nonzero", "hostile-limits-limit_before_opening", "hostile-limits-request_repeated_after_limit"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening stdout ----
+
+thread 'limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening' (1885647) panicked at gym/card-year/tests/proof-matrix.rs:413:69:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"hostile-limits\"" }
+
+---- limits::limits_is_the_set_of_the_world_leaf_with_nothing_changed stdout ----
+
+thread 'limits::limits_is_the_set_of_the_world_leaf_with_nothing_changed' (1885648) panicked at gym/card-year/tests/proof-matrix/limits.rs:16:45:
+limits is no name of the program
+
+---- limits::no_fixture_of_rules_version_five_has_goldens_or_texts stdout ----
+
+thread 'limits::no_fixture_of_rules_version_five_has_goldens_or_texts' (1885649) panicked at gym/card-year/tests/proof-matrix/limits.rs:16:45:
+limits is no name of the program
+
+---- limits::the_ingress_of_the_seven_fixtures_of_one_kind_has_the_one_hash_held_here stdout ----
+
+thread 'limits::the_ingress_of_the_seven_fixtures_of_one_kind_has_the_one_hash_held_here' (1885652) panicked at gym/card-year/tests/proof-matrix/limits.rs:167:5:
+assertion `left == right` failed
+  left: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ right: "9b63964ac84009f88e92cd723c8de497e4000d43b784cccffb1d478f8b67b35f"
+
+---- limits::the_fixture_of_the_requests_repeated_after_a_limit_has_a_leg_from_before_the_limit_that_the_oracle_counts_after_it stdout ----
+
+thread 'limits::the_fixture_of_the_requests_repeated_after_a_limit_has_a_leg_from_before_the_limit_that_the_oracle_counts_after_it' (1885651) panicked at gym/card-year/tests/proof-matrix.rs:413:69:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"hostile-limits-request_repeated_after_limit\"" }
+
+---- limits::a_run_of_hostile_limits_prints_the_digest_held_here stdout ----
+
+thread 'limits::a_run_of_hostile_limits_prints_the_digest_held_here' (1885644) panicked at gym/card-year/tests/proof-matrix/limits.rs:157:5:
+card-year: no fixture is named "hostile-limits"
+
+
+
+failures:
+    limits::a_run_of_hostile_limits_prints_the_digest_held_here
+    limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one
+    limits::hostile_limits_applies_every_kind_of_version_five_once_in_one_request_under_seed_one
+    limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening
+    limits::limits_is_the_set_of_the_world_leaf_with_nothing_changed
+    limits::no_fixture_of_rules_version_five_has_goldens_or_texts
+    limits::the_fixture_of_the_requests_repeated_after_a_limit_has_a_leg_from_before_the_limit_that_the_oracle_counts_after_it
+    limits::the_ingress_of_the_seven_fixtures_of_one_kind_has_the_one_hash_held_here
+
+test result: FAILED. 2 passed; 8 failed; 0 ignored; 0 measured; 108 filtered out; finished in 78.21s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`
+exit 101
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: unused import: `limit_set`
+  --> gym/card-year/src/proof/compare/payments.rs:19:68
+   |
+19 | use crate::wire::record::{account_open, checkpoint, end_of_stream, limit_set, payment, reseal, tick, to_bytes};
+   |                                                                    ^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variant `WithoutLimit` is never constructed
+   --> gym/card-year/src/proof/compare/payments.rs:922:5
+    |
+899 | enum EdgeCase {
+    |      -------- variant in this enum
+...
+922 |     WithoutLimit(&'static str),
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `EXPIRY_WITHOUT_LIMIT` is never used
+   --> gym/card-year/src/proof/compare/payments.rs:940:7
+    |
+940 | const EXPIRY_WITHOUT_LIMIT: &str = "expiry-versions-4-5";
+    |       ^^^^^^^^^^^^^^^^^^^^
+
+warning: `nc-gym-card` (lib) generated 3 warnings (run `cargo fix --lib -p nc-gym-card` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-compare.rs (/home/julian/Projects/nanocrick-v5/target/debug/build/nc-gym-card/0e883a1a402410c7/out/proof_compare-0e883a1a402410c7)
+
+running 53 tests
+test a_case_of_version_5_runs_the_commands_a_user_runs_and_asks_for_the_invariants_where_the_checker_follows_them ... FAILED
+test a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end ... FAILED
+test a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1 ... FAILED
+test limit_case_k13_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k11_holds_of_the_program_a_user_runs ... FAILED
+test expiry_runs_alike_under_the_rules_versions_4_and_5 ... FAILED
+test limit_case_k10_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k15_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k16_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k12_holds_of_the_program_a_user_runs ... FAILED
+test l1_runs_alike_under_the_rules_versions_4_and_5 ... FAILED
+test limit_case_k14_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k24_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k19_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k18_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k17_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k22_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k23_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k21_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k20_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k1_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k26_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k25_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k27_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k29_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k28_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k32_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k31_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k30_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k2_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k33_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k8_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k5_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k4_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k6_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k3_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k7_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_k9_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_y13_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_y1_holds_of_the_program_a_user_runs ... FAILED
+test the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_limits ... FAILED
+test limit_case_y5_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_y7_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_y6_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_y9_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_y8_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_y16_holds_of_the_program_a_user_runs ... FAILED
+test limit_case_y12_holds_of_the_program_a_user_runs ... FAILED
+test the_program_a_user_runs_takes_the_limit_of_k1_at_version_5_and_so_fails_the_comparison_of_the_versions ... FAILED
+test an_owed_bit_turned_over_in_a_kept_image_of_version_5_is_reported_under_the_same_two_names ... ok
+test a_run_of_version_5_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest ... FAILED
+test a_run_of_version_5_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest ... FAILED
+test the_statements_of_the_fee_cases_at_version_5_print_the_late_fees_and_the_totals_of_the_year_the_rules_state ... FAILED
+
+failures:
+
+---- a_case_of_version_5_runs_the_commands_a_user_runs_and_asks_for_the_invariants_where_the_checker_follows_them stdout ----
+
+thread 'a_case_of_version_5_runs_the_commands_a_user_runs_and_asks_for_the_invariants_where_the_checker_follows_them' (1886773) panicked at gym/card-year/tests/proof-compare.rs:1228:33:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end stdout ----
+
+thread 'a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end' (1886775) panicked at gym/card-year/tests/proof-compare.rs:1275:83:
+called `Option::unwrap()` on a `None` value
+
+---- a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1 stdout ----
+
+thread 'a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1' (1886774) panicked at gym/card-year/tests/proof-compare.rs:1261:63:
+called `Option::unwrap()` on a `None` value
+
+---- limit_case_k13_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k13_holds_of_the_program_a_user_runs' (1886784) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K13 at the scale fast" }
+
+---- limit_case_k11_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k11_holds_of_the_program_a_user_runs' (1886782) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K11 at the scale fast" }
+
+---- expiry_runs_alike_under_the_rules_versions_4_and_5 stdout ----
+
+thread 'expiry_runs_alike_under_the_rules_versions_4_and_5' (1886779) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case expiry-versions-4-5 at the scale fast" }
+
+---- limit_case_k10_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k10_holds_of_the_program_a_user_runs' (1886781) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K10 at the scale fast" }
+
+---- limit_case_k15_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k15_holds_of_the_program_a_user_runs' (1886786) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K15 at the scale fast" }
+
+---- limit_case_k16_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k16_holds_of_the_program_a_user_runs' (1886787) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K16 at the scale fast" }
+
+---- limit_case_k12_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k12_holds_of_the_program_a_user_runs' (1886783) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K12 at the scale fast" }
+
+---- l1_runs_alike_under_the_rules_versions_4_and_5 stdout ----
+
+thread 'l1_runs_alike_under_the_rules_versions_4_and_5' (1886780) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case L1-versions-4-5 at the scale fast" }
+
+---- limit_case_k14_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k14_holds_of_the_program_a_user_runs' (1886785) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K14 at the scale fast" }
+
+---- limit_case_k24_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k24_holds_of_the_program_a_user_runs' (1886808) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K24 at the scale fast" }
+
+---- limit_case_k19_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k19_holds_of_the_program_a_user_runs' (1886802) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K19 at the scale fast" }
+
+---- limit_case_k18_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k18_holds_of_the_program_a_user_runs' (1886801) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K18 at the scale fast" }
+
+---- limit_case_k17_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k17_holds_of_the_program_a_user_runs' (1886800) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K17 at the scale fast" }
+
+---- limit_case_k22_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k22_holds_of_the_program_a_user_runs' (1886806) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K22 at the scale fast" }
+
+---- limit_case_k23_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k23_holds_of_the_program_a_user_runs' (1886807) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K23 at the scale fast" }
+
+---- limit_case_k21_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k21_holds_of_the_program_a_user_runs' (1886805) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K21 at the scale fast" }
+
+---- limit_case_k20_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k20_holds_of_the_program_a_user_runs' (1886804) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K20 at the scale fast" }
+
+---- limit_case_k1_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k1_holds_of_the_program_a_user_runs' (1886803) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K1 at the scale fast" }
+
+---- limit_case_k26_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k26_holds_of_the_program_a_user_runs' (1886810) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K26 at the scale fast" }
+
+---- limit_case_k25_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k25_holds_of_the_program_a_user_runs' (1886809) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K25 at the scale fast" }
+
+---- limit_case_k27_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k27_holds_of_the_program_a_user_runs' (1886811) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K27 at the scale fast" }
+
+---- limit_case_k29_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k29_holds_of_the_program_a_user_runs' (1886813) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K29 at the scale fast" }
+
+---- limit_case_k28_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k28_holds_of_the_program_a_user_runs' (1886812) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K28 at the scale fast" }
+
+---- limit_case_k32_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k32_holds_of_the_program_a_user_runs' (1886817) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K32 at the scale fast" }
+
+---- limit_case_k31_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k31_holds_of_the_program_a_user_runs' (1886816) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K31 at the scale fast" }
+
+---- limit_case_k30_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k30_holds_of_the_program_a_user_runs' (1886815) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K30 at the scale fast" }
+
+---- limit_case_k2_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k2_holds_of_the_program_a_user_runs' (1886814) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K2 at the scale fast" }
+
+---- limit_case_k33_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k33_holds_of_the_program_a_user_runs' (1886818) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K33 at the scale fast" }
+
+---- limit_case_k8_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k8_holds_of_the_program_a_user_runs' (1886824) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K8 at the scale fast" }
+
+---- limit_case_k5_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k5_holds_of_the_program_a_user_runs' (1886821) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K5 at the scale fast" }
+
+---- limit_case_k4_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k4_holds_of_the_program_a_user_runs' (1886820) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K4 at the scale fast" }
+
+---- limit_case_k6_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k6_holds_of_the_program_a_user_runs' (1886822) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K6 at the scale fast" }
+
+---- limit_case_k3_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k3_holds_of_the_program_a_user_runs' (1886819) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K3 at the scale fast" }
+
+---- limit_case_k7_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k7_holds_of_the_program_a_user_runs' (1886823) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K7 at the scale fast" }
+
+---- limit_case_k9_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k9_holds_of_the_program_a_user_runs' (1886825) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case K9 at the scale fast" }
+
+---- limit_case_y13_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y13_holds_of_the_program_a_user_runs' (1886827) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y13 at the scale fast" }
+
+---- limit_case_y1_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y1_holds_of_the_program_a_user_runs' (1886829) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y1 at the scale fast" }
+
+---- the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_limits stdout ----
+
+thread 'the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_limits' (1886835) panicked at gym/card-year/tests/proof-compare.rs:798:109:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "no fixture is named \"limits\"" }
+
+---- limit_case_y5_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y5_holds_of_the_program_a_user_runs' (1886830) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y5 at the scale fast" }
+
+---- limit_case_y7_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y7_holds_of_the_program_a_user_runs' (1886832) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y7 at the scale fast" }
+
+---- limit_case_y6_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y6_holds_of_the_program_a_user_runs' (1886831) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y6 at the scale fast" }
+
+---- limit_case_y9_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y9_holds_of_the_program_a_user_runs' (1886834) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y9 at the scale fast" }
+
+---- limit_case_y8_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y8_holds_of_the_program_a_user_runs' (1886833) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y8 at the scale fast" }
+
+---- limit_case_y16_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y16_holds_of_the_program_a_user_runs' (1886828) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y16 at the scale fast" }
+
+---- limit_case_y12_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_y12_holds_of_the_program_a_user_runs' (1886826) panicked at gym/card-year/tests/proof-compare.rs:526:111:
+a case of the suite: ProofError { exit: 64, code: None, message: "the suite oracle has no case Y12 at the scale fast" }
+
+---- the_program_a_user_runs_takes_the_limit_of_k1_at_version_5_and_so_fails_the_comparison_of_the_versions stdout ----
+
+thread 'the_program_a_user_runs_takes_the_limit_of_k1_at_version_5_and_so_fails_the_comparison_of_the_versions' (1886836) panicked at gym/card-year/tests/proof-compare.rs:1213:35:
+a worked example
+
+---- a_run_of_version_5_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest stdout ----
+
+thread 'a_run_of_version_5_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest' (1886777) panicked at gym/card-year/tests/proof-compare.rs:1072:5:
+assertion `left == right` failed
+  left: (3000, 4100)
+ right: (2000, 2900)
+
+---- a_run_of_version_5_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest stdout ----
+
+thread 'a_run_of_version_5_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest' (1886776) panicked at gym/card-year/tests/proof-compare.rs:1098:5:
+assertion `left == right` failed: OPEN, then EXPIRED
+  left: (4, 4)
+ right: (1, 4)
+
+---- the_statements_of_the_fee_cases_at_version_5_print_the_late_fees_and_the_totals_of_the_year_the_rules_state stdout ----
+
+thread 'the_statements_of_the_fee_cases_at_version_5_print_the_late_fees_and_the_totals_of_the_year_the_rules_state' (1886837) panicked at gym/card-year/tests/proof-compare.rs:1320:9:
+assertion `left == right` failed: statement account 0 cycle 0 closed 2028-01-01 due 2028-01-24 previous 0 purchases 600000 in 1 postings, new balance 600000, payments 0, minimum due 6000, late fee 0, fees this year 0, late fee up to 4100
+statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 603000, payments 0, minimum due 9030, late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE
+
+  left: ([], ["F22, statement 1 of account 0: required \"statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 604100, payments 0, minimum due 10141, late fee 4100, fees this year 4100, late fee up to 4100 PAST_DUE\", found \"statement account 0 cycle 1 closed 2028-02-01 due 2028-02-24 previous 600000 purchases 0 in 0 postings, new balance 603000, payments 0, minimum due 9030, late fee 3000, fees this year 3000, late fee up to 4100 PAST_DUE\""])
+ right: ([], [])
+
+
+failures:
+    a_case_of_version_5_runs_the_commands_a_user_runs_and_asks_for_the_invariants_where_the_checker_follows_them
+    a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1
+    a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end
+    a_run_of_version_5_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest
+    a_run_of_version_5_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest
+    expiry_runs_alike_under_the_rules_versions_4_and_5
+    l1_runs_alike_under_the_rules_versions_4_and_5
+    limit_case_k10_holds_of_the_program_a_user_runs
+    limit_case_k11_holds_of_the_program_a_user_runs
+    limit_case_k12_holds_of_the_program_a_user_runs
+    limit_case_k13_holds_of_the_program_a_user_runs
+    limit_case_k14_holds_of_the_program_a_user_runs
+    limit_case_k15_holds_of_the_program_a_user_runs
+    limit_case_k16_holds_of_the_program_a_user_runs
+    limit_case_k17_holds_of_the_program_a_user_runs
+    limit_case_k18_holds_of_the_program_a_user_runs
+    limit_case_k19_holds_of_the_program_a_user_runs
+    limit_case_k1_holds_of_the_program_a_user_runs
+    limit_case_k20_holds_of_the_program_a_user_runs
+    limit_case_k21_holds_of_the_program_a_user_runs
+    limit_case_k22_holds_of_the_program_a_user_runs
+    limit_case_k23_holds_of_the_program_a_user_runs
+    limit_case_k24_holds_of_the_program_a_user_runs
+    limit_case_k25_holds_of_the_program_a_user_runs
+    limit_case_k26_holds_of_the_program_a_user_runs
+    limit_case_k27_holds_of_the_program_a_user_runs
+    limit_case_k28_holds_of_the_program_a_user_runs
+    limit_case_k29_holds_of_the_program_a_user_runs
+    limit_case_k2_holds_of_the_program_a_user_runs
+    limit_case_k30_holds_of_the_program_a_user_runs
+    limit_case_k31_holds_of_the_program_a_user_runs
+    limit_case_k32_holds_of_the_program_a_user_runs
+    limit_case_k33_holds_of_the_program_a_user_runs
+    limit_case_k3_holds_of_the_program_a_user_runs
+    limit_case_k4_holds_of_the_program_a_user_runs
+    limit_case_k5_holds_of_the_program_a_user_runs
+    limit_case_k6_holds_of_the_program_a_user_runs
+    limit_case_k7_holds_of_the_program_a_user_runs
+    limit_case_k8_holds_of_the_program_a_user_runs
+    limit_case_k9_holds_of_the_program_a_user_runs
+    limit_case_y12_holds_of_the_program_a_user_runs
+    limit_case_y13_holds_of_the_program_a_user_runs
+    limit_case_y16_holds_of_the_program_a_user_runs
+    limit_case_y1_holds_of_the_program_a_user_runs
+    limit_case_y5_holds_of_the_program_a_user_runs
+    limit_case_y6_holds_of_the_program_a_user_runs
+    limit_case_y7_holds_of_the_program_a_user_runs
+    limit_case_y8_holds_of_the_program_a_user_runs
+    limit_case_y9_holds_of_the_program_a_user_runs
+    the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_limits
+    the_program_a_user_runs_takes_the_limit_of_k1_at_version_5_and_so_fails_the_comparison_of_the_versions
+    the_statements_of_the_fee_cases_at_version_5_print_the_late_fees_and_the_totals_of_the_year_the_rules_state
+
+test result: FAILED. 1 passed; 52 failed; 0 ignored; 0 measured; 173 filtered out; finished in 4.48s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-compare`
+exit 101
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/late_fee.rs (/home/julian/Projects/nanocrick-v5/target/debug/build/nc-gym-card-oracle/e41b6e2a96cb1815/out/late_fee-e41b6e2a96cb1815)
+
+running 8 tests
+test at_version_3_every_other_parameter_is_judged_as_at_version_2 ... ok
+test at_version_3_an_amount_above_65_535_is_refused_by_name ... ok
+test a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... ok
+test at_version_3_the_last_statement_asks_for_the_late_fee_as_well ... ok
+test at_version_5_the_last_statement_asks_for_the_late_fee_as_well ... ok
+test at_version_4_the_last_statement_asks_for_the_late_fee_as_well ... ok
+test at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero ... ok
+test at_versions_1_and_2_the_two_amounts_change_nothing_whatever_they_hold ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.73s
+
+exit 0
+end 2026-12-31 22:06:00 suspends 18 load 4.39 7.07 10.67

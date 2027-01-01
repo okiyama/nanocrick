@@ -1,0 +1,98 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 1 test
+test proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk ... FAILED
+
+failures:
+
+---- proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk stdout ----
+
+thread 'proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk' (1887120) panicked at gym/card-year/src/proof/probe/tests.rs:862:5:
+CheckReport { violations: [], evaluated: [], skipped: [(V(1), "the checker follows rules versions 1 to 4 alone"), (V(2), "the checker follows rules versions 1 to 4 alone"), (V(3), "the checker follows rules versions 1 to 4 alone"), (V(4), "the checker follows rules versions 1 to 4 alone"), (V(5), "the checker follows rules versions 1 to 4 alone"), (V(6), "the checker follows rules versions 1 to 4 alone"), (V(7), "the checker follows rules versions 1 to 4 alone"), (V(8), "the checker follows rules versions 1 to 4 alone"), (V(9), "the checker follows rules versions 1 to 4 alone"), (V(10), "the checker follows rules versions 1 to 4 alone"), (V(11), "the checker follows rules versions 1 to 4 alone"), (V(12), "the checker follows rules versions 1 to 4 alone"), (V(13), "the checker follows rules versions 1 to 4 alone"), (V(14), "the checker follows rules versions 1 to 4 alone"), (V(15), "the checker follows rules versions 1 to 4 alone"), (V(16), "the checker follows rules versions 1 to 4 alone"), (V(17), "the checker follows rules versions 1 to 4 alone"), (V(18), "the checker follows rules versions 1 to 4 alone"), (V(19), "the checker follows rules versions 1 to 4 alone"), (V(20), "the checker follows rules versions 1 to 4 alone"), (V(21), "the checker follows rules versions 1 to 4 alone"), (V(22), "the checker follows rules versions 1 to 4 alone"), (V(23), "the checker follows rules versions 1 to 4 alone"), (V(24), "the checker follows rules versions 1 to 4 alone"), (V(25), "the checker follows rules versions 1 to 4 alone"), (V(26), "the checker follows rules versions 1 to 4 alone"), (V(27), "the checker follows rules versions 1 to 4 alone"), (V(28), "the checker follows rules versions 1 to 4 alone"), (V(29), "the checker follows rules versions 1 to 4 alone"), (V(30), "the checker follows rules versions 1 to 4 alone"), (WindowOrder, "the checker follows rules versions 1 to 4 alone"), (ReconBreaks, "the checker follows rules versions 1 to 4 alone"), (TicksIgnored, "the checker follows rules versions 1 to 4 alone"), (ApprovalFlags, "the checker follows rules versions 1 to 4 alone")] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 925 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`

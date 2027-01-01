@@ -1,0 +1,108 @@
+a6182a03 card-year: attack oracle runs the 42 limit streams, limits and hostile-limits, and the versions 4 and 5 against each other start 2026-12-31 22:41:29 suspends 18 load 14.25 13.47 11.85
+attack oracle --scale fast: exit 0
+suite oracle, scale fast: passed
+  cases: 181 passed, 0 failed
+  assertion 17 streams of overtaken payments ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 28 fee streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 33 expiry streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 42 limit streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion a rejected payment ends in the dead letters and changes no slot: evaluated in 15 cases, floor 15, failed in 0
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 17 cases, floor 17, failed in 0
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 22 cases, floor 22, failed in 0
+  assertion a run stopped before the expiry goes on as the uninterrupted one: evaluated in 33 cases, floor 33, failed in 0
+  assertion a stream in which nothing expires runs alike under the rules versions 3 and 4: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream with nothing to charge runs alike under the rules versions 2 and 3: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without a limit runs alike under the rules versions 4 and 5: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without payments runs alike under the rules versions 1 and 2: evaluated in 2 cases, floor 2, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 181 cases, floor 181, failed in 0
+  assertion the accounts of the calendar are charged exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the accounts of the calendar are marked past due exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the invariant checker reports no violation at any barrier of an expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the oracle gives the values and the numbers of records stated for the limit case: evaluated in 42 cases, floor 42, failed in 0
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the oracle gives the values stated for the expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the oracle gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the oracle gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the pipeline gives the values and the numbers of records stated for the limit case: evaluated in 42 cases, floor 42, failed in 0
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the pipeline gives the values stated for the expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the pipeline gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the report prints the lines written out for the fee case: evaluated in 3 cases, floor 3, failed in 0
+  assertion the report prints the year-to-date totals of late fees stated for the fee case: evaluated in 7 cases, floor 7, failed in 0
+  assertion the savepoint between the payments of T8 holds the sum and the owed number: evaluated in 1 cases, floor 1, failed in 0
+  assertion the side of the TICK a payment stands on changes nothing but the mark: evaluated in 1 cases, floor 1, failed in 0
+  assertion the tables of the oracle have the SHA-256 stated for the limit case: evaluated in 2 cases, floor 2, failed in 0
+  assertion the tables of the pipeline have the SHA-256 stated for the limit case: evaluated in 2 cases, floor 2, failed in 0
+  limits: 367 epochs compared
+  hostile-limits: 365 epochs compared
+  Y1: 61 epochs compared
+  expiry-versions-4-5: 2 x 71 epochs compared
+  L1-versions-4-5: 2 x 32 epochs compared
+attack oracle --scale release: exit 0
+suite oracle, scale release: passed
+  cases: 242 passed, 0 failed
+  assertion 17 streams of overtaken payments ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 28 fee streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 33 expiry streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 42 limit streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion a rejected payment ends in the dead letters and changes no slot: evaluated in 15 cases, floor 15, failed in 0
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 17 cases, floor 17, failed in 0
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 22 cases, floor 22, failed in 0
+  assertion a run stopped before the expiry goes on as the uninterrupted one: evaluated in 33 cases, floor 33, failed in 0
+  assertion a stream in which nothing expires runs alike under the rules versions 3 and 4: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream with nothing to charge runs alike under the rules versions 2 and 3: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without a limit runs alike under the rules versions 4 and 5: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without payments runs alike under the rules versions 1 and 2: evaluated in 2 cases, floor 2, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 242 cases, floor 242, failed in 0
+  assertion the accounts of the calendar are charged exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the accounts of the calendar are marked past due exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the invariant checker reports no violation at any barrier of an expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the oracle gives the values and the numbers of records stated for the limit case: evaluated in 42 cases, floor 42, failed in 0
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the oracle gives the values stated for the expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the oracle gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the oracle gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the pipeline gives the values and the numbers of records stated for the limit case: evaluated in 42 cases, floor 42, failed in 0
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the pipeline gives the values stated for the expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the pipeline gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the report prints the lines written out for the fee case: evaluated in 3 cases, floor 3, failed in 0
+  assertion the report prints the year-to-date totals of late fees stated for the fee case: evaluated in 7 cases, floor 7, failed in 0
+  assertion the savepoint between the payments of T8 holds the sum and the owed number: evaluated in 1 cases, floor 1, failed in 0
+  assertion the side of the TICK a payment stands on changes nothing but the mark: evaluated in 1 cases, floor 1, failed in 0
+  assertion the tables of the oracle have the SHA-256 stated for the limit case: evaluated in 2 cases, floor 2, failed in 0
+  assertion the tables of the pipeline have the SHA-256 stated for the limit case: evaluated in 2 cases, floor 2, failed in 0
+  limits: 367 epochs compared
+  hostile-limits: 365 epochs compared
+  hostile-limits-limit_repeated: 367 epochs compared
+  hostile-limits-limit_changed: 367 epochs compared
+  hostile-limits-limit_out_of_range: 367 epochs compared
+  hostile-limits-limit_bad_timestamp: 367 epochs compared
+  hostile-limits-limit_payload_nonzero: 367 epochs compared
+  hostile-limits-limit_before_opening: 367 epochs compared
+  hostile-limits-request_repeated_after_limit: 367 epochs compared
+  Y1: 61 epochs compared
+  expiry-versions-4-5: 2 x 71 epochs compared
+  L1-versions-4-5: 2 x 32 epochs compared
+limits: run exit 0, compare exit 0 | digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142 |  | egress and dead letters are equal over their whole length
+hostile-limits: run exit 0, compare exit 0 | digest     8fe064c7aaa5876a132b8c2f4a3d3ce092109d10eafc6811483606cd5eb9c80f |  | egress and dead letters are equal over their whole length
+hostile-limits-limit_repeated: run exit 0, compare exit 0 | digest     53f2bfbff6ae11bc863aa67ceab6552238a5e6699d512cb1fbffecfdeecfcd1c |  | egress and dead letters are equal over their whole length
+hostile-limits-limit_changed: run exit 0, compare exit 0 | digest     267d52b7ffcafa30ee757fdb902a71b420496aad825d60416da7bbfaacfa9d0c |  | egress and dead letters are equal over their whole length
+hostile-limits-limit_out_of_range: run exit 0, compare exit 0 | digest     74bd0d00e8267dc53f7e098e0834045c2738d11f481e3498a81214960fd11a16 |  | egress and dead letters are equal over their whole length
+hostile-limits-limit_bad_timestamp: run exit 0, compare exit 0 | digest     54a913b447406fbdc6e4333b1e45718fe1c07d6cededc6c1fdb5e146b18ec1e8 |  | egress and dead letters are equal over their whole length
+hostile-limits-limit_payload_nonzero: run exit 0, compare exit 0 | digest     e17d78036515beb6e784b1d7787c6f13e91135fb16d47647a3a3dc2ae667327a |  | egress and dead letters are equal over their whole length
+hostile-limits-limit_before_opening: run exit 0, compare exit 0 | digest     249977a2b81c1f085fd028e0a6e3af0a4d5b2d9a51c1589d89189f4305564ee4 |  | egress and dead letters are equal over their whole length
+hostile-limits-request_repeated_after_limit: run exit 0, compare exit 0 | digest     c732e48d369d1c24df3006bda09eedb06d3c58446cbd8a952a112f7f4e6044fe |  | egress and dead letters are equal over their whole length
+expiry: run exit 0, compare exit 0 | digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f |  | egress and dead letters are equal over their whole length
+hostile-expiry: run exit 0, compare exit 0 | digest     a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774 |  | egress and dead letters are equal over their whole length
+hostile-expiry-clearing_after_expiry: run exit 0, compare exit 0 | digest     4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4 |  | egress and dead letters are equal over their whole length
+hostile-fees: run exit 0, compare exit 0 | digest     8128fbe914ae6bd341bd154fd528cf54f42fd32d5677cee33f24b65e64d2d2a5 |  | egress and dead letters are equal over their whole length
+end 2026-12-31 22:42:04 suspends 18

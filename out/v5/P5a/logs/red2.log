@@ -1,0 +1,615 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 14 tests
+test version_5::check_and_run_refuse_a_version_above_the_last_and_judge_nothing ... ok
+test limits::vl5_does_not_take_the_counting_requests_from_the_image ... FAILED
+test version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick ... FAILED
+test version_5::a_flipped_byte_of_a_kept_image_of_version_5_is_named_and_is_no_pass ... FAILED
+test version_5::check_and_run_judge_a_run_of_version_5 ... FAILED
+test version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one ... FAILED
+test version_5::check_judges_the_outputs_that_an_image_of_version_5_counts ... FAILED
+test version_5::a_run_of_version_5_checks_the_epoch_it_restored ... FAILED
+test version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it ... FAILED
+test version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it ... FAILED
+test version_5::a_kill_run_of_version_5_checks_every_epoch ... FAILED
+test limits::vl5_expects_what_the_records_before_the_barrier_give ... FAILED
+test version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before ... FAILED
+test limits::vl5_counts_no_record_that_the_rules_refuse ... FAILED
+
+failures:
+
+---- limits::vl5_does_not_take_the_counting_requests_from_the_image stdout ----
+
+thread 'limits::vl5_does_not_take_the_counting_requests_from_the_image' (1883085) panicked at gym/card-year/tests/proof-check/limits.rs:287:5:
+assertion `left == right` failed
+  left: []
+ right: [("VL5", 1, "cycle_requests", "2", "1")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick stdout ----
+
+thread 'version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick' (1883091) panicked at gym/card-year/tests/proof-check/version_4.rs:226:9:
+assertion `left == right` failed: epoch      16
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+violations 0
+judged     the state at epoch 16, one image alone; the outputs of its run are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(1)
+
+---- version_5::a_flipped_byte_of_a_kept_image_of_version_5_is_named_and_is_no_pass stdout ----
+
+thread 'version_5::a_flipped_byte_of_a_kept_image_of_version_5_is_named_and_is_no_pass' (1883087) panicked at gym/card-year/tests/proof-check/version_5.rs:57:5:
+epoch      15
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+barriers   16 clean, 0 not
+violations 0
+judged     the state at epoch 15, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+
+---- version_5::check_and_run_judge_a_run_of_version_5 stdout ----
+
+thread 'version_5::check_and_run_judge_a_run_of_version_5' (1883093) panicked at gym/card-year/tests/proof-check/version_4.rs:60:5:
+assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+rules      5
+stream     405 records, 16 epochs, 91 ticks
+start      fresh
+responses  NONE:0 APPROVED:57 DECLINED_FUNDS:4 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:60 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:47 DECLINED:64 EXPIRED:10
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 4 cut
+balances   280476 posted, 0 held
+payments   0 credited, 0 waiting
+minimums   10000 due, 0 missed
+fees       0 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     57 records  07baa87d5f07de95e9849ad52a7632580f7eae8de92ffcdf1f5642324dd9b198
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 16, 77824 bytes  07c3cc742fd2fe66f9187963a04bc31eb0d2e7784b0eae2b688e1b6a2658cea2
+checked    0 of 16 epochs incomplete, exit 2
+kept       16 of 16 images
+digest     458addb024938e140e78a60ba925f773b1fe85484e9731cdff1aff6b244a4d59
+not done: invariants were asked for at 16 epochs and checked at 0; V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one stdout ----
+
+thread 'version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one' (1883095) panicked at gym/card-year/tests/proof-check/version_4.rs:136:13:
+assertion `left == right` failed: epoch      61
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+barriers   61 clean, 0 not
+violations 0
+judged     the state at epoch 61, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- version_5::check_judges_the_outputs_that_an_image_of_version_5_counts stdout ----
+
+thread 'version_5::check_judges_the_outputs_that_an_image_of_version_5_counts' (1883127) panicked at gym/card-year/tests/proof-check/version_4.rs:185:5:
+assertion `left == right` failed: epoch      16
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+barriers   16 clean, 0 not
+violations 0
+judged     the state at epoch 16, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- version_5::a_run_of_version_5_checks_the_epoch_it_restored stdout ----
+
+thread 'version_5::a_run_of_version_5_checks_the_epoch_it_restored' (1883089) panicked at gym/card-year/tests/proof-check/version_4.rs:168:5:
+assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+rules      5
+stream     405 records, 16 epochs, 91 ticks
+start      resumed from epoch 8 at record 204
+responses  NONE:0 APPROVED:57 DECLINED_FUNDS:4 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:60 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:47 DECLINED:64 EXPIRED:10
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 4 cut
+balances   280476 posted, 0 held
+payments   0 credited, 0 waiting
+minimums   10000 due, 0 missed
+fees       0 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     57 records  07baa87d5f07de95e9849ad52a7632580f7eae8de92ffcdf1f5642324dd9b198
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 16, 77824 bytes  07c3cc742fd2fe66f9187963a04bc31eb0d2e7784b0eae2b688e1b6a2658cea2
+checked    0 of 16 epochs incomplete, exit 2
+digest     458addb024938e140e78a60ba925f773b1fe85484e9731cdff1aff6b244a4d59
+not done: invariants were asked for at 16 epochs and checked at 0; V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(1)
+
+---- version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it stdout ----
+
+thread 'version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it' (1883092) panicked at gym/card-year/tests/proof-check/version_5.rs:145:9:
+assertion `left == right` failed: epoch      38
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+barriers   61 clean, 0 not
+violations 0
+judged     the state at epoch 38, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it stdout ----
+
+thread 'version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it' (1883112) panicked at gym/card-year/tests/proof-check/version_5.rs:101:9:
+assertion `left == right` failed: epoch      37
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skipped    V24: the checker follows rules versions 1 to 4 alone
+skipped    V25: the checker follows rules versions 1 to 4 alone
+skipped    V26: the checker follows rules versions 1 to 4 alone
+skipped    V27: the checker follows rules versions 1 to 4 alone
+skipped    V28: the checker follows rules versions 1 to 4 alone
+skipped    V29: the checker follows rules versions 1 to 4 alone
+skipped    V30: the checker follows rules versions 1 to 4 alone
+skipped    INV-029: the checker follows rules versions 1 to 4 alone
+skipped    recon_breaks: the checker follows rules versions 1 to 4 alone
+skipped    ticks_ignored: the checker follows rules versions 1 to 4 alone
+skipped    approval_flags: the checker follows rules versions 1 to 4 alone
+barriers   61 clean, 0 not
+violations 0
+judged     the state at epoch 37, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+not done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- version_5::a_kill_run_of_version_5_checks_every_epoch stdout ----
+
+thread 'version_5::a_kill_run_of_version_5_checks_every_epoch' (1883088) panicked at gym/card-year/tests/proof-check/version_4.rs:98:5:
+assertion `left == right` failed: --kill-at commit:9:after:-@1,2,1/b2/r1/v0+23,250,0x62066530bfa1767c  # life 0: drew commit, cached, survivor 9
+--kill-at source:14:340:-@1,2,1/b2/r16/v1+368,297,0x944d36f0c2f1b843  # life 1: drew source, survivor 13
+--kill-at finish@1,1,1,1/b1/r1/v1+240,41,0xdaa3ccdcd4372364  # life 2: finish
+identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+rules      5
+stream     405 records, 16 epochs, 91 ticks
+start      resumed from epoch 13 at record 337
+responses  NONE:0 APPROVED:57 DECLINED_FUNDS:4 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:60 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:47 DECLINED:64 EXPIRED:10
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 4 cut
+balances   280476 posted, 0 held
+payments   0 credited, 0 waiting
+minimums   10000 due, 0 missed
+fees       0 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     57 records  07baa87d5f07de95e9849ad52a7632580f7eae8de92ffcdf1f5642324dd9b198
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 16, 77824 bytes  07c3cc742fd2fe66f9187963a04bc31eb0d2e7784b0eae2b688e1b6a2658cea2
+checked    0 of 16 epochs incomplete, exit 2
+digest     458addb024938e140e78a60ba925f773b1fe85484e9731cdff1aff6b244a4d59
+not done: the invariants of 0 of 16 epochs were checked
+not done: V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone
+
+  left: Some(2)
+ right: Some(0)
+
+---- limits::vl5_expects_what_the_records_before_the_barrier_give stdout ----
+
+thread 'limits::vl5_expects_what_the_records_before_the_barrier_give' (1883086) panicked at gym/card-year/tests/proof-check/limits.rs:271:21:
+assertion `left == right` failed: overtaken, as K8, epoch 1
+  left: []
+ right: [("VL5", 1, "request_limit", "0", "1")]
+
+---- version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before stdout ----
+
+thread 'version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before' (1883090) panicked at gym/card-year/tests/proof-check/version_5.rs:169:13:
+assertion `left == right` failed: identity   db1a4691775e2e150fbbca5bc7d59f1471d77c6982431ac7cbdd8a8eaec90232
+rules      5
+stream     1523 records, 61 epochs, 1441 ticks
+start      resumed from epoch 38 at record 936
+responses  NONE:0 APPROVED:5 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:2 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:2 DECLINED:2 EXPIRED:3
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 2 cut
+balances   650000 posted, 0 held
+payments   3000 credited, 0 waiting
+minimums   15500 due, 1 missed
+fees       3000 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     5 records  0e51306e0562e21491398d79032d9ebcd496c3a9c9eb4cb32909fbe5846704c9
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 61, 16384 bytes  a6b7831b719045719d7e00ca3403abd6dc98488ce45ca6c9c156038c66ed392c
+checked    0 of 61 epochs incomplete, exit 2
+digest     33a80586e63ff62d534b5e43bd5e90702fd6ad28e4637c6ea4fdde0c43ada51a
+failed: EgressRecords: required 6, found 5
+not done: invariants were asked for at 61 epochs and checked at 0; V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone
+
+  left: "EgressRecords: required 6, found 5"
+ right: "V13: epoch 38, slot 1, field reserved: expected 0, found 0x01 at byte 42"
+
+---- limits::vl5_counts_no_record_that_the_rules_refuse stdout ----
+
+thread 'limits::vl5_counts_no_record_that_the_rules_refuse' (1883084) panicked at gym/card-year/tests/proof-check/limits.rs:379:9:
+assertion failed: !of(&Run { images: right.images.clone(), ..run }.judge_same_place(40),
+            "VL5").is_empty()
+
+
+failures:
+    limits::vl5_counts_no_record_that_the_rules_refuse
+    limits::vl5_does_not_take_the_counting_requests_from_the_image
+    limits::vl5_expects_what_the_records_before_the_barrier_give
+    version_5::a_flipped_byte_of_a_kept_image_of_version_5_is_named_and_is_no_pass
+    version_5::a_kill_run_of_version_5_checks_every_epoch
+    version_5::a_run_of_version_5_checks_the_epoch_it_restored
+    version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before
+    version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick
+    version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it
+    version_5::check_and_run_judge_a_run_of_version_5
+    version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one
+    version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it
+    version_5::check_judges_the_outputs_that_an_image_of_version_5_counts
+
+test result: FAILED. 1 passed; 13 failed; 0 ignored; 0 measured; 98 filtered out; finished in 1.03s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-check`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-check`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+
+running 2 tests
+test expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand ... ok
+test expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 298 filtered out; finished in 0.34s
+

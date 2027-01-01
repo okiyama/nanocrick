@@ -1,0 +1,8 @@
+start 2026-12-31 22:47:50 suspends 18
+without a plant: 41 {'ok'}
+ok   PROOF-1282 | PIPE-REPEATS | proof-compare limit_case_k7_holds_of_the_program_a_user_runs | suite oracle, scale fast: FAILED
+ok   PROOF-1287 | PIPE-OTHER-BYTE | lib proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other | assertion `left == right` failed: K1
+without a plant, after: 41 {'ok'}
+bad 0
+exit 0
+end 2026-12-31 22:49:46 suspends 18
