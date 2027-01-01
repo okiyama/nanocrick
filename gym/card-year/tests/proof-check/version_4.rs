@@ -76,6 +76,28 @@ fn check_and_run_judge_a_run_of_version_4() {
     }
 }
 
+/// A run directory whose manifest states the next version. Each command that judges ends at the manifest, so that nothing is
+/// judged by the rules of another version: no line `evaluated`, no line `checked`.
+// @spec NC-GYM-CARD-PROOF-188
+#[test]
+fn at_version_5_check_and_run_refuse_the_manifest_and_judge_nothing() {
+    let (d, _) = run_of_4("version-5");
+    let manifest = d.join("ingress.manifest");
+    let four = std::fs::read_to_string(&manifest).unwrap();
+    assert!(four.contains("\nrules_version = 4\n"));
+    // The last line holds the SHA-256 of those before it.
+    let (body, last) = four.trim_end().rsplit_once('\n').unwrap();
+    let body = body.replace("\nrules_version = 4\n", "\nrules_version = 5\n") + "\n";
+    let hash: String = nc_gym_card::proof::digest::sha256(body.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
+    std::fs::write(&manifest, format!("{body}{} = {hash}\n", last.split_once(" = ").unwrap().0)).unwrap();
+    let newest = newest(&d);
+    let commands = [card(&["check", s(&d)]), check_image(&d, &newest, &[]), card(&["run", "--dir", s(&d), "--check-invariants"]), card(&["compare", s(&d)])];
+    for o in commands {
+        refuses(&o, 65, "CARD-E-MANIFEST");
+        assert!(text(&o).contains("rules_version is 5, this program follows 1 to 4") && stdout(&o).is_empty(), "{}", text(&o));
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-196, NC-GYM-CARD-PROOF-190
 #[test]
 fn a_kill_run_of_version_4_checks_every_epoch() {
