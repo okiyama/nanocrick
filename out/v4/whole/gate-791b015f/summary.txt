@@ -1,0 +1,14 @@
+gate in /home/julian/Projects/nanocrick-v4b at 791b015f1377559dd0f4f1af419e41a5f868e8d7 (0 tracked files changed), from leg 7
+2027-01-01T08:37:53-05:00 Linux 7.0.0-56-generic x86_64 12 cores; rustc 1.101.0 (4fe83d837 2026-12-22); cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+cobc: /usr/bin/cobc  strace: /usr/bin/strace  load: 1.63 6.97 11.51
+7-card-year            exit 0     867 s  passed 3221 failed 0 ignored 20 (40 targets)
+      1 test checks::a_failed_check_exits_1_before_an_unavailable_part_exits_2 ... ok
+      1 test proof::compare_cmd::tests::an_epoch_that_was_not_committed_is_unavailable_and_no_failure ... ok
+      1 test proof::measure::tests::a_busy_machine_ends_the_command_as_unavailable_after_600_seconds_and_nothing_is_written ... ok
+      1 test proof::measure::tests::a_lock_held_elsewhere_ends_the_command_as_unavailable_and_nothing_is_timed_or_written ... ok
+7-card-settle-rel      exit 0       2 s  passed 203 failed 0 ignored 0 (1 targets)
+8-zoo-ants             exit 0       9 s  passed 63 failed 0 ignored 0 (14 targets)
+9-zoo-petri            exit 0      14 s  passed 103 failed 0 ignored 0 (17 targets)
+2027-01-01T08:52:46-05:00 load: 3.94 9.65 11.59
+GATE legs 7-9 GREEN
+suspends before 9 after 9; gate exit 0
