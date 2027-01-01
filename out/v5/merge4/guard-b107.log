@@ -1,0 +1,94 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: unused import: `applied_constants`
+ --> gym/card-year/src/run/inputs.rs:7:13
+  |
+7 | use super::{applied_constants, change, kind, Options};
+  |             ^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `nc-gym-card` (lib) generated 1 warning (run `cargo fix --lib -p nc-gym-card` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.08s
+     Running tests/proof-core.rs (target/debug/build/nc-gym-card/7ba7d02a42014a79/out/proof_core-7ba7d02a42014a79)
+
+running 1 test
+test versions::a_command_removes_nothing_before_it_refuses_a_manifest_that_gives_no_run_constants ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 297 filtered out; finished in 17.12s
+

@@ -1,0 +1,634 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+   Compiling proc-macro2 v1.0.107
+   Compiling hybrid-array v0.4.15
+   Compiling num-traits v0.2.19
+   Compiling crc32fast v1.5.4
+   Compiling getrandom v0.4.3
+   Compiling libc v0.2.191
+   Compiling quote v1.0.47
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling chacha20 v0.10.2
+   Compiling syn v3.0.9
+   Compiling rand v0.10.3
+   Compiling proptest v1.12.0
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling bytemuck_derive v1.12.1
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/crates/nanocrick-abi)
+   Compiling nanocrick-core v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/crates/nanocrick-core)
+   Compiling nanocrick-datagen v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/crates/nanocrick-datagen)
+   Compiling nc-conformance v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/conformance/runner)
+   Compiling nanocrick v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/crates/nanocrick)
+   Compiling nanocrick-dst v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/crates/nanocrick-dst)
+   Compiling nc-gym-card v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.40s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 130 tests
+test proof::check::tests::a_rejected_checkpoint_is_no_barrier ... ok
+test proof::check::tests::a_decline_for_the_wrong_reason_passes_every_invariant ... ok
+test proof::check::tests::a_record_that_is_no_control_record_makes_a_barrier_unclean_even_when_the_host_rejects_it ... ok
+test proof::check::tests::a_violation_carries_invariant_epoch_slot_field_and_both_values ... ok
+test proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite ... ok
+test proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short ... FAILED
+test proof::check::tests::a_barrier_is_clean_when_only_control_records_follow_the_last_effective_tick ... ok
+test proof::check::tests::a_tick_the_host_rejects_settles_nothing_and_is_a_control_record_all_the_same ... ok
+test proof::check::tests::one_table_and_the_run_parameters_are_enough_for_v1_to_v13_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::a_well_formed_stream_allows_no_recon_break_no_ignored_tick_and_no_flag ... ok
+test proof::check::tests::a_ledger_that_claims_more_statements_than_exist_breaks_v3_alone_and_hides_no_other_fault ... ok
+test proof::check::tests::invariants_are_named_as_the_specs_name_them ... ok
+test proof::check::tests::inv_029_reports_a_window_that_ends_before_it_begins_at_clean_barriers_and_others ... ok
+test proof::check::tests::payments::a_payment_counts_until_the_first_accepted_end_of_stream ... ok
+test proof::check::tests::payments::a_version_2_ledger_that_claims_more_statements_than_exist_breaks_v3_alone ... ok
+test proof::check::tests::payments::at_version_1_none_of_v19_to_v23_is_evaluated_or_skipped ... ok
+test proof::check::tests::a_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::payments::every_scale_covers_payments_and_hostile_payments ... ok
+test proof::check::tests::payments::one_version_2_table_is_enough_for_v1_to_v13_v19_and_v20_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::payments::every_scale_covers_fees_and_hostile_fees ... ok
+test proof::check::tests::payments::the_notes_hold_the_barriers_as_well_and_version_1_has_no_payment ... ok
+test proof::check::tests::payments::payments_at_the_ends_of_every_range_are_accepted_and_taken_by_their_numbers ... ok
+test proof::check::tests::payments::v18_names_the_payment_fields_of_a_statement_that_was_already_cut ... ok
+test proof::check::tests::payments::the_larger_scales_add_a_payment_fixture_for_each_kind_that_only_version_2_has ... ok
+test proof::check::tests::payments::at_version_1_a_byte_of_a_payment_field_breaks_v13_alone_and_is_named_as_reserved ... ok
+test proof::check::tests::payments::v19_reports_a_minimum_that_is_not_the_one_the_rules_give_for_the_new_balance ... ok
+test proof::check::tests::payments::v20_says_that_no_mark_fits_when_the_table_contradicts_itself_and_names_no_cause_that_is_not_there ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_every_statement_by_the_one_directly_before_it ... ok
+test proof::check::tests::payments::a_version_2_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::payments::v21_reports_a_payment_left_uncredited_at_a_clean_barrier_and_is_skipped_at_any_other ... ok
+test proof::check::tests::payments::v23_reports_a_mark_that_is_gone_while_no_cycle_closed ... ok
+test proof::check::tests::payments::v2_subtracts_the_payments_on_the_cut_statements_and_those_of_the_open_cycle ... ok
+test proof::check::tests::payments::v22_compares_the_ledger_with_the_payments_taken_before_the_barrier ... ok
+test proof::check::tests::payments::v22_holds_at_the_ends_of_the_ranges ... ok
+test proof::check::tests::payments::v3_takes_the_payments_off_the_new_balance ... ok
+test proof::check::tests::payments::v4_takes_the_payments_of_the_open_cycle_off_the_balance ... ok
+test proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not ... FAILED
+test proof::check::tests::the_checker_follows_versions_1_to_4_and_says_why_it_judges_nothing_at_the_next ... ok
+test proof::check::tests::payments::v5_names_the_payment_fields_of_a_statement_that_is_not_cut_yet ... ok
+test proof::check::tests::the_larger_scales_add_dense_every_mutation_kind_and_the_slice ... ok
+test proof::check::tests::payments::violations_of_v19_to_v23_carry_the_value_required_and_the_value_found ... ok
+test proof::check::tests::the_table_of_a_run_that_has_applied_nothing_breaks_no_invariant ... ok
+test proof::check::tests::v10_reports_a_declined_request_without_record_or_reason_or_with_an_unflagged_posting ... ok
+test proof::check::tests::v11_reports_an_over_cleared_flag_without_an_approved_cleared_and_exceeded_request ... ok
+test proof::check::tests::v12_reports_a_count_of_closed_days_that_does_not_follow_from_the_last_settlement ... ok
+test proof::check::tests::v14_covers_an_account_that_was_never_opened ... ok
+test proof::check::tests::v14_reports_an_open_to_buy_that_is_not_limit_less_balance_less_holds ... ok
+test proof::check::tests::v14_to_v16_are_skipped_by_name_unless_the_barrier_is_known_to_be_clean ... ok
+test proof::check::tests::v15_reports_provisional_figures_left_after_a_settlement ... ok
+test proof::check::tests::v16_reports_a_clearing_not_posted_and_a_decided_request_not_confirmed ... ok
+test proof::check::tests::v17_counts_an_approved_request_whatever_its_state ... ok
+test proof::check::tests::v17_counts_the_approved_entries_of_the_decision_log ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_the_ledger_exactly_after_the_due_day_and_by_what_the_table_shows_later ... ok
+test proof::check::tests::v17_reads_the_egress_file_only_up_to_the_images_offset ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_a_statement_by_the_due_day_the_minimum_and_the_payments_between ... ok
+test proof::check::tests::v17_reports_an_approved_log_entry_past_the_last_request_at_the_auth_slot ... ok
+test proof::check::tests::v17_reports_an_egress_file_that_ends_before_the_images_offset ... ok
+test proof::check::tests::v17_reports_each_approval_whose_egress_records_are_not_exactly_one ... ok
+test proof::check::tests::v1_reports_confirmed_holds_that_are_not_the_sum_of_the_holds ... ok
+test proof::check::tests::v18_allows_the_transitions_of_the_rules_and_reports_every_other_one ... ok
+test proof::check::tests::v2_reports_a_posted_balance_that_is_not_the_sum_of_the_postings ... ok
+test proof::check::tests::v3_reports_a_cut_statement_that_is_unmarked_misnumbered_or_out_of_the_chain ... ok
+test proof::check::tests::v4_reports_a_balance_that_is_not_the_last_statement_plus_the_open_cycle ... ok
+test proof::check::tests::v5_reports_any_byte_of_a_statement_that_is_not_cut_yet ... ok
+test proof::check::tests::v5_reaches_every_uncut_statement_and_not_only_the_next_one ... ok
+test proof::check::tests::v6_takes_the_due_day_of_the_month_from_the_cycle_day_on_both_sides_of_five ... ok
+test proof::check::tests::v18_reports_any_changed_byte_of_a_statement_that_was_already_cut ... ok
+test proof::check::tests::v7_reports_a_response_on_the_wrong_side_of_the_window_base ... ok
+test proof::check::tests::v9_reports_a_posting_of_the_right_amount_in_states_pending_and_open ... ok
+test proof::check::tests::v8_reports_a_hold_that_does_not_belong_to_an_open_approved_and_recorded_request ... ok
+test proof::check::tests::v6_reports_a_statement_with_a_wrong_closing_or_due_day ... ok
+test proof::check::tests::v9_reports_a_posting_that_contradicts_the_clearing_or_the_state ... ok
+test proof::check::tests::without_an_effective_tick_a_barrier_is_clean_only_when_control_records_alone_precede_it ... ok
+test proof::check::tests::the_checker_names_neither_the_oracle_nor_the_pipelines_own_rules ... ok
+test proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted ... ok
+test proof::check::tests::v13_reports_every_reserved_byte_of_every_slot_kind_and_no_other_byte ... ok
+test proof::check::tests::payments::a_mark_lost_after_a_late_payment_is_found_by_v23_alone ... ok
+test proof::check::tests::payments::a_payment_credited_after_the_cut_instead_of_before_passes_every_invariant ... ok
+test proof::compare::payments::tests::expiry::both_programs_accept_and_refuse_the_run_parameters_of_x2 ... ok
+test proof::check::tests::payments::v13_leaves_the_payment_fields_out_at_version_2_and_reports_every_byte_that_is_still_reserved ... ok
+test proof::check::tests::payments::a_payment_credited_after_the_cut_instead_of_before_is_found_by_the_comparison ... ok
+test proof::compare::payments::tests::expiry::each_example_has_as_many_stated_values_as_the_page ... ok
+test proof::check::tests::payments::a_payment_that_was_wrongly_dead_lettered_and_never_taken_breaks_v22_and_no_other_invariant ... ok
+test proof::compare::payments::tests::expiry::every_expiry_case_is_the_stream_the_page_describes ... ok
+test proof::compare::payments::tests::expiry::l31_requires_of_each_program_both_holds_ended_with_the_second_of_the_step_at_noon ... ok
+test proof::compare::payments::tests::expiry::the_expiry_cases_are_those_of_the_page_and_x2_has_no_stream ... ok
+test proof::compare::payments::tests::expiry::the_expiry_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other ... ok
+test proof::check::tests::payments::every_invariant_holds_at_every_barrier_of_the_payment_cases ... ok
+test proof::compare::payments::tests::expiry::the_oracle_gives_every_value_stated_for_every_expiry_case ... ok
+test proof::compare::payments::tests::expiry::the_stop_of_l26_is_the_one_the_page_describes ... ok
+test proof::probe::tests::a_call_on_every_other_seam_blocks_for_good_behind_a_kill_that_is_being_carried_out ... ok
+test proof::compare::payments::tests::expiry::a_hold_that_ends_fails_the_comparison_of_the_versions_3_and_4 ... ok
+test proof::compare::payments::tests::expiry::each_stated_value_changed_by_one_in_either_program_is_a_failure_that_names_it ... ok
+test proof::compare::payments::tests::expiry::the_cases_of_the_two_versions_run_the_records_of_l1_and_of_f0_with_the_longest_term ... ok
+test proof::compare::payments::tests::expiry::a_program_that_runs_a_stream_without_an_expiry_otherwise_at_version_4_fails_the_case_of_the_two_versions ... ok
+test proof::probe::tests::a_pause_creates_the_file_paused_and_blocks_every_seam_until_the_file_continue_exists ... ok
+test proof::probe::tests::a_pull_is_cut_at_the_planned_position_and_never_to_no_records ... ok
+test proof::probe::tests::a_commit_closes_at_sync_dir_after_a_rename_and_at_the_sync_data_after_the_header_in_place ... ok
+test proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it ... ok
+test proof::probe::tests::a_drawn_cut_is_resolved_against_the_write_it_meets_and_the_evidence_holds_the_bytes ... ok
+test proof::probe::tests::a_tick_kill_strikes_when_the_handler_has_returned_from_the_tick_at_the_planned_position ... ok
+test proof::probe::tests::a_timed_probe_notes_each_pull_push_commit_and_settlement_but_no_commit_at_the_end_and_an_untimed_one_reads_no_clock ... ok
+test proof::probe::tests::a_restore_is_every_call_up_to_and_including_restore_sidecar_and_the_life_line_follows_it ... ok
+test proof::compare::payments::tests::expiry::a_suite_that_ran_another_number_of_expiry_streams_fails ... ok
+test proof::probe::tests::an_image_is_copied_under_another_name_first_and_a_failed_copy_leaves_no_file_of_the_final_name ... ok
+test proof::probe::tests::a_tick_kill_aimed_at_a_tick_the_host_rejects_never_lands ... ok
+test proof::probe::tests::a_life_that_cannot_write_its_evidence_exits_74_inside_the_seam_call_and_never_returns_to_the_engine ... ok
+test proof::probe::tests::a_torn_write_puts_exactly_the_planned_leading_bytes_into_the_file ... ok
+test proof::probe::tests::every_method_of_the_four_seams_reaches_the_wrapped_object_with_its_arguments_and_returns_its_result ... ok
+test proof::probe::tests::an_index_past_the_last_call_kills_in_the_next_call_of_any_seam_and_says_how_many_there_were ... ok
+test proof::probe::tests::evidence_from_within_a_restore_says_epoch_0_whatever_is_on_disk_and_after_it_the_epoch_restored ... ok
+test proof::probe::tests::each_egress_sync_opens_the_next_commit_and_the_sync_at_the_end_of_the_stream_opens_none ... ok
+test proof::probe::tests::evidence_that_can_be_written_but_not_synced_ends_the_life_with_74_and_not_with_the_signal ... ok
+test proof::probe::tests::an_epoch_installed_by_a_life_that_died_up_to_the_close_gets_its_line_and_its_copy_at_the_next_restore ... ok
+test proof::probe::tests::a_run_with_the_probe_leaves_the_files_and_the_report_of_a_run_without_it_in_any_topology ... ok
+test proof::probe::tests::the_calls_of_a_creation_a_replacement_and_a_cached_commit_are_those_of_the_commit_table ... ok
+test proof::probe::tests::the_raw_monotonic_clock_advances_and_does_not_go_back ... ok
+test proof::probe::tests::invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_without_a_line_and_a_violation_ends_nothing ... ok
+test proof::probe::toy::the_process_of_a_toy_life ... ok
+test proof::probe::tests::the_calls_of_a_restore_from_two_images_from_one_and_from_none_are_those_of_the_restore_table ... ok
+test proof::probe::tests::the_evidence_holds_what_happened_where_the_plan_says_something_else ... ok
+test proof::probe::tests::a_kill_inside_a_sink_record_leaves_every_earlier_record_and_the_planned_bytes_of_that_one ... ok
+test proof::probe::tests::a_kill_at_a_call_of_any_class_dies_by_sigkill_after_the_call_and_leaves_evidence_of_it ... ok
+test proof::probe::tests::no_seam_call_of_another_thread_completes_once_the_planned_call_was_performed ... ok
+test proof::probe::tests::with_a_kill_planned_no_call_of_another_thread_runs_during_a_call_and_without_one_the_threads_run_side_by_side ... ok
+test proof::probe::tests::every_call_of_a_restore_and_of_a_commit_reaches_the_wrapped_object_before_the_kill_and_no_later_one_does ... ok
+test proof::compare::payments::tests::expiry::each_program_is_held_to_the_expiry_cases_by_itself ... ok
+test proof::compare::payments::tests::expiry::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_an_expiry_case ... ok
+test proof::compare::payments::tests::expiry::a_run_that_differs_from_the_oracle_fails_its_expiry_case ... ok
+test proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run has been running for over 60 seconds
+test proof::compare::payments::tests::expiry::an_expiry_case_is_stopped_at_its_fifth_barrier_or_l30_at_its_second_and_must_go_on_as_the_uninterrupted_run ... ok
+
+failures:
+
+---- proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short stdout ----
+
+thread 'proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short' (1028833) panicked at gym/card-year/src/proof/check/tests.rs:1138:5:
+assertion `left == right` failed
+  left: [Case { fixture: "golden", killed: false }, Case { fixture: "hostile", killed: false }, Case { fixture: "hostile-short", killed: true }, Case { fixture: "payments", killed: false }, Case { fixture: "hostile-payments", killed: false }, Case { fixture: "fees", killed: false }, Case { fixture: "hostile-fees", killed: false }]
+ right: [Case { fixture: "golden", killed: false }, Case { fixture: "hostile", killed: false }, Case { fixture: "hostile-short", killed: true }, Case { fixture: "payments", killed: false }, Case { fixture: "hostile-payments", killed: false }, Case { fixture: "fees", killed: false }, Case { fixture: "hostile-fees", killed: false }, Case { fixture: "expiry", killed: false }, Case { fixture: "hostile-expiry", killed: false }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not stdout ----
+
+thread 'proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not' (1028870) panicked at gym/card-year/src/proof/check/tests.rs:1146:5:
+assertion `left == right` failed
+  left: [0, 0, 0]
+ right: [0, 1, 1]
+
+
+failures:
+    proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short
+    proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not
+
+test result: FAILED. 128 passed; 2 failed; 0 ignored; 0 measured; 763 filtered out; finished in 73.98s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`
+error: 1 target failed:
+    `-p nc-gym-card --lib`
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+   Compiling nc-gym-card v0.1.0 (/tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 27.26s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 90 tests
+test a_run_directory_that_does_not_exist_is_refused_and_not_created ... ok
+test an_image_with_a_foreign_run_tag_is_refused_and_one_without_a_tag_is_accepted_aloud ... ok
+test a_wrong_decline_code_is_silent_in_check_and_reported_by_compare ... ok
+test a_run_directory_whose_egress_lost_or_exchanged_a_record_breaks_v17 ... ok
+test a_damaged_older_savepoint_is_named_and_the_newest_is_judged ... ok
+test a_finished_run_passes_with_every_barrier_clean_and_no_numbered_invariant_skipped ... ok
+test a_savepoint_torn_by_a_commit_that_was_never_recorded_is_named_and_changes_no_exit_code ... ok
+test an_image_of_another_size_or_profile_is_refused_as_the_checked_and_as_the_previous_one ... ok
+test an_image_whose_cursor_or_epoch_names_no_barrier_fails_in_its_directory_and_not_alone ... ok
+test an_image_file_passes_as_it_is_and_fails_with_one_changed_field ... ok
+test expiry::a_version_4_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4 ... ok
+test a_damaged_newest_savepoint_of_a_finished_run_is_named_and_the_older_one_is_no_pass ... ok
+test expiry::below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped ... ok
+test expiry::below_version_4_v11_allows_the_state_cleared_alone ... ok
+test expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given ... ok
+test expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired ... ok
+test an_ingress_that_is_not_the_manifests_is_refused_before_images_sinks_and_evidence_are_read ... ok
+test expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4 ... ok
+test expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other ... ok
+test expiry::no_invariant_is_broken_where_holds_end_by_time ... ok
+test expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest ... ok
+test expiry::v18_reports_any_changed_byte_of_a_cut_statement_at_version_4 ... ok
+test expiry::v26_is_judged_beside_an_earlier_image_and_in_a_well_formed_stream ... ok
+test expiry::v26_reads_the_last_step_and_not_the_barrier ... ok
+test expiry::v28_names_the_first_wrong_field_of_an_expired_approval ... ok
+test expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too ... ok
+test expiry::without_an_earlier_table_neither_v29_nor_v30_is_reported ... ok
+test expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open ... ok
+test expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting ... ok
+test check_judges_the_epoch_asked_for_whatever_is_recorded_and_says_which_state_it_judged ... ok
+test expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only ... ok
+test late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too ... ok
+test late_fees::at_version_2_a_fee_byte_breaks_v13_alone_and_is_named_as_reserved ... ok
+test a_kill_run_counts_the_epochs_checked_by_all_its_lives_together ... ok
+test late_fees::below_version_3_neither_v24_nor_v25_is_evaluated_or_skipped ... ok
+test late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant ... ok
+test check_requires_both_output_files_and_the_records_the_image_counts ... ok
+test late_fees::check_and_compare_name_a_fee_byte_of_a_version_2_run_as_a_reserved_one ... ok
+test late_fees::one_version_3_table_is_enough_for_v1_to_v13_v19_v20_v24_and_v25 ... ok
+test late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant ... ok
+test late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too ... ok
+test late_fees::v13_leaves_the_fee_bytes_out_at_version_3_and_v5_and_v18_name_the_field ... ok
+test late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean ... ok
+test late_fees::v19_requires_a_minimum_that_contains_the_late_fee_of_the_statement ... ok
+test late_fees::v20_judges_the_mark_of_every_statement_and_of_the_ledger_at_version_3 ... ok
+test late_fees::every_invariant_of_version_3_is_evaluated_and_holds_at_every_barrier_of_the_fee_cases ... ok
+test late_fees::v24_reads_fee_mark_minimum_and_the_fees_of_six_statements_before ... ok
+test late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are ... ok
+test late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle ... ok
+test late_fees::v25_reads_fee_mark_minimum_and_the_fees_of_the_last_six_statements ... ok
+test overtaken::a_large_payment_out_of_turn_is_taken_like_a_small_one ... ok
+test overtaken::a_mark_lost_with_its_fee_is_found_by_v23_alone_and_a_mark_lost_without_it_by_v25_too ... ok
+test overtaken::a_lost_payment_or_a_repeat_that_was_credited_breaks_v22_and_no_other_invariant ... ok
+test overtaken::an_ignored_payment_out_of_turn_breaks_v22_and_no_other_invariant ... ok
+test overtaken::at_version_2_the_five_bits_belong_to_the_sum_that_waits ... ok
+test overtaken::a_number_is_taken_once_and_within_five_of_the_highest ... ok
+test check_names_a_payment_byte_of_a_version_1_run_as_a_reserved_one_and_reports_it_once ... ok
+test overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers ... ok
+test overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments ... ok
+test overtaken::v22_expects_payment_next_above_the_highest_number_and_not_above_the_last_one ... ok
+test overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier ... ok
+test overtaken::the_payments_taken_are_those_the_page_names ... ok
+test compare_names_a_payment_byte_of_a_version_1_run_as_a_reserved_one ... ok
+test check_judges_a_version_2_run_by_v19_to_v23_and_an_image_alone_by_v19_and_v20 ... ok
+test check_and_report_refuse_an_image_that_nothing_shows_to_be_the_last_recorded_state ... ok
+test previous_must_be_of_an_earlier_epoch ... ok
+test run_checks_every_epoch_it_commits_and_says_so_when_it_committed_none ... ok
+test run_checks_a_restored_epoch_without_a_line_goes_on_after_a_violation_and_names_the_first ... ok
+test overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds ... ok
+test run_with_check_invariants_refuses_an_earlier_image_of_another_run_and_judges_nothing_by_it ... ok
+test version_4::a_kill_run_of_version_4_checks_every_epoch ... ok
+test version_4::a_well_formed_stream_of_version_4_allows_no_flag_no_break_and_no_ignored_tick ... ok
+test version_4::a_run_of_version_4_checks_the_epoch_it_restored ... ok
+test version_4::check_and_run_judge_a_run_of_version_4 ... ok
+test version_4::check_compares_a_run_of_version_4_with_the_latest_earlier_image_and_with_the_named_one ... ok
+test version_4::check_judges_the_outputs_that_an_image_of_version_4_counts ... ok
+test version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 ... FAILED
+test without_kept_images_v18_is_evaluated_against_the_other_savepoint_file ... ok
+test run_with_check_invariants_evaluates_v22_on_the_images_of_a_version_2_run ... ok
+test version_4::a_wrong_mark_in_one_image_of_expiry_fails_the_suite_invariants ... FAILED
+test a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run ... FAILED
+test the_suite_invariants_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants has been running for over 60 seconds
+test late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0 has been running for over 60 seconds
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file has been running for over 60 seconds
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone has been running for over 60 seconds
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures has been running for over 60 seconds
+test the_suite_invariants_evaluates_v19_to_v23_over_the_payment_fixtures has been running for over 60 seconds
+test the_suite_invariants_holds_at_every_barrier_of_its_streams has been running for over 60 seconds
+test late_fees::each_owed_bit_turned_over_in_an_image_of_hostile_fees_breaks_v22_alone ... ok
+test the_suite_invariants_evaluates_v19_to_v23_over_the_payment_fixtures ... ok
+test late_fees::check_judges_a_version_3_run_by_v1_to_v25_and_an_image_alone_by_those_that_need_no_other_file ... ok
+test the_suite_invariants_holds_at_every_barrier_of_its_streams ... FAILED
+test late_fees::a_fee_one_cent_higher_in_an_image_of_fees_fails_the_suite_invariants ... ok
+test late_fees::a_kill_run_over_fees_checks_every_epoch_and_exits_0 ... ok
+test late_fees::the_suite_invariants_evaluates_v1_to_v25_at_every_barrier_of_the_fee_fixtures ... ok
+
+failures:
+
+---- version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 stdout ----
+
+thread 'version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4' (1040621) panicked at gym/card-year/tests/proof-check/version_4.rs:217:100:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the suite invariants has no case expiry at this scale" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_4::a_wrong_mark_in_one_image_of_expiry_fails_the_suite_invariants stdout ----
+
+thread 'version_4::a_wrong_mark_in_one_image_of_expiry_fails_the_suite_invariants' (1040305) panicked at gym/card-year/tests/proof-check/version_4.rs:217:100:
+called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "the suite invariants has no case expiry at this scale" }
+
+---- a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run stdout ----
+
+thread 'a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run' (1039317) panicked at gym/card-year/tests/proof-check.rs:547:5:
+assertion `left == right` failed: suite invariants, scale fast: FAILED
+  cases: 6 passed, 1 failed
+  fault kill: 25 planned, 25 landed
+  assertion fees: INV-029: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V1: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V10: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V11: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V12: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V13: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V14: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V15: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V16: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V17: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V18: evaluated in 365 cases, floor 365, failed in 0
+  assertion fees: V19: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V2: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V20: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V21: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V22: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V23: evaluated in 365 cases, floor 365, failed in 0
+  assertion fees: V24: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V25: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V3: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V4: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V5: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V6: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V7: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V8: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: V9: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: approval_flags: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: barrier clean: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: image judged: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: image kept: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: recon_breaks: evaluated in 366 cases, floor 366, failed in 0
+  assertion fees: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion fees: ticks_ignored: evaluated in 366 cases, floor 366, failed in 0
+  assertion hostile-fees: INV-029: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V1: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V10: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V11: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V12: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V13: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V14: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-fees: V15: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-fees: V16: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-fees: V17: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V18: evaluated in 363 cases, floor 363, failed in 0
+  assertion hostile-fees: V19: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V2: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V20: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V21: evaluated in 358 cases, floor 358, failed in 0
+  assertion hostile-fees: V22: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V23: evaluated in 363 cases, floor 363, failed in 0
+  assertion hostile-fees: V24: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V25: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V3: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V4: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V5: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V6: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V7: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V8: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: V9: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: image judged: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: image kept: evaluated in 364 cases, floor 364, failed in 0
+  assertion hostile-fees: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile-payments: INV-029: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V1: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V10: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V11: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V12: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V13: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V14: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V15: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V16: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V17: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V18: evaluated in 64 cases, floor 64, failed in 0
+  assertion hostile-payments: V19: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V2: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V20: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V21: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V22: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V23: evaluated in 64 cases, floor 64, failed in 0
+  assertion hostile-payments: V3: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V4: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V5: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V6: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V7: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V8: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: V9: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: image judged: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: image kept: evaluated in 65 cases, floor 65, failed in 0
+  assertion hostile-payments: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile-short-killed: a life resumed: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile-short-killed: epoch checked: evaluated in 8 cases, floor 8, failed in 0
+  assertion hostile-short-killed: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion hostile: INV-029: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V1: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V10: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V11: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V12: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V13: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V14: evaluated in 29 cases, floor 29, failed in 0
+  assertion hostile: V15: evaluated in 29 cases, floor 29, failed in 0
+  assertion hostile: V16: evaluated in 29 cases, floor 29, failed in 0
+  assertion hostile: V17: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V18: evaluated in 29 cases, floor 29, failed in 0
+  assertion hostile: V2: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V3: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V4: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V5: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V6: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V7: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V8: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: V9: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: image judged: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: image kept: evaluated in 30 cases, floor 30, failed in 0
+  assertion hostile: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion payments: INV-029: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V1: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V10: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V11: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V12: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V13: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V14: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V15: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V16: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V17: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V18: evaluated in 66 cases, floor 66, failed in 0
+  assertion payments: V19: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V2: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V20: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V21: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V22: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V23: evaluated in 66 cases, floor 66, failed in 0
+  assertion payments: V3: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V4: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V5: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V6: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V7: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V8: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: V9: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: approval_flags: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: barrier clean: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: image judged: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: image kept: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: recon_breaks: evaluated in 67 cases, floor 67, failed in 0
+  assertion payments: run: evaluated in 1 cases, floor 1, failed in 0
+  assertion payments: ticks_ignored: evaluated in 67 cases, floor 67, failed in 0
+  lives that resumed above the first record: 25
+  lives that started at record 0: 1
+  FAILED golden: ended with an error, exit 74: NC-E-IO: /tmp/claude-1000/s/932045526554/scratchpad/step2.eDWp/red/target/tmp/proof-check-case-error/golden: Not a directory (os error 20); again with `card-year attack invariants --scale fast --case golden`
+
+  left: (6, 1)
+ right: (8, 1)
+
+---- the_suite_invariants_holds_at_every_barrier_of_its_streams stdout ----
+
+thread 'the_suite_invariants_holds_at_every_barrier_of_its_streams' (1040051) panicked at gym/card-year/tests/proof-check.rs:335:5:
+assertion `left == right` failed
+  left: (7, 0)
+ right: (9, 0)
+
+
+failures:
+    a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_run
+    the_suite_invariants_holds_at_every_barrier_of_its_streams
+    version_4::a_wrong_mark_in_one_image_of_expiry_fails_the_suite_invariants
+    version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4
+
+test result: FAILED. 86 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 135.19s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-check`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-check`

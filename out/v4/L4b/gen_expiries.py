@@ -20,7 +20,7 @@ for id,title,body in re.findall(r'^## ((?:L|X)\d+): (.*?)\n(.*?)(?=^## |\Z)',pag
     if g('R')!=4: f.append(f'rules_version: {g("R")}, hold_days: 0')
     if g('HOLD_DAYS'): f.append(f'hold_days: {u(g("HOLD_DAYS"))}')
     if g('START_DAY'): f.append(f'start_day: {u(g("START_DAY"))}')
-    if g('DAYS'): f.append(f'days: {u(g("DAYS"))},\n        cycles: {121 if g("DAYS")==3660 else 2}')
+    if g('DAYS'): f.append(f'days: {u(g("DAYS"))}')
     c=re.search(r'cycle day (\d+)',run)
     if c: f.append(f'cycle_day: {c.group(1)}')
     m=re.search(r'No TICK after (.*?) and before (.*?)\.',run)

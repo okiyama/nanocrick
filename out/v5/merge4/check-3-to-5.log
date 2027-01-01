@@ -1,0 +1,77 @@
+=== fees
+rules      3
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+epochs compared: 366   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366)
+egress and dead letters are equal over their whole length
+compare exit 0
+check exit 0
+epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   366 clean, 0 not
+violations 0
+judged     the state at epoch 366, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+=== expiry
+rules      4
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+compare exit 0
+check exit 0
+epoch      71
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   71 clean, 0 not
+violations 0
+judged     the state at epoch 71, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+=== limits
+rules      5
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 273, 274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 291, 292, 293, 294, 295, 296, 297, 298, 299, 300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 338, 339, 340, 341, 342, 343, 344, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367)
+egress and dead letters are equal over their whole length
+compare exit 0
+check exit 2
+epoch      367
+evaluated  none
+skipped    V1: the checker follows rules versions 1 to 4 alone
+skipped    V2: the checker follows rules versions 1 to 4 alone
+skipped    V3: the checker follows rules versions 1 to 4 alone
+skipped    V4: the checker follows rules versions 1 to 4 alone
+skipped    V5: the checker follows rules versions 1 to 4 alone
+skipped    V6: the checker follows rules versions 1 to 4 alone
+skipped    V7: the checker follows rules versions 1 to 4 alone
+skipped    V8: the checker follows rules versions 1 to 4 alone
+skipped    V9: the checker follows rules versions 1 to 4 alone
+skipped    V10: the checker follows rules versions 1 to 4 alone
+skipped    V11: the checker follows rules versions 1 to 4 alone
+skipped    V12: the checker follows rules versions 1 to 4 alone
+skipped    V13: the checker follows rules versions 1 to 4 alone
+skipped    V14: the checker follows rules versions 1 to 4 alone
+skipped    V15: the checker follows rules versions 1 to 4 alone
+skipped    V16: the checker follows rules versions 1 to 4 alone
+skipped    V17: the checker follows rules versions 1 to 4 alone
+skipped    V18: the checker follows rules versions 1 to 4 alone
+skipped    V19: the checker follows rules versions 1 to 4 alone
+skipped    V20: the checker follows rules versions 1 to 4 alone
+skipped    V21: the checker follows rules versions 1 to 4 alone
+skipped    V22: the checker follows rules versions 1 to 4 alone
+skipped    V23: the checker follows rules versions 1 to 4 alone
+skippenot done: no invariant was evaluated; the checker follows rules versions 1 to 4 alone
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+start      fresh
+responses  NONE:0 APPROVED:2926 DECLINED_FUNDS:261 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:411 UNLOGGED:0
+states     PENDING:0 OPEN:9 CLEARED:2770 DECLINED:672 EXPIRED:147
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 288 cut
+balances   4697127 posted, 84991 held
+payments   15858205 credited, 0 waiting
+minimums   938243 due, 71 missed
+fees       226358 charged, 7500 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2926 records  7adf823c72988f8c3ead460155394c6885a83c04980e481b27ca334216b15d31
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+checked    0 of 367 epochs incomplete, exit 2
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+not done: invariants were asked for at 367 epochs and checked at 0; V1 to V30, INV-029, recon_breaks, ticks_ignored and approval_flags are skipped: the checker follows rules versions 1 to 4 alone
+run --check-invariants exit 2

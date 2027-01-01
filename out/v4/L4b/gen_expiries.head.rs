@@ -70,8 +70,6 @@ pub struct Expiry {
     pub start_day: u32,
     /// `DAYS`.
     pub days: u32,
-    /// `C`, the statement slots of an account.
-    pub cycles: u32,
     /// The cycle day of account 0.
     pub cycle_day: u8,
     /// The TICKs. A CHECKPOINT stands after each one of 00:00.
@@ -97,7 +95,6 @@ const USUAL: Expiry = Expiry {
     hold_days: 7,
     start_day: 21_184,
     days: 31,
-    cycles: 1,
     cycle_day: 28,
     ticks: Ticks::Hourly,
     barrier_at: None,
