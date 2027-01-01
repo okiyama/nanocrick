@@ -10,6 +10,7 @@ Stands on: `approval-life-design.md` (rules version 4, the expiry of an approval
 Specs: `approval-parts-specs.md` (`NC-GYM-CARD-RULES-LIFE`, from 038 on; the lines up to 037 are those of `approval-life-specs.md`)
 Examples: `approval-parts-examples.md`
 Decision: `../decisions/approval-life.md`
+Extended by: `approval-kinds-design.md` (rules version 13, estimates and extending requests)
 
 ## 1. Context
 
@@ -245,13 +246,13 @@ Both kinds of merchant occur: those who close a split order properly, by a final
 | Interest | **It needs the amount that a step added to `posted`, and not `posted` itself.** The post rule has it as `d`; no slot keeps it, nor the day on which it was posted. A rule that charges by the day of each posting has to take `d` in the step, as version 8 does (`interest-design.md` §6.2) |
 | Disputes | **The parts of one purchase can stand on two statements,** each with a part of `posted`. One byte on the approval cannot name the statement on which a disputed amount stood, so a dispute has to name the posting. `AFTER_END`, `OVER_CLEARED`, `NO_APPROVAL` and bit 4 of `legs` mark what a cardholder may contest |
 | Merchant refunds | A reversal never credits what is posted. **The step of an approval's first posting is known in the post rule and nowhere else**: it is the step in which `d > 0` and `posted` was 0 before, and the cycle that is open for the account at that point is the one whose statement shows that posting. Bytes 32 to 35 and 51 of APPROVAL are reserved and zero in version 7. Version 9 keeps there what the last cycle with a posting brought (`refunds-design.md` §5.2) |
-| A change of version, inside a run or between the two parts of a year | None is defined to or from version 7, nor to or from version 8, 9, 10, 11, 12, 17 or 20 |
+| A change of version, inside a run or between the two parts of a year | None is defined to or from version 7, nor to or from version 8, 9, 10, 11, 12, 13, 17 or 20 |
 
 ## 12. House Rules and Sources
 
 | Id | Rule | Value |
 |---|---|---|
-| HR-L4 | Term after a part or a partial reversal | not renewed; one term for every approval; no message extends it |
+| HR-L4 | Term after a part or a partial reversal | not renewed; one term for every approval and no message that extends it, up to version 12 |
 | HR-L5 | Amount of a reversal | the total reversed so far; the greatest one holds |
 | HR-L6 | Reversal after a posting | releases what is left, returns no money, flagged when more is posted than the approval stands at |
 | HR-L7 | Parts | at most 32 for one approval, numbered 0 to 31 by the merchant's side; the first with each number counts |
@@ -289,11 +290,11 @@ The card year takes the structure of these rules and claims no conformance. It d
 
 | Rule of the source | What the card year does |
 |---|---|
-| 2.7, 2.8: periods of 30, seven and five days | One term for every approval, seven days by default. No request says whether its amount is an estimate |
+| 2.7, 2.8: periods of 30, seven and five days | Up to version 12 one term for every approval, seven days by default, and no request says whether its amount is an estimate. For version 13 see `approval-kinds-design.md` §14.1 |
 | 2.8: counted in calendar days from the day of the approval | Counted in seconds from the settlement step that confirmed the approval, to the first step at or after its end that closes a day. With a TICK at every midnight a hold can last up to a day longer than its term. One whose record leg came late has a term that starts late |
 | 2.8: the approved amount counts as zero after the period | The hold is gone. A clearing that comes later is posted in full and flagged. 3.15.1 has an issuer accept a late one under conditions; the card year asks for none |
 | 2.8, note: purchases billed in installments | No such purchase exists |
-| 2.9: a further preauthorization extends the period or raises the amount | No such message. A term is never extended and an approval never raised |
+| 2.9: a further preauthorization extends the period or raises the amount | Up to version 12 no such message, and a term is never extended nor an approval raised. For version 13 see `approval-kinds-design.md` §7.1 |
 | 2.7: a final authorization is presented for the amount approved | Any amount is posted. More than the approval stands at is flagged |
 | 2.10.1.1: none may follow the final clearing | One that does is posted in full and flagged |
 | 2.10.1.1: the merchant reverses the rest of a preauthorized purchase | Nobody enforces it. The rest ends with the term |
@@ -312,7 +313,7 @@ What was decided about the area as a whole is in `../decisions/approval-life.md`
 | **Lines of earlier versions that version 7 changes** | Bounded where they stand, with a line here for 7 and higher | A table of replaced lines in this area's specs | A reader of one line sees for which versions it holds. |
 | **`settled_s` of an open approval** | Not moved by a part or a partial reversal | Moved, with the confirming time in a field of its own | The term needs the confirming time, and no four bytes are free that are not held for another area. The time of the part taken last is in `clearing_s`. |
 | **What tells two parts apart** | A number on the record | The time and the amount; the place in the stream | Two parcels of one price on one day are two claims. A place in the stream cannot recognise a repeat. |
-| **A repeated number with another amount or another `more`** | No effect | The greater amount; a dead letter; a mark in the slot | An amount that changes after it is posted needs a correction rule. A dead letter would depend on the slot, which no application check reads. A mark is possible later: a bit of `legs` is free. |
+| **A repeated number with another amount or another `more`** | No effect | The greater amount; a dead letter; a mark in the slot | An amount that changes after it is posted needs a correction rule. A dead letter would depend on the slot, which no application check reads. A mark would need a bit that is free at every version, and version 13 uses the last two of `legs`. |
 | **End of an approval with nothing left** | `CLEARED` when anything is posted, else `REVERSED` | Named after the message that came last | It follows from the slot alone, not from the order of the messages. |
 | **A posting to a `PENDING` approval** | Ends it, also when the part is not final | Waiting for the request; confirming the rest of it later | Version 1 does so for a single clearing. Waiting would hide a claim, perhaps for ever. |
 | **A part before the advice** | Ends the approval, and nothing is held for the rest (HR-L11) | The part counts as the news: the approval opens and the rest is held. Or the part is posted and the approval goes on waiting for its advice | It is what a clearing before the advice does in version 6 and a part before its request here, so no rule has a special case, and `NO_APPROVAL` marks each purchase that the issuer was not told of in time. Given up: credit for the rest. In P24 the account ends `30,000 + 38,000 − 50,000 = 18,000` above its limit; with the rest held, the request for 38,000 finds 20,000 and is refused. That takes a silent issuer, a purchase in parts and a first part that overtakes the advice, all three. To hold the rest later would change the confirm rule for `response` 6, V8 and P24; to let the approval wait would change the post rule and V9. |
@@ -351,7 +352,5 @@ The lines are in `approval-parts-specs.md`; the numbers stand for `NC-GYM-CARD-R
 
 ## 15. Open Questions
 
-1. Whether an approval should say if its amount is an estimate, with a term of 30 days for one.
-2. Whether a merchant may extend a term, or raise an approval, by a further request.
-3. Whether a repeated number with other contents should leave a mark in the slot.
-4. Whether an issuer that posts a first partial clearing without an authorization on file, and then receives the network's advice, places a hold for the rest. No source read here says so. If it always does, the first part should count as the news (§13).
+1. Whether a repeated number with other contents should leave a mark in the slot.
+2. Whether an issuer that posts a first partial clearing without an authorization on file, and then receives the network's advice, places a hold for the rest. No source read here says so. If it always does, the first part should count as the news (§13).

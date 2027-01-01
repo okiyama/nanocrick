@@ -1063,6 +1063,8 @@ The streams of `stand-in-examples.md` that name no version, S01 to S42, S46 to S
 | S42 | 1 Jan 09:30, a `CLEARING` with record byte 80 = 1 | dropped: part 1 |
 | S42 | 1 Jan 09:30, the state | APPROVAL 7: `legs` `4 + 32 + 2 + 8 = 46` |
 
+**What version 13 adds.** An `ADVICE` can have the amount 0 (`LIFE-217`). The one of S42, 1 Jan 09:30, is dropped and not dead-lettered. It names APPROVAL 7, whose bit 2 of `legs` is set already.
+
 **What version 8 adds.** Bit 1 of a statement's `flags` is `NO_GRACE`, at a rate of 0 too:
 
 | Example | When | State at version 17 |

@@ -124,7 +124,7 @@ def facts():
     says(S_, r'state in that manifest ([\d,]+) for a missing `STANDIN_DAY2_SUM`, `STANDIN_DAY3_SUM` or `STANDIN_DAY4_SUM` and (\d+) for', comma(sums[1]), counts[1])
     record = c.complete_a.LATE(1, 7, 20_000, ex.when('1 Jan 09:30:09'), seq=1_010, merchant=77, mcc=5411, issuer=1)
     says(S_, r'with `record_crc32 = (0x[0-9A-F]{8})`', '0x%08X' % u(record, 40, 4))
-    says(S_, r'bit 2 for `AFTER_END` and bit (\d) for `UNREPORTED`', c.complete_a.UNREPORTED.bit_length() - 1)
+    says(S_, r'bit 2 for `AFTER_END`, bit 3 for `UNMATCHED` and bit (\d) for `UNREPORTED`', c.complete_a.UNREPORTED.bit_length() - 1)
     says('world/world-design.md', r'`outage_max_s` may be up to ([\d,]+), which is five days', comma(5 * 86_400))
     says('world/world-specs.md', r'rules version 17, 20 or 21, when applying mutation kind `unknown_kind`[^\n]*of 0, (\d+) and 65,535', V + 1)
     runs = r'`standin-answers` and `standin-days`(?: under|:) (\d) seeds with (\d+) kills each'

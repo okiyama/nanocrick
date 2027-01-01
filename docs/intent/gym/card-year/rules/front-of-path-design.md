@@ -106,6 +106,7 @@ Numbers stand as they stand in the record, least significant byte first. The two
 |---|---|
 | account, request number, merchant, amount, mode, authentication | the value is wrong: refused |
 | `mcc` | none on the answer. The approval records the category that arrives |
+| `kind`, `first` (version 13) | the value stays correct. An estimate can be made a final request and the other way round, and an extending request can name another one (`approval-kinds-design.md` §13) |
 | `issuer` | the request is not routed, code 4 |
 | `timestamp_ns`, `sequence_id` | none on the answer. No rule compares a time with the value |
 | `answer_ms` | it decides who answers. This field is a fact of the stream about the issuer and no part of a message that a merchant sends, so no real message has a counterpart to protect |

@@ -157,7 +157,7 @@ def facts():
     says(G, r'also `56\.\.64` \| `0x0000_0000_FFFF_FFFF`; at `R >= 12` `(\w+)`', iss)
     says(GS, r'OPS-211\*\*[^\n]*owned_slot_bytes = (\w+)`', net)
     says(GS, r'OPS-212\*\*[^\n]*owned_slot_bytes = (\w+)`', iss)
-    says(G, r'RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, (\d+), 17, 20, 21\]', 15, 12)
+    says(G, r'RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, (\d+), 13, 17, 20, 21\]', 16, 12)
     says(G, r'Credential = (\d+) \}', u(cred, 20, 2))
     rules = [int(x) for x in re.findall(r'^\| HR-T(\d+) \|', documents()[D], re.M)]
     says(R, r'HR-T1 to HR-T(\d+) in `tokens-design\.md`', max(rules) if rules == list(range(1, len(rules) + 1)) else 'a gap')
@@ -181,14 +181,14 @@ def facts():
     says(W_, r'the lines of version 11, and (\w+) more, so that a well-formed one of version 12 has 135 lines\. The (\w+) settings stand directly after `(\w+)`', WORDS[added], WORDS[len(w.LINES)], 'verdict_weights')
     says(W_, r'a version 12 manifest (\w+) more \(§20\.4\)', WORDS[added])
     says(W_, r'\*\*Version 12 additions\.\*\* (\w+) lines more', WORDS[added].capitalize())
-    says(W_, r'(\w+) counts stand directly after `(\w+)` \([^)]*\): `(\w+)` and `(\w+)`, the `CREDENTIAL` records with action 1 and 2, and `(\w+)`', WORDS[len(w.COUNTS)].capitalize(), 'requests_forged_claimed', *w.COUNTS)
+    says(W_, r'(\w+) counts stand directly after `(\w+)` \([^)]*\): `(\w+)` and `(\w+)`, the `CREDENTIAL` records with action 1 and 2, and `(\w+)`', WORDS[len(w.COUNTS)].capitalize(), 'disputes_most_per_account', *w.COUNTS)
     for name, number_ in (('HOLDS', w.HOLDS), ('SHOWS', w.SHOWS)):
         says(W_, r'\| `%s` \| (\d+) \|' % name, number_)
     says(W_, r'\b(\d+) and (\d+), of version 12 worlds only', w.HOLDS, w.SHOWS)
     says(W_, r'version 12 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     says(W_, r'Version 12 has the (\d+) kinds of version 11 and (\w+) more', BELOW_12, WORDS[len(w.KINDS)])
-    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', BELOW_12 + len(w.KINDS) + 10 + 6 + 9)  # and the ten of version 17, the six of version 20, the nine of version 21
-    says(W_, r'The numbers (\d+) to 163 and 174 to 187 name no kind', max(w.KINDS) + 1)
+    says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', BELOW_12 + len(w.KINDS) + 11 + 10 + 6 + 9)  # and the eleven of version 13, the ten of version 17, the six of version 20, the nine of version 21
+    says(W_, r'The numbers (\d+) to 163 and 174 to 187 name no kind', max(w.KINDS) + 12)                         # the eleven of version 13 follow
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
     says(W_, r'\| 124 \| `\w+` \|[^\n]*`below\((\d+)\)`', w.OFFERS[124])

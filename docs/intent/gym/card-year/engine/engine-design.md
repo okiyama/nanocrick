@@ -216,7 +216,7 @@ The next cycle close copies `cycle_late_fee` into `late_fee` of the statement it
 **Which approvals can be due.** An approval is *due* when, after the window close, the confirm or the post rule of `rules-design.md` §6.3 applies to it; for `R >= 7` §11.3 has two rules more. The expiry rule makes none due in this sense. Nearly none is: a year holds millions of approval slots, and an hour brings some hundred legs. No range of request numbers contains the due ones. An approval stays open until its clearing, days later, and a leg may address any approval at any time and leaves no trace on the account's AUTH slot. What does hold is this:
 
 - after a settlement step no approval is due (`NC-GYM-CARD-RULES-INV-016`, claimed at clean barriers), unless a clearing of 0 cents was posted, which no accepted record carries (`NC-GYM-CARD-RULES-WIRE-073`);
-- until the next step, an approval becomes due only through an `AUTH_RECORD`, a `CLEARING`, at `R >= 6` an `ADVICE` or at `R >= 7` a `REVERSAL` addressed to it, or because the step closes a window that contains its number.
+- until the next step, an approval becomes due only through an `AUTH_RECORD`, a `CLEARING`, at `R >= 6` an `ADVICE` or at `R >= 7` a `REVERSAL` addressed to it, or because the step closes a window that contains its number. In version 13 a record of another number of the same purchase can do it too (§17.3).
 
 The handler therefore visits the approvals of each account's window and the approvals that legs have addressed since they were last settled. Every other visit would find nothing to do.
 
@@ -503,7 +503,7 @@ pub fn start<W: Wrappers>(
 
 | Function | Does |
 |---|---|
-| `run_constants` | Derives the run constants from a manifest. It refuses with `CARD-E-MANIFEST` a rules version other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 20 and 21 and any parameter the rules refuse |
+| `run_constants` | Derives the run constants from a manifest. It refuses with `CARD-E-MANIFEST` a rules version other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 20 and 21 and any parameter the rules refuse |
 | `applied_constants` | The constants a process works with: those of `run_constants`, with `R` 4 where the options ask for it and an ordinary manifest names 5 (§5.7) |
 | `offered_change`, `install_change` | The two halves of making the second directory of a changed year: read the first run, write the second directory (§5.8) |
 | `stands_at_stop` | Makes steps 1 to 8 of §5.4 and says whether the newest valid image is that of `stop_at_epoch`. It starts nothing and changes no file (§5.7) |
@@ -525,7 +525,7 @@ pub fn start<W: Wrappers>(
 |---|---|
 | `world::Manifest` | `fn rules_version(&self) -> u32`, the version of its `params.rules` |
 | `wire::RunParams` | `rules_version: u32`, a field beside the other parameters |
-| `wire::RunConstants` | `fn rules_version(&self) -> u32`; `RunConstants::new` refuses a value other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 20 and 21, naming the parameter `R` |
+| `wire::RunConstants` | `fn rules_version(&self) -> u32`; `RunConstants::new` refuses a value other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 20 and 21, naming the parameter `R` |
 | `ops::chain(&RunConstants)`; `CardEdge::new`, `CardNetwork::new`, `CardLimit::new`, `CardIssuer::new` and `Settlement::new`, each of which takes a `RunConstants` | part of the constants |
 | `assemble` | part of the `Manifest`, replaced by `Options::apply_version` where that is given |
 | `check_images` | part of the `Manifest` alone. It does not look at the version a process applies |
@@ -534,17 +534,17 @@ pub fn start<W: Wrappers>(
 
 **How the term of a hold travels.** `HOLD_DAYS` is the manifest's line `hold_days`, which a manifest has from version 4 on. It takes the path of the fee amounts (`NC-GYM-CARD-ENGINE-RUN-205`): the field `hold_days: u32` of `wire::RunParams`, 0 for a manifest of a lower version, then `RunConstants::hold_days()`, which only `Settlement` reads. `RunConstants::new` judges it at `R >= 4` (`NC-GYM-CARD-ENGINE-RUN-207`); below that it ignores the field (`NC-GYM-CARD-ENGINE-RUN-208`), and `hold_days()` is `None` (`NC-GYM-CARD-ENGINE-RUN-209`). A run directory whose manifest states another term belongs to another run, since the run's tag is taken from the manifest (`NC-GYM-CARD-ENGINE-RUN-206`). No default is applied here either (`../world/world-design.md` §2.6).
 
-**Versions 5, 7 and 8** bring no run parameter of their own. Limits, parts and reversals come as records. Version 9 has `F`, which travels as `refunds_per_account` (§13.4), and version 11 has `D`, the places for disputes of an account, `disputes_per_account` (§15.3).
+**Versions 5, 7 and 8** bring no run parameter of their own. **Version 13** has two, `estimate_days` and `estimate_life_days`, which travel as `hold_days` does. Limits, parts and reversals come as records. Version 9 has `F`, which travels as `refunds_per_account` (§13.4), and version 11 has `D`, the places for disputes of an account, `disputes_per_account` (§15.3).
 
 **How the parameters of stand-in travel.** They are the manifest's lines `standin_timer_ms`, `standin_max_amount`, `standin_day_sum` and `standin_day_count`, which a manifest has from version 6 on. They take the path of the fee amounts (`NC-GYM-CARD-ENGINE-RUN-228`): four `u32` fields of `wire::RunParams` with these names, 0 for a manifest of a lower version, then `RunConstants::standin()`, which only `CardNetwork` reads. `RunConstants::new` judges them at `R >= 6` (`NC-GYM-CARD-ENGINE-RUN-229`); below that it ignores the fields (`NC-GYM-CARD-ENGINE-RUN-230`), and `standin()` is `None` (`NC-GYM-CARD-ENGINE-RUN-231`). A run directory whose manifest states another value belongs to another run (`NC-GYM-CARD-ENGINE-RUN-232`).
 
-A `Manifest` with rules version 2 or higher always carries its payment settings, one with rules version 3 or higher also its fee amounts, one with rules version 4 or higher also its term of a hold, one with rules version 6 or higher also the parameters of stand-in, and no other does: the type `world::Rules` has no value for any other combination, and every `Manifest` has a text (`../world/world-design.md` §11, `NC-GYM-CARD-WORLD-303`). This leaf relies on both, since `RUN_TAG` is taken from a hash of that text before its last line. Two manifests of one stream under two versions therefore differ in the line `rules_version`, in the lines that only one of the two has and in the line `identity`, never in the first alone. A `Manifest` of a version without rules, which `run_constants` refuses, is one whose `params.rules` is `Rules::of(11)`, for example.
+A `Manifest` with rules version 2 or higher always carries its payment settings, one with rules version 3 or higher also its fee amounts, one with rules version 4 or higher also its term of a hold, one with rules version 6 or higher also the parameters of stand-in, and no other does: the type `world::Rules` has no value for any other combination, and every `Manifest` has a text (`../world/world-design.md` §11, `NC-GYM-CARD-WORLD-303`). This leaf relies on both, since `RUN_TAG` is taken from a hash of that text before its last line. Two manifests of one stream under two versions therefore differ in the line `rules_version`, in the lines that only one of the two has and in the line `identity`, never in the first alone. A `Manifest` of a version without rules, which `run_constants` refuses, is one whose `params.rules` is `Rules::of(14)`, for example.
 
 **What module `wire` provides for the versions.** `ops`, `settle`, `run`, `world` and `proof` share these items. What the module holds beside them does not depend on the version.
 
 ```rust
 // consts
-pub const RULES_VERSIONS: [u32; 15] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 20, 21]; // 13 to 16, 18 and 19 name no version
+pub const RULES_VERSIONS: [u32; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 20, 21]; // 14 to 16, 18 and 19 name no version
 pub const REQUEST_LIMITS: RangeInclusive<i64> = 1..=65_535; // primary_value of a LIMIT_SET
 pub mod response { // beside 1 to 4 and 15
     pub const DECLINED_LIMIT: u8 = 5;   // from rules version 5 on
@@ -629,9 +629,9 @@ pub fn field(kind: SlotKind, name: &str, rules_version: u32) -> Option<&'static 
 pub fn byte_name(kind: SlotKind, offset: usize, rules_version: u32) -> Option<ByteName>;
 ```
 
-- **Kinds.** Code 5 gives `Some(RecordKind::Payment)` for versions 2 to 12, 17, 20 and 21 and `None` for any other number, code 6 `Some(RecordKind::LimitSet)` for versions 5 to 12, 17, 20 and 21 alone, code 7 `Some(RecordKind::Advice)` for versions 6 to 12, 17, 20 and 21 alone. What version 7 adds is in §11.4, what version 9 adds in §13.4, what version 11 adds in §15.3, what version 12 adds in §16.6, what version 17 adds in §21, what version 20 adds in §24.4; version 21 adds no kind. `Advice` is addressed to `SlotKind::Approval`, its name is `ADVICE` and its payload is read through `LegPayload`, which has the reader `answer_ms` for the authorization legs. The payload's `reserved_is_zero()` takes the kind and the version, because bytes `16..20` are reserved for an `ADVICE` at every version, for the authorization legs below version 6, and for a `CLEARING` below version 7. `LimitSet` is addressed to `SlotKind::Auth` and its name is `LIMIT_SET`. `Payment` is addressed to `SlotKind::Ledger` and its name is `PAYMENT`.
+- **Kinds.** Code 5 gives `Some(RecordKind::Payment)` for versions 2 to 13, 17, 20 and 21 and `None` for any other number, code 6 `Some(RecordKind::LimitSet)` for versions 5 to 13, 17, 20 and 21 alone, code 7 `Some(RecordKind::Advice)` for versions 6 to 13, 17, 20 and 21 alone. What version 7 adds is in §11.4, what version 9 adds in §13.4, what version 11 adds in §15.3, what version 12 adds in §16.6, version 13 adds none, what version 17 adds in §21, what version 20 adds in §24.4; version 21 adds no kind. `Advice` is addressed to `SlotKind::Approval`, its name is `ADVICE` and its payload is read through `LegPayload`, which has the reader `answer_ms` for the authorization legs. The payload's `reserved_is_zero()` takes the kind and the version, because bytes `16..20` are reserved for an `ADVICE` at every version, for the authorization legs below version 6, and for a `CLEARING` below version 7. `LimitSet` is addressed to `SlotKind::Auth` and its name is `LIMIT_SET`. `Payment` is addressed to `SlotKind::Ledger` and its name is `PAYMENT`.
 - **The six bytes at 32.** The Rust type of `payments_window` is `u64`, and its `Field::width` is 6. `set_payments_window(value: u64, rules_version: u32)` stores the low 48 bits of `value` in bytes `32..38`; from version 3 on it stores the low 43 bits and leaves the other five as they are. `set_payments_owed(value: u8)` stores the low five bits of `value` there and leaves the 43 as they are. None of them touches `payment_next` in bytes `38..40`, whoever calls it. The version is an argument, so that no caller at version 3 reads owed numbers as money by leaving it out. `load_u48` and `store_u48` touch the six bytes from `offset` and no other, so they need no more of a `SlotRef`'s mask than the field.
-- **Views.** Each reader of `AuthSlot`, `LedgerSlot` and `StatementSlot` above has a writer `set_…` with an argument of the same type. The views carry all fields at every version. Which bytes a version reserves is answered by `fields`, `reserved`, `field` and `byte_name`: for any number but 2 to 12, 17, 20 and 21 LEDGER `28..64` and STATEMENT `41..64` are reserved, and the fields of versions 2 and 3 are not listed. At version 2 LEDGER `58..60` and STATEMENT `42..44` are among the reserved bytes, from version 3 on they are the fields `cycle_late_fee` and `late_fee`. `Field` has `bits: Range<u32>`, the bits that the field takes of the little-endian integer in its bytes: all of them for every field but two. From version 3 on `fields` lists `payments_window` with the bits `0..43` and directly after it `payments_owed` with the bits `43..48`, both at offset 32 with width 6; at version 2 it lists `payments_window` alone, with `0..48`. `byte_name` gives `payments_window` for each of these six bytes at both versions, since it knows an offset and no bit. `reserved_is_zero()` exists on the three payload views alone, `AccountOpenPayload`, `LegPayload` and `PaymentPayload`. The layout of the last does not depend on the version. That of `LegPayload` does in one field (*Kinds*, above), and that of `AccountOpenPayload` in the rate, whose two bytes are reserved below version 8 (§12.3), so for these two the function takes the version. For a slot, `reserved(kind, R)` says which bytes are reserved at rules version `R`. Version 4 brings no field and no byte: all four functions answer for it as for 3. Version 5 brings three fields on AUTH: for it `fields` lists `request_limit`, `cycle_requests` and `limit_next` after `holds_window`, and AUTH `46..64` is reserved there where `40..64` is below it. Version 6 brings three more on AUTH: `fields` lists `standin_sum`, `network_next` and `standin_count` between `holds_window` and `request_limit`, and AUTH 39 and `46..64` are reserved, where `32..40` is as well at every lower number. For any number but 1 to 12, 17, 20 and 21 the answers are those for 1. For the other kinds of slots they answer for 5 and 6 as for 4. For 7 they answer as for 6, but for the APPROVAL fields of §11.4, for 8 as for 7, but for the four fields of interest (§12.3), and for 9 as for 8, but for the REFUND slot and two fields of APPROVAL (§13.4). What they answer for 10 is in §14.4, for 12 in §16.6, for 17 in §21, for 20 in §24.4.
+- **Views.** Each reader of `AuthSlot`, `LedgerSlot` and `StatementSlot` above has a writer `set_…` with an argument of the same type. The views carry all fields at every version. Which bytes a version reserves is answered by `fields`, `reserved`, `field` and `byte_name`: for any number but 2 to 13, 17, 20 and 21 LEDGER `28..64` and STATEMENT `41..64` are reserved, and the fields of versions 2 and 3 are not listed. At version 2 LEDGER `58..60` and STATEMENT `42..44` are among the reserved bytes, from version 3 on they are the fields `cycle_late_fee` and `late_fee`. `Field` has `bits: Range<u32>`, the bits that the field takes of the little-endian integer in its bytes: all of them for every field but two. From version 3 on `fields` lists `payments_window` with the bits `0..43` and directly after it `payments_owed` with the bits `43..48`, both at offset 32 with width 6; at version 2 it lists `payments_window` alone, with `0..48`. `byte_name` gives `payments_window` for each of these six bytes at both versions, since it knows an offset and no bit. `reserved_is_zero()` exists on the three payload views alone, `AccountOpenPayload`, `LegPayload` and `PaymentPayload`. The layout of the last does not depend on the version. That of `LegPayload` does in one field (*Kinds*, above), and that of `AccountOpenPayload` in the rate, whose two bytes are reserved below version 8 (§12.3), so for these two the function takes the version. For a slot, `reserved(kind, R)` says which bytes are reserved at rules version `R`. Version 4 brings no field and no byte: all four functions answer for it as for 3. Version 5 brings three fields on AUTH: for it `fields` lists `request_limit`, `cycle_requests` and `limit_next` after `holds_window`, and AUTH `46..64` is reserved there where `40..64` is below it. Version 6 brings three more on AUTH: `fields` lists `standin_sum`, `network_next` and `standin_count` between `holds_window` and `request_limit`, and AUTH 39 and `46..64` are reserved, where `32..40` is as well at every lower number. For any number but 1 to 13, 17, 20 and 21 the answers are those for 1. For the other kinds of slots they answer for 5 and 6 as for 4. For 7 they answer as for 6, but for the APPROVAL fields of §11.4, for 8 as for 7, but for the four fields of interest (§12.3), and for 9 as for 8, but for the REFUND slot and two fields of APPROVAL (§13.4). What they answer for 10 is in §14.4, for 12 in §16.6, for 17 in §21, for 20 in §24.4.
 - **Parameters.** `RunConstants::new` returns the first refusal in the order `A`, `START_DAY`, `DAYS`, `N`, `I`, `R`, `LATE_FEE_FIRST`, `LATE_FEE_REPEAT`, `HOLD_DAYS`, `STANDIN_TIMER_MS`, `STANDIN_MAX_AMOUNT`, `STANDIN_DAY_SUM`, `STANDIN_DAY_COUNT`, `RUN_TAG`, `slot_count`, the two amounts at `R >= 3` only, the term at `R >= 4` only and the four of stand-in at `R >= 6` only; from `R = 9` on `F` stands directly after `N` (§13.4), and from `R = 11` on `D` directly after the settings of stand-in (§15.3). `RunParams::slice` has rules version 1 and 0 for the amounts and the term.
 
 **Which one to call.** `start` is the only way a run directory is run. Simulated runs, attacks on the bare engine and tests call `assemble` with seams of their own, and `check_images` and `create_sinks` first when they want the same protection. Every pipeline is built by `assemble`, so what is attacked is what runs. A command that needs the manifest, or needs to know that a stream can run, without running it calls `check_inputs`; one that has only options calls `Options::validate`.
@@ -678,7 +678,7 @@ A start and a resume are the same call. `start` performs these steps in order, a
 | | The locks on the file `lock` and on the directory itself are obtained | `CARD-E-LOCKED` |
 | 2 | The options are in range, in this order: a partition of three or of four operators, a batch size in `1 ..= 2^20`, a ring capacity that is a power of two in `1 ..= 2^20`, a `stop_at_epoch` other than 0 | `NC-E-USAGE` |
 | 3 | `ingress.manifest`, then `ingress.bin`, is a regular file and can be opened | `NC-E-INPUT-MISSING` when not found, `CARD-E-FILE-KIND` when no regular file |
-| 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 20 or 21; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
+| 4 | The world leaf's reader accepts the manifest; its rules version is 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 20 or 21; its lines `statements_per_account` and `slot_count` equal the values derived from its parameters | `CARD-E-MANIFEST` |
 | | Beside a successor manifest `first.manifest` is there, is a manifest and is the one the successor names (§5.8) | as at step 3; `CARD-E-MANIFEST`; `CARD-E-PREDECESSOR` |
 | | The manifest's version admits the version the options ask for, and a stop is given where §5.7 wants one | `CARD-E-VERSION` |
 | | The partition splits the operators of the version to be applied: three up to 4, four from 5 on | `NC-E-USAGE` |
@@ -953,7 +953,7 @@ The forgery that the root is there for: the first run goes on under its own mani
 | **A full queue** | One scan or more | A queue that grows; a source that waits | Growth has no bound when TICKs stop. A source that waits for the handler, which waits for a TICK from that source, never ends. |
 | **Run constants** | Taken by `assemble` from the parsed manifest, held by operators and handler | Passed by the caller beside the manifest; stored in the WORLD slot by a first record | Constants from a second source could differ from the manifest's while the tag still matched. An operator cannot read the WORLD slot, so it needs them at construction anyway. |
 | **How the rules version reaches the parts** | A run constant read from the manifest, which an option can replace by the version before under the refusals of §5.7 | An option without refusals; a separate assembly for each version | An option could change the outcome while the tag still matched. With separate assemblies, what is attacked at one version would not be what runs at another. |
-| **A rules version that is none of 1 to 12, 17, 20 and 21, given to `assemble`** | Refused with `CARD-E-MANIFEST` | Built, like a manifest with other faults that `start` would refuse; run as the nearest version | The other faults leave a pipeline whose behaviour is defined. Here there are no rules to run by. |
+| **A rules version that is none of 1 to 13, 17, 20 and 21, given to `assemble`** | Refused with `CARD-E-MANIFEST` | Built, like a manifest with other faults that `start` would refuse; run as the nearest version | The other faults leave a pipeline whose behaviour is defined. Here there are no rules to run by. |
 | **Decoding a record kind** | From the code and the rules version | From the code alone, with each caller testing the version for code 5; an enumeration for each version | A caller that forgets the test would take payments in a version 1 run, and the compiler would not notice. Two enumerations would double every `match`. |
 | **Parameters out of range** | A manifest that holds them is refused with 65 | Exit 64, as for a caller's value | The caller passes no parameter. What is wrong is a file. |
 | **Sinks at a start without an image file** | Removed and created anew before the directory is synced | Syncing the directory alone; removing the files when the sync fails; renaming each sink away and back | After a failed sync the next one can succeed without writing the names. Removing the files after the failure means more calls to a storage that has just failed, and they can fail too. Renaming keeps content that nobody counts, and a kill in between leaves a third name. |
@@ -1031,7 +1031,7 @@ Needs this design meets in the engine. None blocks the slice, and each is for th
 | `SETTLE` | §4.1: which approvals a step visits, what a late fee reads, and the look for holds at their end |
 | `RUN` | §2, §5: interface, binding, lock, start and resume, a process that applies the version before, a year with a second manifest, end of run, errors |
 
-The lines of versions 7 (§11), 8 (§12), 9 (§13), 10 (§14), 12 (§16) and 17 (§21) and 11 (§15) stand at the end of `engine-specs.md`, each in the facet of its subject.
+The lines of versions 7 (§11), 8 (§12), 9 (§13), 10 (§14), 12 (§16) and 17 (§21) and 11 (§15) and 13 (§17) stand at the end of `engine-specs.md`, each in the facet of its subject.
 
 Some lines state a property of the source text and are tested by a scan of it in the leaf's tests: `NC-GYM-CARD-ENGINE-OPS-029`, `NC-GYM-CARD-ENGINE-TICK-008`, `NC-GYM-CARD-ENGINE-TICK-009` and `NC-GYM-CARD-ENGINE-RUN-004`. The lines on allocation (`NC-GYM-CARD-ENGINE-OPS-031`, `NC-GYM-CARD-ENGINE-OPS-078`, `NC-GYM-CARD-ENGINE-TICK-013`) are tested twice. The leaf's tests scan the source: no operator, no listed function an operator calls and no file of the handler's module names a way to allocate. The scan does not see an allocation inside a function of another module. The allocation test of the proof leaf does: it counts the allocations inside every call of an operator and of the handler (`../proof/proof-design.md` §11.4). The scans for `Settlement` also read the file of the queue of §4.1, whose construction allocates; the tests name these allocations as exceptions, and `NC-GYM-CARD-ENGINE-SETTLE-079` is tested on the buffers themselves.
 
@@ -1043,7 +1043,7 @@ Some lines state a property of the source text and are tested by a scan of it in
 
 ## 11. Rules Version 7
 
-Reversal and clearing in parts are the rules of `../rules/approval-parts-design.md`. They change three places of the program: one check more at `card.edge`, another intake at `card.issuer`, and three rules in place of one in settlement. The chain, the partitions, the masks and the scratch bytes are those of version 6, and so is all that the network does for a late issuer. The program runs the versions 1 to 12, 17, 20 and 21 (`NC-GYM-CARD-ENGINE-RUN-274`).
+Reversal and clearing in parts are the rules of `../rules/approval-parts-design.md`. They change three places of the program: one check more at `card.edge`, another intake at `card.issuer`, and three rules in place of one in settlement. The chain, the partitions, the masks and the scratch bytes are those of version 6, and so is all that the network does for a late issuer. The program runs the versions 1 to 13, 17, 20 and 21 (`NC-GYM-CARD-ENGINE-RUN-274`).
 
 ### 11.1 Operators
 
@@ -1117,7 +1117,7 @@ impl<S: SlotRead> ApprovalSlot<S> { // from rules version 7 on
 
 `LegFields` stands for the five fields that the payment legs share: `account_slot`, `approval_slot`, `merchant`, `mcc` and `issuer`.
 
-- **Kinds.** Code 8 names `Reversal` for versions 7 to 12, 17, 20 and 21 and no kind for any other number (`NC-GYM-CARD-ENGINE-RUN-277`). `Reversal` is addressed to `SlotKind::Approval` and its name is `REVERSAL`. `RecordKind::all` holds for 7 and 8 the seven kinds of version 6 and `Reversal`.
+- **Kinds.** Code 8 names `Reversal` for versions 7 to 13, 17, 20 and 21 and no kind for any other number (`NC-GYM-CARD-ENGINE-RUN-277`). `Reversal` is addressed to `SlotKind::Approval` and its name is `REVERSAL`. `RecordKind::all` holds for 7 and 8 the seven kinds of version 6 and `Reversal`.
 - **Payload.** `reserved_is_zero()` of a `LegPayload` looks for a `CLEARING` from version 7 on at payload bytes 18 to 63, and `card.edge` judges the two values before them. For a `REVERSAL` it looks at 16 to 63.
 - **Slots.** At version 7 `fields`, `field`, `reserved` and `byte_name` know the two new fields of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-278`).
 - **Parameters.** The bound on `N` depends on `R` (`NC-GYM-CARD-ENGINE-RUN-271`, `NC-GYM-CARD-ENGINE-RUN-272`, `NC-GYM-CARD-ENGINE-RUN-273`). A refusal of `N` keeps its place, before that of `R`.
@@ -1588,6 +1588,90 @@ impl<S: SlotRead> AuthSlot<S> { // from version 12 on
 | **Two notes for a virtual card and a late issuer** | One: 4, as for the network's limits | A note of its own | The answer is the same, and a note that nobody reads differently would hide that |
 | **The turn of the month** | Three words read in each step | A queue of numbers by their last month | A memory beside the table would have to be rebuilt after a restart, for twelve bytes that the visit has loaded anyway |
 
+## 17. Rules Version 13
+
+Estimates and extending requests are the rules of `../rules/approval-kinds-design.md`. They change four places of the program: other checks at `card.edge`, two bytes at `card.limit`, two bits and one decision at `card.issuer`, and eight rules in settlement in place of the five of version 7. The chain, the partitions, the masks and the scratch bytes stay.
+
+### 17.1 Operators
+
+| Operator | `AUTH_DECIDE` | `AUTH_RECORD` |
+|---|---|---|
+| `card.edge` | the checks of version 12, with `kind`, `first` and the amount 0 as `../rules/approval-kinds-design.md` §4 says (`NC-GYM-CARD-ENGINE-OPS-241`) | the same |
+| `card.network` | as at version 12 | nothing |
+| `card.limit` | the limit test of version 5; it reads neither `kind` nor `first` | `first_number`, when the request is an extending one and the field is 0 (`NC-GYM-CARD-ENGINE-OPS-242`) |
+| `card.issuer` | as at version 12, but an amount of 0 is approved without the test of the open-to-buy (`NC-GYM-CARD-ENGINE-OPS-243`) | as at version 12, and bits 6 and 7 of `legs` by the kind (`NC-GYM-CARD-ENGINE-OPS-244`) |
+
+Every other record has at version 13 the slot bytes, scratch bytes, egress and dead letters of version 12 (`NC-GYM-CARD-ENGINE-OPS-245`), but for an `ADVICE` of amount 0, which `card.edge` lets pass (`NC-GYM-CARD-ENGINE-OPS-247`).
+
+- **Two operators write for one record.** `first_number` lies in bytes 44 and 45, inside the mask of `card.limit`, and `legs` in the mask of `card.issuer`. Each operator writes its own bytes and reads only those: `card.limit` cannot see whether bit 0 of `legs` was set before, so it writes `first_number` when the field is 0, and the rules say the same.
+- **An ownership check sees no early write.** The masks cover these bytes at every version. A line forbids to write them below version 13 (`NC-GYM-CARD-ENGINE-OPS-246`).
+- **Nothing remembered.** The kind and the number stand in the slot from the record on, so a restart between a request and its step loses nothing (`NC-GYM-CARD-ENGINE-SETTLE-196`).
+
+### 17.2 Settlement
+
+`Settlement` applies *Confirm*, *Join*, *Convert*, *Post*, *Settle*, *Release*, *Over-clearing* and *Expire*, each to all approvals of an account before the next (`NC-GYM-CARD-ENGINE-TICK-141`). It writes no byte outside those of version 12 and the three fields below (`NC-GYM-CARD-ENGINE-TICK-145`). Up to version 12 the five or fewer rules are applied to one approval after the other.
+
+- **Bytes of the issuer's zone.** A step writes bit 6 of `legs`, `request_amount` and `first_day` of an approval, in bytes that intake owns in part (`NC-GYM-CARD-ENGINE-TICK-142`). It can, because the runtime has drained the chain before it calls the handler, no mask applies to the handler, and the whole table counts as changed after a handled TICK.
+- **One account at a time.** The working set is one account's approvals. A buffer of `N` entries, allocated when the run starts, holds the purchase of each number, so a step allocates nothing (`NC-GYM-CARD-ENGINE-TICK-143`).
+- **The number that a request names** is below its own, so one pass in ascending order finds the first approval of every purchase.
+- **A `settled_s` above the step's second,** which no stream produces, ends no term. The longest life of an estimate that was extended runs from `first_day` and can be over all the same (`NC-GYM-CARD-ENGINE-TICK-146`).
+- **Exact sums.** `request_amount` can reach 3,299,999,967 and `clearing_amount + reversed_amount` as much. Every sum and difference is formed in 64 bits (`NC-GYM-CARD-ENGINE-TICK-144`).
+
+### 17.3 Which approvals can be due
+
+Up to version 12 an approval becomes due by its own records alone. At version 13 a record of one number can change another number of the same purchase, and a purchase can have as many numbers as an account has approvals.
+
+`Settlement` therefore knows for each account whether one of its approvals has bit 7 of `legs` set. It learns this from the full scan that a process makes at its first TICK, and from the slots that the wrapper notes. An account that has one is visited whole in two cases: when one of its approvals lies in the window or was noted, and when at the close of a day the term or the longest life of one of its open approvals is over (`NC-GYM-CARD-ENGINE-SETTLE-191`). An account without one is visited as at version 7.
+
+- **Due** is an approval that one of the first seven rules would change (`NC-GYM-CARD-ENGINE-SETTLE-192`).
+- **An expiry can make one due.** Two extending requests stand behind a first approval that is too large to bear them. When the first one ends, the second extending request can join the other. If no join could have kept the first one from ending, it is no bearer in the step that ends it, and the two join in that same step, in which no record of theirs came (example N7 of `../rules/approval-kinds-examples.md`). That is why the end of a term leads to a visit of the whole account. If only its term of 30 days is over, it is still the bearer when *Join* runs, and the two join in the next step. That one makes a full scan, because an approval is still due (`NC-GYM-CARD-ENGINE-SETTLE-075`).
+- **A release can make one due.** *Convert* asks whether the first approval has ended, and it asks before *Post* and *Release*. When a final first request ends in the very step in which an extending request begins to stand, *Convert* finds it open and passes over it. At the end of the step it is `CLEARED` beside an open extension and is due for conversion (example W36). The next step makes a full scan and converts it. No amount depends on that step: *Settle* reads `request_amount`, which *Convert* changes only after a decline or an expiry, and an approval that expires beside an open request is marked by *Expire* itself.
+- **Two checks in a build with debug assertions.** Before a step writes, an approval that is due and that the step would not visit is a panic (`NC-GYM-CARD-ENGINE-SETTLE-197`). At the end of the step one that is still due is a panic, except when it is *Join* or *Convert* that would change it, the two that a right step can leave due (`NC-GYM-CARD-ENGINE-SETTLE-194`).
+- **The look for holds at their end** reads the kind, `settled_s` and `first_day` of every open approval at a step that closes a day. It passes over an approval to which one of the first seven rules applies, as at version 7 (`NC-GYM-CARD-ENGINE-SETTLE-193`).
+- **What the index may not change.** A process that visits everything and one that uses the index leave the same table at every barrier (`NC-GYM-CARD-ENGINE-SETTLE-195`).
+
+### 17.4 Interface
+
+```rust
+// consts
+pub mod approval_state { /* 0 to 5 */ pub const SERVED: u8 = 6; }      // rules version 13
+pub mod approval_legs { /* bits 0 to 5 */ pub const ESTIMATE: u8 = 1 << 6; pub const EXTENDING: u8 = 1 << 7; }
+pub mod approval_flags { /* bits 0 to 2 */ pub const UNMATCHED: u8 = 1 << 3; }
+pub mod request_kind { pub const FINAL: u8 = 0; pub const ESTIMATE: u8 = 1; pub const EXTENDING: u8 = 2; }
+
+// record
+/// The two sealed legs of an estimate, and of a request that extends the one with the number `first`.
+pub fn estimate(sequence_id: u64, timestamp_ns: u64, leg: LegFields, amount: i64) -> [WireRecord; 2];
+pub fn extending(sequence_id: u64, timestamp_ns: u64, leg: LegFields, added: i64, first: u16) -> [WireRecord; 2];
+
+// layout
+impl<S: SlotRead> LegPayload<S> { // of an AUTH_DECIDE and an AUTH_RECORD at rules version 13
+    pub fn kind(&self) -> u8;   // 33
+    pub fn first(&self) -> u16; // 34
+}
+impl<S: SlotRead> ApprovalSlot<S> { // at rules version 13
+    pub fn first_number(&self) -> u16; // 44
+    pub fn first_day(&self) -> u16;    // 46
+}
+```
+
+- **Kinds of record.** Version 13 has those of version 12 (`NC-GYM-CARD-ENGINE-RUN-366`).
+- **Slots.** At version 13 `fields`, `field`, `reserved` and `byte_name` know the two new fields of APPROVAL (`NC-GYM-CARD-ENGINE-RUN-367` to `NC-GYM-CARD-ENGINE-RUN-369`) and give for every other kind the answers of version 12 (`NC-GYM-CARD-ENGINE-RUN-370`).
+- **Parameters.** `RunConstants` has `estimate_days` and `estimate_life_days`, which `run_constants` takes from the manifest at version 13. Both are refused outside `1 ..= 3,660`, after `HOLD_DAYS` in the order of refusals (`NC-GYM-CARD-ENGINE-RUN-362`, `NC-GYM-CARD-ENGINE-RUN-363`). The bound of version 7 on `N` holds (`NC-GYM-CARD-ENGINE-RUN-364`), and so does everything else that `RunConstants::new` asks at version 12 (`NC-GYM-CARD-ENGINE-RUN-371`).
+
+### 17.5 A process that applies another version
+
+Under a manifest that names 13 every other `apply_version` is refused, and 13 under every other manifest (`NC-GYM-CARD-ENGINE-RUN-365`). `unchecked_change` switches off neither refusal.
+
+### 17.6 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **Who writes `first_number`** | `card.limit` | The mask of `card.issuer` widened by two bytes | The bytes lie in the zone of the limit. A mask that depends on the version would make the ownership check of a topology depend on it too. |
+| **Which approvals a step visits** | All of an account that has an extending request | The numbers of the purchase alone | To find these a step has to read `first_number` of the whole account anyway, or keep an index of purchases that a restart would have to build again. |
+| **An approval left for *Join* by an expiry, or for *Convert* by a release** | Joined or converted by the next step, after a full scan | A second pass of the two rules after *Expire* | The rules have one order for every program. A second pass would give another table at the barrier between the two steps. |
+| **A build of an extending request** | Two constructors that return both legs | A setter for the mark of a sealed record | The CRC covers the mark. |
+
 ## 21. Stand-In Completed (Rules Version 17)
 
 A run at `R >= 17` has the chain, the partitions, the masks and the scratch bytes of version 12 (`NC-GYM-CARD-ENGINE-OPS-211` to `NC-GYM-CARD-ENGINE-OPS-213`). The rules are those of `../rules/stand-in-complete-design.md`; this section says which operator does which part. Everything above that holds at version 12 holds as well, except where a line below takes its place: the lines of `engine-specs.md` that end at 16.
@@ -1678,7 +1762,7 @@ The handler needs no memory for this beside the table (`NC-GYM-CARD-ENGINE-SETTL
 
 ```rust
 // consts
-pub const RULES_VERSIONS: [u32; 15] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 20, 21];
+pub const RULES_VERSIONS: [u32; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 20, 21];
 pub mod response { pub const DECLINED_ENTRY: u8 = 11; } // from rules version 20 on
 /// Bit 7 of `APPROVAL.presentation`: the approval was made with the virtual card. From rules version 20 on.
 pub const PRESENTATION_VIRTUAL_CARD: u8 = 0x80;
@@ -1802,7 +1886,7 @@ At `R <= 20` no step looks at the name, and a file that has it is left alone (`N
 
 ```rust
 // consts
-pub const RULES_VERSIONS: [u32; 15] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 20, 21];
+pub const RULES_VERSIONS: [u32; 16] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 20, 21];
 pub const NUMBERS_FILE: &str = "numbers.bin";
 pub const NUMBERS_ENTRY: usize = 32;
 

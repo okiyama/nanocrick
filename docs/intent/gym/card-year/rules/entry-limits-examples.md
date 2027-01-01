@@ -629,7 +629,7 @@ With the other parameters of this file:
 | Value | Run |
 |---|---|
 | `R = 20` | accepted |
-| `R = 13` | refused |
+| `R = 25` | refused |
 | `R = 19` | refused |
 | `R = 25` | refused |
 | `ENTRY_POINTS = 255` | accepted |

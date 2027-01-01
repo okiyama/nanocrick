@@ -9,13 +9,13 @@ Parent: `rules-design.md`, which this document extends and whose terms it uses
 Specs: `approval-life-specs.md` (`NC-GYM-CARD-RULES-LIFE`)
 Examples: `approval-life-examples.md`
 Decision: `../decisions/approval-life.md`
-Extended by: `approval-parts-design.md` (rules version 7, reversal and clearing in parts)
+Extended by: `approval-parts-design.md` (rules version 7, reversal and clearing in parts), `approval-kinds-design.md` (rules version 13, estimates and extending requests)
 
 ## 1. Context
 
 In rules versions 1 to 3 a hold ends in one way, by its clearing. A purchase that is never submitted keeps its hold for the rest of the run. Version 4 is version 3 and **expiry**: a hold ends when its term has run out, and a clearing that comes later is posted in full and flagged.
 
-Version 4 is all settlement. It has one run parameter more than version 3, one more value of `APPROVAL.state` and one more bit of `APPROVAL.flags`. It adds no record kind, no record byte, no slot byte, no response code and no rule at intake. "Version 4" as a mark means every run with `R >= 4`, as `rules-design.md` §1 says for the other versions; in version 7 the post rule, V11, V18 and V27 have the form of `approval-parts-design.md` §7 and §8. Below it the value and the bit named here never occur, and every output is what `rules-design.md` gives.
+Version 4 is all settlement. It has one run parameter more than version 3, one more value of `APPROVAL.state` and one more bit of `APPROVAL.flags`. It adds no record kind, no record byte, no slot byte, no response code and no rule at intake. "Version 4" as a mark means every run with `R >= 4`, as `rules-design.md` §1 says for the other versions; in version 7 the post rule, V11, V18 and V27 have the form of `approval-parts-design.md` §7 and §8, and in version 13 an estimate has a term of its own and the expiry rule and V26, V29 and V30 the form of `approval-kinds-design.md` §7 and §10. Below it the value and the bit named here never occur, and every output is what `rules-design.md` gives.
 
 A run with `R = 3` and one with `R = 4` over the same stream, with the same `RUN_TAG` and the same other parameters, do not differ at all when no approval expires in the second.
 
@@ -182,5 +182,4 @@ The lines are in `approval-life-specs.md`, those of version 7 (038 and up) in `a
 
 ## 11. Open Questions
 
-1. Whether an approval should say if it is an estimate or a final amount, with a term for each.
-2. Whether a day boundary is close enough to the end of the term, or every step should look for expiries.
+1. Whether a day boundary is close enough to the end of the term, or every step should look for expiries.
