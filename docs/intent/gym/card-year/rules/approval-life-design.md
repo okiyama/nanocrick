@@ -146,6 +146,8 @@ For a stream in which every clearing stands after both legs of the approved requ
 
 The grades and the edition of the manual are those of `../card-year-design.md` §8. Every value above is the card year's own. The card year claims no conformance to the manual, and departs from what is reported of it in three ways: it has one term instead of one for each kind of authorization, and no message that extends it; a hold can outlast its term by up to a day, because it ends at a day boundary; and an approval recorded a window late has a term that starts late.
 
+**Models.** `gym/card-year/third-model/approval-life/` holds two models of this area in Python, each written from the requirement lines and apart from the pipeline and the oracle. `python3 check.py examples` there holds both to every value of `approval-life-examples.md`; `check.py vectors` holds both to the 240 streams saved in `vectors.json`; `check.py compare` runs them against each other on seeded streams. They are a check on the text and belong to no gate.
+
 ## 9. Decisions & Alternatives
 
 What was decided about the area as a whole is in `../decisions/approval-life.md`.
