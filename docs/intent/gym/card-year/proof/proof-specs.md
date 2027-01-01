@@ -1234,7 +1234,7 @@ A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are 
 - [x] **NC-GYM-CARD-PROOF-1264** — When `card-year attack oracle` runs, it shall compare every barrier of `limits` and `hostile-limits`, at every scale.
 - [x] **NC-GYM-CARD-PROOF-1265** — Where the scale is `release` or `long`, `card-year attack oracle` shall also compare every barrier of each fixture of NC-GYM-CARD-PROOF-1261.
 - [x] **NC-GYM-CARD-PROOF-1266** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `limits` and `hostile-limits`, at every scale, and where the scale is `release` or `long` also at every barrier of each fixture of NC-GYM-CARD-PROOF-1261.
-- [ ] **NC-GYM-CARD-PROOF-1267** — Where the scale is `release` or `long`, `card-year attack kills` shall also run `limits` under 3 seeds with 25 kills each.
+- [x] **NC-GYM-CARD-PROOF-1267** — Where the scale is `release` or `long`, `card-year attack kills` shall also run `limits` under 3 seeds with 25 kills each.
 - [x] **NC-GYM-CARD-PROOF-1268** — `card-year attack matrix` shall run over `limits` at every scale, and where the scale is `release` or `long` as the full matrix.
 - [x] **NC-GYM-CARD-PROOF-1269** — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `limits`.
 
@@ -1272,10 +1272,10 @@ A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are 
 
 ### Kills around a count
 
-- [ ] **NC-GYM-CARD-PROOF-1291** — At every scale, `card-year attack kills` shall make over the stream of the example Y1 of `mid-year-rule-examples.md` one kill run with explicit plans, beside the run of NC-GYM-CARD-PROOF-459 over the same stream, whose first four lives are killed at the return of the settlement handler from the TICK of 2028-02-08T11:00Z, right after the commit of epoch 40, at the return of the settlement handler from the TICK of 2028-02-11T00:00Z, and right after the commit of epoch 42.
-- [ ] **NC-GYM-CARD-PROOF-1292** — When `card-year attack kills` has run a case over a stream of rules version 5, it shall print the counts that NC-GYM-CARD-PROOF-724 names for rules version 5 on lines of their own, marked `rules version 5:`, and count no kill over that stream on the lines of another rules version.
-- [ ] **NC-GYM-CARD-PROOF-1293** — When the kill run of NC-GYM-CARD-PROOF-1291 has finished, the suite shall fail unless the sinks and the last barrier of the killed run equal those of the oracle and AUTH slot 1 holds there `request_limit` 2, `cycle_requests` 1 and `limit_next` 7.
-- [ ] **NC-GYM-CARD-PROOF-1295** — When the checks of NC-GYM-CARD-PROOF-1293 are given, one at a time, a last table with `cycle_requests` 2, one with `limit_next` 6, and a killed run whose egress differs in one byte from the oracle's, a test shall require that they fail for each.
+- [x] **NC-GYM-CARD-PROOF-1291** — At every scale, `card-year attack kills` shall make over the stream of the example Y1 of `mid-year-rule-examples.md` one kill run with explicit plans, beside the run of NC-GYM-CARD-PROOF-459 over the same stream, whose first four lives are killed at the return of the settlement handler from the TICK of 2028-02-08T11:00Z, right after the commit of epoch 40, at the return of the settlement handler from the TICK of 2028-02-11T00:00Z, and right after the commit of epoch 42.
+- [x] **NC-GYM-CARD-PROOF-1292** — When `card-year attack kills` has run a case over a stream of rules version 5, it shall print the counts that NC-GYM-CARD-PROOF-724 names for rules version 5 on lines of their own, marked `rules version 5:`, and count no kill over that stream on the lines of another rules version.
+- [x] **NC-GYM-CARD-PROOF-1293** — When the kill run of NC-GYM-CARD-PROOF-1291 has finished, the suite shall fail unless the sinks and the last barrier of the killed run equal those of the oracle and AUTH slot 1 holds there `request_limit` 2, `cycle_requests` 1 and `limit_next` 7.
+- [x] **NC-GYM-CARD-PROOF-1295** — When the checks of NC-GYM-CARD-PROOF-1293 are given, one at a time, a last table with `cycle_requests` 2, one with `limit_next` 6, and a killed run whose egress differs in one byte from the oracle's, a test shall require that they fail for each.
 - [x] **NC-GYM-CARD-PROOF-1297** — When a run of `limits` that `card-year attack matrix` or `card-year attack determinism` compares ends with an export in which one AUTH slot has another `cycle_requests`, a test shall require, for each of the two suites, that the comparison fails.
 
 ### The comparison of changed runs
