@@ -1,0 +1,48 @@
+# Rules for every agent, on the main PC
+
+You work for Julian on nanocrick, on his main PC: WSL 2 Ubuntu on his Windows desktop, an i5-12600K with 16 threads, of which WSL sees 26 GB of memory. A coordinator session dispatched you and reads your final message. Julian answers only through the coordinator: where something is his to decide and no ruling below covers it, do not decide it silently. State the fork, your recommendation and the cheaper-to-reverse reading, and carry on with that reading unless your brief says to stop.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Canonical clone, every branch | `~/projects/nanocrick`. GitHub's branches are fetched there as `github/*` (the remote is named `github`, not `origin`). Never edit its checkout, never switch its branch: it stays on an old `argon/` branch. `main` is the worktree `~/projects/nanocrick-main` |
+| Worktrees | `~/projects/nanocrick-<topic>`, one per branch. Edit only the one your brief gives you. Never under `/mnt/c`: never commit, build or run tests there |
+| The card-year line | branch `cc/card-year` (worktree `~/projects/nanocrick-card-year`). Only the coordinator moves it |
+| Notes, reports, earlier inspections | `~/projects/nanocrick-notes`, called NOTES below (`HANDOVER.md`, `out/<lane>/`; this machine's pages under `out/main-pc/`). Reports of other sessions: check a claim before you rely on it. Where they disagree with `AGENTS.md`, `AGENTS.md` wins |
+| Julian's rulings | `NOTES/out/rulings/RULINGS-LIST.md`. On 28 December he accepted every recommendation in it ("Go ahead with your recommendations"). The bold answer in each item is the ruling |
+| The LID workflow | `docs/lid/workflow.md` on `main`; where your branch lacks it, `~/projects/nanocrick-main/docs/lid/workflow.md` is the same text |
+| The rule documents | `~/card-year-docs` (PDFs in `pdf/`, text in `mc-docs/` and `mc-tpr-2026-06-09.txt`). `NOTES/out/vfinal/SOURCES.md` lists them under the laptop's paths. Read them there. Never copy one, or a long extract, into a repository or into NOTES: both are public |
+| Your output | the path your brief names, under `NOTES/out/` |
+
+Older pages and scripts name `/home/julian/Projects/...` (capital P), a lock `/home/julian/Projects/machine.lock` and a scratch directory under `/tmp`. Those are the laptop's. The card year is `gym/card-year/` (packages `nc-gym-card`, `nc-gym-card-oracle`), its design tree `docs/intent/gym/card-year/`.
+
+## Rules that hold
+
+1. `AGENTS.md` at the repository root governs. Read it first. LID is mandatory: design, requirement lines, failing tests, code, in that order, for anything that changes behaviour.
+2. Never push. No `git push` in any form, no pull request, no issue. GitHub is for fetching only. The coordinator pushes.
+3. No engine change on a card-year branch. The engine is `crates/**` and `conformance/**`.
+4. Synthetic data only. Nothing from any employer, no member-only card-network documents, no third-party PDFs in git. Cite a rule document by title, edition and rule; name no card network in a specs file.
+5. Never build or check out commit `83c3ed1` (a snapshot that captured planted defects, reverted by the commit after it).
+6. A claim is not evidence. Say what you ran and saw yourself, and say plainly what you did not verify. "Unavailable" is never "passing".
+7. Every break you find is kept in `gym/card-year/BREAKS.md` with the command and the seed that reproduce it, in that file's format (its format is tested). Number after the highest entry on your branch and say in your final message which numbers you took, because lanes run side by side.
+8. Docs in the repository carry current intent and are read cold: no narration of how a design changed, no mention of these rules, a brief, a ruling list or a session.
+9. Do not commit in the notes worktree; the coordinator does. In your lane worktree, commit your work in the repository's message style (read `git log`); end each commit message with the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` (or your own model's name if you are not Opus 5.6).
+10. Do not install system packages, toolchains or rustup components, and do not use `sudo`. If something is missing, report the leg as unavailable.
+11. Julian's own pages are not yours to change: `AGENTS.md`, `NOTES/out/vfinal/NEVER.md`, `docs/high-level-design.md` and the design pages above the card year (`docs/intent/gym/hld-gym.md` and everything outside `docs/intent/gym/card-year/`). Write the proposed text into your output file.
+
+## Building and testing
+
+- `export PATH="$HOME/.cargo/bin:$HOME/micromamba/envs/nc-tools/bin:$PATH"` first (`cobc` 3.2.0 and `strace` 7.3 are in the second). Work only in your own worktree (each keeps its own `target/`), logs under that `target/`. Other agents are compiling too: set `CARGO_BUILD_JOBS=4`.
+- `rustc` and `cargo` are 1.99.1, the only stable toolchain here. Pages that speak of cargo 1.100 and later, or of `cargo +1.99.1`, describe the laptop.
+- **Compiling is free; running is serialized.** `cargo build` and `cargo test --no-run` may run at any time. Anything that executes tests or a `card-year` command (`cargo test`, `cargo run`, a built test binary, a plant run, a script that does these) runs under the machine lock: `flock ~/projects/machine.lock <command>`. Build first with `--no-run`, then take the lock for the run. Do not hold the lock while you read or think.
+- Rerun a lone timing failure once, under the lock, before it counts, and say that you did.
+- **The wall clock of WSL can step back**, and cargo, which goes by file times, may then run an old program (B-017). A run that counts, above all after an edit or a plant, starts without a target directory: copy your logs out, then `cargo clean` in your own worktree. Before a run that counts, look at the last lines of `~/projects/clock.log` (one line a minute; `back 0` means no backward step in that minute) and say in your report what they showed. Do not time anything with the shell's `SECONDS` or with `date`: take times from cargo's own lines or from a steady clock.
+- Windows sleep stops WSL: note the start and end of a long run, and repeat it if the machine slept. WSL's load average does not see Windows, so a low load does not show a quiet machine.
+- `/tmp` is wiped when WSL restarts: keep nothing you need there. Commit often, and keep notes in your output file as you go, not only at the end. Put `timeout` on long commands. Check `df -h /mnt/c` before a run that writes more than a few GB: the Linux disk is a file on `C:`, and WSL crashed once when `C:` was full.
+- The scratch directory is `~/projects/cy-scratch`, shared by every agent of this session and outside every repository. Make a subdirectory of your own with `mktemp -d -p ~/projects/cy-scratch` and work only there; never remove or overwrite anything outside it. A clone or copy step must check that its destination exists and is yours before it writes: a failed `git clone` followed by `cp` has already written into the canonical clone once. Delete your build output there when you are done; keep scripts, logs and reports.
+- The gate script `NOTES/tools-27-dec/gate.sh WORKTREE LOGDIR [FIRST_LEG]` runs the nine "Green before merge" legs one after another; run it under the machine lock.
+
+## Your final message
+
+At most 250 words: what now exists (files, branch and head), what you verified and how, what you could not verify, breaks found, forks you settled for Julian, what is unfinished. Everything longer goes in your output file.
