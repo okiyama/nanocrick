@@ -238,7 +238,7 @@ fn the_invariants_hold_over_a_stream_with_both_decline_codes() {
             clean: notes.barriers.get(&(image.header.ingress_record_offset - 1)).map(|b| b.clean),
             egress: Some(&run.egress),
             previous,
-            payments: Some(&notes.payments),
+            notes: Some(&notes),
         });
         assert_eq!(report.violations, []);
         evaluated.extend(report.evaluated);
@@ -676,7 +676,7 @@ fn the_invariants_hold_over_the_payment_case_p6() {
             clean: notes.barriers.get(&(image.header.ingress_record_offset - 1)).map(|b| b.clean),
             egress: Some(&run.egress),
             previous,
-            payments: Some(&notes.payments),
+            notes: Some(&notes),
         });
         assert_eq!(report.violations, [], "epoch {epoch}");
         if *epoch >= 33 {

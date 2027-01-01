@@ -63,7 +63,7 @@ pub fn check_final(stream: &SweepStream, files: [Option<Vec<u8>>; 2], egress: &[
         clean: barrier.and_then(|at| stream.notes.barriers.get(&at)).map(|b| b.clean),
         egress: Some(egress),
         previous: images.last().map(|image| &image.slots[..]),
-        payments: Some(&stream.notes.payments),
+        notes: Some(&stream.notes),
     }))
 }
 

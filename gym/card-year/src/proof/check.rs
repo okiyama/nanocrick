@@ -107,8 +107,8 @@ pub struct CheckInput<'a> {
     pub egress: Option<&'a [u8]>,
     /// The slot region of the latest image of an earlier epoch; for V18, V23, V29 and V30.
     pub previous: Option<&'a [u8]>,
-    /// The accepted PAYMENTs of the whole ingress, from [`stream_notes`]; for V22.
-    pub payments: Option<&'a [PaymentNote]>,
+    /// The notes of the whole ingress, from [`stream_notes`]; for V22.
+    pub notes: Option<&'a StreamNotes>,
 }
 
 /// The result for one image (§8; PROOF-174 to PROOF-188).
@@ -244,10 +244,10 @@ pub fn check_image(input: &CheckInput<'_>) -> CheckReport {
         }
         None => report.skipped.extend(between.map(|i| (i, "no image of an earlier epoch"))),
     }
-    match input.payments {
+    match input.notes {
         _ if !version_2 => {}
-        Some(payments) => {
-            arrived_payments(input, payments, &mut f);
+        Some(notes) => {
+            arrived_payments(input, &notes.payments, &mut f);
             report.evaluated.push(Invariant::V(22));
         }
         None => report.skipped.push((Invariant::V(22), "no ingress")),
@@ -996,7 +996,8 @@ fn image_judged(report: &mut SuiteReport, name: &dyn Fn(&str) -> String, positio
 
 /// Checks the kept image of every barrier, in order, each against the one before it.
 fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report: &mut SuiteReport) -> Result<(), ProofError> {
-    let (manifest, StreamNotes { barriers, payments }) = stream(dir)?;
+    let (manifest, notes) = stream(dir)?;
+    let barriers = &notes.barriers;
     let constants = run_constants(&manifest)?;
     let well_formed = manifest.kind() == Kind::WellFormed;
     let path = dir.join(files::EGRESS);
@@ -1013,7 +1014,7 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
         kept.insert(image.header.ingress_record_offset.wrapping_sub(1), image);
     }
     let mut previous: Option<&Image> = None;
-    for (position, &Barrier { clean, .. }) in &barriers {
+    for (position, &Barrier { clean, .. }) in barriers {
         let image = kept.get(position);
         report.assert(&name("image kept"), image.is_some(), || format!("{}: none for the barrier at {position}", name("image kept")));
         if well_formed {
@@ -1028,7 +1029,7 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
             clean: Some(clean),
             egress: Some(&egress),
             previous: previous.map(|p| &p.slots[..]),
-            payments: Some(&payments),
+            notes: Some(&notes),
         });
         image_judged(report, name, *position, &checked);
         for &invariant in &checked.evaluated {

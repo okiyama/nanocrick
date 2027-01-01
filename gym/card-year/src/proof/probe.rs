@@ -687,7 +687,7 @@ impl Records for RunRecords {
             clean: self.notes.as_ref().and_then(|n| n.barriers.get(&position)).map(|b| b.clean),
             egress: Some(&egress),
             previous: self.previous.as_ref().filter(|(epoch, _)| *epoch < header.epoch_id).map(|(_, slots)| &slots[..]),
-            payments: self.notes.as_ref().map(|n| &n.payments[..]),
+            notes: self.notes.as_ref(),
         });
         self.previous = Some((header.epoch_id, read.slots));
         Ok(report)

@@ -131,7 +131,7 @@ impl Hand {
             clean,
             egress: Some(&self.egress_bytes()),
             previous: previous.map(|p| &p.slots[..]),
-            payments: None,
+            notes: None,
         })
     }
 }
@@ -294,7 +294,7 @@ fn one_table_and_the_run_parameters_are_enough_for_v1_to_v13_whether_or_not_the_
             clean: None,
             egress: None,
             previous: None,
-            payments: None,
+            notes: None,
         });
         assert_eq!(report.violations, []);
         for n in 1..=13 {
@@ -805,7 +805,7 @@ fn v17_reads_the_egress_file_only_up_to_the_images_offset() {
             clean: Some(true),
             egress: Some(&egress),
             previous: None,
-            payments: None,
+            notes: None,
         })
     };
     assert_eq!(check(4).violations, []);
@@ -850,7 +850,7 @@ fn v17_reports_an_egress_file_that_ends_before_the_images_offset() {
     let header = t.header();
     let whole = t.egress_bytes();
     let check = |egress: &[u8]| {
-        let input = CheckInput { constants: &t.constants, well_formed: false, header: &header, slots: &t.slots, clean: None, egress: Some(egress), previous: None, payments: None };
+        let input = CheckInput { constants: &t.constants, well_formed: false, header: &header, slots: &t.slots, clean: None, egress: Some(egress), previous: None, notes: None };
         found(&check_image(&input), v(17))
     };
     assert_eq!(check(&whole), []);

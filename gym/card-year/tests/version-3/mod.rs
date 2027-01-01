@@ -300,7 +300,7 @@ impl Run {
             clean: self.notes.barriers.get(&(image.header.ingress_record_offset - 1)).map(|b| b.clean),
             egress: Some(&self.egress),
             previous: previous.map(|p| &p.slots[..]),
-            payments: Some(&self.notes.payments),
+            notes: Some(&self.notes),
         })
     }
     /// Judges the bytes of an image alone.
@@ -313,7 +313,7 @@ impl Run {
             clean: None,
             egress: None,
             previous: None,
-            payments: None,
+            notes: None,
         })
     }
 }

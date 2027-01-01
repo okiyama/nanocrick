@@ -73,7 +73,10 @@ fn stored(t: &Hand, clean: Option<bool>, payments: &[PaymentNote]) -> CheckRepor
         clean,
         egress: Some(&t.egress_bytes()),
         previous: None,
-        payments: Some(payments),
+        notes: Some(&StreamNotes {
+            payments: payments.to_vec(),
+            ..StreamNotes::default()
+        }),
     };
     check_image(&input)
 }
@@ -97,7 +100,7 @@ fn one_version_2_table_is_enough_for_v1_to_v13_v19_and_v20_whether_or_not_the_st
                 clean: None,
                 egress: None,
                 previous: None,
-                payments: None,
+                notes: None,
             };
             let report = check_image(&input);
             // The approval flags of the hand-built stream are the only thing a well-formed one may not have.
@@ -892,7 +895,7 @@ impl Run {
             clean: notes.barriers.get(&(image.header.ingress_record_offset - 1)).map(|b| b.clean),
             egress: Some(&self.egress),
             previous,
-            payments: Some(&notes.payments),
+            notes: Some(notes),
         };
         check_image(&input)
     }

@@ -19,7 +19,7 @@ fn bytes(image: &(SavepointHeader, Vec<u8>)) -> Bytes<'_> {
 
 /// An image outside a run directory.
 fn outside<'a>(t: &'a Hand, image: &'a (SavepointHeader, Vec<u8>)) -> Subject<'a> {
-    Subject { constants: &t.constants, well_formed: false, image: bytes(image), barriers: None, payments: None, egress: None, previous: None, others: Vec::new() }
+    Subject { constants: &t.constants, well_formed: false, image: bytes(image), barriers: None, notes: None, egress: None, previous: None, others: Vec::new() }
 }
 
 fn run(subject: &Subject<'_>) -> (CommandEnd, String) {
@@ -239,11 +239,14 @@ fn a_version_2_image_outside_a_run_directory_is_judged_by_v19_and_v20_with_v21_t
 fn in_a_version_2_run_directory_v22_is_judged_at_every_barrier_and_v21_at_a_clean_one() {
     let t = paying();
     // Records 0 to 8, before the image's CHECKPOINT at record 9.
-    let notes = notes(0);
+    let notes = StreamNotes {
+        payments: notes(0),
+        ..StreamNotes::default()
+    };
     let judged = |t: &Hand, clean: bool| {
         let (checked, egress) = (image(t, 34), t.egress_bytes());
         let barriers = BTreeMap::from([(9, Barrier { epoch_id: 34, clean })]);
-        run(&Subject { barriers: Some(&barriers), payments: Some(&notes), egress: Some(&egress), ..outside(t, &checked) })
+        run(&Subject { barriers: Some(&barriers), notes: Some(&notes), egress: Some(&egress), ..outside(t, &checked) })
     };
     for clean in [true, false] {
         let (end, out) = judged(&t, clean);
@@ -274,10 +277,13 @@ fn v23_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names
 fn a_version_1_check_names_none_of_v19_to_v23_whatever_it_is_given() {
     let t = irregular();
     let (checked, earlier, egress) = (image(&t, 34), image(&t, 33), t.egress_bytes());
-    let notes = notes(0);
+    let notes = StreamNotes {
+        payments: notes(0),
+        ..StreamNotes::default()
+    };
     for clean in [true, false] {
         let barriers = BTreeMap::from([(9, Barrier { epoch_id: 34, clean })]);
-        let whole = Subject { barriers: Some(&barriers), payments: Some(&notes), egress: Some(&egress), previous: Some(bytes(&earlier)), ..outside(&t, &checked) };
+        let whole = Subject { barriers: Some(&barriers), notes: Some(&notes), egress: Some(&egress), previous: Some(bytes(&earlier)), ..outside(&t, &checked) };
         for subject in [outside(&t, &checked), whole] {
             let (end, out) = run(&subject);
             assert_eq!(end, CommandEnd::default());
