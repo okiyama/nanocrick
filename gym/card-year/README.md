@@ -289,7 +289,7 @@ egress and dead letters are equal over their whole length
 
 ## Rules version 4: the expiry of a hold
 
-Version 4 is version 3 in which a hold ends. Below it, an approval that no clearing ever follows holds its amount, and keeps it from being spent, for the rest of the run. `--world expiry` is a small world made for it: 24 accounts over the 71 days from 1 January to 10 March 2028, a term of 3 days, and one approved purchase in five that is never cleared.
+Version 4 is version 3 in which a hold ends. Below it, an approval that no clearing ever follows holds its amount, and keeps it from being spent, for the rest of the run. `--world expiry` is a small world made for it: 24 accounts over the 70 days from 1 January to 10 March 2028, a term of 3 days, and one approved purchase in five that is never cleared.
 
 ```console
 $ cargo run --release -p nc-gym-card --bin card-year -- run --world expiry --dir target/card-year/demo-expiry
