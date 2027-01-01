@@ -1,0 +1,3 @@
+export PYTHONDONTWRITEBYTECODE=1
+nice -n 15 python3 /home/julian/Projects/nanocrick-notes/out/vfinal/join/steps/checks/old_lines_v14.py /tmp/claude-1000/s/932045526554/scratchpad/join/line14 > /tmp/claude-1000/s/932045526554/scratchpad/join/reports/14/old.txt 2>&1; echo "exit $?" >> /tmp/claude-1000/s/932045526554/scratchpad/join/reports/14/old.txt
+nice -n 15 python3 /home/julian/Projects/nanocrick-notes/out/credit-balance/text/old_lines_v14.py /tmp/claude-1000/s/932045526554/scratchpad/join/line14 > /tmp/claude-1000/s/932045526554/scratchpad/join/reports/14/old9.txt 2>&1; echo "exit $?" >> /tmp/claude-1000/s/932045526554/scratchpad/join/reports/14/old9.txt

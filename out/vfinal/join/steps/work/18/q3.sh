@@ -1,0 +1,3 @@
+cd /tmp/claude-1000/s/932045526554/scratchpad/join
+while ! grep -q "^end" reports/fix-docs/AF 2>/dev/null; do sleep 3; done
+CL=m18 RP=18-docs bash w16/run.sh 3 "op-fresh joined/joined_openings.py 200" "op-below joined/joined_openings.py below 200" "lane-ex openings/openings_check.py examples" "page joined/joined_check.py examples account-openings" "rows joined/joined_rows.py" "cmp joined/joined_check.py compare 20 0 openings" "lane-planted openings/openings_check.py planted" "vec-write joined/joined_vectors.py write openings" "vec-check joined/joined_vectors.py check openings" "lane-prose openings/openings_prose.py"

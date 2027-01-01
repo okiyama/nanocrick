@@ -1,0 +1,5 @@
+Merge cc/line-in-v12-text into cc/line: tokens and virtual card numbers (rules version 12) on the line with versions 1 to 10
+
+Version 12 adds the CREDENTIAL record, the numbers that stand in for the card, response codes 9 and 10 and the settlement step that ends a number after its last good month. Lines of versions 6 to 10 that it contradicts end at version 11 or below and have a counterpart in the table of tokens-specs.md; REFUND slots, reversals, parts and interest hold at version 12.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

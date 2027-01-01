@@ -1,0 +1,19 @@
+ready 18 07:38
+the first part ends every approval by the network | 7 | LIFE-086 | - | M1 | - | make 2
+a reversal that waited for the advice ends the approval | 7 | LIFE-119 | - | M2 | - | make 5
+the term of an approval by the network runs from the request | 6 | STANDIN-061 | stand-in S02 | - | stand-in 2 | make 1
+over-cleared is marked beside no-approval too | 7 | LIFE-091 | front-of-path F25 | refused | approval-parts 1 | make 1
+a refund takes the money of the running cycle first | 9 | REFUND-039 | refunds-interest RI10 | surplus_of_refunds | refunds 7 | make 14
+what refunds gave back of the step stays out twice | 9 | REFUND-086 | refunds-interest RI11 | refund_in_one_late_step_over_the_close | refunds 3 | make 13
+a refund does not lower what must be paid | 9 | REFUND-046 | refunds RF1 | surplus_of_refunds | - | regular 18
+after-test looks at the day of the step | 9 | REFUND-044 | refunds RF15 | refund_after_the_due_day_in_its_step | refunds 3 | make 53
+the network answers for a virtual card | 12 | TOKEN-040 | tokens T18 | mark | tokens 1 | make 5
+a late yes is not known to the issuer | 17 | STANDIN-151 | stand-in-complete S73 | late_yes_of_another_amount | - | make 7
+the reach is fifteen | 20 | ENTRY-058 | entry-limits E36 | fifteen_dead_letters | entry-limits 2 | make 26
+a proven request can be out of reach | 20 | ENTRY-059 | entry-limits E36 | late_yes | entry-limits 4 | make 16
+an approval that comes after the charge gives nothing back | 20 | ENTRY-031 | entry-limits E23 | charge_before_the_answer | entry-limits 14 | -
+an end settles nothing | 21 | NUMBER-012 | card-numbers N05 | end_before_the_issue_21 | card-numbers 2 | make 17
+a repeat after the change is not asked of the network | 6 | SWITCH-062 | year-change J02 | changed_year_repeat | year-change 0 | -
+the last day of the window is the opening day | 18 | OPEN-005 | account-openings C14 | OA2 | entry-limits 1 | openings 0
+a cycle can close on the opening day | 18 | OPEN-011 | account-openings F4 | OA2 | openings 7 | openings 1
+a day before the opening bears interest | 18 | OPEN-033 | - | OA1 | openings 4 | make 35

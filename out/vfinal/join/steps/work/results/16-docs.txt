@@ -1,0 +1,49 @@
+examples exit 1 261 s: examples FAILED
+cases exit 0 7 s: cases ok
+hand exit 0 6 s: model B: 27 cases, 400 values
+misread exit 0 507 s: only the issuer confirms | 16 | OFFER-040 | - | RO8 | - | -
+compare exit 0 48 s: compare ok
+end Fri Jan  1 01:48:51 AM EST 2027
+numbers-lines exit 0 2 s: lines ok
+dis-prose exit 0 0 s: facts changed one at a time: 892 not noticed 0
+kinds-prose exit 0 8 s:   not noticed
+kinds-lines exit 0 62 s: 4951 lines of earlier versions, 4335 in force at 13; broken and in force: none
+credit-prose exit 0 12 s:   not noticed
+pay-prose exit 0 3 s: numbers raised in the equations: 282 not noticed 5
+tokens-facts exit 1 43 s: facts FAILED
+entry-facts exit 1 94 s: facts FAILED
+numbers-facts exit 1 18 s: facts FAILED
+least exit 0 154 s:   noticed by: W01, W02, W03, W05, W07, W08, W10, W11, X3
+rate-prose exit 0 4 s: numbers raised in the equations: 514 not noticed 0
+rate-ex exit 0 1 s: rate_b examples equal 38 of 38 values 2744
+rate-planted exit 0 1 s: T1 2 Mar {('S2', 'minimum_due'): 1} without ingress; right: silent planted: INV-030
+rate-split exit 0 0 s: 5910 divisions: the same by both models and cent by cent, and the only ones that the conditions of VA1 allow
+rate-world exit 0 49 s: sha256 82ab2b278d2093722322e30e75343236974f68a95621ef95dacb523791d11293
+rate-attacks exit 0 113 s: kind 163 offer_misaddressed {'targets': 8, 'every table as the base': 0, 'offers dead-lettered': 8, 'state 0': 8, 'W36 broken': 0, 'W11 broken': 8}
+rate-raised exit 0 5 s: not noticed
+ex17 exit 0 5 s: examples ok
+rows exit 0 96 s: version 21 model B 26 examples, 459 values; 0 differ
+vec-check exit 0 143 s: second-rate 80 vectors, 0 wrong [] versions {16: 80}
+r16a exit 0 125 s:   {'offer state 2': 190, 'another refund': 622, 'taken back, another': 230, 'with a new part, of the offer': 64, 'statements with both parts': 196, 'offer part 
+r20 exit 0 63 s:   {'offer state 2': 93, 'refund of the offer': 99, 'taken back, of the offer': 42, 'with a new part, of the offer': 41, 'another refund': 350, 'taken back, anot
+r21 exit 0 71 s:   {'offer state 2': 98, 'another refund': 367, 'taken back, another': 143, 'with a new part, of the offer': 35, 'statements with both parts': 101, 'offer part l
+lane exit 0 102 s: streams of ../second-rate/: 200 of them wrong 0 {'held money, compared until then': 141, 'never held': 49, 'offers run': 178, 'OFFERS = 0': 0}
+rate-compare exit 0 275 s: streams with one, in the last two cycles: 12
+refunds-prose exit 0 7 s:   not noticed
+interest-prose exit 0 5 s: numbers raised in the equations: 441 not noticed 0
+parts-prose exit 1 1 s:   not noticed
+end Fri Jan  1 02:05:05 AM EST 2027
+entry-facts exit 0 63 s: facts ok
+end Fri Jan  1 01:48:30 AM EST 2027
+later exit 0 880 s: later ok
+ex-all exit 0 5 s: examples ok
+r17 exit 0 45 s:   {'offer state 2': 94, 'refund of the offer': 85, 'taken back, of the offer': 27, 'with a new part, of the offer': 30, 'another refund': 324, 'taken back, anot
+end Fri Jan  1 02:04:35 AM EST 2027
+tokens-facts exit 0 28 s: facts ok
+numbers-facts exit 0 12 s: facts ok
+examples exit 0 232 s: examples ok
+misread-two exit 0 62 s: a refund of the offer comes off the standard part | 16 | OFFER-122 | - | RO1 | - | offers 6
+end Fri Jan  1 02:11:03 AM EST 2027
+ex16 exit 0 6 s: examples ok
+later exit 1 793 s: later FAILED
+end Fri Jan  1 01:36:47 AM EST 2027

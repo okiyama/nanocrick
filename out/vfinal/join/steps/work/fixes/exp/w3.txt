@@ -1,0 +1,1 @@
+without the payments that came back, version 15, fee 3000: 200 runs, 0 wrong {'same, disputed': 71, 'nothing came back': 75, 'same': 39, 'other late fees': 14, 'another answer to a take-back or a claim': 1}

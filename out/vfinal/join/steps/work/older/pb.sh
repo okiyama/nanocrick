@@ -1,0 +1,2 @@
+cd /tmp/claude-1000/s/932045526554/scratchpad/join/line13 && git checkout -q gym/card-year/third-model/joined gym/card-year/third-model/approval-kinds/kinds_joined.py && python3 ../patch_a.py && python3 ../patch_b.py
+python3 ../patch_c.py; cp ../least.py gym/card-year/third-model/joined/joined_least.py; git rm -q --ignore-unmatch gym/card-year/third-model/joined/joined_waiting.py gym/card-year/third-model/entry-limits/entry_waiting.py docs/intent/gym/card-year/rules/entry-limits-waiting-examples.md docs/intent/gym/card-year/rules/stand-in-complete-examples-waiting.md

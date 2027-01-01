@@ -1,0 +1,119 @@
+ready 118 03:02
+a part before the advice leaves it waiting | 7 | LIFE-118 | approval-parts P24 | interest_on_a_part_before_the_advice | front-of-path 2 | make 1
+the first part ends every approval by the network | 7 | LIFE-086 | - | M1 | - | make 2
+a part is posted before the advice of its window is read | 7 | LIFE-072 | - | - | approval-parts 2 | make 1
+a reversal that waited for the advice ends the approval | 7 | LIFE-119 | - | M2 | - | make 5
+the term of an approval by the network runs from the request | 6 | STANDIN-061 | stand-in-complete S74 | term_from_the_advice | stand-in 2 | make 1
+the network gets its count back when a part comes before the advice | 7 | LIFE-118 | - | - | front-of-path 11 | make 1
+over-cleared is marked beside no-approval too | 7 | LIFE-091 | front-of-path F25 | refused | approval-parts 1 | make 1
+over-cleared compares with the requested amount | 7 | LIFE-091 | approval-parts B4 | - | approval-parts 4 | make 1
+a part renews the term | 7 | LIFE-086 | approval-parts P1 | - | approval-parts 6 | make 2
+reversals add up | 7 | LIFE-067 | approval-parts B3 | - | approval-parts 2 | make 1
+a purchase in parts is counted once | 7 | LIFE-078 | approval-parts P1 | - | approval-parts 2 | make 1
+without a final part an ended approval is reversed | 7 | LIFE-087 | approval-parts P8 | - | approval-parts 4 | make 1
+a whole reversal ends an approval that waits for its advice | 7 | LIFE-119 | approval-parts B19 | - | - | make 1
+after-end is not set beside no-approval | 7 | LIFE-082 | approval-parts P12 | interest_on_a_part_before_the_advice | approval-parts 2 | make 1
+an advice takes the mark no-approval away | 6 | STANDIN-066 | stand-in-complete S109 | interest_on_a_part_before_the_advice | stand-in 2 | make 1
+the request limit binds the network | 6 | STANDIN-044 | stand-in-complete S112 | - | stand-in 2 | make 1
+the count of the day starts again at every step | 6 | STANDIN-069 | year-change J01 | changed_year_repeat | stand-in 0 | make 1
+a request that is not routed does not reach the network | 6 | STANDIN-042 | stand-in-complete S94 | - | stand-in 0 | make 1
+an approval beyond the log uses nothing of the day | 6 | STANDIN-052 | front-of-path F23 | late_beyond_the_log | year-change 11 | make 16
+a repeat after the change is not asked of the network | 6 | SWITCH-062 | year-change J02 | changed_year_repeat | year-change 0 | -
+a repeat in time after the change is not seen by the network | 6 | SWITCH-063 | year-change J13 | - | year-change 0 | -
+only an effective TICK levels the changed year | 6 | SWITCH-064 | year-change J08 | - | year-change 2 | -
+only open accounts are levelled | 6 | SWITCH-064 | year-change J05 | - | year-change 7 | -
+money of a late step is owed from the first day it closes | 8 | INTEREST-020 | interest E28 | late_step_with_a_refund | interest 2 | make 2
+money of a step at midnight is owed from the next day | 8 | INTEREST-020 | interest E26 | late_step_at_midnight | interest 0 | make 2
+what refunds gave back of the step stays out twice | 9 | REFUND-086 | refunds-interest RI11 | refund_in_one_late_step_over_the_close | refunds 3 | make 13
+the refund comes off the money of the step first | 9 | REFUND-086 | - | M4 | - | offers 0
+a free cycle does not see refunds | 9 | REFUND-085 | refunds-interest RI2 | surplus_of_refunds | refunds 3 | make 3
+a free cycle sees the whole of each refund | 9 | REFUND-085 | refunds-interest RI7 | unnamed_refund_in_a_free_cycle | refunds 3 | make 3
+a refund takes the money of the running cycle first | 9 | REFUND-039 | refunds-interest RI10 | surplus_of_refunds | refunds 7 | make 48
+the older money of a purchase can be refunded twice | 9 | REFUND-039 | refunds RF19 | surplus_of_refunds | refunds 15 | -
+no-approval counts as not posted | 9 | REFUND-041 | - | refund_before_the_charge | refunds 5 | make 3
+a refund of all that was posted is too much | 9 | REFUND-042 | refunds RF1 | refund_after_the_due_day_in_its_step | refunds 5 | make 13
+after-test looks at the day of the step | 9 | REFUND-044 | refunds RF15 | refund_after_the_due_day_in_its_step | refunds 3 | make 53
+a refund does not lower what must be paid | 9 | REFUND-046 | refunds RF1 | surplus_of_refunds | - | regular 18
+the late fee is bounded by the minimum of the statement | 9 | REFUND-048 | refunds RF3 | due_test_after_a_refund_missed | - | offers 35
+the full balance is that of the statement | 9 | REFUND-088 | refunds-interest RI1 | surplus_of_refunds | refunds 17 | make 4
+interest from the cut on is on the whole statement | 9 | REFUND-089 | refunds-interest RI5 | due_test_after_a_refund_missed | payments 2 | make 4
+a refund comes off the purchases of the cycle | 9 | REFUND-037 | disputes-refunds RD7 | refund_in_one_late_step_over_the_close | refunds 3 | make 3
+the day of a refund is the day of the step | 9 | REFUND-036 | disputes-refunds RD7 | - | refunds 3 | make 3
+what was posted in an older cycle counts as of this one | 9 | REFUND-031 | disputes-refunds RD13 | surplus_of_refunds | refunds 1 | make 3
+a charged cycle does not follow a missed one | 8 | INTEREST-051 | disputes-refunds RD12 | refund_after_the_close | interest 2 | make 4
+the late fee is in the balance of its own day | 8 | INTEREST-026 | disputes-refunds RD12 | - | refunds 16 | make 33
+the due day is not among the days from the cut | 8 | INTEREST-032 | disputes-refunds RD6 | interest_on_the_networks_approval | interest 2 | make 4
+the interest is not in the minimum payment | 8 | INTEREST-054 | refunds-interest RI8 | - | interest 2 | make 4
+a purchase charged before its advice bears no interest | 8 | INTEREST-031 | - | M3 | front-of-path 2 | make 2
+a wrong keyed value uses its request number | 10 | FRONT-030 | front-of-path F01 | refused | front-of-path 0 | make 7
+the approval keeps the claim of the wrong kind | 10 | FRONT-040 | front-of-path F06 | - | front-of-path 0 | make 4
+an account that is not open says so of a bad token too | 12 | TOKEN-033 | tokens T27 | - | tokens 5 | make 7
+the network answers for a virtual card | 12 | TOKEN-040 | tokens T18 | mark | tokens 1 | make 5
+only the plain single-use card ends with its use | 12 | TOKEN-051 | tokens T15 | - | entry-limits 16 | make 16
+a number ends with the first day of its last good month | 12 | TOKEN-057 | tokens T30 | - | tokens 1 | make 5
+a token of a merchant file is good at any merchant | 12 | TOKEN-029 | tokens T02 | - | tokens 1 | make 24
+a bad number uses no place of the request limit | 12 | TOKEN-045 | card-numbers N04 | - | tokens 1 | make 6
+every day of a block allows what the first does | 17 | STANDIN-119 | stand-in-complete S89 | block_over_a_late_step | stand-in-complete 16 | make 44
+an overtaken request in time marks the block | 17 | STANDIN-125 | stand-in-complete S94 | - | stand-in-complete 5 | -
+only a request that the credit covers marks the block | 17 | STANDIN-124 | stand-in-complete S73 | - | stand-in-complete 0 | make 7
+a bad token marks the block | 17 | STANDIN-125 | - | mark | entry-limits 1 | make 7
+a late step is one day of the block | 17 | STANDIN-148 | stand-in-complete S98 | block_over_a_late_step | stand-in-complete 9 | make 26
+a block has three days | 17 | STANDIN-148 | stand-in-complete S89 | taken_back_and_reported_after_the_block | stand-in-complete 2 | make 7
+a late yes is not known to the issuer | 17 | STANDIN-151 | stand-in-complete S73 | late_yes_of_another_amount | - | make 7
+only a waiting approval is marked unreported | 17 | STANDIN-153 | stand-in-complete S109 | part_before_the_block_ends | stand-in-complete 11 | make 7
+the block is compared after reversals | 17 | STANDIN-151 | - | late_yes_after_a_reversal_and_a_part | - | make 7
+a late yes does not look at the request limit | 17 | STANDIN-129 | stand-in-complete S112 | - | stand-in-complete 2 | make 33
+a late yes waits for the advice as well | 17 | STANDIN-142 | stand-in-complete S73 | late_yes | stand-in-complete 16 | make 7
+an advice of another amount counts | 17 | STANDIN-136 | stand-in-complete S106 | - | stand-in-complete 0 | make 7
+a late yes is not in the sum of the window | 17 | STANDIN-141 | stand-in-complete S73 | T9 | stand-in-complete 2 | make 7
+the block starts at the first request after the step | 17 | STANDIN-139 | stand-in-complete S73 | late_yes_of_another_amount | stand-in-complete 0 | make 7
+a proven request can be out of reach | 20 | ENTRY-059 | entry-limits E36 | late_yes | entry-limits 4 | make 16
+the reach is fifteen | 20 | ENTRY-058 | entry-limits E36 | fifteen_dead_letters | entry-limits 2 | make 26
+the reach is counted from the window | 20 | ENTRY-058 | entry-limits E04 | silence_until_the_step | entry-limits 2 | make 16
+a late request is never out of reach | 20 | ENTRY-058 | entry-limits E36 | late_yes | entry-limits 7 | make 34
+a late request uses points | 20 | ENTRY-013 | entry-limits E07 | M8 | entry-limits 0 | make 8
+a late yes uses points | 20 | STANDIN-132 | - | late_yes | - | make 16
+a virtual card gets back what is charged | 20 | ENTRY-029 | entry-limits E19 | virtual_card_taken_back | entry-limits 1 | make 7
+an approval that comes after the charge gives nothing back | 20 | ENTRY-031 | entry-limits E23 | charge_before_the_answer | entry-limits 14 | -
+a hold that expires is not given back | 20 | ENTRY-029 | entry-limits E21 | virtual_card_expires | entry-limits 14 | make 16
+a reversal is not given back | 20 | ENTRY-029 | - | virtual_card_taken_back | - | -
+the cost is rounded up | 20 | ENTRY-006 | entry-limits E02 | virtual_card_taken_back | entry-limits 2 | make 8
+a bad virtual card uses no points | 20 | ENTRY-012 | entry-limits E06 | numbers_that_are_not_good | entry-limits 1 | make 16
+a proven request uses points | 20 | ENTRY-013 | entry-limits E01 | - | entry-limits 0 | make 16
+the entry limits come before the request limit | 20 | ENTRY-016 | entry-limits E13 | - | entry-limits 2 | -
+a purchase that was charged before its record is marked too | 20 | ENTRY-027 | entry-limits E24 | - | entry-limits 12 | make 17
+an overtaken request can pass the entry test | 20 | ENTRY-008 | entry-limits E08 | - | entry-limits 7 | -
+an end binds its number | 21 | NUMBER-015 | card-numbers N05 | end_before_the_issue_21 | card-numbers 10 | -
+an end settles nothing | 21 | NUMBER-012 | card-numbers N05 | end_before_the_issue_21 | card-numbers 2 | make 17
+a number goes to its last account | 21 | NUMBER-014 | card-numbers N07 | - | card-numbers 2 | -
+a leg that names a slot is taken when its number is known | 21 | NUMBER-019 | card-numbers N18 | - | card-numbers 11 | -
+a payout takes no account of held money | 15 | PAY-192 | - | PB1 | - | -
+held money leaves room for a take-back | 15 | PAY-192 | - | PB2 | - | -
+a refund leaves what is missing on the statement | 15 | PAY-190 | - | PB3 | - | make 6
+a take-back leaves what is missing on the statement | 15 | PAY-191 | - | PB4 | - | offers 0
+a fee found by a return belongs to the statement before its own cycle | 15 | PAY-188 | - | PB7 | - | -
+a payment that came back earns a fee back | 15 | PAY-189 | - | PB6 | - | -
+a take-back gives a dispute all that the refund took off | 14 | PAYOUT-140 | - | CD12 | - | -
+nothing stays of a refund when the claim was won | 14 | PAYOUT-143 | - | CD7 | - | -
+the other refund has raised nothing | 14 | PAYOUT-150 | - | - | - | -
+a refund that went before the due day is off the statement | 14 | PAYOUT-138 | - | - | - | -
+a payout does not know of the block | 17 | PAYOUT-145 | - | CD13 | - | -
+the printed balance of a statement stands | 15 | PAY-196 | - | PB12 | - | -
+the printed mark of a statement stands | 15 | PAY-197 | - | PB11 | - | -
+the printed cent-days of a statement stand | 15 | PAY-210 | - | PB11 | - | -
+a claim keeps what it found | 15 | PAY-201 | - | - | - | -
+a fee that went back stays away | 15 | PAY-209 | - | PB10 | - | -
+a fee charged again is the fee of a statement | 15 | PAY-203 | - | PB10 | - | -
+the due day of a disputed account writes nothing | 15 | PAY-205 | - | PB9 | - | -
+a verdict leaves the kept days | 15 | PAY-199 | - | - | - | -
+a verdict leaves what is missing | 15 | PAY-206 | - | - | - | -
+a refund of the offer comes off the standard part | 16 | OFFER-122 | - | RO1 | - | offers 6
+the minimum stays what was printed | 16 | OFFER-122 | - | - | - | -
+payments stay where they went when a refund comes | 16 | OFFER-123 | - | RO1 (AssertionError) | - | offers 11 (AssertionError)
+the new part comes off the standard balance first | 16 | OFFER-124 | - | - | - | -
+a take-back is a debit of the standard balance | 16 | OFFER-127 | - | RO3 | - | offers 12
+a take-back puts nothing back on the offer part | 16 | OFFER-127 | - | RO2 | - | offers 0
+a late step counts its take-backs on every day | 16 | OFFER-125 | - | - | - | offers 6
+a refund of a posted purchase is one of the offer whatever it names | 16 | *Words* | - | - | - | -
+an approval by the network decides before its report | 16 | OFFER-041 | - | RO8 | - | -
+only the issuer confirms | 16 | OFFER-040 | - | RO8 | - | -

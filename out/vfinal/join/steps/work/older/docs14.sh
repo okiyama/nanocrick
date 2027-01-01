@@ -1,0 +1,9 @@
+S=/tmp/claude-1000/s/932045526554/scratchpad/join; export PYTHONDONTWRITEBYTECODE=1; cd $S/${CL:-line14}/gym/card-year/third-model; O=$S/reports/${RP:-14-docs}; mkdir -p $O; rm -f $O/A$1
+run(){ n=$1; shift; s=$(date +%s); nice -n 15 python3 "$@" > $O/$n.txt 2>&1; echo "$n exit $? $(( $(date +%s)-s )) s: $(tail -1 $O/$n.txt | cut -c1-200)" >> $O/A$G; }
+G=$1; K=approval-kinds
+case $1 in
+1) for x in "tokens-facts tokens/tokens_docs.py facts" "entry-facts entry-limits/entry_docs.py facts" "numbers-lines card-numbers/numbers_docs.py lines" "numbers-facts card-numbers/numbers_docs.py facts" "dis-prose disputes/disputes_prose.py" "kinds-prose $K/kinds_prose.py" "kinds-lines $K/kinds_lines.py" "credit-prose credit-balance/credit_prose.py" "hand joined/joined_hand.py"; do run $x; done;;
+2) for x in "later joined/joined_check.py later" "rows joined/joined_rows.py" "cases joined/joined_check.py cases" "vec-check joined/joined_vectors.py check" "examples joined/joined_check.py examples" "compare joined/joined_check.py compare 20" "least joined/joined_least.py" "beside17 joined/joined_check.py beside 100 3000 17" "beside14 joined/joined_check.py beside 100 4000 14" "kinds-joined $K/kinds_joined.py" "pay14 joined/joined_payouts.py 400 20000 14" "pay21 joined/joined_payouts.py 100 30000 21";  do run $x; done;;
+3) for x in "c-vec credit-balance/credit_check.py vectors" "c-planted credit-balance/credit_check.py planted" "c-dropped credit-balance/credit_check.py dropped" "c-raised credit-balance/credit_check.py raised" "c-misread credit-balance/credit_check.py misreadings" "c-compare credit-balance/credit_check.py compare" "c-cash credit-balance/credit_check.py cash" "c-payer credit-balance/credit_check.py payer" "c-rows credit-balance/credit_prose.py rows" "c-world credit-balance/credit_world.py" "c-attacks credit-balance/credit_world.py attacks"; do run $x; done;;
+esac
+echo "end $(date)" >> $O/A$1

@@ -62,13 +62,15 @@ Places are counted with those that a branch inherited from the one below it.
 | 16 | `rate-text` | 253 | 133 | 8 | 1178 | 10 |
 | 17 | `standin2-text` | 221 | 138 | 13 | 417 | 4 |
 | 18 | `openings-text` | 135 | 110 | 6 | 794 | 9 |
-| 19 | `acq-text` | 174 | 117 | 11 | 1313 | 12 |
+| 19 | `acq-text` | 174 | 117 | 11 | 1330 | 12 |
 | 20 | `entry-text` | 109 | 52 | 8 | 1355 | 16 |
 | 21 | `numbers-text` | 161 | 114 | 12 | 1594 | 17 |
-| 22 | `statement-text` | 226 | 97 | 19 | 1085 | 9 |
-| 23 | `cb-text` | 0 | 0 | 0 | 1068 | 16 |
-| 24 | `changes-text` | 196 | 136 | 14 | 851 | 11 |
+| 22 | `statement-text` | 226 | 97 | 19 | 1116 | 13 |
+| 23 | `cb-text` | 0 | 0 | 0 | 1426 | 26 |
+| 24 | `changes-text` | 196 | 136 | 14 | 940 | 15 |
 | | **all** | **3887** | **2289** | **222** | | |
+
+The rows of 19, 22, 23 and 24 were made again on 1 January 2027 from the final heads (`aabfb6c0`, `eeabad44`, `89e4048e`, `495d6b45`); "places" and "to read" are of that run, the two columns before them of 30 December. Three rules blocks were too small and were made larger by hand in `id-plan.json` (`RULES-ACQUIRER` to 100, `RULES-PAGE` to 180, `RULES-CHANGE` to 110), and `RULES-CHARGEBACK` reserves to 190. All four were renumbered and verified in a scratch clone: no id twice, every citation as before.
 
 ## Shared facets: own ids → final ids (end of the block)
 
@@ -85,15 +87,15 @@ Places are counted with those that a branch inherited from the one below it.
 | 13 | `v13-text` | `e26ff640`, landed as `c8c7624e` | 90–95 → **241–246** and 247 new (to 270) | 44–49 → **141–146** (to 160) | 95–101 → **191–197** (to 210) | 236–245 → **361–370** and 371 new (to 380) | 549–610 → **1041–1102** and 1103–1105 new (to 1140) | 1374–1426 → **1881–1933** (to 1960) |
 | 14 | `v14-text` | `14b43681` | 95–99 → **271–275** (to 300) | 48–53 → **161–166** (to 180) | 101–106 → **211–216** (to 230) | 244–251 → **381–388** (to 400) | 624–706 → **1141–1223** (to 1240) | 1430–1495 → **1961–2026** (to 2040) |
 | 15 | `pay-text` | `1e0409fd` | 97–104 → **301–308** (to 330) | 53–60 → **181–188** (to 200) | 98–101 → **231–234** (to 250) | 240–247 → **401–408** (to 420) | 604–679 → **1241–1316** (to 1340) | 1427–1480 → **2041–2094** (to 2120) |
-| 16 | `rate-text` | `57f830b2` | 97–102 → **331–336** (to 350) | 53–59 → **201–207** (to 220) | 98–100 → **251–253** (to 260) | 240–246 → **421–427** (to 440) | 604–662 → **1341–1399** (to 1420) | 1427–1477 → **2121–2171** (to 2190) |
+| 16 | `rate-text` | `8a5eca49`, landed as `fdccdfd1` | 97–102 → **331–336** (to 350) | 53–61 → **201–209** (to 220) | 98–100 → **251–253** (to 260) | 240–246 → **421–427** (to 440) | 604–663 → **1341–1400**, 1401–1402 new (to 1420) | 1427–1480 → **2121–2174**, 2175 new (to 2190) |
 | 17 | `standin2-text` | `16ac06d9`, landed as `77f79990` | 100–116 → **351–367** (to 380) | 46–49 → **221–224** (to 230) | 93–97 → **261–265** and 266 new (to 270) | 235–240 → **441–446** and 447–449 new (to 460) | 539–603 → **1421–1485** (to 1500) | 1378–1418 → **2191–2231** and 2232–2233 new (to 2250) |
-| 18 | `openings-text` | `752a3bb9` | 90–91 → **381–382** (to 390) | 44–49 → **231–236** (to 250) | 95–96 → **271–272** (to 280) | 236–238 → **461–463** (to 470) | 549–601 → **1501–1553** (to 1570) | 1374–1417 → **2251–2294** (to 2310) |
-| 19 | `acq-text` (being written) | `0feb48ec` | 95–100 → **391–396** (to 420) | 48–52 → **251–255** (to 270) | 101 → **281** (to 300) | 244–250 → **471–477** (to 490) | 624–672 → **1571–1619** (to 1670) | 1430–1478 → **2311–2359** (to 2390) |
+| 18 | `openings-text` | `10ed4274` | 90–94 → **381–385** (to 390) | 44–50 → **231–237** (to 250) | 95–96 → **271–272** (to 280) | 236–238 → **461–463** (to 470) | 549–601 → **1501–1553** (to 1570) | 1374–1418 → **2251–2295** (to 2310) |
+| 19 | `acq-text` (being written) | `aabfb6c0` | 95–100 → **391–396** (to 420) | 48–52 → **251–255** (to 270) | 101 → **281** (to 300) | 244–250 → **471–477** (to 490) | 624–673 → **1571–1620** (to 1670) | 1430–1479 → **2311–2360** (to 2390) |
 | 20 | `entry-text` | `97918035`, landed as `8754e73d` | 140–150 → **421–431** (to 450) | 49 → **271** (to 290) | 95–98 → **301–304** (to 320) | 245–249 → **491–495** (to 510) | 645–679 → **1671–1705** (to 1770) | 1480–1527 → **2391–2438**, 2439 new (to 2470) |
 | 21 | `numbers-text` | `98b5c0b0`, landed as `19c16cfe` | 140–143 → **451–454** (to 480) | — (291–310) | 95–109 → **321–335** (to 340) | 245–260 → **511–526** (to 530) | 645–678 → **1771–1804**, 1805 new (to 1870) | 1480–1538 → **2471–2529** (to 2550) |
-| 22 | `statement-text` | `5d0c1a30` | 97–102 → **481–486** (to 500) | 53–56 → **311–314** (to 320) | 98–100 → **341–343** (to 350) | 240–245 → **531–536** (to 550) | 604–640 → **1871–1907** (to 1930) | 1427–1467 → **2551–2591** (to 2610) |
-| 23 | `cb-text` (being written) | `78a76198` | — (501–530) | — (321–340) | — (351–370) | — (551–570) | — (1931–2030) | — (2611–2690) |
-| 24 | `changes-text` (being written) | `191a93b4` | 90–97 → **531–538** (to 560) | 44–48 → **341–345** (to 360) | 95–96 → **371–372** (to 390) | 236–243 → **571–578** (to 590) | 549–614 → **2031–2096** (to 2130) | 1374–1420 → **2691–2737** (to 2770) |
+| 22 | `statement-text` | `eeabad44` | 97–102 → **481–486** (to 500) | 53–56 → **311–314** (to 320) | 98–101 → **341–344** (to 350) | 240–245 → **531–536** (to 550) | 604–645 → **1871–1912** (to 1930) | 1427–1469 → **2551–2593** (to 2610) |
+| 23 | `cb-text` (being written) | `89e4048e` | 104–107 → **501–504** (to 530) | 59–65 → **321–327** (to 340) | 100–101 → **351–352** (to 370) | 247–253 → **551–557** (to 570) | 629–656 → **1931–1958** (to 2030) | 1461–1497 → **2611–2647** (to 2690) |
+| 24 | `changes-text` (being written) | `495d6b45` | 90–97 → **531–538** (to 560) | 44–48 → **341–345** (to 360) | 95–97 → **371–373** (to 390) | 236–243 → **571–578** (to 590) | 549–616 → **2031–2098** (to 2130) | 1374–1425 → **2691–2742** (to 2770) |
 
 **Set aside: `PROOF-676` to `-699`.** The branches on which the versions are built add lines of their own, outside the blocks above: 676 is version 4's and 677 version 5's, and the numbers up to 699 are for the versions after them. No text on the line uses a number of this block, as a line or as a citation (looked for at `1da7f469` in `docs/` and `gym/`), and `renumber.py` gives none of them.
 
@@ -110,16 +112,17 @@ Places are counted with those that a branch inherited from the one below it.
 | 11 | `v11-text` | `RULES-DISP` | 1–154 | 1–154, and 155–168 new |
 | 12 | `v12-text` | `RULES-TOKEN` | 1–80, without 36, 39, 74, 75 | the same (to 90) |
 | 13 | `v13-text` | `RULES-LIFE` | 117–202 | 131–216 (moves), and 217 and 218 new |
-| 14 | `v14-text` | `RULES-PAYOUT` | 1–134 | 1–134, and 135–141 new (to 150) |
-| 15 | `pay-text` | `RULES-PAY` | 1–186 | 1–186, and 187–194 new (to 200) |
-| 16 | `rate-text` | `RULES-OFFER` | 1–120 | 1–120 |
+| 14 | `v14-text` | `RULES-PAYOUT` | 1–134 | 1–134, and 135–150 new (range full) |
+| 15 | `pay-text` | `RULES-PAY` | 1–186 | 1–186, and 187–192 and 194–219 new; 193 was given and is gone (to 220) |
+| 16 | `rate-text` | `RULES-OFFER` | 1–121 | 1–121 without 32, and 122–136 new (to 170) |
 | 17 | `standin2-text` | `RULES-STANDIN` | 92–178 | 92–178 and 179 new (to 190) |
-| 18 | `openings-text` | `RULES-OPEN` | 1–25 | 1–25 |
-| 19 | `acq-text` | `RULES-ACQUIRER` | 1–57 | 1–57 |
+| 18 | `openings-text` | `RULES-OPEN` | 1–32 | 1–32, and 33 new (to 80) |
+| 19 | `acq-text` | `RULES-ACQUIRER` | 1–60 | 1–60 |
 | 20 | `entry-text` | `RULES-ENTRY` | 1–64 | 1–64 (to 90) |
 | 21 | `numbers-text` | `RULES-NUMBER` | 1–50 | 1–50 (to 90) |
-| 22 | `statement-text` | `RULES-PAGE` | 1–129 | 1–129 |
-| 24 | `changes-text` | `RULES-CHANGE` | 1–60 | 1–60 |
+| 22 | `statement-text` | `RULES-PAGE` | 1–140 | 1–140 |
+| 23 | `cb-text` | `RULES-CHARGEBACK` | 1–147 | 1–147 |
+| 24 | `changes-text` | `RULES-CHANGE` | 1–72 | 1–72 |
 
 ## Dense numbers and sections
 
@@ -143,8 +146,8 @@ Places are counted with those that a branch inherited from the one below it.
 | 20 | `entry-text` | 85–90 → **188–193** | 22–23 → **40–41** | — | — | 40 | — | — | 13 → **24** | 17 → **28** | 19 → **30** | — |
 | 21 | `numbers-text` | 85–93 → **194–202** | 22–23 → **42–43** | 24 → **40** | — | 40 → **41** | — | — | 13 → **25** | 17 → **29** | 19 → **31** | — |
 | 22 | `statement-text` | 73–85 → **203–215** | 19–22 → **44–47** | 24 → **41** | 8 → **14** | — | — | — | 13 → **26** | 17 → **30** | 19 → **32** | — |
-| 23 | `cb-text` | — | — | — | — | — | — | — | 27 (planned) | 31 (planned) | 33 (planned) | 28 (planned) |
-| 24 | `changes-text` | 69–79 → **216–226** | 16 → **48** | 23 → **42** | 8 → **15** | — | — | — | 12 → **28** | 16 → **32** | 18 → **34** | 11 → **29** |
+| 23 | `cb-text` | 83–94 → **216–227** | 22–24 → **48–50** | 26–27 → **42–43** | — | — | — | — | 14 → **27** | 18 → **31** | 20 → **33** | 13 → **28** |
+| 24 | `changes-text` | 69–79 → **228–238** | 16 → **51** | 23 → **44** | 8 → **15** | — | — | — | 12 → **28** | 16 → **32** | 18 → **34** | 11 → **29** |
 
 A dash in a dense column of a branch that is still being written means "nothing committed yet", not "none planned". When such a branch adds a kind or a concern, everything behind them that has not landed moves up; in the twenty minutes between two runs of `plan` this evening four branches got their first ones.
 

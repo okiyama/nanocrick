@@ -1,0 +1,2 @@
+export CL=l18 RP=18-docs; cd /tmp/claude-1000/s/932045526554/scratchpad/join
+bash w16/run.sh 1 "op-fresh joined/joined_openings.py 200" "op-below joined/joined_openings.py below 200" "rows joined/joined_rows.py" "lane-ex openings/openings_check.py examples" "page joined/joined_check.py examples account-openings" "lane-vec openings/openings_check.py vectors" "lane-planted openings/openings_check.py planted" "lane-cmp openings/openings_check.py compare 200" "lane-prose openings/openings_prose.py" "cases joined/joined_check.py cases"

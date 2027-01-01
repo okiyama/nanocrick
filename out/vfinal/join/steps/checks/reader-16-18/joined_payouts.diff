@@ -1,0 +1,40 @@
+--- nc/gym/card-year/third-model/joined/joined_payouts.py	2027-01-01 07:19:00.764828151 -0500
++++ fix4/gym/card-year/third-model/joined/joined_payouts.py	2027-01-01 07:49:49.231713277 -0500
+@@ -236,16 +236,17 @@
+     """The account that PAY-219 compares with: where the credit of a dispute leaves a closed day of the running cycle with a balance below 0,
+     LEDGER.interest_sum is formed from the closed days, each of them at least 0, and not by DISP-092."""
+     changed = 0
++    span = ()
+ 
+     def set_right(self, a, d, before, summed, new=None):
+         super().set_right(a, d, before, summed, new)
+         led, v = self.ledger(a), self.ledger(a).cycles_closed
+         days = [(q, getattr(s, 'balance%d' % k), getattr(s, 'purchases%d' % k)) for q in range(self.first_day(a), summed + 1) for s, k in [self.figure(a, q)]]
+-        if not led.grace or not any(joined_a.SHUT < owed < 0 for _, owed, _ in days):
++        if not any(c_ <= v <= r_ and self.first - 1 <= day_ for c_, r_, day_ in self.span):
+             return
+         z, began = self.statement(a, v - 1), led.grace & 1
+-        total = sum(max(0, owed) if began or q > z.due_day else bought for q, owed, bought in days if owed != joined_a.SHUT)
+-        if not began:
++        total = sum(max(0, owed) if began or led.grace and q > z.due_day else bought for q, owed, bought in days if owed != joined_a.SHUT)
++        if not began and led.grace:
+             unpaid = max(0, self.known(a, v - 1, 'missing'))
+             total += unpaid * (z.due_day + 1 - z.cut_day) - self.lent(a, v - 1, z.due_day, unpaid)
+         self.changed += led.interest_sum != max(0, total)
+@@ -264,6 +265,7 @@
+             a.push(x)
+             then += [look(a)] if x[22] == 0xFC else []
+         gone = {h: y for h, y in ((a.M0 + k, y) for k, y in a.places(0)) if y.state == 2}
++        c.span = [(y.credited_cycle, y.returned_cycle, y.returned_day) for y in gone.values()]
+         later, same, days, i = max((y.returned_day for y in gone.values()), default=0), True, True, 0
+         for x in recs:
+             if x[22] == 1 and x[20] in (5, 20) and int.from_bytes(x[16:20], 'little') in gone:
+@@ -279,7 +281,7 @@
+         fees = lambda m: [m.book(0).fee(c) for c in range(m.ledger(0).cycles_closed)]
+         kind = ('nothing came back' if not gone else 'another answer to a take-back or a claim' if slots(a) != slots(b)
+                 else 'other late fees' if fee and (fees(a) != fees(b) or any(y.fee_charged and not y.marks & joined_a.FEE_AGAIN for y in gone.values()))
+-                else 'same, disputed' if same and a.disputed(0) else 'same' if same else 'by the days (PAY-219)' if in_credit(b) and c.changed and days else 'wrong')
++                else 'same, disputed' if same and a.disputed(0) else 'same' if same else 'by the days (PAY-219)' if c.changed and days else 'wrong')
+         seen[kind] += 1
+         by_day += [(seed, a.ledger(0).posted_balance - b.ledger(0).posted_balance)] if kind.startswith('by the days') else []
+         wrong += [seed] * (kind == 'wrong' or len(a.dlq) > 0)

@@ -1,0 +1,23 @@
+Merge cc/rate-text into cc/line: version 16, a second rate
+
+An account can have an offer at a rate of its own, deferred or reduced,
+with a balance and a statement of its own, and a payment is divided
+between the two balances.
+
+Joined with refunds, take-backs, estimates, parts and payouts. A refund
+belongs to the balance of its purchase (OFFER-122 to -124); a take-back
+undoes it in its cycle and is a new debit of that balance later
+(OFFER-127 to -129); a purchase belongs to the offer once it is confirmed
+by whoever approved it (OFFER-040, -041). RO1 to RO8 are the examples.
+Version 17 stands on 16 now, and both joined models have version 16.
+
+Open: a dispute or a returned payment beside an offer. The balances of the
+account have one figure a day, which two rates cannot share. OFFER-134
+names such an account as skipped, both joined models stop there, and
+WORLD-1401 and -1402 keep it out of every generated stream.
+
+OPS-272, TICK-161 and TICK-162 end at version 14 now, and five world lines
+name the settings of 14 and 15 that they left out.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5

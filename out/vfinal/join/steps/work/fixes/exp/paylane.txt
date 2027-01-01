@@ -1,0 +1,22 @@
+== examples
+pay_a examples equal 62 of 62 values 1803 
+pay_b examples equal 62 of 62 values 1803 
+states of the examples equal to those without the returned payments: 4048
+== planted
+P3 6 Feb {('LEDGER', 'interest_sum'): 309300} with ingress; right: silent planted: VY9
+P3 6 Feb {('LEDGER', 'interest_sum'): 309300} without ingress; right: silent planted: silent
+P1 25 Jan {('payment 0', 'returned_day'): 1} without ingress; right: silent planted: VY10
+== raised
+numbers raised by one;
+0
+not noticed
+== same
+{'streams of versions up to 8 in the models of this directory': 200, 'tables compared': 9221, 'streams left at a payment beyond what was owed': 48} 0 differences []
+== bound
+300 streams; over the bound: 0 ; most owed on a limit of 50,000 by number of returned payments: {0: 50000, 1: 100000, 2: 150000, 3: 200000, 4: 200001, 5: 250000, 6: 308000, 7: 49999, 8: 99999, 9: 150000, 10: 149995, 11: 88708, 12: 199999, 13: 99999, 14: 94766, 15: 150002, 16: 64197, 17: 0, 18: 19999
+== mis
+the interest added stands on the payment credited first
+a long first cycle is read beyond the kept days
+a late fee counts for the higher amount for five statements
+a late fee counts for the higher amount for seven statements
+the sum of refused payments has 32 bits

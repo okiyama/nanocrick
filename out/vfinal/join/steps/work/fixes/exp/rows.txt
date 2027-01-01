@@ -1,0 +1,22 @@
+at their own version model A 64 examples, 1031 values; 1 differ
+    CD7 (7, '11 Jan 12:00', 'LEDGER', 0, 'posted_balance', 0) model 0 text 60000
+at their own version model B 64 examples, 1031 values; 1 differ
+    CD7 (7, '11 Jan 12:00', 'LEDGER', 0, 'posted_balance', 0) model 0 text 60000
+version 20 model A 26 examples, 459 values; 0 differ
+version 20 model B 26 examples, 459 values; 0 differ
+version 21 model A 26 examples, 459 values; 0 differ
+Traceback (most recent call last):
+  File "/tmp/claude-1000/s/932045526554/scratchpad/join/wfix/gym/card-year/third-model/joined/joined_rows.py", line 129, in <module>
+    sys.exit(not main(*sys.argv[1:]))
+                 ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/932045526554/scratchpad/join/wfix/gym/card-year/third-model/joined/joined_rows.py", line 119, in main
+    got = {name: c.play(make, case) for name, case in cases(R).items() if not R or 'N' in case[0]}
+                 ^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-1000/s/932045526554/scratchpad/join/wfix/gym/card-year/third-model/joined/joined_cases.py", line 148, in play
+    steps(t)
+  File "/tmp/claude-1000/s/932045526554/scratchpad/join/wfix/gym/card-year/third-model/joined/joined_cases.py", line 144, in steps
+    m.push(seal(epoch.to_bytes(8, 'little') + at.to_bytes(8, 'little') + bytes(6) + b'\xFF' + bytes(21) + b'\1' + bytes(83)))
+  File "/tmp/claude-1000/s/932045526554/scratchpad/join/wfix/gym/card-year/third-model/joined/joined_b.py", line 364, in push
+    self.file, self.waiting = self.file + self.waiting, b''
+                              ~~~~~~~~~~^~~~~~~~~~~~~~
+TypeError: can't concat set to bytes

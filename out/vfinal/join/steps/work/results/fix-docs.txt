@@ -1,0 +1,78 @@
+examples exit 0 351 s: examples ok
+cases exit 0 7 s: cases ok
+dis-prose exit 0 0 s: facts changed one at a time: 898 not noticed 0
+credit-prose exit 1 7 s: KeyError: 'raised'
+pay-prose exit 1 2 s: numbers raised in the equations: 277 not noticed 5
+kinds-prose exit 0 17 s:   not noticed
+kinds-lines exit 2 0 s: python3: can't open file '/tmp/claude-1000/s/932045526554/scratchpad/join/wfix/gym/card-year/third-model/approval-kinds/kinds_docs.py': [Errno 2] No such file o
+parts-prose exit 0 5 s:   not noticed
+refunds-prose exit 0 21 s:   not noticed
+interest-prose exit 0 7 s: numbers raised in the equations: 441 not noticed 0
+dis-lane exit 0 57 s: refunds examples at versions 9 and 11 with other bytes: 0
+rate-prose exit 0 6 s: numbers raised in the equations: 514 not noticed 0
+end Fri Jan  1 02:47:44 AM EST 2027
+rows exit 0 117 s: version 21 model B 26 examples, 459 values; 0 differ
+pay-ex exit 0 158 s: states of the examples equal to those without the returned payments: 4048
+pay-planted exit 0 1 s: P1 25 Jan {('payment 0', 'returned_day'): 1} without ingress; right: silent planted: VY10
+pay-compare exit 0 267 s: streams with a return: 150
+pay-same exit 0 12 s: {'streams of versions up to 8 in the models of this directory': 200, 'tables compared': 9221, 'streams left at a payment beyond what was owed': 48} 0 difference
+pay-mis exit 1 141 s: the sum of refused payments has 32 bits
+pay-prose exit 0 1 s: numbers raised in the equations: 277 not noticed 5
+credit-prose exit 0 16 s:   not noticed
+credit-ex exit 0 72 s: credit_b examples equal 77 of 77 values 2086
+kinds-lines exit 0 44 s: 4983 lines of earlier versions, 4367 in force at 13; broken and in force: none
+tokens-facts exit 0 37 s: facts ok
+entry-facts exit 0 87 s: facts ok
+numbers-facts exit 0 30 s: facts ok
+numbers-lines exit 0 3 s: lines ok
+end Fri Jan  1 03:08:56 AM EST 2027
+rows2 exit 0 285 s: version 21 model B 26 examples, 459 values; 0 differ
+rows2 exit 0 286 s: version 21 model B 26 examples, 459 values; 0 differ
+compare exit 0 65 s: compare ok
+compare exit 0 77 s: compare ok
+hand exit 0 7 s: model B: 27 cases, 400 values
+hand exit 0 9 s: model B: 27 cases, 400 values
+misread exit 0 3690 s: only the issuer confirms | 16 | OFFER-040 | - | RO8 | - | -
+p14 exit 0 47 s: payouts and take-backs at version 14: 200 runs, 0 wrong {'taken back': 158, 'taken back beside a dispute': 79, 'something stays': 2, 'taken back with a debit': 
+p15 exit 0 32 s: payouts and take-backs at version 15: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+p17 exit 0 32 s: payouts and take-backs at version 17: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+p20 exit 0 32 s: payouts and take-backs at version 20: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+p21 exit 0 42 s: payouts and take-backs at version 21: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+without exit 0 17 s: without the payments that came back, version 15, fee 0: 200 runs, 0 wrong {'nothing came back': 74, 'same, disputed': 79, 'same': 44, 'a credit left days in cre
+r16 exit 1 0 s: KeyError: '200'
+r21 exit 1 1 s: KeyError: '200'
+lane exit 0 15 s: streams of ../second-rate/: 60 of them wrong 0 {'held money, compared until then': 41, 'never held': 16, 'offers run': 53, 'OFFERS = 0': 0}
+misread exit 0 4236 s: only the issuer confirms | 16 | OFFER-040 | - | RO8 | - | -
+p14 exit 0 64 s: payouts and take-backs at version 14: 200 runs, 0 wrong {'taken back': 158, 'taken back beside a dispute': 79, 'something stays': 2, 'taken back with a debit': 
+p15 exit 0 46 s: payouts and take-backs at version 15: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+p17 exit 0 99 s: payouts and take-backs at version 17: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+p20 exit 0 39 s: payouts and take-backs at version 20: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+p21 exit 0 38 s: payouts and take-backs at version 21: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+without exit 0 78 s: without the payments that came back, version 15, fee 0: 200 runs, 0 wrong {'nothing came back': 74, 'same, disputed': 79, 'same': 44, 'a credit left days in cre
+r16 exit 0 93 s:   {'offer state 2': 192, 'another refund': 719, 'taken back, another': 263, 'with a new part, of the offer': 77, 'refund of the offer': 179, 'taken back, of the
+r21 exit 0 162 s:   {'offer state 2': 192, 'another refund': 719, 'taken back, another': 263, 'with a new part, of the offer': 77, 'refund of the offer': 179, 'taken back, of the
+lane exit 0 19 s: streams of ../second-rate/: 60 of them wrong 0 {'held money, compared until then': 41, 'never held': 16, 'offers run': 53, 'OFFERS = 0': 0}
+later exit 0 1062 s: later ok
+end Fri Jan  1 04:24:49 AM EST 2027
+later exit 0 662 s: later ok
+end Fri Jan  1 04:34:09 AM EST 2027
+e-vec exit 0 105 s: second-rate 80 vectors, 0 wrong [] versions {16: 80}
+e-p15 exit 0 33 s: payouts and take-backs at version 15: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+e-without exit 0 14 s: without the payments that came back, version 15, fee 0: 200 runs, 0 wrong {'nothing came back': 74, 'same, disputed': 79, 'same': 44, 'a credit left days in cre
+e-p14 exit 0 35 s: payouts and take-backs at version 14: 200 runs, 0 wrong {'taken back': 158, 'taken back beside a dispute': 79, 'something stays': 2, 'taken back with a debit': 
+e-p17 exit 0 32 s: payouts and take-backs at version 17: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+e-p21 exit 0 36 s: payouts and take-backs at version 21: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+e-p20 exit 0 38 s: payouts and take-backs at version 20: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+e-r16 exit 0 86 s:   {'offer state 2': 192, 'another refund': 719, 'taken back, another': 263, 'with a new part, of the offer': 77, 'refund of the offer': 179, 'taken back, of the
+e-r21 exit 0 85 s:   {'offer state 2': 192, 'another refund': 719, 'taken back, another': 263, 'with a new part, of the offer': 77, 'refund of the offer': 179, 'taken back, of the
+e-lane exit 0 16 s: streams of ../second-rate/: 60 of them wrong 0 {'held money, compared until then': 41, 'never held': 16, 'offers run': 53, 'OFFERS = 0': 0}
+e-dis exit 0 31 s: refunds examples at versions 9 and 11 with other bytes: 0
+e-later exit 0 661 s: later ok
+end Fri Jan  1 03:32:54 AM EST 2027
+f-credit-cmp exit 0 183 s: take-backs refused after a payout, at least: 1610
+f-pay-cmp exit 0 195 s: streams with a return: 242
+f-dis-runs exit 0 28 s: 200 runs; 0 with a broken invariant
+f-dis-ex exit 0 3 s: disputes_b examples equal 97 of 97 values 4739
+f-credit-vec exit 0 20 s: 123 vectors; 0 differences []
+f-pay-vec exit 0 48 s: payments 133 vectors, 0 wrong [] versions {15: 133}
+end Fri Jan  1 03:49:05 AM EST 2027

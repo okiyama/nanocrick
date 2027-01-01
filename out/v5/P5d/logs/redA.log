@@ -1,0 +1,158 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running tests/proof-change.rs (target/debug/build/nc-gym-card/9eed8ab51649c1ff/out/proof_change-9eed8ab51649c1ff)
+
+running 8 tests
+test a_raw_life_has_no_record ... FAILED
+test a_life_writes_down_what_it_applied_where_it_began_and_what_it_read ... FAILED
+test a_life_whose_record_cannot_be_written_ends_with_74_and_one_without_it_writes_none ... FAILED
+test a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed ... FAILED
+test a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream ... FAILED
+test run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file ... FAILED
+test a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four ... ok
+test a_kill_run_takes_no_unchecked_change ... FAILED
+
+failures:
+
+---- a_raw_life_has_no_record stdout ----
+
+thread 'a_raw_life_has_no_record' (3310905) panicked at gym/card-year/tests/proof-change.rs:161:5:
+assertion `left == right` failed: 
+  left: (Some(0), "")
+ right: (Some(64), "")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_life_writes_down_what_it_applied_where_it_began_and_what_it_read stdout ----
+
+thread 'a_life_writes_down_what_it_applied_where_it_began_and_what_it_read' (3310904) panicked at gym/card-year/tests/proof-change.rs:98:5:
+assertion `left == right` failed
+  left: ""
+ right: "rules = 4\nphase = restore 0\nrestored = 0 0\ntable = 6f7021b3448ac0c8111a76275ec7e5618a56d6abdbdd8e79e823d80b44ffb784\nphase = reading\nfirst = 0\nphase = commit 1\nreached = 3\nphase = reading\nphase = commit 2\nreached = 28\nphase = reading\nphase = commit 3\nreached = 53\nphase = reading\nstopped = 3\nrecords = 53\n"
+
+---- a_life_whose_record_cannot_be_written_ends_with_74_and_one_without_it_writes_none stdout ----
+
+thread 'a_life_whose_record_cannot_be_written_ends_with_74_and_one_without_it_writes_none' (3310901) panicked at gym/card-year/tests/proof-change.rs:149:5:
+assertion `left == right` failed: 
+  left: Some(0)
+ right: Some(74)
+
+---- a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed stdout ----
+
+thread 'a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed' (3310903) panicked at gym/card-year/tests/proof-change.rs:129:48:
+called `Option::unwrap()` on a `None` value
+
+---- a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream stdout ----
+
+thread 'a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream' (3310902) panicked at gym/card-year/tests/proof-change.rs:210:13:
+assertion `left == right` failed: record true, /tmp/claude-1000/s/932045526554/scratchpad/p5d.wiya/run/target/tmp/proof-change-numbers-edited-true/run: EgressRecords: required 6, found 7
+DeadLetters: required 0, found 1
+
+  left: Some(1)
+ right: Some(0)
+
+---- run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file stdout ----
+
+thread 'run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file' (3310906) panicked at gym/card-year/tests/proof-change.rs:301:13:
+assertion `left == right` failed: row 5, life false: card-year: CARD-E-STREAM-END: ingress.bin: its last two records have status 0xfe and 0xff, not CHECKPOINT and END_OF_STREAM
+
+  left: Some(65)
+ right: Some(64)
+
+---- a_kill_run_takes_no_unchecked_change stdout ----
+
+thread 'a_kill_run_takes_no_unchecked_change' (3310899) panicked at gym/card-year/tests/proof-change.rs:236:13:
+assertion `left == right` failed: --unchecked-change --kill-seed 1: 
+  left: Some(0)
+ right: Some(64)
+
+
+failures:
+    a_kill_run_takes_no_unchecked_change
+    a_life_whose_record_cannot_be_written_ends_with_74_and_one_without_it_writes_none
+    a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream
+    a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed
+    a_life_writes_down_what_it_applied_where_it_began_and_what_it_read
+    a_raw_life_has_no_record
+    run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file
+
+test result: FAILED. 1 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.55s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-change`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-change`

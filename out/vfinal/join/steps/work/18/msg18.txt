@@ -1,0 +1,24 @@
+Merge cc/openings-text into cc/line: version 18, accounts that open in the year
+
+An opening keeps the day that its message states (AUTH.stated_day, bytes
+46 to 47). The first step that meets the account holds that day inside its
+window and stores it (LEDGER.opening_day, bytes 30 to 31), and cycles close
+on the days after it alone. No statement is cut for a day before the
+opening.
+
+Joined with interest: an account counts as open on a closed day from its
+opening day on (OPEN-033), so the days before it bear nothing, and
+OPEN-015 says anew when versions 17 and 18 agree. The lines of the other
+versions that keep these bytes at zero, or count closing days from the
+start of the year, end at 17 or name the exception. Version 20 stands on
+18 now, and both joined models have it.
+
+OA1 to OA6 are the examples beside interest, an estimate, a payment that
+comes back, a payout, an offer and a dispute. joined_openings.py draws such
+openings and judges them from the records.
+
+The default world has 102 late openings of 1,000 and not 91: the draw has
+the number 39 on the line, where the text had 16.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5

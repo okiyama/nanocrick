@@ -1,0 +1,24 @@
+examples exit 0 481 s: examples ok
+vec-check exit 0 137 s: openings 120 vectors, 0 wrong [] versions {17: 4, 18: 116}
+old exit 0 450 s: faults: 0
+raised exit 0 18 s: raised ok
+rows-raised exit 0 432 s: model B 716 values raised by one; 0 not noticed []
+beside exit 0 26 s: beside ok
+pay17 exit 0 38 s: payouts and take-backs at version 17: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+rate-runs exit 0 118 s:   {'offer state 2': 192, 'another refund': 719, 'taken back, another': 263, 'with a new part, of the offer': 77, 'refund of the offer': 179, 'taken back, of the
+world exit 0 1218 s:   what was posted in an older cycle counts as of this one (REFUND-031): record 439
+end Fri Jan  1 07:37:53 AM EST 2027
+later exit 0 1097 s: later ok
+hand exit 0 7 s: model B: 27 cases, 400 values
+compare exit 0 44 s: compare ok
+least exit 0 167 s:   noticed by: W01, W02, W03, W05, W07, W08, W10, W11, X3
+kills exit 0 75 s: lives ok
+pay20 exit 0 40 s: payouts and take-backs at version 20: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'taken back with a debit': 
+pay14 exit 0 37 s: payouts and take-backs at version 14: 200 runs, 0 wrong {'taken back': 158, 'taken back beside a dispute': 79, 'something stays': 2, 'taken back with a debit': 
+rate-lane exit 0 16 s: streams of ../second-rate/: 60 of them wrong 0 {'held money, compared until then': 41, 'never held': 16, 'offers run': 53, 'OFFERS = 0': 0}
+tokens-facts exit 0 30 s: facts ok
+entry-facts exit 0 57 s: facts ok
+numbers-facts exit 0 16 s: facts ok
+complete-facts exit 0 17 s: facts ok
+standin-facts exit 1 13 s: facts FAILED
+end Fri Jan  1 07:16:17 AM EST 2027

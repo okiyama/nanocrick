@@ -1,0 +1,2 @@
+# run.sh DIR LANE CMD... : one model script, quiet, with time and the last line
+cd $1/gym/card-year/third-model/$2; shift 2; s=$(date +%s); o=$(timeout 540 nice -n 15 python3 -B "$@" 2>&1); c=$?; echo "$o" > "/tmp/claude-1000/s/932045526554/scratchpad/join/out/$(echo "$PWD $*" | sed "s:.*/join/::" | tr "/ " "__").txt"; echo "[$c] $(( $(date +%s)-s ))s $* :: $(echo "$o" | tail -3 | tr '\n' '~' | cut -c1-330)"

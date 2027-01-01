@@ -1,0 +1,74 @@
+suspends 18 2027-01-01T05:35:01-05:00
+## 15eafdd5
+| to the pull at the record of the kill | µs | 2.000 | 1.001 | 3.002 | 3 |
+
+### P5: compute per 1,000 authorizations
+
+`card-year measure --results /tmp/claude-1000/s/932045526554/scratchpad/v4-whole/red/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /tmp/claude-1000/s/932045526554/scratchpad/v4-whole/red/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; whole processes of `card-year run`, files read and written, default topology.
+
+The CPU time is the difference between a reading before the process is started and one after its exit.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| user CPU time per 1,000 authorizations | ms | 2.000 | 1.001 | 3.002 | 3 |
+| system CPU time per 1,000 authorizations | ms | 2.000 | 1.001 | 3.002 | 3 |
+
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 898 filtered out; finished in 0.02s
+
+## 4ff2debc
+
+running 1 test
+test a_run_of_slice_of_payments_of_fees_and_of_expiry_prints_the_digests_the_readme_shows has been running for over 60 seconds
+test a_run_of_slice_of_payments_of_fees_and_of_expiry_prints_the_digests_the_readme_shows ... FAILED
+
+failures:
+
+---- a_run_of_slice_of_payments_of_fees_and_of_expiry_prints_the_digests_the_readme_shows stdout ----
+
+thread 'a_run_of_slice_of_payments_of_fees_and_of_expiry_prints_the_digests_the_readme_shows' (3008732) panicked at gym/card-year/tests/proof-matrix.rs:377:9:
+README.md does not show the digest of expiry
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_run_of_slice_of_payments_of_fees_and_of_expiry_prints_the_digests_the_readme_shows
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 110 filtered out; finished in 91.04s
+
+## B-107
+digest     f689d4018e4ba7773bbf9e3b646127f28337d318259eab7d3b8f78936b4e48b8
+card-year: CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0
+exit 65
+command.lock
+digest.txt
+dlq.bin
+egress.bin
+epochs.tsv
+export.bin
+ingress.bin
+ingress.manifest
+lock
+sp.a
+sp.b
+card-year: CARD-E-MANIFEST: HOLD_DAYS must lie in 1 ..= 3660, got 0
+exit 65
+command.lock
+ingress.bin
+ingress.manifest
+lock
+B1-CALENDAR-DAYS               settle                       exit 101 RED 29 ['expiry::a_clearing_of_an_expired_approval_is_posted_in_full_and_marked_by_the_approved_amount', 'expiry::a_hold_ends_at_the_first_closed_day_at_which_its_age_in_seconds_is_the_term_and_changes_five_fields', 'expiry::a_settlement_made_by_assemble_ends_holds_by_the_term_of_the_manifest_and_charges_its_late_fees', 'expiry::a_step_that_closes_a_day_ends_holds_that_no_record_and_no_visit_named'] ['test result: FAILED. 174 passed; 29 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.41s']
+B1-CALENDAR-DAYS               oracle:lib                   exit 101 RED 6 ['settle::tests::approval_life::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day', 'settle::tests::approval_life::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others', 'settle::tests::approval_life::a_step_of_version_4_writes_no_byte_that_no_rule_names', 'settle::tests::approval_life::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes'] ['test result: FAILED. 104 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s']
+B1-CALENDAR-DAYS               oracle:approval_life         exit 101 RED 17 ['l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after', 'l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0', 'l13_a_record_leg_a_window_late_starts_the_term_late', 'l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step'] ['test result: FAILED. 24 passed; 17 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.65s']
+B1-CALENDAR-DAYS               oracle:approval_life_streams exit 101 RED 3 ['every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30', 'no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry', 'until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3'] ['test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s']
+B1-CALENDAR-DAYS               attack                       exit 1 RED 0 [] failed: suite oracle: required to pass, found 22 failed cases
+B1-CALENDAR-DAYS               agree                        exit 0 green 0 [] RUN 1 | COMPARE 0

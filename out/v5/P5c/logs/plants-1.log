@@ -1,0 +1,30 @@
+without a plant: 21 {'ok'}
+ok   1254 | PARTITION-GONE | proof-matrix from_version_5_on_the_full_matrix_is_every_combination_over_the_eight_partitions_of_four_operators | assertion `left == right` failed
+ok   1254 | RINGS-OF-ONE-STAGE | proof-matrix from_version_5_on_the_full_matrix_is_every_combination_over_the_eight_partitions_of_four_operators | assertion `left == right` failed
+ok   1255 | PARTITION-GONE | proof-matrix from_version_5_on_the_fast_matrix_is_eight_default_cells_one_verified_stage_and_sixteen_corner_cells | assertion `left == right` failed
+ok   1255 | OTHER-CORNERS | proof-matrix from_version_5_on_the_fast_matrix_is_eight_default_cells_one_verified_stage_and_sixteen_corner_cells | assertion `left == right` failed
+ok   1255 | VERIFIED-SPLIT | proof-matrix from_version_5_on_the_fast_matrix_is_eight_default_cells_one_verified_stage_and_sixteen_corner_cells | assertion `left == right` failed
+ok   1256 | COUNT-21 | proof-matrix a_stream_of_version_5_with_another_number_of_cells_than_25_or_132_fails_the_suite | assertion `left == right` failed: Fast
+ok   1256 | COUNT-60 | proof-matrix a_stream_of_version_5_with_another_number_of_cells_than_25_or_132_fails_the_suite | assertion `left == right` failed: Release
+ok   1257 | SEPARATE-SPLIT | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed
+ok   1257 | MATRIX-BLIND | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed: in: export, digest
+ok   1257 | MATRIX-BLIND-EPOCHS | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed: epoch line 200 differs
+ok   1258 | PROCESSES-TWO | proof-matrix the_partitions_of_version_5_that_run_as_processes_are_one_two_and_four_stages | assertion `left == right` failed
+ok   1258 | PROCESS-OTHER | proof-matrix the_partitions_of_version_5_that_run_as_processes_are_one_two_and_four_stages | assertion `left == right` failed
+ok   1258 | PROCESSES-TWO | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "matrix has no case \"limits:process/1,1,1,1\" at scale fast" }
+ok   1268 | MATRIX-WITHOUT | proof-matrix each_scale_of_the_matrix_adds_streams_to_the_one_before | assertion `left == right` failed
+ok   1268 | MATRIX-NOT-AT-FAST | proof-matrix each_scale_of_the_matrix_adds_streams_to_the_one_before | assertion `left == right` failed
+ok   1268 | MATRIX-NOT-AT-FAST | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "matrix has no case \"limits:4/b-/r-/v1\" at scale fast" }
+ok   1269 | DETERMINISM-WITHOUT | proof-matrix each_scale_of_determinism_adds_a_stream_to_the_one_before | assertion `left == right` failed
+ok   1269 | DETERMINISM-WITHOUT | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "determinism has no case \"runs-agree:limits\" at scale release" }
+ok   1297 | MATRIX-BLIND | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed: in: export, digest
+ok   1297 | DETERMINISM-BLIND-DIGEST | proof-matrix limits::two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree | called `Result::unwrap_err()` on an `Ok` value: ()
+ok   1297 | DETERMINISM-BLIND-ROOT | proof-matrix limits::two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree | called `Result::unwrap_err()` on an `Ok` value: ()
+ok   1312 | ENTRY-GONE | proof-evidence mutants::the_list_holds_each_mutant_of_the_request_limit_of_the_design_with_the_case_named_there_as_its_test | assertion `left == right` failed
+ok   1312 | ENTRY-OTHER-CASE | proof-evidence mutants::the_list_holds_each_mutant_of_the_request_limit_of_the_design_with_the_case_named_there_as_its_test | assertion `left == right` failed
+ok   1312 | ENTRY-OTHER-CHANGE | proof-evidence mutants::the_list_holds_each_mutant_of_the_request_limit_of_the_design_with_the_case_named_there_as_its_test | assertion `left == right` failed
+ok   1313 | SILENT-GONE | proof-evidence mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart | assertion `left == right` failed
+ok   1313 | NEVER-RESET | proof-compare the_limit_case_y1_without_a_stop_holds_of_the_program_a_user_runs | called `Result::unwrap()` on an `Err` value: ProofError { exit: 1, code: None, message: "card-year run of /tmp/claude-1000/s/932045526554/scratchpad/p5c.FlPYYw/pt/tmp/proof-compare-y1-without-a-stop/e
+ok   1315 | LIMIT-NOT-JUDGED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | THREADS-NOT-JUDGED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | NAMES-SHIFTED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 

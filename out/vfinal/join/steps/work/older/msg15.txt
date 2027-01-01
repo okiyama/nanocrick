@@ -1,0 +1,24 @@
+Merge cc/pay-text into cc/line: version 15, payments completed
+
+Each payment has a place of its own and can come back within sixty days.
+What it brings beyond what is owed is held for that time and gives no
+room. When it comes back, the interest and the minimum are made again as
+if it had never been there.
+
+Joined with refunds, disputes, payouts and the later versions. Held money
+bounds a payout and a take-back (PAY-192); what is missing on a statement
+falls with a refund and rises with its take-back (PAY-190, -191); a
+dispute counts no payment that came back (PAY-188, -189). PB1 to PB8 and
+CD9 are the examples. Both joined models have version 15, and the vectors
+of versions 15, 17, 20 and 21 are made with them.
+
+Joined model A took a refund off twice on a day on which it stood before
+it was taken back, when a dispute was won (CD9). That is repaired, and so
+are eleven planted misreadings that no longer matched the models.
+
+Open, in payments-design.md section 19: the late fee and the interest of a
+disputed account when a payment comes back. The checker passes over such
+an account and the joined models stop there.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5

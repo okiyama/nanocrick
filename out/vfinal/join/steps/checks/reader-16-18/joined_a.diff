@@ -1,0 +1,37 @@
+--- nc/gym/card-year/third-model/joined/joined_a.py	2027-01-01 07:19:00.762828140 -0500
++++ fix4/gym/card-year/third-model/joined/joined_a.py	2027-01-01 07:49:24.620862417 -0500
+@@ -296,6 +296,8 @@
+         if not k:
+             return False
+         i, due = k - 1, self.st[k - 1].due_day
++        if k < len(self.st) and due > self.st[k].closing_day:
++            return False
+         in_time = sum(y.amount for y in self.kept_payments if y.credited_cycle == k and y.credited_day <= due and all(y is not x for x in self.bounced))
+         return in_time < self.B(i, k) and not (self.B(i, k) < self.B(i, i) and super().paid(i) - self.came_back(i) >= self.B(i, k))
+ 
+@@ -1052,6 +1054,7 @@
+     def judge_disputed(self, a, f, back):
+         led, old = self.ledger(a), self.levels(a)
+         v, k0 = led.cycles_closed, min(y.credited_cycle for y in back)
++        bk = self.book(a); was_failed = {k: bool(bk.mark(k, k)) for k in range(1, v + 1)}
+         on = lambda d, name: getattr(self.figure(a, d)[0], f'{name}{self.figure(a, d)[1]}')
+         for y in back:
+             for d in range(y.credited_day, f):
+@@ -1062,7 +1065,7 @@
+         for k in range(k0, v + 1):
+             b, z = self.book(a), self.statement(a, k - 1) if k else None
+             new = [(b.J(h, k), b.K(h, k)) for h in range(k)]
+-            more = sum(x + y - sum(old[h, k]) for h, (x, y) in enumerate(new))
++            more = sum(x - old[h, k][0] for h, (x, y) in enumerate(new))
+             first, end = z.closing_day + 1 if z else self.START_DAY, self.statement(a, k).closing_day if k < v else f - 1
+             for d in range(first, end + 1):
+                 self.shift(a, d, more)
+@@ -1071,7 +1074,7 @@
+                 short = self.known(a, k - 1, 'missing') > 0
+                 paid = sum(y.amount for y in back if y.credited_cycle < k or y.credited_cycle == k and y.credited_day <= z.due_day)
+                 self.note(a, k - 1, 'missing', self.known(a, k - 1, 'missing') + paid + more)
+-                turned = z.due_day <= end and short != (self.known(a, k - 1, 'missing') > 0)
++                turned = z.due_day <= end and was_failed[k] != bool(b.failed(k))
+             began, fails = k > 0 and b.mark(k - 1, k), k > 0 and z.due_day <= end and b.failed(k)
+             for e in self.disputes(a):                      # PAY-201: opened while no interest ran, or not
+                 r = self.START_DAY + e.opened_on

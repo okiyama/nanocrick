@@ -1,0 +1,13 @@
+start touched-lib 2027-01-01T07:59:51-05:00 head 1ba7e81d dirty 0 suspends 18 load 6.60
+touched-lib exit 0 14 s: 99 passed, 0 failed, 0 ignored
+end touched-lib 2027-01-01T08:00:05-05:00 head 1ba7e81d dirty 0 suspends 18 load 6.30
+start touched 2027-01-01T08:00:06-05:00 head 1ba7e81d dirty 0 suspends 18 load 6.30
+touched exit 0 213 s: 246 passed, 0 failed, 6 ignored
+end touched 2027-01-01T08:03:39-05:00 head 1ba7e81d dirty 0 suspends 18 load 13.02
+start settle 2027-01-01T08:03:39-05:00 head 1ba7e81d dirty 0 suspends 18 load 13.02
+settle exit 0 3 s: 208 passed, 0 failed, 0 ignored
+end settle 2027-01-01T08:03:42-05:00 head 1ba7e81d dirty 0 suspends 18 load 13.02
+start demo 2027-01-01T08:03:42-05:00 head 1ba7e81d dirty 0 suspends 18 load 12.30
+demo exit 0 7 s: 0 passed, 0 failed, 0 ignored
+end demo 2027-01-01T08:03:49-05:00 head 1ba7e81d dirty 0 suspends 18 load 11.71
+start leg 2027-01-01T08:03:49-05:00 head 1ba7e81d dirty 0 suspends 18 load 11.71

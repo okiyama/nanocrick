@@ -1,0 +1,9 @@
+Merge cc/line-in-v13-text into cc/line: kinds of authorization (rules version 13), on the line with versions 1 to 12, 17, 20 and 21
+
+Version 13 stands on version 12. An ADVICE of amount 0 is accepted from it
+on, so that the network can report an extending request for 0. Versions 17,
+20 and 21 build on it. kinds_joined.py plays its examples with the later
+versions on top and theirs with it below.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5

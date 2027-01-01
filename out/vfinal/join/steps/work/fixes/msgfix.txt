@@ -1,0 +1,27 @@
+card-year: corrections to disputes, credit balances and returned payments
+
+From a fresh reading of steps 14 and 15 (finding numbers and rulings in
+the join notes).
+
+DISP-168 counts for a day only the refunds that had come off by that day.
+PAYOUT-124 and -086 know the held money of version 15, PAYOUT-138 defers
+to -137, and VC9 says which accounts it leaves out.
+
+A payment that comes back to an account with a dispute is read by lines
+now (PAY-195 to -218) and PAY-193 is gone: its interest and its late fee
+are those of the same account without the payment, the fee as a stated
+exception to one fee a cycle. A take-back judges a decided dispute again
+(PAYOUT-143, -144), a refund keeps by how much it raised `refunded`
+(PAYOUT-142), and from 17 on the sum of a stand-in block counts in the
+room that a payout leaves (PAYOUT-145).
+
+Open: days in credit. DISP-092 takes a credit off the sum of a cycle and
+a return forms the sum from its days; where a day would have been in
+credit the two differ (PAY-213, payments-design.md section 19).
+
+New bytes: REFUND 32 to 39, PAYMENT 12 to 15, 36 to 39 and 60 to 63, and
+the mark FEE_AGAIN. New examples: RD17, CD10 to CD13, PB9 to PB13.
+parts_prose.py reads the sections of its own version alone.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5

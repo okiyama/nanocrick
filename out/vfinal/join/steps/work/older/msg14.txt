@@ -1,0 +1,25 @@
+Merge cc/v14-text into cc/line: version 14, payouts and take-backs
+
+A credit balance goes back to the cardholder: on request after five days,
+or after six statements in credit. A merchant can take a refund back until
+the day after it was credited, for one of three stated reasons, and not
+after a payout.
+
+Joined with interest, refunds, disputes, estimates and the later versions.
+A day on which a refund stood before it was taken back is not charged, a
+statement counts it until its due day, and a take-back raises again what an
+open dispute can credit (PAYOUT-135 to -141). On one day a dispute that
+lapses comes before an asked payout, and the interest of a cycle before the
+payout of an old credit. CD1 to CD8 are the examples, and both joined
+models have version 14; joined_payouts.py runs payouts and take-backs
+beside interest, disputes and estimates.
+
+Every table of version 14 and later has places for payouts. The examples
+and vectors of versions 17, 20 and 21 that name the size of the table or
+its parameters follow.
+
+Open, in credit-balance-design.md section 17: charges that no hold covers,
+and a dispute that was decided while its purchase stood refunded.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5

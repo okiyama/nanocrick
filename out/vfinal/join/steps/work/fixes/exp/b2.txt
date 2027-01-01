@@ -1,0 +1,2 @@
+{'right, refunds': 88, 'right, disputed, refunds': 156, 'no return': 150, 'right, disputed': 14, 'right': 11, 'another take-back': 1}
+

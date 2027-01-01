@@ -1,0 +1,5 @@
+PAYOUT-150 the other refund has raised nothing | runs that show it, until three: 1 | first (165, 'day 68.0', [('REFUND', 14, [32, 33])], 0)
+PAYOUT-138 a refund that went before the due day is off the statement | runs that show it, until three: 3 | first (53, 'day 41.0', [('LEDGER', 2, [40, 41, 57])], 0)
+PAY-201 a claim keeps what it found | runs that show it, until three: 2 | first (131, 'day 79.0', [('LEDGER', 2, [40, 41, 42]), ('DISPUTE', 23, [27]), ('HISTORY', 130, [16, 17, 32, 33, 34, 48, 49, 50]), ('HISTORY', 131, [0, 1, 2, 16, 17, 18
+PAY-199 a verdict leaves the kept days | runs that show it, until three: 3 | first (18, 'day 49.0', [('HISTORY', 174, [0, 1, 16, 17, 32, 33, 48, 49]), ('HISTORY', 175, [0, 1])], 0)
+PAY-206 a verdict leaves what is missing | runs that show it, until three: 3 | first (84, 'day 85.0', [('HISTORY', 140, [32, 33])], 0)

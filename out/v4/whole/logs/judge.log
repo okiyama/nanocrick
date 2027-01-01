@@ -1,0 +1,36 @@
+a2
+  ok  approval 0 (4, 1, 6, 0, 26000, 446400) 
+  ok  approval 1 (3, 2, 0, 0, 0, 392400) 
+  ok  approval 2 (4, 1, 0, 0, 0, 691200) 
+  ok  ledger (27500, 0, 0, 1, 0, 1, 2500) 
+  ok  open_to_buy 32500 
+  ok  statement 0 (0, 26000, 26000, 21188, 21189, 21211, 1, 2500) 
+a4
+  ok  approval 0 (2, 1, 2, 0, 26000, 446400) 
+  ok  approval 1 (3, 2, 0, 0, 0, 392400) 
+  ok  approval 2 (3, 2, 0, 0, 0, 435600) 
+  ok  ledger (27500, 0, 0, 1, 0, 1, 2500) 
+  ok  open_to_buy 32500 
+  ok  statement 0 (0, 26000, 26000, 21188, 21189, 21211, 1, 2500) 
+a3660
+  ok  approval 0 (2, 1, 2, 0, 26000, 446400) 
+  ok  approval 1 (3, 2, 0, 0, 0, 392400) 
+  ok  approval 2 (3, 2, 0, 0, 0, 435600) 
+  ok  ledger (27500, 0, 0, 1, 0, 1, 2500) 
+  ok  open_to_buy 32500 
+  ok  statement 0 (0, 26000, 26000, 21188, 21189, 21211, 1, 2500) 
+b
+  ok  approval 0 (2, 1, 0, 0, 10000, 1123200) 
+  ok  approval 1 (4, 1, 6, 0, 11500, 1126800) 
+  ok  approval 2 (4, 1, 0, 0, 0, 1209600) 
+  ok  ledger (21500, 0, 21500, 1, 2, 0, 0) 
+  ok  open_to_buy 28500 
+  ok  statement 0 (0, 0, 0, 21546, 21547, 21572, 0, 0) 
+c
+  ok  approval 0 (4, 1, 4, 0, 5000, 1000800) 
+  ok  approval 1 (2, 1, 2, 0, 7000, 999000) 
+  ok  approval 2 (4, 1, 0, 0, 0, 1123200) 
+  ok  ledger (12000, 0, 5000, 1, 1, 0, 0) 
+  ok  open_to_buy 38000 
+  ok  statement 0 (0, 7000, 7000, 21193, 21194, 21219, 1, 2500) 
+differences from the hand values: 0

@@ -1,0 +1,188 @@
+
+running 41 tests
+test at_version_4_every_other_parameter_is_judged_as_at_version_3 ... ok
+test at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad ... ok
+test an_unknown_rules_version_is_named_before_a_bad_amount_and_a_bad_term ... ok
+test at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name ... ok
+test l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step ... ok
+test l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 ... FAILED
+test l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step ... FAILED
+test l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after ... FAILED
+test l13_a_record_leg_a_window_late_starts_the_term_late ... FAILED
+test l14_a_declined_request_does_not_expire ... ok
+test l15_a_decision_without_its_record_leg_does_not_expire ... ok
+test l20_the_shortest_term_is_one_day ... FAILED
+test l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... FAILED
+test l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it ... ok
+test l22_the_term_is_counted_on_truncated_seconds ... ok
+test l21_at_version_3_the_hold_stays ... ok
+test l18_a_term_spans_the_29th_of_february ... FAILED
+test l23_the_term_runs_from_a_late_confirming_step ... FAILED
+test l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day ... FAILED
+test l24_the_tick_at_the_end_of_the_range_expires ... FAILED
+test l26_two_terms_of_one_account_end_on_their_own_days ... FAILED
+test l30_the_longest_term_ends_with_the_longest_range ... ok
+test l19_a_term_spans_the_end_of_the_year ... ok
+test l27_a_late_clearing_above_the_limit_is_posted_in_full ... ok
+test l29_the_longest_term_outlasts_a_short_run ... ok
+test l2_confirmed_at_midnight_it_ends_exactly_seven_days_later ... ok
+test l28_an_expiry_and_a_late_fee_come_in_one_step ... FAILED
+test l32_the_later_request_number_ends_first ... FAILED
+test l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second ... ok
+test l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer ... FAILED
+test l6_a_second_clearing_after_the_day_boundary_does_nothing ... FAILED
+test l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... FAILED
+test l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... FAILED
+test l29_ends_after_every_record_with_the_table_of_l21 ... ok
+test x2_run_parameters_at_their_bounds ... ok
+test l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is ... ok
+test l7_a_late_clearing_above_the_approved_amount_has_both_flags ... ok
+test l9_a_step_after_missing_ticks_posts_the_clearing_first ... ok
+test x1_version_4_knows_no_new_record ... ok
+test version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table ... ok
+test at_versions_1_to_3_the_term_changes_nothing_whatever_it_holds ... ok
+
+failures:
+
+---- l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 stdout ----
+
+thread 'l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0' (3334434) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L12: slot 7 after the TICK of (21192, 13, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 691200]
+ right: [4, 1, 0, 0, 0, 777600]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step stdout ----
+
+thread 'l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step' (3334438) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L16: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 691200]
+ right: [4, 1, 0, 0, 0, 777600]
+
+---- l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after stdout ----
+
+thread 'l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after' (3334433) panicked at gym/card-year/oracle/tests/approval_life.rs:1309:9:
+assertion `left == right` failed: L11
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- l13_a_record_leg_a_window_late_starts_the_term_late stdout ----
+
+thread 'l13_a_record_leg_a_window_late_starts_the_term_late' (3334435) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L13: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 777600]
+ right: [1, 1, 30000, 0, 0, 176400]
+
+---- l20_the_shortest_term_is_one_day stdout ----
+
+thread 'l20_the_shortest_term_is_one_day' (3334443) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L20: slot 7 after the TICK of (21185, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 172800]
+ right: [1, 1, 30000, 0, 0, 122400]
+
+---- l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term stdout ----
+
+thread 'l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term' (3334442) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L1: slot 7 after the TICK of (21191, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 691200]
+ right: [1, 1, 30000, 0, 0, 122400]
+
+---- l18_a_term_spans_the_29th_of_february stdout ----
+
+thread 'l18_a_term_spans_the_29th_of_february' (3334440) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L18: slot 9 after the TICK of (21243, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 2505600]
+ right: [1, 1, 30000, 0, 0, 1936800]
+
+---- l23_the_term_runs_from_a_late_confirming_step stdout ----
+
+thread 'l23_the_term_runs_from_a_late_confirming_step' (3334446) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L23: slot 7 after the TICK of (21195, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 1036800]
+ right: [1, 1, 30000, 0, 0, 450000]
+
+---- l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day stdout ----
+
+thread 'l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day' (3334448) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L25: slot 7 after the TICK of (21191, 10, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 691200]
+ right: [1, 1, 10000, 0, 0, 122400]
+
+---- l24_the_tick_at_the_end_of_the_range_expires stdout ----
+
+thread 'l24_the_tick_at_the_end_of_the_range_expires' (3334447) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L24: slot 7 after the TICK of (21214, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 2678400]
+ right: [1, 1, 30000, 0, 0, 2109600]
+
+---- l26_two_terms_of_one_account_end_on_their_own_days stdout ----
+
+thread 'l26_two_terms_of_one_account_end_on_their_own_days' (3334449) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L26: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 691200]
+ right: [4, 1, 0, 0, 0, 777600]
+
+---- l28_an_expiry_and_a_late_fee_come_in_one_step stdout ----
+
+thread 'l28_an_expiry_and_a_late_fee_come_in_one_step' (3334451) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L28: slot 10 after the TICK of (21211, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 2419200]
+ right: [1, 1, 10000, 0, 0, 1850400]
+
+---- l32_the_later_request_number_ends_first stdout ----
+
+thread 'l32_the_later_request_number_ends_first' (3334457) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L32: slot 8 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 691200]
+ right: [4, 1, 0, 0, 0, 777600]
+
+---- l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer stdout ----
+
+thread 'l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer' (3334458) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L3: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 777600]
+ right: [1, 1, 30000, 0, 0, 176400]
+
+---- l6_a_second_clearing_after_the_day_boundary_does_nothing stdout ----
+
+thread 'l6_a_second_clearing_after_the_day_boundary_does_nothing' (3334461) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L6: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 30000, 4, 777600]
+ right: [2, 1, 0, 30000, 0, 777600]
+
+---- l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time stdout ----
+
+thread 'l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time' (3334459) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L4: slot 7 after the TICK of (21191, 23, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 691200]
+ right: [1, 1, 30000, 0, 0, 122400]
+
+---- l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked stdout ----
+
+thread 'l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked' (3334460) panicked at gym/card-year/oracle/tests/approval_life.rs:1327:13:
+assertion `left == right` failed: L5: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 691200]
+ right: [4, 1, 0, 0, 0, 777600]
+
+
+failures:
+    l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    l13_a_record_leg_a_window_late_starts_the_term_late
+    l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    l18_a_term_spans_the_29th_of_february
+    l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    l20_the_shortest_term_is_one_day
+    l23_the_term_runs_from_a_late_confirming_step
+    l24_the_tick_at_the_end_of_the_range_expires
+    l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+    l26_two_terms_of_one_account_end_on_their_own_days
+    l28_an_expiry_and_a_late_fee_come_in_one_step
+    l32_the_later_request_number_ends_first
+    l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+    l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time
+    l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+    l6_a_second_clearing_after_the_day_boundary_does_nothing
+
+test result: FAILED. 24 passed; 17 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.65s
+

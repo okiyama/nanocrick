@@ -1,0 +1,9 @@
+ready 8 04:25
+a step at midnight counts the day that begins as one of its window | 18 | OPEN-005 | account-openings C18 | - | openings 19 | openings 28
+a stated day before the window counts | 18 | OPEN-005 | account-openings C8 | - | entry-limits 0 | openings 9
+a stated day after the window counts | 18 | OPEN-005 | account-openings C18 | - | openings 4 | openings 28
+a cycle can close on the opening day | 18 | OPEN-011 | account-openings F4 | OA2 | openings 7 | openings 1
+a day before the opening bears interest | 18 | OPEN-033 | - | OA1 | openings 4 | make 35
+the opening day bears no interest | 18 | OPEN-033 | - | OA1 | entry-limits 0 | make 7
+the stated day is the one before | 18 | OPEN-027 | account-openings F2 | OA1 | entry-limits 0 | make 7
+only a step that closes a day finds an account | 18 | OPEN-005 | account-openings C1 | - | entry-limits 0 | make 7

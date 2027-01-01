@@ -1,0 +1,46 @@
+import sys; sys.path.insert(0,'..')
+from ed import *
+E='engine/engine-design.md'; S='engine/engine-specs.md'
+G='NC-GYM-CARD-ENGINE-'
+r=lambda i,*a: sub('ENGINE-'+i,*a)
+# items left by the merge
+txt(E,"`disputes_per_account` (§15.3).","`disputes_per_account` (§15.3). **Version 14** has `PAYOUT_DAYS` and `PAYOUT_CYCLES`, which travel as `payout_days` and `payout_cycles` (§18.4).")
+txt(E,"version 13 adds none, what version 17 adds in §21,","version 13 adds none, what version 14 adds in §18.4, what version 17 adds in §21,")
+txt(E,"12 (§16) and 17 (§21) and 11 (§15) and 13 (§17) stand","11 (§15), 12 (§16), 13 (§17), 14 (§18) and 17 (§21) stand")
+txt(S,"holds for all sixteen.","holds for all seventeen.")
+r('RUN-004',"`F`, `C` or","`F`, `PAYOUT_DAYS`, `PAYOUT_CYCLES`, `C` or")
+# the chain 13 -> 14 -> 17
+for i in 'OPS-241','OPS-245','TICK-141','TICK-145': r(i,"`R` is 13 to 16","`R` is 13")
+r('OPS-272',"Where `R` is 14 or higher, the operators","Where `R` is 14 to 16, the operators","at `R` = 9","at `R` = 13")
+r('OPS-352',"at `R` = 13","at `R` = 14"); r('OPS-360',"at `R` = 13","at `R` = 14")
+r('TICK-161',"Where `R` is 14 or higher, when","Where `R` is 14 to 16, when","shall leave the table that the order and the rules of `../rules/credit-balance-design.md` §7 give.",
+ "shall leave the slot table exactly as the documents that `NC-GYM-CARD-ENGINE-TICK-141` names and `../rules/credit-balance-design.md` §7 prescribe, the last going before the others, for the TICK's `timestamp_ns` and the run constants, `PAYOUT_DAYS` and `PAYOUT_CYCLES` included; for a `Settlement` made by `assemble`, where since its last effective TICK only the operators, on records of its source, have changed the table.")
+r('TICK-162',"Where `R` is 14 or higher, ","Where `R` is 14 to 16, ","`NC-GYM-CARD-ENGINE-TICK-092` names for `R` = 9","`NC-GYM-CARD-ENGINE-TICK-145` names for `R` = 13")
+r('TICK-221',"the documents that `NC-GYM-CARD-ENGINE-TICK-091` names, `../rules/tokens-design.md` §4.3, `../rules/approval-kinds-design.md` §7 and `../rules/stand-in","the documents that `NC-GYM-CARD-ENGINE-TICK-161` names for `R` = 14 and `../rules/stand-in","each going before those named ahead of it","the last going before the others")
+r('TICK-223',"`NC-GYM-CARD-ENGINE-TICK-112` names for `R` = 11, the state in `token_1`, `token_2` and `card_word` of AUTH slots, what `NC-GYM-CARD-ENGINE-TICK-142` names of APPROVAL slots, bytes","`NC-GYM-CARD-ENGINE-TICK-162` names for `R` = 14, bytes")
+r('TICK-224',"at `R` = 13","at `R` = 14")
+r('SETTLE-266',"a REFUND slot shall be noted, and","a REFUND slot and a request place shall be noted, and","at `R` = 13","at `R` = 14")
+r('RUN-449',"with `R` = 13","with `R` = 14")
+# its own lines
+for i in '381','382': r('RUN-'+i,"with `R` 14 and a","with `R` 14 or higher and a")
+r('RUN-381',"after the refusal of `refunds_per_account`","after the refusals of `refunds_per_account` and `disputes_per_account`")
+r('RUN-383',"with `R` 14 for which `1 + A × (2 + C + N + F + Y)`","with `R` 14 or higher for which `1 + A × (2 + C + N + F + D + Y)`","when `1 + A × (2 + C + N + F)`","when `1 + A × (2 + C + N + F + D)`")
+r('RUN-384',"`None` for the codes 7, 9, 10, 12 and 13 and what it gives at version 9 for the codes 1 to 6, 8 and 11,","what it gives at version 13 for every other code,")
+r('RUN-385',"shall give at rules version 14 for each slot `1 + A × (2 + C + N + F) + a × Y + y`","shall give from rules version 14 on for each slot `1 + A × (2 + C + N + F + D) + a × Y + y`","at version 9","at version 13")
+r('RUN-386',"with the fifteen fields of `../rules/refunds-design.md` §5.1 and `../rules/credit-balance-design.md` §5.3 and the reserved ranges `2..4` and `28..48`","with the fields of rules version 13 and the five of `../rules/credit-balance-design.md` §5.3 and the reserved ranges `2..4` and `32..48`","as at rules version 9","as at rules version 13")
+r('RUN-388',"is lower than 14 and","is not 14 and")
+# the design section
+def d(a,b): txt(E,a,b)
+d("The chain, the partitions, the masks and the scratch bytes are those of version 9, and nothing is asked of the engine. A manifest that names a version between 9 and 14 is refused.","The chain, the partitions, the masks and the scratch bytes are those of version 13, and nothing is asked of the engine.")
+d("For every other kind the four do what they do at `R = 9`","For every other kind the four do what they do at `R = 13`")
+d("It writes these bytes beside those of version 9 and no other","It writes these bytes beside those of version 13 and no other")
+d("- **The room is computed, not read.** A take-back","- **A take-back gives a dispute its money back.** What the refund had taken from an open dispute, `DISPUTE.refunded`, is lowered by what the refund took off (`NC-GYM-CARD-RULES-PAYOUT-140`). The field is among the bytes of version 11.\n- **The days between.** The step that judges a take-back first closes the days since the step before, and on all but the last of them the refund still stands (`NC-GYM-CARD-RULES-PAYOUT-135`). So the handler keeps, for the length of one call, what the take-backs of the step have put on again.\n- **The room is computed, not read.** A take-back")
+d("The asked payout stands between the due test and the cycle close of the same day, and the aged payout inside the close, before the statement is written.","The asked payout stands between the disputes that lapse and the cycle close of the same day, and the aged payout inside the close, after the interest and before the statement is written.")
+d("The handler reads that account's `F` slots. An account is paid","The handler reads that account's `F` slots. An account is paid")
+d("pub enum RecordKind { /* 1 to 6, 8, 11 */ PayoutRequest","pub enum RecordKind { /* 1 to 12 */ PayoutRequest")
+d("pub enum SlotKind { /* World to Refund */ PayoutRequest","pub enum SlotKind { /* World to Dispute */ PayoutRequest")
+d("It refuses a value outside its range after `F` and before","It refuses a value outside its range after `F` and `D` and before")
+d("for the slots after the refunds at version 14","for the slots after the disputes")
+d("**Images of version 9.** The table of version 14 has more slots than that of version 9 for","**Images of version 13.** The table of version 14 has more slots than that of version 13 for")
+d("A year of version 9 therefore never","A year of version 13 therefore never")
+save()

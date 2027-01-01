@@ -1,0 +1,6 @@
+start red1 2027-01-01T07:39:24-05:00 head d969597a dirty 0 suspends 18 load 7.32
+red1 exit 0 539 s:  passed,  failed,  ignored
+end red1 2027-01-01T07:48:23-05:00 head d969597a dirty 0 suspends 18 load 19.40
+start plants-1 2027-01-01T07:49:48-05:00 head 5d95d131 dirty 0 suspends 18 load 20.84
+plants-1 exit 124 540 s:  passed,  failed,  ignored
+end plants-1 2027-01-01T07:58:48-05:00 head 5d95d131 dirty 0 suspends 18 load 4.62

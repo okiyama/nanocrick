@@ -1,0 +1,15 @@
+import sys; sys.path.insert(0,'/tmp/claude-1000/s/932045526554/scratchpad/join')
+import subs; from subs import sub,line
+W='world/world-specs.md'; G='engine/engine-specs.md'
+line(W,'WORLD-007','If the parameters of `world::generate` give','If parameters of `world::generate` of rules version 8 or lower give')
+line(W,'WORLD-100',"The card year's manifest shall carry","Where the rules version is 8 or lower, the card year's manifest shall carry")
+line(W,'WORLD-216','§16.1 or §17.1, or','§16.1, §17.1, §18.1, §20.1, §25.1, §28.1 or §29.1, or')
+sub('world/world-design.md',('names the parameter in whose row of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §2.8, §15.1, §16.1 or §17.1 the broken bound stands.','names the parameter in whose row of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §2.8, §15.1, §16.1, §17.1, §18.1, §20.1, §25.1, §28.1 or §29.1 the broken bound stands.'))
+line(G,'ENGINE-TICK-001','When the runtime calls','Where `R` is 3 or lower, when the runtime calls')
+line(G,'ENGINE-TICK-001','`R` and, where `R` is 3 or higher, the two','`R` and, where `R` is 3, the two')
+line(G,'ENGINE-TICK-031','Where `R` is 4 or higher,','Where `R` is 4 or 5,')
+line(G,'ENGINE-TICK-031','`HOLD_DAYS` included;','`HOLD_DAYS` included, bytes `42..44` of AUTH slots excepted where `R` is 5;')
+line(G,'ENGINE-OPS-016','When `card.issuer`','Where `R` is 7 or lower, when `card.issuer`')
+line(G,'ENGINE-OPS-020','§5.4 prescribes.','§5.4 prescribes, byte 1 excepted where `R` is 10 or higher.')
+line(G,'ENGINE-OPS-062','When a record is not an `AUTH_DECIDE` leg,','When a record is neither an `AUTH_DECIDE` leg nor, where `R` is 17 or higher, a `LATE_ANSWER`,')
+print(subs.bad)

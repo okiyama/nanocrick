@@ -199,3 +199,22 @@ Given at the fresh reading of join step 11 (call 39): what a dispute could still
 ## The block `PROOF-676` to `-699`, by branch (21:40, 31 December)
 
 676 version 4's `image judged`; 677 version 5's first part's file comparison; **678 to 683** version 4's later steps (joining, suites, closing); **684 to 689** version 5's checker lane (P5a); **690 to 695** version 5's comparison lane (P5b); 696 to 699 free. A lane that needs more says so before it takes one. Break numbers are not shared out: version 5's lanes number from B-110 in the order they merge, and a break found on `cc/v4` after this is renumbered when version 4 is merged into version 5 a second time.
+
+## REFUND `32..40` and PAYMENT `12..16`, `36..40`, `60..64` (02:50, 1 January 2027)
+
+Taken by the joining agent for the rulings of call 40. By search over `cc/line` and the renumbered texts of steps 16 and 18 nobody else names these bytes; the texts of versions 19, 22, 23 and 24 were searched in their own numbering and name none of them for REFUND or PAYMENT.
+
+| Slot, bytes | Field | Version | For |
+|---|---|---|---|
+| REFUND `32..36` | `raised` (`u32`) | 14 | by how much the credit of the refund raised `DISPUTE.refunded` (ruling 14-6, `PAYOUT-142`, `-150`) |
+| REFUND `36..40` | `stays` (`u32`) | 14 | what stays of a refund that was taken back, since a dispute was won (ruling 14-3, `PAYOUT-143`) |
+| PAYMENT `12..16`, `36..40`, `60..64` | `sum0`, `sum1`, `sum2` (`u32` each) | 15 | the cent-days of the cycle of a returned payment and of the two after it, without the payments that came back (ruling 15-2, `PAY-195`) |
+| PAYMENT `49`, bit 2 | `FEE_AGAIN` | 15 | `fee_charged` is a fee that a dispute had given back (ruling 15-1, `PAY-203`) |
+
+Still free and held: REFUND `2..4` (byte 2, bit 0 is the wrong-bank mark of version 19) and `40..48`; of PAYMENT byte 1 alone.
+
+**For the last join: a payment that comes back beside an offer has no place yet.** The page of step 16 (`join/steps/16.md`, question 1) had counted on PAYMENT `12..16`, `36..40` and `60..64` for two fields of it. They are taken by the rows above. What it needs (what a payment took from which balance) has to be given other bytes, and byte 1 alone is free in the PAYMENT slot.
+
+### `PROOF-676..699`, state on 1 January 2027, 06:15
+
+Used: 676, 677, 678, 679 (version 4), 685, 686, 687 (version 5). Version 4 is closed and gives back 680 to 683. Shared out anew for version 5's last lanes: **688 to 691** the suites lane (P5c), **692 to 695** the lane of `attack change` (P5d), **696 to 699** the closing (C5). 680 to 684 stay free.

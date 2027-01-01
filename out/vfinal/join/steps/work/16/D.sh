@@ -1,0 +1,3 @@
+S=/tmp/claude-1000/s/932045526554/scratchpad/join; export CL=wfix RP=fix-docs
+while ! grep -q "against exit" $S/reports/fix-docs/vec-against.txt 2>/dev/null; do sleep 3; done
+bash $S/w16/run.sh D "rows2 joined/joined_rows.py" "compare joined/joined_check.py compare" "hand joined/joined_hand.py" "misread joined/joined_misread.py" "p14 joined/joined_payouts.py 200 0 14" "p15 joined/joined_payouts.py 200 0 15" "p17 joined/joined_payouts.py 200 0 17" "p20 joined/joined_payouts.py 200 0 20" "p21 joined/joined_payouts.py 200 0 21" "without joined/joined_payouts.py without 200 0 15 0" "r16 joined/joined_rate.py runs 200 0 16" "r21 joined/joined_rate.py runs 200 0 21" "lane joined/joined_rate.py lane" "later joined/joined_check.py later"

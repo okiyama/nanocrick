@@ -2177,7 +2177,7 @@
       1,
       186
      ],
-     "reserved_to": 200
+     "reserved_to": 220
     },
     "WORLD": {
      "old": [
@@ -2876,7 +2876,7 @@
    "version": 19,
    "written_on": "v9-text",
    "fork": "c9e66137b9599c1be30ceb70391992ac78c543c3",
-   "head": "0feb48ec401e5c310dd3ca8cb47c3bda830ef127",
+   "head": "aabfb6c0a1ebd590b7ff73fa0afde12fca482df8",
    "still_written": true,
    "ids": {
     "ENGINE-OPS": {
@@ -2938,42 +2938,42 @@
     "PROOF": {
      "old": [
       1430,
-      1478
+      1479
      ],
-     "count": 49,
+     "count": 50,
      "holes": [],
      "start": 2311,
      "new": [
       2311,
-      2359
+      2360
      ],
      "reserved_to": 2390
     },
     "RULES-ACQUIRER": {
      "old": [
       1,
-      57
+      60
      ],
-     "count": 57,
+     "count": 60,
      "holes": [],
      "start": 1,
      "new": [
       1,
-      57
+      60
      ],
-     "reserved_to": 57
+     "reserved_to": 100
     },
     "WORLD": {
      "old": [
       624,
-      672
+      673
      ],
-     "count": 49,
+     "count": 50,
      "holes": [],
      "start": 1571,
      "new": [
       1571,
-      1619
+      1620
      ],
      "reserved_to": 1670
     }
@@ -3469,7 +3469,7 @@
    "version": 22,
    "written_on": "v8-text",
    "fork": "0b46ff5afcf94047585000ad05cd22f960ae8f75",
-   "head": "5d0c1a30eef66444c562fa2cfbce9514d4bbfa71",
+   "head": "eeabad44965484991beb895612b924069f643c84",
    "still_written": false,
    "ids": {
     "ENGINE-OPS": {
@@ -3503,14 +3503,14 @@
     "ENGINE-SETTLE": {
      "old": [
       98,
-      100
+      101
      ],
-     "count": 3,
+     "count": 4,
      "holes": [],
      "start": 341,
      "new": [
       341,
-      343
+      344
      ],
      "reserved_to": 350
     },
@@ -3531,42 +3531,42 @@
     "PROOF": {
      "old": [
       1427,
-      1467
+      1469
      ],
-     "count": 41,
+     "count": 43,
      "holes": [],
      "start": 2551,
      "new": [
       2551,
-      2591
+      2593
      ],
      "reserved_to": 2610
     },
     "RULES-PAGE": {
      "old": [
       1,
-      129
+      140
      ],
-     "count": 129,
+     "count": 140,
      "holes": [],
      "start": 1,
      "new": [
       1,
-      129
+      140
      ],
-     "reserved_to": 129
+     "reserved_to": 180
     },
     "WORLD": {
      "old": [
       604,
-      640
+      645
      ],
-     "count": 37,
+     "count": 42,
      "holes": [],
      "start": 1871,
      "new": [
       1871,
-      1907
+      1912
      ],
      "reserved_to": 1930
     }
@@ -3682,106 +3682,160 @@
    "version": 23,
    "written_on": "v11-text",
    "fork": "78a7619810b302224b4ecd4d7cd22e63bc165f4f",
-   "head": "78a7619810b302224b4ecd4d7cd22e63bc165f4f",
+   "head": "89e4048e746ad2f1e2472afc96bf03711c1aa79f",
    "still_written": true,
    "ids": {
     "ENGINE-OPS": {
      "old": [
-      null,
-      null
+      104,
+      107
      ],
-     "count": 0,
+     "count": 4,
      "holes": [],
      "start": 501,
      "new": [
-      null,
-      null
+      501,
+      504
      ],
      "reserved_to": 530
     },
     "ENGINE-RUN": {
      "old": [
-      null,
-      null
+      247,
+      253
      ],
-     "count": 0,
+     "count": 7,
      "holes": [],
      "start": 551,
      "new": [
-      null,
-      null
+      551,
+      557
      ],
      "reserved_to": 570
     },
     "ENGINE-SETTLE": {
      "old": [
-      null,
-      null
+      100,
+      101
      ],
-     "count": 0,
+     "count": 2,
      "holes": [],
      "start": 351,
      "new": [
-      null,
-      null
+      351,
+      352
      ],
      "reserved_to": 370
     },
     "ENGINE-TICK": {
      "old": [
-      null,
-      null
+      59,
+      65
      ],
-     "count": 0,
+     "count": 7,
      "holes": [],
      "start": 321,
      "new": [
-      null,
-      null
+      321,
+      327
      ],
      "reserved_to": 340
     },
     "PROOF": {
      "old": [
-      null,
-      null
+      1461,
+      1497
      ],
-     "count": 0,
+     "count": 37,
      "holes": [],
      "start": 2611,
      "new": [
-      null,
-      null
+      2611,
+      2647
      ],
      "reserved_to": 2690
     },
+    "RULES-CHARGEBACK": {
+     "old": [
+      1,
+      147
+     ],
+     "count": 147,
+     "holes": [],
+     "start": 1,
+     "new": [
+      1,
+      147
+     ],
+     "reserved_to": 190
+    },
     "WORLD": {
      "old": [
-      null,
-      null
+      629,
+      656
      ],
-     "count": 0,
+     "count": 28,
      "holes": [],
      "start": 1931,
      "new": [
-      null,
-      null
+      1931,
+      1958
      ],
      "reserved_to": 2030
     }
    },
    "dense": {
     "kind": {
-     "old": [],
-     "new": []
+     "old": [
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94
+     ],
+     "new": [
+      216,
+      217,
+      218,
+      219,
+      220,
+      221,
+      222,
+      223,
+      224,
+      225,
+      226,
+      227
+     ]
     },
     "concern": {
-     "old": [],
-     "new": []
+     "old": [
+      22,
+      23,
+      24
+     ],
+     "new": [
+      48,
+      49,
+      50
+     ]
     },
     "W": {
-     "old": [],
-     "new": []
+     "old": [
+      26,
+      27
+     ],
+     "new": [
+      42,
+      43
+     ]
     },
     "rank": {
      "old": [],
@@ -3802,25 +3856,33 @@
    },
    "sections": {
     "engine": {
-     "old": [],
+     "old": [
+      14
+     ],
      "new": [
       27
      ]
     },
     "world": {
-     "old": [],
+     "old": [
+      18
+     ],
      "new": [
       31
      ]
     },
     "proof": {
-     "old": [],
+     "old": [
+      20
+     ],
      "new": [
       33
      ]
     },
     "proofspec": {
-     "old": [],
+     "old": [
+      13
+     ],
      "new": [
       28
      ]
@@ -3831,7 +3893,7 @@
    "version": 24,
    "written_on": "v7-text",
    "fork": "8836746eb35b65955b1b0c82bc8c469f387d634e",
-   "head": "191a93b4b974f47ec42b116bfe840c2259eac2ab",
+   "head": "495d6b45a2d5417103d4e6fe040d2cc5fc192735",
    "still_written": true,
    "ids": {
     "ENGINE-OPS": {
@@ -3865,14 +3927,14 @@
     "ENGINE-SETTLE": {
      "old": [
       95,
-      96
+      97
      ],
-     "count": 2,
+     "count": 3,
      "holes": [],
      "start": 371,
      "new": [
       371,
-      372
+      373
      ],
      "reserved_to": 390
     },
@@ -3893,42 +3955,42 @@
     "PROOF": {
      "old": [
       1374,
-      1420
+      1425
      ],
-     "count": 47,
+     "count": 52,
      "holes": [],
      "start": 2691,
      "new": [
       2691,
-      2737
+      2742
      ],
      "reserved_to": 2770
     },
     "RULES-CHANGE": {
      "old": [
       1,
-      60
+      72
      ],
-     "count": 60,
+     "count": 72,
      "holes": [],
      "start": 1,
      "new": [
       1,
-      60
+      72
      ],
-     "reserved_to": 60
+     "reserved_to": 110
     },
     "WORLD": {
      "old": [
       549,
-      614
+      616
      ],
-     "count": 66,
+     "count": 68,
      "holes": [],
      "start": 2031,
      "new": [
       2031,
-      2096
+      2098
      ],
      "reserved_to": 2130
     }
@@ -3949,17 +4011,17 @@
       79
      ],
      "new": [
-      216,
-      217,
-      218,
-      219,
-      220,
-      221,
-      222,
-      223,
-      224,
-      225,
-      226
+      228,
+      229,
+      230,
+      231,
+      232,
+      233,
+      234,
+      235,
+      236,
+      237,
+      238
      ]
     },
     "concern": {
@@ -3967,7 +4029,7 @@
       16
      ],
      "new": [
-      48
+      51
      ]
     },
     "W": {
@@ -3975,7 +4037,7 @@
       23
      ],
      "new": [
-      42
+      44
      ]
     },
     "rank": {

@@ -1,0 +1,194 @@
+start 2027-01-01T06:03:00-05:00 suspends 18 load 3.83 9.50 12.10
+tmpl 0
+## a2
+run 0
+rules      4
+stream     787 records, 32 epochs, 745 ticks
+states     PENDING:0 OPEN:0 CLEARED:0 DECLINED:1 EXPIRED:2
+flags      NO_APPROVAL:0 OVER_CLEARED:1 AFTER_END:1
+fees       2500 charged, 2500 not on a statement
+digest     ebd3674332f8b5765696dee541cbd8f0157daef0066b74540af9028cd264f124
+kept       32 of 32 images
+digest     ebd3674332f8b5765696dee541cbd8f0157daef0066b74540af9028cd264f124
+check 0
+violations 0
+epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+egress and dead letters are equal over their whole length
+compare 0
+## a4
+run 0
+rules      4
+stream     787 records, 32 epochs, 745 ticks
+states     PENDING:0 OPEN:0 CLEARED:1 DECLINED:2 EXPIRED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:1 AFTER_END:0
+fees       2500 charged, 2500 not on a statement
+digest     79abff27d1fc2ae9e841b594076ae269635529843a7eb2b967b2efd56c941a0f
+kept       32 of 32 images
+digest     79abff27d1fc2ae9e841b594076ae269635529843a7eb2b967b2efd56c941a0f
+check 0
+violations 0
+epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+egress and dead letters are equal over their whole length
+compare 0
+## a3660
+run 0
+rules      4
+stream     787 records, 32 epochs, 745 ticks
+states     PENDING:0 OPEN:0 CLEARED:1 DECLINED:2 EXPIRED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:1 AFTER_END:0
+fees       2500 charged, 2500 not on a statement
+digest     3e0893464ea20ac1fb910fe0727295bd55f46af91bb9b3592104d936fce03029
+kept       32 of 32 images
+digest     3e0893464ea20ac1fb910fe0727295bd55f46af91bb9b3592104d936fce03029
+check 0
+violations 0
+epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+egress and dead letters are equal over their whole length
+compare 0
+## b
+run 0
+rules      4
+stream     787 records, 32 epochs, 745 ticks
+states     PENDING:0 OPEN:0 CLEARED:1 DECLINED:0 EXPIRED:2
+flags      NO_APPROVAL:0 OVER_CLEARED:1 AFTER_END:1
+fees       0 charged, 0 not on a statement
+digest     b631340c13064675c1ca4c3887159f3012f555a747b91de85147dcce5524fa34
+kept       32 of 32 images
+digest     b631340c13064675c1ca4c3887159f3012f555a747b91de85147dcce5524fa34
+check 0
+violations 0
+epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+egress and dead letters are equal over their whole length
+compare 0
+## c
+run 0
+rules      4
+stream     739 records, 30 epochs, 699 ticks
+states     PENDING:0 OPEN:0 CLEARED:1 DECLINED:0 EXPIRED:2
+flags      NO_APPROVAL:0 OVER_CLEARED:1 AFTER_END:1
+fees       0 charged, 0 not on a statement
+digest     2be451bccc3167fcd42f062ca3c24757d8006720f226505c04f8b5ce4c060e89
+kept       30 of 30 images
+digest     2be451bccc3167fcd42f062ca3c24757d8006720f226505c04f8b5ce4c060e89
+check 0
+violations 0
+epochs compared: 30   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30)
+egress and dead letters are equal over their whole length
+compare 0
+a2
+  BAD approval 0 (0, 0, 0, 0, 0, 0) hand (4, 1, 6, 0, 26000, 446400)
+  BAD approval 1 (0, 0, 0, 0, 0, 0) hand (3, 2, 0, 0, 0, 392400)
+  BAD approval 2 (0, 0, 0, 0, 0, 0) hand (4, 1, 0, 0, 0, 691200)
+  BAD ledger (0, 0, 0, 0, 0, 0, 0) hand (27500, 0, 0, 1, 0, 1, 2500)
+  BAD open_to_buy 0 hand 32500
+  BAD statement 0 (0, 0, 0, 0, 0, 0, 0, 0) hand (0, 26000, 26000, 21188, 21189, 21211, 1, 2500)
+a4
+  BAD approval 0 (0, 0, 0, 0, 0, 0) hand (2, 1, 2, 0, 26000, 446400)
+  BAD approval 1 (0, 0, 0, 0, 0, 0) hand (3, 2, 0, 0, 0, 392400)
+  BAD approval 2 (0, 0, 0, 0, 0, 0) hand (3, 2, 0, 0, 0, 435600)
+  BAD ledger (0, 0, 0, 0, 0, 0, 0) hand (27500, 0, 0, 1, 0, 1, 2500)
+  BAD open_to_buy 0 hand 32500
+  BAD statement 0 (0, 0, 0, 0, 0, 0, 0, 0) hand (0, 26000, 26000, 21188, 21189, 21211, 1, 2500)
+a3660
+  BAD approval 0 (0, 0, 0, 0, 0, 0) hand (2, 1, 2, 0, 26000, 446400)
+  BAD approval 1 (0, 0, 0, 0, 0, 0) hand (3, 2, 0, 0, 0, 392400)
+  BAD approval 2 (0, 0, 0, 0, 0, 0) hand (3, 2, 0, 0, 0, 435600)
+  BAD ledger (0, 0, 0, 0, 0, 0, 0) hand (27500, 0, 0, 1, 0, 1, 2500)
+  BAD open_to_buy 0 hand 32500
+  BAD statement 0 (0, 0, 0, 0, 0, 0, 0, 0) hand (0, 26000, 26000, 21188, 21189, 21211, 1, 2500)
+b
+  BAD approval 0 (0, 0, 0, 0, 0, 0) hand (2, 1, 0, 0, 10000, 1123200)
+  BAD approval 1 (0, 0, 0, 0, 0, 0) hand (4, 1, 6, 0, 11500, 1126800)
+  BAD approval 2 (0, 0, 0, 0, 0, 0) hand (4, 1, 0, 0, 0, 1209600)
+  BAD ledger (0, 0, 0, 0, 0, 0, 0) hand (21500, 0, 21500, 1, 2, 0, 0)
+  BAD open_to_buy 0 hand 28500
+  BAD statement 0 (0, 0, 0, 0, 0, 0, 0, 0) hand (0, 0, 0, 21546, 21547, 21572, 0, 0)
+c
+  BAD approval 0 (0, 0, 0, 0, 0, 0) hand (4, 1, 4, 0, 5000, 1000800)
+  BAD approval 1 (0, 0, 0, 0, 0, 0) hand (2, 1, 2, 0, 7000, 999000)
+  BAD approval 2 (0, 0, 0, 0, 0, 0) hand (4, 1, 0, 0, 0, 1123200)
+  BAD ledger (0, 0, 0, 0, 0, 0, 0) hand (12000, 0, 5000, 1, 1, 0, 0)
+  BAD open_to_buy 0 hand 38000
+  BAD statement 0 (0, 0, 0, 0, 0, 0, 0, 0) hand (0, 7000, 7000, 21193, 21194, 21219, 1, 2500)
+differences from the hand values: 30
+## README
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 EXPIRED:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+exit 0
+request account 0 number 0 APPROVED CLEARED requested 1740 held 0 posted 1740
+request account 0 number 1 APPROVED EXPIRED requested 4664 held 0 posted 0
+request account 0 number 2 APPROVED CLEARED requested 1747 held 0 posted 1747
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+directory  late
+identity   bd96e0edd69fd4b0275a8e2f2181425e3a634116d9ec3c49ee22bf62a881fa83
+stream     6924 records, 886272 bytes
+identity   bd96e0edd69fd4b0275a8e2f2181425e3a634116d9ec3c49ee22bf62a881fa83
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:839 DECLINED:1711 EXPIRED:177
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:3
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  577f7637c9389aaea5c7af6bb1005e51e861d965149e96c086a528323c0b74c7
+digest     4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4
+request account 1 number 143 APPROVED EXPIRED requested 591 held 0 posted 591 AFTER_END
+epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71)
+egress and dead letters are equal over their whole length
+card-year: hold_days is a setting of rules version 4, and these are parameters of version 1
+exit 64
+card-year: uncleared_permille is a setting of rules version 4, and these are parameters of version 3
+exit 64
+digest     677b638fb89717151533aa0cb660abf033e405ec077725ab2c86e9c7ff6a53ad
+epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+egress and dead letters are equal over their whole length
+summary 0
+identity   64c857f151898b74120eaea90ba1c61e15b48d3fb7b77a6c0e662f6dffa9e76a
+rules      4
+stream     763908 records, 367 epochs, 8785 ticks
+start      fresh
+responses  NONE:0 APPROVED:239639 DECLINED_FUNDS:12480 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:693
+states     PENDING:0 OPEN:1033 CLEARED:236330 DECLINED:13173 EXPIRED:2276
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 12000 cut
+balances   276601717 posted, 7484498 held
+payments   1526574487 credited, 0 waiting
+minimums   40885603 due, 1676 missed
+fees       5266348 charged, 103473 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     239639 records  c5314c9b0ba6494f2a20304de66aab2a4346bc3aa710f0355e607c268e39e576
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 132038656 bytes  6511465ed774ff548731b9c6b7913165e05404e0f685d95618f8fffb0cb68b01
+digest     56155d4ac4f5a1b6741c44096edff9d16dcebbdf1557cc2af1d7f445eb0dd43a
+246.44s
+281.21s
+epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 4
+egress and dead letters are equal over their whole length
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 367, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+digest     4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c
+digest     2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191
+end 2027-01-01T06:19:30-05:00 suspends 18 load 1.63 3.06 6.59

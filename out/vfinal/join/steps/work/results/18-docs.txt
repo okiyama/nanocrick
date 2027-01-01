@@ -1,0 +1,78 @@
+op-fresh exit 1 53 s:   {'found in the year': 255, 'version 18': 100, 'statements': 762, 'opened on the cycle day': 88, 'opening day is not the stated one': 23, 'a closed day before 
+op-below exit 1 42 s:   {'premise holds': 59, 'premise fails, differs': 141}
+rows exit 1 147 s: version 21 model B 26 examples, 459 values; 0 differ
+lane-ex exit 1 0 s: model_a.Refused: R
+page exit 1 42 s: examples FAILED
+lane-vec exit 0 9 s: 160 vectors; 0 differences []
+lane-planted exit 1 1 s: model_a.Refused: R
+lane-cmp exit 0 131 s: the finding step closes two cycles or more: 7
+lane-prose exit 1 1 s: model_a.Refused: R
+cases exit 0 13 s: cases ok
+end Fri Jan  1 03:41:05 AM EST 2027
+op-fresh exit 1 2 s: IndentationError: unexpected indent
+op-below exit 1 1 s: IndentationError: unexpected indent
+lane-ex exit 0 27 s: VO5 as stated: 1 of 1 [] ; the other reading of its last clause fails ['C14'] and rejects the right tables of C9 C14 X3
+page exit 0 46 s: examples ok
+rows exit 0 189 s: version 21 model B 26 examples, 459 values; 0 differ
+cmp exit 0 7 s: compare ok
+lane-planted exit 0 0 s: F1 epoch 13 {(1, 46, 2): 12} right: silent planted: INV-013
+vec-write exit 0 35 s: openings 120 vectors, 79022 records
+vec-check exit 0 50 s: openings 120 vectors, 0 wrong [] versions {17: 4, 18: 116}
+lane-prose exit 1 1 s: TypeError: 'NoneType' object is not subscriptable
+end Fri Jan  1 03:55:03 AM EST 2027
+op-fresh exit 0 64 s:   {'found in the year': 255, 'version 18': 102, 'statements': 776, 'opened on the cycle day': 91, 'opening day is not the stated one': 27, 'a closed day before 
+op-below exit 0 49 s:   {'premise holds': 55, 'premise fails, differs': 145}
+end Fri Jan  1 03:56:59 AM EST 2027
+attacks exit 0 156 s: kind 177 12 of 28 targets {'breaks neither W18 nor W38': 12, 'last table as the base': 0, 'every table as the base': 0, 'dead letters': 1203, 'one statement les
+old exit 1 623 s: faults: 15
+misread-A exit 0 340 s: only a step that closes a day finds an account | 18 | OPEN-005 | account-openings C1 | - | entry-limits 0 | make 7
+misread-B exit 1 2 s: AssertionError: (2, 'sorted(three)[1]')
+examples exit 1 264 s: examples FAILED
+cases exit 0 9 s: cases ok
+tokens-facts exit 1 27 s: facts FAILED
+entry-facts exit 1 46 s: facts FAILED
+numbers-facts exit 1 12 s: facts FAILED
+numbers-lines exit 0 1 s: lines ok
+dis-prose exit 0 0 s: facts changed one at a time: 898 not noticed 0
+kinds-prose exit 0 6 s:   not noticed
+kinds-lines exit 0 30 s: 5016 lines of earlier versions, 4398 in force at 13; broken and in force: none
+parts-prose exit 1 1 s: KeyError: 'opening_day'
+refunds-prose exit 1 7 s:   not noticed
+interest-prose exit 0 6 s: numbers raised in the equations: 441 not noticed 0
+rate-prose exit 0 4 s: numbers raised in the equations: 514 not noticed 0
+pay-prose exit 0 2 s: numbers raised in the equations: 277 not noticed 5
+credit-prose exit 0 7 s:   not noticed
+hand exit 0 8 s: model B: 27 cases, 400 values
+lane-cmp exit 0 209 s (run before the restart of the queue)
+parts-prose exit 1 1 s: KeyError: 'opening_day'
+refunds-prose exit 0 6 s:   not noticed
+tokens-facts exit 0 28 s: facts ok
+numbers-facts exit 0 12 s: facts ok
+entry-facts exit 0 47 s: facts ok
+examples exit 0 388 s: examples ok
+jcheck exit 0 6 s:   docs/intent/gym/card-year/world/world-specs.md:7: no rules version holds for 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+vec-check exit 1 307 s: openings 120 vectors, 0 wrong [] versions {17: 4, 18: 116}
+compare exit 1 39 s: compare FAILED
+lane-prose exit 0 3 s:   not noticed
+lane-planted exit 0 0 s: F1 epoch 13 {(1, 46, 2): 12} right: silent planted: INV-013
+parts-prose exit 0 2 s:   not noticed
+tokens-lines exit 0 1 s: lines ok
+entry-lines exit 1 1 s: lines FAILED
+complete-facts exit 1 6 s: facts FAILED
+standin-lines exit 0 1 s: lines ok
+rows exit 0 71 s: version 21 model B 26 examples, 459 values; 0 differ
+end Fri Jan  1 04:59:00 AM EST 2027
+vec-write1 exit 0 32 s: entry-limits 100 vectors, 11943 records
+vec-write2 exit 0 6 s: card-numbers 40 vectors, 3366 records
+compare exit 0 77 s: compare ok
+entry-lines exit 0 1 s: lines ok
+complete-facts exit 0 9 s: facts ok
+vec-check exit 0 224 s: openings 120 vectors, 0 wrong [] versions {17: 4, 18: 116}
+entry-facts exit 0 142 s: facts ok
+end Fri Jan  1 05:16:11 AM EST 2027
+misread-B exit 0 637 s: a day before the opening bears interest | 18 | OPEN-033 | - | OA1 | openings 4 | make 35
+end Fri Jan  1 04:44:48 AM EST 2027
+later exit 0 1105 s: later ok
+end Fri Jan  1 05:49:35 AM EST 2027
+against exit 0 0 s: second-rate 80 {'another stream': 0, 'another egress': 0, 'other dead letters': 0, 'another table': 0, 'another file or commits': 0, 'wholly equal but for the p
+end Fri Jan  1 05:16:13 AM EST 2027

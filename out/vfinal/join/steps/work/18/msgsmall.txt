@@ -1,0 +1,17 @@
+card-year: what a returned payment does to a credited dispute, as a value
+
+PAY-219 states the excepted case of PAY-213: where the credit of a dispute
+left closed days below 0, the sum after a return is the one formed from
+the days, each at least 0. joined_payouts.py without judges these runs
+against that value now and names them, and no longer leaves them out.
+The other way out, and why it is not taken, is an open question for the
+owner in payments-design.md section 19.
+
+PAY-201 judged every claim of the cycle again when a payment came back. A
+claim that one late step had taken together with the due day before it
+then lost its mark, and its amount bore interest: 80 cents in PB14, and
+one of 1,000 drawn runs. Now a claim keeps what it found unless the return
+changes whether the cycle began charged or how its test ended.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5

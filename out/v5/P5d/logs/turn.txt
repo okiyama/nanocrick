@@ -1,0 +1,12 @@
+start redA 2027-01-01T07:48:23-05:00 head 067ea2fa dirty 0 suspends 18 load 19.40
+redA exit 101 1 s: 1 passed, 7 failed, 0 ignored
+end redA 2027-01-01T07:48:27-05:00 head 067ea2fa dirty 0 suspends 18 load 18.32
+start redB 2027-01-01T07:48:30-05:00 head 067ea2fa dirty 17 suspends 18 load 17.26
+redB exit 101 10 s: 10 passed, 23 failed, 0 ignored
+end redB 2027-01-01T07:48:42-05:00 head 067ea2fa dirty 17 suspends 18 load 15.44
+start greenA 2027-01-01T07:48:45-05:00 head 067ea2fa dirty 17 suspends 18 load 15.44
+greenA exit 101 52 s: 27 passed, 2 failed, 0 ignored
+end greenA 2027-01-01T07:49:38-05:00 head 067ea2fa dirty 17 suspends 18 load 23.08
+start suite-fast 2027-01-01T07:49:41-05:00 head 067ea2fa dirty 17 suspends 18 load 21.96
+suite-fast exit 0 4 s:  passed,  failed,  ignored
+end suite-fast 2027-01-01T07:49:46-05:00 head 067ea2fa dirty 17 suspends 18 load 20.84

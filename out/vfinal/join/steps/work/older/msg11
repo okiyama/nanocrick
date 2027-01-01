@@ -1,0 +1,9 @@
+Merge cc/line-in-v11-text into cc/line: disputes, the issuer's side (rules version 11), on the line with versions 1 to 10, 12, 17, 20 and 21
+
+Version 11 stands on version 10. Six rules join a refund and a dispute about
+one purchase, with the field REFUND.debit at bytes 28 to 31. DV11 judges a
+claim refused for want of an account or a posting by what stood before the
+TICK that refused it.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5

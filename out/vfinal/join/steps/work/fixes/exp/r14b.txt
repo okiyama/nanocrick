@@ -1,0 +1,1 @@
+payouts and take-backs at version 14: 200 runs, 0 wrong {'taken back': 160, 'taken back beside a dispute': 64, 'something stays': 1, 'taken back with a debit': 4, 'refused': 133, 'asked': 204, 'held back': 53, 'payouts on a dispute credit': 40, 'aged': 27}
