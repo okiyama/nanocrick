@@ -31,6 +31,17 @@ pub fn silent(name: &str) -> bool {
     let mut report = judged(input);
     if input.constants.rules_version() == 5 {{
         report.violations.retain(|v| !crate::silent(&v.invariant.name()));
+        for v in &mut report.violations {{
+            if crate::plant("FIELDS") {{
+                v.field = "reserved_";
+            }}
+            if crate::plant("SWAPPED") {{
+                std::mem::swap(&mut v.expected, &mut v.found);
+            }}
+        }}
+        if crate::plant("ONE-TABLE") && input.egress.is_none() {{
+            report.evaluated.retain(|i| ![4, 20, 24].map(Invariant::V).contains(i));
+        }}
     }}
     report
 }}
@@ -112,8 +123,8 @@ fn between_two(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {{
 ('src/proof/compare.rs','    pub fn render(&self, subject: &dyn Subject, rules_version: u32) -> Result<String, ProofError> {\n','    pub fn render(&self, subject: &dyn Subject, rules_version: u32) -> Result<String, ProofError> {\n        BELOW_4.store(rules_version < 4, std::sync::atomic::Ordering::SeqCst);\n'),
 ('src/proof/report_cmd.rs','            state::name(a.state()),\n',f'            if constants.rules_version() < 4 && {on("BELOW-DECISIONS")} && a.state() == state::OPEN {{ "EXPIRED" }} else {{ state::name(a.state()) }},\n'),
 ('src/proof/probe.rs','        self.check(&path, &header);\n        self.finished(KillClass::Commit',f'        if !({on("COMMIT-NOT")} && commit.epoch_id == 5) {{\n            self.check(&path, &header);\n        }}\n        self.finished(KillClass::Commit'),
-('src/proof/probe.rs','            if unrecorded {\n                self.check(path, header);',f'            if unrecorded && !{on("RESTORED-NOT")} {{\n                self.check(path, header);'),
-('src/proof/probe.rs','            self.previous = latest_before(',f'            self.previous = if {on("RUN-ALONE")} {{ None }} else {{ latest_before('),
+('src/proof/probe.rs','            if unrecorded {\n                self.check(path, header);',f'            if unrecorded && !{on("ANY-RESTORED-NOT")} {{\n                self.check(path, header);'),
+('src/proof/probe.rs','            self.previous = latest_before(',f'            self.previous = if {on("ANY-RUN-ALONE")} {{ None }} else {{ latest_before('),
 ('src/proof/probe.rs','header.epoch_id)?;\n        }\n        if self.notes','header.epoch_id)? };\n        }\n        if self.notes'),
 # the reports
 ('src/proof/digest.rs','state::DECLINED, state::EXPIRED];\n    if rules_version >= 4 {',f'state::DECLINED, state::EXPIRED];\n    const MOVED: [u8; 5] = [state::PENDING, state::OPEN, state::CLEARED, state::EXPIRED, state::DECLINED];\n    if rules_version == 5 && {on("ANY-STATE-GONE")} {{ return &ALL[..4]; }}\n    if rules_version >= 4 && {on("ANY-STATE-ORDER")} {{ return &MOVED; }}\n    if rules_version >= 4 || {on("ANY-STATE-BELOW")} {{'),
@@ -193,6 +204,8 @@ fn between_two(input: &CheckInput<'_>, previous: &[u8]) -> Vec<Violation> {{
 # compare, bytes, manifest, the counts of WORLD
 ('src/proof/compare.rs','    fields(kind, rules_version).iter().find(|f| f.range()',f'    fields(kind, if {on("BELOW-NAMES")} && kind == SlotKind::Auth {{ 5 }} else {{ rules_version }}).iter().find(|f| f.range()'),
 (K,'            reserved_is_zero(Invariant::V(13), kind, input.constants.rules_version(), id,',f'            reserved_is_zero(Invariant::V(13), kind, if {on("BELOW-BYTES")} {{ 5 }} else if {on("V13-AS-4")} {{ 4 }} else {{ input.constants.rules_version() }}, id,'),
+('src/settle/settlement.rs','world.recon_breaks().wrapping_add(breaks)',f'world.recon_breaks().wrapping_add(breaks + u32::from(self.k.rules_version() == 5 && {on("ANY-BREAKS")}))'),
+('src/settle/settlement.rs','        world.set_last_settle_ns(self.now);\n',f'        world.set_last_settle_ns(self.now);\n        if self.k.rules_version() == 5 && {on("ANY-TICKS")} {{\n            world.set_ticks_ignored(1);\n        }}\n'),
 ('src/world/manifest.rs','line("rules_version", &self.rules_version());',f'line("rules_version", &(if {on("ANY-MANIFEST")} {{ self.rules_version().min(4) }} else {{ self.rules_version() }}));'),
 ]
 X='expiry::'; L='late_fees::'; O='overtaken::'; V='version_5::'; U='proof::check::tests::'; P=U+'payments::'
@@ -224,7 +237,7 @@ RUNS+=[(f'PROOF-1202, LIFE-0{n+3}',f'SILENT-V{n}',ROWS) for n in range(26,31)]
 RUNS+=[('PROOF-186',f'SILENT-{x}',WELL) for x in ['recon_breaks','ticks_ignored','approval_flags']]+[('PROOF-186','NOT-WELL',CMD),
  ('PROOF-588, INV-019','UNCLEAN',CLEAN),('PROOF-588, INV-019','UNCLEAN',UNCL),('PROOF-591, INV-020','UNKNOWN',WHERE),('PROOF-591','NO-INGRESS',WHERE),('PROOF-184','V17-WF',OUT),
  ('PROOF-1197','V26-CLEAN',UNCL),('PROOF-1197, LIFE-034','V26-DIR',WHERE),('PROOF-1197','V26-DIR',CMD),
- ('PROOF-1199, LIFE-035','BELOW-NAMED',X+'below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped'),
+
  ('PROOF-1200','29-UNNAMED',WHERE),('PROOF-1200','29-UNNAMED',CMD),('LIFE-036','29-ALONE',X+'without_an_earlier_table_neither_v29_nor_v30_is_reported'),
  
  ('LIFE-027','V11-OLD',V11),('LIFE-027','V11-ANY',V11),('INV-011','BELOW-V11',X+'below_version_4_v11_allows_the_state_cleared_alone'),
@@ -233,12 +246,12 @@ RUNS+=[('PROOF-186',f'SILENT-{x}',WELL) for x in ['recon_breaks','ticks_ignored'
  ('LIFE-030','V27-SET',V27),('LIFE-030','V27-CLEAR',V27),('LIFE-030','V27-STATE',V27),
  ('LIFE-031, PROOF-1201','V28-LEGS',V28),('LIFE-031, PROOF-1201','V28-RESPONSE',V28),('LIFE-031, PROOF-1201','V28-HOLD',V28),('LIFE-031, PROOF-1201','V28-FLAGS',V28),('PROOF-1201','V28-NAME',ROWS),
  ('LIFE-032','V29-LATE',V29),('LIFE-032','V29-GT',V29),('LIFE-033','V30-MORE',V29),('LIFE-033','V30-LESS',V29),('LIFE-032','V29-ANY',V29),
- ('PROOF-590','PAY-RESERVED',FIX),('PROOF-590','PAY-HOST',FIX),('PROOF-590','PAY-END',P+'a_payment_counts_until_the_first_accepted_end_of_stream'),
+
  ('PROOF-1171','OWED-NOT',O+'every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments'),('PROOF-1171','OWED-TWICE',O+'the_payments_taken_are_those_the_page_names'),('PROOF-1171','OWED-4',O+'a_number_is_taken_once_and_within_five_of_the_highest'),
  ('PROOF-1171','OWED-ALL',O+'v22_expects_the_owed_numbers_of_the_payments_before_the_barrier'),('PROOF-1172','OWED-IMAGE',O+'what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds'),('PROOF-1173','OWED-NAME',O+'v22_expects_the_owed_numbers_of_the_payments_before_the_barrier'),
  ('PROOF-1174, INV-032','V21-48',O+'v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers'),
  ('PROOF-183','NAMED-NOT',PREV),('PROOF-185','LATEST-NOT',PREV),('PROOF-185','LATEST-ONE',PREV),('PROOF-1013','SHORT',OUT),('PROOF-1013','SHORT-V17',OUT),
- ('PROOF-190','COMMIT-NOT',CMD),('PROOF-191','RESTORED-NOT',REST),('PROOF-191, 1198','RUN-ALONE',REST),
+ ('PROOF-190','COMMIT-NOT',CMD),('PROOF-191','ANY-RESTORED-NOT',REST),('PROOF-191, 1198','ANY-RUN-ALONE',REST),
  ('survivor A10','A10',L+'the_look_back_reaches_six_statements_behind_the_twelfth_too'),('survivor A15','A15',L+'v25_judges_an_account_that_claims_more_closed_cycles_than_there_are'),('survivor A19','A19',O+'a_large_payment_out_of_turn_is_taken_like_a_small_one'),
  ('survivor A27','A27',L+'a_wrong_fee_is_found_at_an_unclean_barrier_too'),('survivor A04','A04',L+'v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle')]
 Q='limits::'; E='expiry::'
@@ -268,6 +281,8 @@ RUNS+=[('PROOF-1274, LIMIT-049','BELOW-NAMED',BYTES),('PROOF-1275, LIMIT-049, IN
  ('PROOF-685','NO-FALLBACK',FALL),('PROOF-685','FALLBACK-SILENT',FALL),('PROOF-684','ANY-STOP',FIRST),('PROOF-684','ANY-RESUMED',FIRST),
  ('PROOF-189','EXIT-0',PREV),('PROOF-193','ANY-LOST',REST),('PROOF-192','VIOLATED-ENDS',REST),('PROOF-702','ANY-SKIPPED',CMD),('PROOF-190','ANY-MEMORY','proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk'),
  ('WIRE-013','ANY-MANIFEST','change::generate_and_run_make_streams_of_the_versions_3_4_and_5'),('WIRE-013','ANY-NO-RULES',LIM)]
+RUNS+=[('PROOF-590','PAY-RESERVED',FIX),('PROOF-590','PAY-HOST',FIX),('PROOF-590','PAY-END',P+'a_payment_counts_until_the_first_accepted_end_of_stream')]
+RUNS+=[('PROOF-187','SWAPPED',PLANTED),('PROOF-187','FIELDS',PLANTED),('PROOF-559','FIELDS',TWO),('PROOF-1060','FIELDS',L+'a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant'),('PROOF-1060','FIELDS',L+'a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant'),('INV-021','ONE-TABLE',WHERE),('INV-022','ANY-TICKS',CMD),('INV-023','ANY-BREAKS',CMD)]
 RUNS+=[(a,'ANY-'+b,c) for a,b,c in [('PROOF-1194','STATE-GONE',CNT),('PROOF-1194','FLAG-GONE',CNT),('PROOF-1194','NO-ZERO',CNT),('PROOF-582','NO-RULES',HAND),
  ('PROOF-583','CREDITED-ST',LIM),('PROOF-583','CREDITED-LE',HAND),('PROOF-583','WAITING',SUMS),('PROOF-584','MISSED-LE',HAND),('PROOF-584','DUE',LIM),('PROOF-1055','FEES-OPEN',HAND),('PROOF-1055','NO-FEES',LIM),('PROOF-585','DIGEST',FILES),
  ('PROOF-579','ST-PAY',LIM),('PROOF-580','MARK',SAME),('PROOF-580','NO-MARK',LIM),('PROOF-1052, STMT-063','FEE-0',LIM),('PROOF-1053, STMT-064','YEAR-ONE',YEAR),('PROOF-1053, STMT-064','YEAR-DUE',YEAR),('PROOF-1053, STMT-064','YEAR-PLUS',LIM),

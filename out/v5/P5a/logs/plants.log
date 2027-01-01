@@ -1,0 +1,190 @@
+without a plant: 61 {'ok'}
+ok   PROOF-1195 | BELOW-CHECK | expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end | `check {}` at version 3: states     EXPIRED:0
+ok   PROOF-1195 | BELOW-COMPARE | expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end | `compare {}` at version 3: epochs compared: 1   (124)
+ok   PROOF-1195 | BELOW-DECISIONS | expiry::below_version_4_no_line_names_the_expiry_or_a_clearing_after_the_end | `report decisions {}` at version 3: request account 0 number 0 APPROVED CLEARED requested 600000 held 0 posted 600000
+ok   PROOF-188 | ANY-FOLLOW | proof::check::tests::the_checker_follows_versions_1_to_5_and_says_why_it_judges_nothing_at_the_next | assertion `left == right` failed
+ok   PROOF-174 | FOLLOW-4 | version_5::check_and_run_judge_a_run_of_version_5 | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+ok   PROOF-174/175, INV-001 | SILENT-V1 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V1, [(3, F(8, 8), 1), (1, F(8, 8), -1)]: []
+ok   PROOF-174/175, INV-002 | SILENT-V2 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V2, [(3, F(0, 8), 1), (3, F(16, 8), 1), (1, F(8, 8), -1)]: []
+ok   PROOF-174/175, INV-003 | SILENT-V3 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V3, [(6, F(8, 8), 1)]: []
+ok   PROOF-174/175, INV-004 | SILENT-V4 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V4, [(3, F(16, 8), 1)]: []
+ok   PROOF-174/175, INV-005 | SILENT-V5 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V5, [(6, F(36, 2), 1)]: []
+ok   PROOF-174/175, INV-006 | SILENT-V6 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V6, [(6, F(32, 4), 1)]: []
+ok   PROOF-174/175, INV-007 | SILENT-V7 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V7, [(15, F(49, 1), 2)]: []
+ok   PROOF-174/175, INV-008 | SILENT-V8 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V8, [(12, F(4, 4), 1)]: []
+ok   PROOF-174/175, INV-009 | SILENT-V9 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V9, [(9, F(16, 4), 1)]: []
+ok   PROOF-174/175, INV-010 | SILENT-V10 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V10, [(14, F(0, 1), -1)]: []
+ok   PROOF-174/175, LIFE-027 | SILENT-V11 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V11, [(9, F(50, 1), 2)]: []
+ok   PROOF-174/175, INV-012 | SILENT-V12 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V12, [(0, F(20, 4), 1)]: []
+ok   PROOF-174/175, INV-013 | SILENT-V13 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V13, [(0, F(32, 1), 1)]: []
+ok   PROOF-174/175, INV-014 | SILENT-V14 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V14, [(1, F(8, 8), 1)]: []
+ok   PROOF-174/175, INV-015 | SILENT-V15 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V15, [(1, F(16, 8), 2)]: []
+ok   PROOF-174/175, INV-016 | SILENT-V16 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V16, [(9, F(0, 1), -2)]: []
+ok   PROOF-174/175, INV-030, PROOF-586 | SILENT-V19 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V19, [(6, F(44, 4), 1)]: []
+ok   PROOF-174/175, INV-031, PROOF-586 | SILENT-V20 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V20, [(3, F(56, 1), 2)]: []
+ok   PROOF-174/175, INV-032, PROOF-587 | SILENT-V21 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V21, [(3, F(32, 5), 1), (3, F(48, 8), -1), (3, F(0, 8), 1), (1, F(8, 8), -1)]: []
+ok   PROOF-174/175, INV-033, PROOF-589 | SILENT-V22 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V22, [(3, F(38, 2), 1)]: []
+ok   PROOF-174/175, INV-036, PROOF-1056 | SILENT-V24 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V24, [(6, F(42, 2), -1), (6, F(16, 8), -1), (6, F(44, 4), -2), (3, F(0, 8), -1), (1, F(8, 8), 1)]: []
+ok   PROOF-174/175, INV-037, PROOF-1056 | SILENT-V25 | expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on | assertion `left == right` failed: V25, [(3, F(58, 2), -1), (3, F(0, 8), -1), (1, F(8, 8), 1)]: []
+ok   PROOF-184, INV-017 | SILENT-V17 | expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on | assertion `left == right` failed
+ok   LIFE-028 | SILENT-V18 | expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on | assertion `left == right` failed
+ok   PROOF-644, INV-034 | SILENT-V23 | expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on | assertion `left == right` failed
+ok   PROOF-545, INV-029 | SILENT-INV-029 | expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on | assertion `left == right` failed
+ok   PROOF-1202, LIFE-029 | SILENT-V26 | expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 0
+ok   PROOF-1202, LIFE-030 | SILENT-V27 | expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 1
+ok   PROOF-1202, LIFE-031 | SILENT-V28 | expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 3
+ok   PROOF-1202, LIFE-032 | SILENT-V29 | expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 6
+ok   PROOF-1202, LIFE-033 | SILENT-V30 | expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 7
+ok   PROOF-186 | SILENT-recon_breaks | version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick | assertion `left == right` failed: epoch      16
+ok   PROOF-186 | SILENT-ticks_ignored | version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick | assertion `left == right` failed: epoch      16
+ok   PROOF-186 | SILENT-approval_flags | version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick | assertion `left == right` failed
+ok   PROOF-186 | NOT-WELL | version_5::check_and_run_judge_a_run_of_version_5 | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+ok   PROOF-588, INV-019 | UNCLEAN | late_fees::v14_v15_v16_and_v21_are_judged_at_version_3_only_at_a_barrier_known_to_be_clean | assertion `left == right` failed: V14
+ok   PROOF-588, INV-019 | UNCLEAN | expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too | assertion `left == right` failed
+ok   PROOF-591, INV-020 | UNKNOWN | expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given | assertion `left == right` failed: epoch 1, V14
+ok   PROOF-591 | NO-INGRESS | expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given | assertion `left == right` failed: epoch 1, V22
+ok   PROOF-184 | V17-WF | version_5::check_judges_the_outputs_that_an_image_of_version_5_counts | assertion `left == right` failed: ["records of egress.bin: required 57 records, which the image counts, found 56"]
+ok   PROOF-1197 | V26-CLEAN | expiry::v26_to_v28_are_evaluated_at_an_unclean_barrier_too | assertion `left == right` failed: V26
+ok   PROOF-1197, LIFE-034 | V26-DIR | expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given | assertion `left == right` failed: epoch 1, V26
+ok   PROOF-1197 | V26-DIR | version_5::check_and_run_judge_a_run_of_version_5 | assertion `left == right` failed: epoch      16
+BAD  PROOF-1199, LIFE-035 | BELOW-NAMED | expiry::below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped | 
+ok   PROOF-1200 | 29-UNNAMED | expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given | assertion `left == right` failed: epoch 1, V29
+ok   PROOF-1200 | 29-UNNAMED | version_5::check_and_run_judge_a_run_of_version_5 | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+ok   LIFE-036 | 29-ALONE | expiry::without_an_earlier_table_neither_v29_nor_v30_is_reported | assertion `left == right` failed
+ok   LIFE-027 | V11-OLD | expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired | assertion `left == right` failed
+ok   LIFE-027 | V11-ANY | expiry::v11_allows_an_over_cleared_approval_to_be_cleared_or_expired | assertion `left == right` failed
+ok   INV-011 | BELOW-V11 | expiry::below_version_4_v11_allows_the_state_cleared_alone | assertion `left == right` failed: version 2
+ok   LIFE-028 | V18-0-4 | expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only | assertion `left == right` failed: version 5, 0 to 4
+ok   LIFE-028 | V18-OLD | expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only | assertion `left == right` failed: version 5, 1 to 4
+ok   INV-018 | BELOW-V18 | expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only | assertion `left == right` failed: version 2, 1 to 4
+ok   LIFE-028 | V18-DECLINE | expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only | assertion `left == right` failed: version 5, 1 to 3
+ok   PROOF-1197 | TERM-7 | expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest | assertion `left == right` failed: a term of 1 days
+ok   PROOF-1198 | TERM-7 | expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open | assertion `left == right` failed
+ok   LIFE-029 | P-0 | expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest | assertion `left == right` failed
+ok   LIFE-029 | V26-SECOND | expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest | assertion `left == right` failed
+ok   LIFE-029 | V26-LATE | expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest | assertion `left == right` failed
+ok   LIFE-029 | V26-GE | expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest | assertion `left == right` failed
+ok   LIFE-029 | V26-ABS | expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest | assertion `left == right` failed
+ok   LIFE-029 | V26-ANY | expiry::v26_measures_from_the_end_of_the_last_closed_day_with_the_term_of_the_manifest | assertion `left == right` failed
+ok   LIFE-030 | V27-SET | expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting | assertion `left == right` failed: state 0, posted 0, flags 4
+ok   LIFE-030 | V27-CLEAR | expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting | assertion `left == right` failed: state 4, posted 1, flags 0
+ok   LIFE-030 | V27-STATE | expiry::v27_requires_the_mark_exactly_on_an_expired_approval_with_a_posting | assertion `left == right` failed: state 4, posted 0, flags 4
+ok   LIFE-031, PROOF-1201 | V28-LEGS | expiry::v28_names_the_first_wrong_field_of_an_expired_approval | assertion `left == right` failed: 0001
+ok   LIFE-031, PROOF-1201 | V28-RESPONSE | expiry::v28_names_the_first_wrong_field_of_an_expired_approval | assertion `left == right` failed: 0010
+ok   LIFE-031, PROOF-1201 | V28-HOLD | expiry::v28_names_the_first_wrong_field_of_an_expired_approval | assertion `left == right` failed: 0100
+ok   LIFE-031, PROOF-1201 | V28-FLAGS | expiry::v28_names_the_first_wrong_field_of_an_expired_approval | assertion `left == right` failed: 1000
+ok   PROOF-1201 | V28-NAME | expiry::each_planted_expiry_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 5
+ok   LIFE-032 | V29-LATE | expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open | assertion `left == right` failed: OPEN to 4 at 727199
+ok   LIFE-032 | V29-GT | expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open | assertion `left == right` failed: OPEN to 4 at 727200
+ok   LIFE-033 | V30-MORE | expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open | assertion `left == right` failed: OPEN to 1 at 122401
+ok   LIFE-033 | V30-LESS | expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open | assertion `left == right` failed: OPEN to 1 at 122399
+ok   LIFE-032 | V29-ANY | expiry::v29_and_v30_compare_the_second_of_an_approval_that_was_open | assertion `left == right` failed: from 0
+BAD  PROOF-590 | PAY-RESERVED | proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted | 
+BAD  PROOF-590 | PAY-HOST | proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted | 
+BAD  PROOF-590 | PAY-END | proof::check::tests::payments::a_payment_counts_until_the_first_accepted_end_of_stream | 
+ok   PROOF-1171 | OWED-NOT | overtaken::every_invariant_holds_at_every_barrier_of_the_cases_of_overtaken_payments | assertion `left == right` failed: T1, epoch 11
+ok   PROOF-1171 | OWED-TWICE | overtaken::the_payments_taken_are_those_the_page_names | assertion `left == right` failed: T10
+ok   PROOF-1171 | OWED-4 | overtaken::a_number_is_taken_once_and_within_five_of_the_highest | assertion `left == right` failed: [5, 0, 0]
+ok   PROOF-1171 | OWED-ALL | overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier | assertion `left == right` failed: 12 January, bit 0
+ok   PROOF-1172 | OWED-IMAGE | overtaken::what_v22_expects_of_payments_owed_does_not_depend_on_what_the_image_holds | assertion `left == right` failed: T1, 1
+ok   PROOF-1173 | OWED-NAME | overtaken::v22_expects_the_owed_numbers_of_the_payments_before_the_barrier | assertion `left == right` failed: 10 January, bit 0
+ok   PROOF-1174, INV-032 | V21-48 | overtaken::v21_reads_the_43_bits_of_the_sum_and_not_the_owed_numbers | assertion `left == right` failed: 1
+ok   PROOF-183 | NAMED-NOT | version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one | assertion `left == right` failed: epoch      61
+ok   PROOF-185 | LATEST-NOT | version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one | assertion `left == right` failed: epoch      61
+ok   PROOF-185 | LATEST-ONE | version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one | assertion `left == right` failed: epoch      61
+ok   PROOF-1013 | SHORT | version_5::check_judges_the_outputs_that_an_image_of_version_5_counts | ["V17: epoch 16, slot 0, field egress_record_offset: expected 57 records in the egress file, found 56", "V17: epoch 16, slot 30, field approval_slot: expected 1 egress re
+ok   PROOF-1013 | SHORT-V17 | version_5::check_judges_the_outputs_that_an_image_of_version_5_counts | assertion `left == right` failed: ["records of egress.bin: required 57 records, which the image counts, found 56"]
+ok   PROOF-190 | COMMIT-NOT | version_5::check_and_run_judge_a_run_of_version_5 | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+BAD  PROOF-191 | RESTORED-NOT | version_5::a_run_of_version_5_checks_the_epoch_it_restored | 
+BAD  PROOF-191, 1198 | RUN-ALONE | version_5::a_run_of_version_5_checks_the_epoch_it_restored | 
+ok   survivor A10 | A10 | late_fees::the_look_back_reaches_six_statements_behind_the_twelfth_too | assertion `left == right` failed: S14, epoch 422
+ok   survivor A15 | A15 | late_fees::v25_judges_an_account_that_claims_more_closed_cycles_than_there_are | assertion `left == right` failed
+ok   survivor A19 | A19 | overtaken::a_large_payment_out_of_turn_is_taken_like_a_small_one | assertion `left == right` failed
+ok   survivor A27 | A27 | late_fees::a_wrong_fee_is_found_at_an_unclean_barrier_too | assertion `left == right` failed
+ok   survivor A04 | A04 | late_fees::v2_v3_and_v4_add_the_fees_of_the_statements_and_of_the_open_cycle | assertion `left == right` failed
+ok   PROOF-1270, LIMIT-048 | SILENT-VL1 | limits::each_planted_limit_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 0
+ok   PROOF-1270, LIMIT-048 | SILENT-VL2 | limits::each_planted_limit_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 1
+ok   PROOF-1270, LIMIT-048 | SILENT-VL3 | limits::each_planted_limit_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 2
+ok   PROOF-1271, LIMIT-048 | SILENT-VL4 | limits::each_planted_limit_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 3
+ok   PROOF-1272, LIMIT-048 | SILENT-VL5 | limits::each_planted_limit_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 4
+ok   PROOF-1270 | VL-CLEAN | limits::vl1_to_vl5_are_evaluated_at_an_unclean_barrier_too | assertion `left == right` failed
+ok   PROOF-1273 | VL1-NEXT-ONLY | limits::vl1_requires_both_numbers_of_an_account_without_a_limit_to_be_0 | assertion `left == right` failed: slot 1: 1, 0
+ok   PROOF-1270 | VL1-COUNT-ONLY | limits::vl1_requires_both_numbers_of_an_account_without_a_limit_to_be_0 | assertion `left == right` failed: slot 1: 0, 2
+ok   PROOF-1270 | VL2-A | limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered | assertion `left == right` failed
+ok   PROOF-1270 | VL2-B | limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered | assertion `left == right` failed
+ok   PROOF-1270 | VL2-C | limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered | assertion `left == right` failed
+ok   PROOF-1270 | VL2-GE | limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered | assertion `left == right` failed: 2, 2, 6
+ok   PROOF-1270 | VL3-LOG | limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number | assertion `left == right` failed
+ok   PROOF-1270 | VL3-SLOT | limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number | assertion `left == right` failed
+ok   PROOF-1273, LIMIT-051 | VL3-AT-APPROVAL | limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number | assertion `left == right` failed
+ok   PROOF-1270 | VL3-STATUS | limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number | assertion `left == right` failed
+ok   PROOF-1270 | VL3-LE | limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number | assertion `left == right` failed
+ok   PROOF-1271 | VL4-FIRST | limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle | assertion `left == right` failed: [0, 0, 0], [9, 0, 0]
+ok   PROOF-1271 | VL4-LIMIT | limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle | assertion `left == right` failed
+ok   PROOF-1271 | VL4-OVER-CLOSE | limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle | assertion `left == right` failed
+ok   PROOF-1271 | VL4-COUNT | limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle | assertion `left == right` failed
+ok   PROOF-1271 | VL4-NEXT | limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle | assertion `left == right` failed
+ok   PROOF-1278 | VL4-UNNAMED | limits::vl4_and_vl5_are_named_as_skipped_where_the_earlier_table_or_the_ingress_is_missing | assertion `left == right` failed
+ok   PROOF-1278, PROOF-188 | VL5-UNNAMED | limits::vl4_and_vl5_are_named_as_skipped_where_the_earlier_table_or_the_ingress_is_missing | assertion `left == right` failed
+ok   PROOF-1272 | VL5-IMAGE | limits::vl5_does_not_take_the_counting_requests_from_the_image | assertion `left == right` failed
+ok   PROOF-1272 | VL5-NO-CLOSE | limits::vl5_expects_what_the_records_before_the_barrier_give | assertion `left == right` failed: overtaken, as K8, epoch 42
+ok   PROOF-1272 | VL5-NO-MIN | limits::vl5_expects_what_the_records_before_the_barrier_give | assertion `left == right` failed: more than the limit, epoch 14
+ok   PROOF-1272 | VL5-AFTER | limits::vl5_expects_what_the_records_before_the_barrier_give | assertion `left == right` failed: overtaken, as K8, epoch 1
+ok   PROOF-1272 | SECOND-LIMIT | limits::vl5_expects_what_the_records_before_the_barrier_give | assertion `left == right` failed: a second limit, as K19, epoch 13
+ok   PROOF-1272 | BEFORE-LIMIT | limits::vl5_expects_what_the_records_before_the_barrier_give | assertion `left == right` failed: before the limit, epoch 12
+ok   PROOF-1272 | REPEATS | limits::vl5_expects_what_the_records_before_the_barrier_give | assertion `left == right` failed: overtaken, as K8, epoch 13
+ok   PROOF-1272 | TAKE-CRC | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: no CRC flag, epoch 39
+ok   PROOF-1272 | TAKE-EARLY | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: before the opening, epoch 39
+ok   PROOF-1272 | TAKE-LATE | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: at the end, epoch 39
+ok   PROOF-1272 | TAKE-SECOND | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: a second amount, epoch 39
+ok   PROOF-1272 | TAKE-LIMIT | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: no amount, epoch 39
+ok   PROOF-1272 | TAKE-FIRST | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: its first payload byte, epoch 39
+ok   PROOF-1272 | TAKE-LAST | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: its last payload byte, epoch 39
+ok   PROOF-1272 | TAKE-KIND | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: an unknown kind, epoch 40
+ok   PROOF-1272 | TAKE-AMOUNT | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: no amount, epoch 40
+ok   PROOF-1272 | TAKE-ACCOUNT | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: an account slot that is none, epoch 40
+ok   PROOF-1272 | TAKE-RESERVED | limits::vl5_counts_no_record_that_the_rules_refuse | assertion `left == right` failed: its first reserved byte, epoch 40
+ok   PROOF-1274, LIMIT-049 | BELOW-NAMED | limits::the_bytes_40_to_45_of_auth_are_reserved_below_version_5_alone | version 1
+ok   PROOF-1275, LIMIT-049, INV-013 | BELOW-BYTES | limits::the_bytes_40_to_45_of_auth_are_reserved_below_version_5_alone | assertion `left == right` failed: version 1
+ok   PROOF-1270, INV-013 | V13-AS-4 | limits::the_bytes_40_to_45_of_auth_are_reserved_below_version_5_alone | version 5, byte 40
+ok   PROOF-1276 | BELOW-NAMES | version_5::compare_names_the_bytes_40_to_47_of_auth_as_reserved_below_version_5 | version 1, byte 40: epochs compared: 1   (61)
+ok   PROOF-1277, LIMIT-050 | AS-MANIFEST | version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it | assertion `left == right` failed: epoch 37: epoch      37
+ok   PROOF-1277 | AS-MANIFEST | version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before | assertion `left == right` failed: identity   db1a4691775e2e150fbbca5bc7d59f1471d77c6982431ac7cbdd8a8eaec90232
+ok   PROOF-1277 | RESTORED-AS-OWN | version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it | assertion `left == right` failed: epoch 38: epoch      38
+ok   PROOF-1277 | LIFE-BETWEEN | version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it | assertion `left == right` failed: epoch 38: epoch      38
+ok   PROOF-1277 | LIFE-OWN | version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before | assertion `left == right` failed: identity   db1a4691775e2e150fbbca5bc7d59f1471d77c6982431ac7cbdd8a8eaec90232
+ok   PROOF-685 | NO-FALLBACK | version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read | assertion `left == right` failed: card-year: CARD-E-EVIDENCE: /tmp/claude-1000/s/932045526554/scratchpad/p5a_plants/target/tmp/proof-check-changed-without-record/run/epoc
+ok   PROOF-685 | FALLBACK-SILENT | version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read | another first line: epoch      38
+ok   PROOF-684 | ANY-STOP | change::a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left | assertion `left == right` failed:  --apply-rules 4 --stop-at-epoch 10
+ok   PROOF-684 | ANY-RESUMED | change::a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left | assertion `left == right` failed:  --apply-rules 4 --stop-at-epoch 12
+ok   PROOF-189 | EXIT-0 | version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one | assertion `left == right` failed: epoch      61
+ok   PROOF-193 | ANY-LOST | version_5::a_run_of_version_5_checks_the_epoch_it_restored | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+ok   PROOF-192 | VIOLATED-ENDS | version_5::a_run_of_version_5_checks_the_epoch_it_restored | assertion `left == right` failed: NC-E-IO: planted
+ok   PROOF-702 | ANY-SKIPPED | version_5::check_and_run_judge_a_run_of_version_5 | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+ok   PROOF-190 | ANY-MEMORY | proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk | called `Result::unwrap_err()` on an `Ok` value: CheckReport { violations: [], evaluated: [], skipped: [] }
+ok   WIRE-013 | ANY-MANIFEST | change::generate_and_run_make_streams_of_the_versions_3_4_and_5 | called `Result::unwrap()` on an `Err` value: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "/tmp/claude-1000/s/932045526554/scratchpad/p5a_plants/target/
+ok   WIRE-013 | ANY-NO-RULES | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | no line rules in:
+ok   PROOF-1194 | ANY-STATE-GONE | expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end | assertion `left == right` failed
+ok   PROOF-1194 | ANY-FLAG-GONE | expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end | assertion `left == right` failed
+ok   PROOF-1194 | ANY-NO-ZERO | expiry::the_counts_of_version_4_end_with_the_expired_and_with_those_cleared_after_the_end | assertion `left == right` failed
+ok   PROOF-582 | ANY-NO-RULES | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | identity   a9101352a7c3f8605de7ade89c149fa0cc524dd80c143f2abacee4b992f9b92e
+ok   PROOF-583 | ANY-CREDITED-ST | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-583 | ANY-CREDITED-LE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-583 | ANY-WAITING | expiry::the_payment_and_fee_counts_of_version_4_are_sums_without_the_owed_numbers | assertion `left == right` failed
+ok   PROOF-584 | ANY-MISSED-LE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-584 | ANY-DUE | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1055 | ANY-FEES-OPEN | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1055 | ANY-NO-FEES | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-585 | ANY-DIGEST | expiry::a_finished_run_of_version_4_prints_what_its_files_say_and_the_digest_of_version_1 | assertion `left == right` failed
+ok   PROOF-579 | ANY-ST-PAY | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-580 | ANY-MARK | expiry::a_statement_of_version_4_has_the_line_of_version_3 | assertion `left == right` failed: version 5: 3000, 4100
+ok   PROOF-580 | ANY-NO-MARK | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1052, STMT-063 | ANY-FEE-0 | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1053, STMT-064 | ANY-YEAR-ONE | expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next | assertion `left == right` failed
+ok   PROOF-1053, STMT-064 | ANY-YEAR-DUE | expiry::the_fees_of_a_year_start_again_at_version_4_with_the_first_statement_that_closes_in_the_next | assertion `left == right` failed
+ok   PROOF-1053, STMT-064 | ANY-YEAR-PLUS | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1170, STMT-103 | ANY-UP-TO-FIRST | expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1170, STMT-103 | ANY-UP-TO-GONE | expiry::a_run_of_version_4_prints_the_figures_worked_out_by_hand | assertion `left == right` failed
+ok   PROOF-1242, PROOF-1196 | ANY-TERM-SHOWN | expiry::a_statement_of_version_4_has_the_line_of_version_3 | assertion `left == right` failed: version 5: 3000, 4100
+without a plant, after: 61 {'ok'}
+bad 6

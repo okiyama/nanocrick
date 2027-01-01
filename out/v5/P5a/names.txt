@@ -1,0 +1,44 @@
+old 3522 new 3550
+gone 6
+   src/lib.rs proof::check::tests::the_checker_follows_versions_1_to_4_and_says_why_it_judges_nothing_at_the_next
+   tests/proof-check.rs expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4
+   tests/proof-check.rs expiry::a_version_4_table_of_arbitrary_bytes_is_reported_and_never_panics
+   tests/proof-check.rs expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4
+   tests/proof-check.rs expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only
+   tests/proof-check.rs expiry::v18_reports_any_changed_byte_of_a_cut_statement_at_version_4
+new  34
+   src/lib.rs proof::check::tests::the_checker_follows_versions_1_to_5_and_says_why_it_judges_nothing_at_the_next
+   src/lib.rs proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk
+   tests/proof-check.rs expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_from_version_4_on
+   tests/proof-check.rs expiry::a_table_of_arbitrary_bytes_is_reported_from_version_4_on_and_never_panics
+   tests/proof-check.rs expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on
+   tests/proof-check.rs expiry::v18_allows_a_hold_to_end_by_time_from_version_4_on_only
+   tests/proof-check.rs expiry::v18_reports_any_changed_byte_of_a_cut_statement_from_version_4_on
+   tests/proof-check.rs limits::a_version_5_table_of_arbitrary_bytes_is_judged_against_its_stream_and_never_panics
+   tests/proof-check.rs limits::each_planted_limit_breaks_its_own_invariant_and_no_other
+   tests/proof-check.rs limits::the_bytes_40_to_45_of_auth_are_reserved_below_version_5_alone
+   tests/proof-check.rs limits::vl1_requires_both_numbers_of_an_account_without_a_limit_to_be_0
+   tests/proof-check.rs limits::vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1
+   tests/proof-check.rs limits::vl1_to_vl5_are_evaluated_at_an_unclean_barrier_too
+   tests/proof-check.rs limits::vl2_bounds_the_count_by_the_limit_and_by_the_numbers_tested_and_those_by_the_numbers_offered
+   tests/proof-check.rs limits::vl3_requires_of_the_account_of_a_code_5_a_limit_an_open_account_and_a_tested_number
+   tests/proof-check.rs limits::vl4_and_vl5_are_named_as_skipped_where_the_earlier_table_or_the_ingress_is_missing
+   tests/proof-check.rs limits::vl4_lets_no_limit_change_no_number_fall_and_no_count_fall_within_a_cycle
+   tests/proof-check.rs limits::vl5_counts_no_record_that_the_rules_refuse
+   tests/proof-check.rs limits::vl5_does_not_take_the_counting_requests_from_the_image
+   tests/proof-check.rs limits::vl5_expects_what_the_records_before_the_barrier_give
+   tests/proof-check.rs version_5::a_kill_run_of_version_5_checks_every_epoch
+   tests/proof-check.rs version_5::a_run_of_version_5_checks_the_epoch_it_restored
+   tests/proof-check.rs version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before
+   tests/proof-check.rs version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick
+   tests/proof-check.rs version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it
+   tests/proof-check.rs version_5::check_and_run_judge_a_run_of_version_5
+   tests/proof-check.rs version_5::check_and_run_refuse_a_version_above_the_last_and_judge_nothing
+   tests/proof-check.rs version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one
+   tests/proof-check.rs version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it
+   tests/proof-check.rs version_5::check_judges_the_outputs_that_an_image_of_version_5_counts
+   tests/proof-check.rs version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read
+   tests/proof-check.rs version_5::compare_names_the_bytes_40_to_47_of_auth_as_reserved_below_version_5
+   tests/proof-core.rs change::a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left
+   tests/proof-core.rs expiry::a_run_of_version_5_with_a_request_limit_prints_the_figures_worked_out_by_hand
+other result []

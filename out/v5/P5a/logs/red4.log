@@ -1,0 +1,118 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 12 tests
+test version_5::compare_names_the_bytes_40_to_47_of_auth_as_reserved_below_version_5 ... FAILED
+test version_5::check_and_run_refuse_a_version_above_the_last_and_judge_nothing ... ok
+test version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick ... ok
+test version_5::check_judges_the_outputs_that_an_image_of_version_5_counts ... ok
+test version_5::check_and_run_judge_a_run_of_version_5 ... ok
+test version_5::a_run_of_version_5_checks_the_epoch_it_restored ... ok
+test version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read ... FAILED
+test version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one ... ok
+test version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it ... ok
+test version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it ... ok
+test version_5::a_kill_run_of_version_5_checks_every_epoch ... ok
+test version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before ... ok
+
+failures:
+
+---- version_5::compare_names_the_bytes_40_to_47_of_auth_as_reserved_below_version_5 stdout ----
+
+thread 'version_5::compare_names_the_bytes_40_to_47_of_auth_as_reserved_below_version_5' (2112391) panicked at gym/card-year/tests/version-4/mod.rs:278:26:
+no case has version 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read stdout ----
+
+thread 'version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read' (2112390) panicked at gym/card-year/tests/proof-check/version_5.rs:127:13:
+assertion `left == right` failed: card-year: CARD-E-EVIDENCE: /home/julian/Projects/nanocrick-v5a/target/tmp/proof-check-changed-without-record/run/epochs.tsv: its first line is "nonsense", not "format 1"
+
+  left: Some(65)
+ right: Some(0)
+
+
+failures:
+    version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read
+    version_5::compare_names_the_bytes_40_to_47_of_auth_as_reserved_below_version_5
+
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.58s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-check`

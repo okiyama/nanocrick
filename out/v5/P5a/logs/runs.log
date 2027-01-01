@@ -1,0 +1,337 @@
+ba40c78bfd26629b4b90f1d443b196adf9a46b67
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --world limits --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/limits --keep-images all --check-invariants
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+start      fresh
+responses  NONE:0 APPROVED:2926 DECLINED_FUNDS:261 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:411 UNLOGGED:0
+states     PENDING:0 OPEN:9 CLEARED:2770 DECLINED:672 EXPIRED:147
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 288 cut
+balances   4697127 posted, 84991 held
+payments   15858205 credited, 0 waiting
+minimums   938243 due, 71 missed
+fees       226358 charged, 7500 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2926 records  7adf823c72988f8c3ead460155394c6885a83c04980e481b27ca334216b15d31
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+checked    367 of 367 epochs
+skipped    V18 (evaluated at 366), V23 (evaluated at 366), V29 (evaluated at 366), V30 (evaluated at 366), VL4 (evaluated at 366)
+kept       367 of 367 images
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/limits
+epoch      367
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, VL1, VL2, VL3, VL4, VL5, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 367, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year compare /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/limits
+epochs compared: 1   (367)
+egress and dead letters are equal over their whole length
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year generate --world limits --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-1
+directory  /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-1
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+stream     11034 records, 1412352 bytes
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-1 --apply-rules 4 --stop-at-epoch 1 --check-invariants
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+start      fresh
+stopped    at epoch 1, rules 4 applied
+not done: invariants were asked for at 367 epochs and checked at 1; the run was told to stop at epoch 1
+exit 2
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-1 --epoch 1
+epoch      1
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V19, V20, V21, V22, V24, V25, V26, V27, V28, INV-029, recon_breaks, ticks_ignored, approval_flags
+skipped    V18: no image of an earlier epoch
+skipped    V23: no image of an earlier epoch
+skipped    V29: no image of an earlier epoch
+skipped    V30: no image of an earlier epoch
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 1, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-1 --check-invariants
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+start      resumed from epoch 1 at record 26
+responses  NONE:0 APPROVED:2926 DECLINED_FUNDS:261 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:411 UNLOGGED:0
+states     PENDING:0 OPEN:9 CLEARED:2770 DECLINED:672 EXPIRED:147
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 288 cut
+balances   4697127 posted, 84991 held
+payments   15858205 credited, 0 waiting
+minimums   938243 due, 71 missed
+fees       226358 charged, 7500 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2926 records  7adf823c72988f8c3ead460155394c6885a83c04980e481b27ca334216b15d31
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+checked    366 of 367 epochs incomplete, exit 2
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+not done: invariants were asked for at 367 epochs and checked at 366; an earlier run committed the others
+exit 2
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-1
+epoch      367
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, VL1, VL2, VL3, VL4, VL5, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 367, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year generate --world limits --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-183
+directory  /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-183
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+stream     11034 records, 1412352 bytes
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-183 --apply-rules 4 --stop-at-epoch 183 --check-invariants
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+start      fresh
+stopped    at epoch 183, rules 4 applied
+not done: invariants were asked for at 367 epochs and checked at 183; the run was told to stop at epoch 183
+exit 2
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-183 --epoch 183
+epoch      183
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 183, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-183 --check-invariants
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+start      resumed from epoch 183 at record 5511
+responses  NONE:0 APPROVED:2926 DECLINED_FUNDS:261 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:411 UNLOGGED:0
+states     PENDING:0 OPEN:9 CLEARED:2770 DECLINED:672 EXPIRED:147
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 288 cut
+balances   4697127 posted, 84991 held
+payments   15858205 credited, 0 waiting
+minimums   938243 due, 71 missed
+fees       226358 charged, 7500 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2926 records  7adf823c72988f8c3ead460155394c6885a83c04980e481b27ca334216b15d31
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+checked    184 of 367 epochs incomplete, exit 2
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+not done: invariants were asked for at 367 epochs and checked at 184; an earlier run committed the others
+exit 2
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-183
+epoch      367
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, VL1, VL2, VL3, VL4, VL5, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 367, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year generate --world limits --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-214
+directory  /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-214
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+stream     11034 records, 1412352 bytes
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-214 --apply-rules 4 --stop-at-epoch 214 --check-invariants
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+start      fresh
+stopped    at epoch 214, rules 4 applied
+not done: invariants were asked for at 367 epochs and checked at 214; the run was told to stop at epoch 214
+exit 2
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-214 --epoch 214
+epoch      214
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 214, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-214 --check-invariants
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+start      resumed from epoch 214 at record 6479
+responses  NONE:0 APPROVED:2926 DECLINED_FUNDS:261 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:411 UNLOGGED:0
+states     PENDING:0 OPEN:9 CLEARED:2770 DECLINED:672 EXPIRED:147
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 288 cut
+balances   4697127 posted, 84991 held
+payments   15858205 credited, 0 waiting
+minimums   938243 due, 71 missed
+fees       226358 charged, 7500 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2926 records  7adf823c72988f8c3ead460155394c6885a83c04980e481b27ca334216b15d31
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+checked    153 of 367 epochs incomplete, exit 2
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+not done: invariants were asked for at 367 epochs and checked at 153; an earlier run committed the others
+exit 2
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/changed-214
+epoch      367
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, VL1, VL2, VL3, VL4, VL5, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   367 clean, 0 not
+violations 0
+judged     the state at epoch 367, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year generate --world limits --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/refused
+directory  /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/refused
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+stream     11034 records, 1412352 bytes
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/refused --apply-rules 4 --stop-at-epoch 215
+card-year: CARD-E-VERSION: ingress.bin: record 6479 sets a request limit, which rules version 4 does not know, and stands before the CHECKPOINT of epoch 215
+exit 64
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year generate --world limits --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/b110
+directory  /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/b110
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+stream     11034 records, 1412352 bytes
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/b110 --apply-rules 4 --stop-at-epoch 200 --check-invariants
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+start      fresh
+stopped    at epoch 200, rules 4 applied
+not done: invariants were asked for at 367 epochs and checked at 200; the run was told to stop at epoch 200
+exit 2
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --world slice --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/slice --check-invariants
+identity   a2da5c64d2e904dbdb296c92de9fc20db6baf87cac294cb31644be7e5d8a37fb
+stream     81955 records, 32 epochs, 745 ticks
+start      fresh
+responses  NONE:0 APPROVED:20734 DECLINED_FUNDS:9336 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:61
+states     PENDING:0 OPEN:819 CLEARED:19915 DECLINED:9397
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 1000 cut
+balances   139081201 posted, 5160351 held
+world      recon_breaks:0 ticks_ignored:0
+egress     20734 records  713612a91015eba0b4232e915849e2a71d9561c13b2af29c0f2a9873a884733a
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 32, 16588800 bytes  100801fbcd45f7f73f5e1d5c3deb75c9f3cbdd5933c5e1808b13cacdfca30ded
+checked    32 of 32 epochs
+skipped    V18 (evaluated at 31)
+digest     fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/slice
+epoch      32
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   32 clean, 0 not
+violations 0
+judged     the state at epoch 32, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --world payments --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/payments --check-invariants
+identity   34eb642fac1465e372dfe195800d81707992c998ff10033d795ea827d8f4d6eb
+rules      2
+stream     5216 records, 67 epochs, 397 ticks
+start      fresh
+responses  NONE:0 APPROVED:1219 DECLINED_FUNDS:504 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:7
+states     PENDING:0 OPEN:24 CLEARED:1195 DECLINED:511
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 78 cut
+balances   5045759 posted, 131346 held
+payments   2986860 credited, 0 waiting
+minimums   195690 due, 36 missed
+world      recon_breaks:0 ticks_ignored:0
+egress     1219 records  aea511f6c7eb636919bd647dcb3463c30ee583a1baa755b2a19f29cfe8819909
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 67, 413696 bytes  ed8766f5522b94053108695ec236f150b43be0e7df7ef6a50b90dbf830b21e6e
+checked    67 of 67 epochs
+skipped    V18 (evaluated at 66), V23 (evaluated at 66)
+digest     9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/payments
+epoch      67
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   67 clean, 0 not
+violations 0
+judged     the state at epoch 67, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --world fees --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/fees --check-invariants
+identity   46e13971c2c4b17956fa9e27edf6d68dc272907b2ef87dadc7548de0f6de3ca5
+rules      3
+stream     7301 records, 366 epochs, 366 ticks
+start      fresh
+responses  NONE:0 APPROVED:2025 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:15 CLEARED:2010 DECLINED:0
+flags      NO_APPROVAL:0 OVER_CLEARED:0
+statements 576 cut
+balances   8189420 posted, 242854 held
+payments   6764016 credited, 0 waiting
+minimums   1629058 due, 210 missed
+fees       536832 charged, 5800 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2025 records  bd7d07f833b7a99949398a7098c30dc3e4c884bd5f12bf681c28effa7ec2beb0
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 366, 446464 bytes  48c2c321f19b94c8d437bcfcaf7bd3e7e6b769609e712275ca4a65a5081a582f
+checked    366 of 366 epochs
+skipped    V18 (evaluated at 365), V23 (evaluated at 365)
+digest     07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/fees
+epoch      366
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   366 clean, 0 not
+violations 0
+judged     the state at epoch 366, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year run --world expiry --dir /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/expiry --check-invariants
+identity   4b403aa9c9f91e95e1e6901919f69fbc60685b363de27ca0fa1c9e88a3f60f4d
+rules      4
+stream     6924 records, 71 epochs, 421 ticks
+start      fresh
+responses  NONE:0 APPROVED:1044 DECLINED_FUNDS:1711 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 UNLOGGED:0
+states     PENDING:0 OPEN:28 CLEARED:842 DECLINED:1711 EXPIRED:174
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 72 cut
+balances   2004078 posted, 128046 held
+payments   2000881 credited, 0 waiting
+minimums   202541 due, 15 missed
+fees       44910 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     1044 records  76547c8b9a2fc2c278e5f414ab6c45e49752ae5345c859fa95edbb3bba3bfd02
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 71, 409600 bytes  554be9fada92095ae4bf07cf3b10b868f7bc59540f96371283d0861d85f20c58
+checked    71 of 71 epochs
+skipped    V18 (evaluated at 70), V23 (evaluated at 70), V29 (evaluated at 70), V30 (evaluated at 70)
+digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+exit 0
+
+$ /home/julian/Projects/nanocrick-v5a/target/release/card-year check /tmp/claude-1000/s/932045526554/scratchpad/p5a_runs/expiry
+epoch      71
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, INV-029, recon_breaks, ticks_ignored, approval_flags
+barriers   71 clean, 0 not
+violations 0
+judged     the state at epoch 71, the last that epochs.tsv records; the contents of egress.bin and dlq.bin are for compare to judge
+exit 0
+wrong: 0

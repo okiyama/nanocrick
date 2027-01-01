@@ -1,0 +1,16 @@
+without a plant: 62 {'ok'}
+ok   PROOF-191 | ANY-RESTORED-NOT | version_5::a_run_of_version_5_checks_the_epoch_it_restored | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+ok   PROOF-191, 1198 | ANY-RUN-ALONE | version_5::a_run_of_version_5_checks_the_epoch_it_restored | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+ok   PROOF-590 | PAY-RESERVED | proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted | assertion `left == right` failed: record byte 70, version 5
+ok   PROOF-590 | PAY-HOST | proof::check::tests::payments::a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted | assertion `left == right` failed: status ALERT, version 5
+ok   PROOF-590 | PAY-END | proof::check::tests::payments::a_payment_counts_until_the_first_accepted_end_of_stream | assertion `left == right` failed
+ok   PROOF-187 | SWAPPED | limits::each_planted_limit_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 0
+ok   PROOF-187 | FIELDS | limits::each_planted_limit_breaks_its_own_invariant_and_no_other | assertion `left == right` failed: row 0
+ok   PROOF-559 | FIELDS | expiry::v17_v18_v23_and_inv_029_are_broken_alone_from_version_4_on | assertion `left == right` failed
+ok   PROOF-1060 | FIELDS | late_fees::a_planted_fee_on_the_last_statement_of_f2_breaks_v24_and_no_other_invariant | assertion `left == right` failed
+ok   PROOF-1060 | FIELDS | late_fees::a_planted_fee_of_the_open_cycle_breaks_v25_and_no_other_invariant | assertion `left == right` failed: F4, 25.1.
+ok   INV-021 | ONE-TABLE | expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given | assertion `left == right` failed: epoch 1, V4
+ok   INV-022 | ANY-TICKS | version_5::check_and_run_judge_a_run_of_version_5 | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+ok   INV-023 | ANY-BREAKS | version_5::check_and_run_judge_a_run_of_version_5 | assertion `left == right` failed: identity   baa93337184419f1fb49393fcabfbf03a5d33d2f5250c083f78d00630fdb6433
+without a plant, after: 62 {'ok'}
+bad 0
