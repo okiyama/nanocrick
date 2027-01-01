@@ -6,8 +6,9 @@ python3 joined_payouts.py [N [FIRST [R]]]   N runs: equal tables after every rec
                                             V3 to VC12 as credit-balance-design.md section 10 states them, with the kept book of model A
 python3 joined_payouts.py without [N [FIRST [R [FEE]]]]   N runs with disputes and payments that come back, without payouts: at every TICK after
                                             the last return balance, sum and grace are those of a run of the same records without
-                                            those payments (PAY-213).  Counted apart are runs in which a credit left days in credit
-                                            (payments-design.md section 19) and, with a FEE, those whose late fees differ"""
+                                            those payments (PAY-213), or where the credit of a dispute left days below 0 those of
+                                            PAY-219; the second line names these runs.  Counted apart, and not judged, are runs in which
+                                            a take-back or a claim has another answer and, with a FEE, those whose late fees differ"""
 import collections
 import os
 import random
@@ -231,23 +232,46 @@ def one(seed, R, seen, make=(joined_a.Model, joined_b.Model), judge=True):
     return None
 
 
+class ByDay(joined_a.Model):
+    """The account that PAY-219 compares with: where the credit of a dispute leaves a closed day of the running cycle with a balance below 0,
+    LEDGER.interest_sum is formed from the closed days, each of them at least 0, and not by DISP-092."""
+    changed = 0
+
+    def set_right(self, a, d, before, summed, new=None):
+        super().set_right(a, d, before, summed, new)
+        led, v = self.ledger(a), self.ledger(a).cycles_closed
+        days = [(q, getattr(s, 'balance%d' % k), getattr(s, 'purchases%d' % k)) for q in range(self.first_day(a), summed + 1) for s, k in [self.figure(a, q)]]
+        if not led.grace or not any(joined_a.SHUT < owed < 0 for _, owed, _ in days):
+            return
+        z, began = self.statement(a, v - 1), led.grace & 1
+        total = sum(max(0, owed) if began or q > z.due_day else bought for q, owed, bought in days if owed != joined_a.SHUT)
+        if not began:
+            unpaid = max(0, self.known(a, v - 1, 'missing'))
+            total += unpaid * (z.due_day + 1 - z.cut_day) - self.lent(a, v - 1, z.due_day, unpaid)
+        self.changed += led.interest_sum != max(0, total)
+        led.interest_sum = max(0, total)
+
+
 def without(n=200, first=0, R=15, fee=0):
-    """Runs with disputes and payments that come back against the same records without those payments (PAY-213), on model A."""
-    seen, wrong = collections.Counter(), []
+    """Runs with disputes and payments that come back against the same records without those payments (PAY-213), on model A. Where a dispute's
+    credit left days below 0 the value is that of PAY-219, and the line names the run and what it costs."""
+    seen, wrong, by_day = collections.Counter(), [], []
     for seed in range(first, first + n):
         par, recs = drawn(seed, R, fee)
-        a, b, then = joined_a.Model(**par), joined_a.Model(**par), []
+        a, b, c, then = joined_a.Model(**par), joined_a.Model(**par), ByDay(**par), []
         look = lambda m: (m.ledger(0).posted_balance, m.ledger(0).interest_sum, m.ledger(0).grace)
         for x in recs:
             a.push(x)
             then += [look(a)] if x[22] == 0xFC else []
         gone = {h: y for h, y in ((a.M0 + k, y) for k, y in a.places(0)) if y.state == 2}
-        later, same, i = max((y.returned_day for y in gone.values()), default=0), True, 0
+        later, same, days, i = max((y.returned_day for y in gone.values()), default=0), True, True, 0
         for x in recs:
             if x[22] == 1 and x[20] in (5, 20) and int.from_bytes(x[16:20], 'little') in gone:
                 continue
             b.push(x)
+            c.push(x)
             if x[22] == 0xFC:
+                days &= int.from_bytes(x[8:16], 'little') // DAY_NS <= later or look(c) == then[i]
                 same &= int.from_bytes(x[8:16], 'little') // DAY_NS <= later or look(b) == then[i]
                 i += 1
         slots = lambda m: ([(q.state, q.credited_day, q.taken_back_day, q.stays) for q in m.refunds(0)], [(d.state, d.disputed, d.closed_cycle) for d in m.disputes(0)])
@@ -255,10 +279,12 @@ def without(n=200, first=0, R=15, fee=0):
         fees = lambda m: [m.book(0).fee(c) for c in range(m.ledger(0).cycles_closed)]
         kind = ('nothing came back' if not gone else 'another answer to a take-back or a claim' if slots(a) != slots(b)
                 else 'other late fees' if fee and (fees(a) != fees(b) or any(y.fee_charged and not y.marks & joined_a.FEE_AGAIN for y in gone.values()))
-                else 'same, disputed' if same and a.disputed(0) else 'same' if same else 'a credit left days in credit' if in_credit(b) else 'wrong')
+                else 'same, disputed' if same and a.disputed(0) else 'same' if same else 'by the days (PAY-219)' if in_credit(b) and c.changed and days else 'wrong')
         seen[kind] += 1
+        by_day += [(seed, a.ledger(0).posted_balance - b.ledger(0).posted_balance)] if kind.startswith('by the days') else []
         wrong += [seed] * (kind == 'wrong' or len(a.dlq) > 0)
     print('without the payments that came back, version %d, fee %d: %d runs, %d wrong' % (R, fee, n, len(wrong)), *wrong[:9], dict(seen))
+    print('by the days (PAY-219): %d of %d runs; (run, cents more at the end):' % (len(by_day), n), *by_day)
     return not wrong
 
 

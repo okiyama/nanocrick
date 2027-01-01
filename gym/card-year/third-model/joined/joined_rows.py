@@ -95,7 +95,7 @@ def cases(R=0):
                     asks = what.startswith('request')
                     rows.append((when, reader(what), OUTCOMES[outcome], *[DEAD if outcome == 'refused' else DROPPED] * asks))
             out[name] = (par, gap and gap.groups(), rows)
-    assert len(out) == 79, sorted(out)
+    assert len(out) == 80, sorted(out)
     return out
 
 

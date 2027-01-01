@@ -138,6 +138,7 @@ A = [  # name, version, sentence, (old, new) ...
     ('the printed balance of a statement stands', 15, 'PAY-196', ('x = self.book.recount(self.k)', 'x = self.z.new_balance')),
     ('the printed mark of a statement stands', 15, 'PAY-197', ('x = self.z.flags & ~NOT_IN_FULL | NOT_IN_FULL * self.book.failed(self.k)', 'x = self.z.flags')),
     ('the printed cent-days of a statement stand', 15, 'PAY-210', ("self.book, self.k, self.z, self.interest_sum = book, k, z, sum_", "self.book, self.k, self.z, self.interest_sum = book, k, z, z.interest_sum")),
+    ('a claim is judged again at every return', 15, 'PAY-201', ('if (other or turned) and DISPUTED <= e.state', 'if DISPUTED <= e.state')),
     ('a claim keeps what it found', 15, 'PAY-201', ('if mark != e.marks & disputes_refunds.A.SET_ASIDE:', 'if False:')),
     ('a fee that went back stays away', 15, 'PAY-209', ('led.posted_balance += interest + fees', 'led.posted_balance += interest')),
     ('a fee charged again is the fee of a statement', 15, 'PAY-203', ('fees, first.marks | FEE_AGAIN', 'fees, first.marks')),

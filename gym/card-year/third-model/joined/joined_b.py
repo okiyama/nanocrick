@@ -1145,6 +1145,7 @@ class Model:
         self.unread = set()
         for d in range(min(day for *_, day in gone), f):
             self.shift(a, d, sum(x for _, x, _, day in gone if day <= d), 0)
+        flips = [0]                                         # by cycle: whether this return gives the test another end
         for c in range(c0, v + 1):
             z = self.book(a, c).st[c - 1] if c else None
             begin, end = z.closing + 1 if c else self.start, f - 1 if c == v else old.st[c].closing
@@ -1152,13 +1153,15 @@ class Model:
             fees, costs = [sum(x) - sum(y) for x, y in ((book.K[c][:c], old.K[c][:c]), (book.J[c][:c], old.J[c][:c]))]
             for d in range(begin, end + 1):
                 self.shift(a, d, fees + costs, 0)
+            had = self.bill(a, c - 1)[0] if c else 0
             if c:
                 self.less(a, c - 1, -fees - costs - sum(x for _, x, cycle, day in gone if cycle < c or cycle == c and day <= z.due))
             began, failed = (book.G[c][c - 1] if c else 0), (book.G[c][c] if c and z.due <= end else 0)
+            flips.append(int(c > 0 and z.due <= end and (had > 0) != (self.bill(a, c - 1)[0] > 0)))
             for k, e in self.cases(a).items():              # PAY-201: whether interest ran when the claim came
                 day = self.start + e.opened
                 aside = int(not began and not (failed and day > z.due))
-                if e.state in IN_EFFECT and begin <= day <= end + (c == v) and aside != e.aside:
+                if any(flips[-2:]) and e.state in IN_EFFECT and begin <= day <= end + (c == v) and aside != e.aside:
                     was = self.out_of_days(a, c, v, f)
                     self.put(k, aside=aside)
                     for (d, x), y in zip(was.items(), self.out_of_days(a, c, v, f).values()):

@@ -10,13 +10,13 @@ Each example here needs the rules of two or more rules versions at once, so that
 | U1 | a request with a wrong proof while the issuer is silent | 17 |
 | X1 to X5 | extending requests beside the issuer's late answer, a virtual card, a refund and a dispute | 13, 17, 18 and 20 |
 | CD1 to CD13 | payouts and take-backs beside interest, disputes, estimates and the network's approvals | 14 and 17 |
-| PB1 to PB13 | payments that come back beside payouts, refunds and disputes | 15 |
+| PB1 to PB14 | payments that come back beside payouts, refunds and disputes | 15 |
 | RO1 to RO8 | an offer beside refunds, take-backs, estimates and a silent issuer | 16 and 17 |
 | OA1 to OA6 | an account that opens during the year beside interest, an estimate, a return, a payout, an offer and a dispute | 18 |
 
 **Common to all examples**, unless one says otherwise:
 
-- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. `OFFERS` is 0 but in RO1 to RO8 and OA5. M1 to M8, X1 to X5, CD1 to CD13, PB1 to PB13, RO1 to RO8 and OA1 to OA6 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. `OFFERS` is 0 but in RO1 to RO8 and OA5. M1 to M8, X1 to X5, CD1 to CD13, PB1 to PB14, RO1 to RO8 and OA1 to OA6 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
 - The slots of account 0 are AUTH 1, LEDGER 3, `statement(0, 0)` 5 and APPROVAL `7 + n` for request `n`. With `N = 4` and `F = 1` the REFUND slot of account 0 is 15, and with `D = 1` beside it the DISPUTE slot is 17.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant, and a CHECKPOINT after each one at 00:00. They are not listed.
 - "Request:" stands for the two authorization legs, which go to issuer 1. They read the chip and carry the correct value for it, unless the row names another entry; `answer_ms` is 0 where the row names none, and "never" is 4,294,967,295. From version 20 on "virtual card" is the number of class 3 of the account.
@@ -1116,6 +1116,25 @@ Run: `R = 15`, `DAYS = 80`, `PAYOUT_CYCLES = 2`.
 | 3 Jan 10:10 | `PAYMENT` account 0, payment 0, 200,000 | dropped |
 | **16 Feb 00:00** | **state** | STATEMENT 5: `new_balance` −200,000; STATEMENT 6: `new_balance` −200,000; PAYMENT 53: `held` 200,000; LEDGER 3: `posted_balance` −200,000 |
 | **16 Mar 00:00** | **state** | STATEMENT 7: `new_balance` 0; PAYMENT 53: `held` 200,000; LEDGER 3: `posted_balance` 0 |
+
+### PB14. A claim keeps what it found when a payment comes back
+
+Run: `R = 15`, `D = 1`, `DAYS = 60`. No TICK after 24 Jan 12:00 and before 26 Jan 12:00.
+
+Two purchases of 30,000 and 20,000, none paid. One step takes the claim about the second and closes the 24th, the due day, behind it. So the claim came while no interest ran, and the 20,000 stay out of every day from the 25th on, though the opening day of the dispute lies after the due day. 1,000 are paid and come back. They were paid after the due day, so the return changes neither whether the cycle began charged nor how its test ended, and the claim keeps what it found (`PAY-201`): `30,000 × 23 + 20,000 × 15 + 30,000 × 4 = 1,110,000` cent-days, as without the payment. A program that judges the claim again has 1,190,000, 80 cents more.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 200,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 30,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 30,000, part 0, `more` 0 | dropped |
+| 10 Jan 11:10 | request: account 0, request 1, 20,000 | **emitted** |
+| 10 Jan 11:20 | `CLEARING` account 0, request 1, 20,000, part 0, `more` 0 | dropped |
+| 25 Jan 10:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 1, 20,000, posted on 10 January, statement 1 | dropped |
+| **26 Jan 12:00** | **state** | DISPUTE 17: `marks` 1; LEDGER 3: `interest_sum` 1,020,000, `grace` 2 |
+| 27 Jan 10:10 | `PAYMENT` account 0, payment 0, 1,000 | dropped |
+| 29 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 1,000 of 27 Jan 10:10 | dropped |
+| **29 Jan 11:00** | **state** | DISPUTE 17: `marks` 1; LEDGER 3: `posted_balance` 50,000, `interest_sum` 1,110,000, `grace` 2 |
 
 ## An offer beside refunds, estimates and a silent issuer
 

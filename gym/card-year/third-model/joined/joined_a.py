@@ -1058,7 +1058,7 @@ class Model:
                 self.shift(a, d, y.amount)
         for k in range(v):                                  # until it is judged a statement stands as the return before has left it
             self.sum_up(a, k, self.book(a).st[k].interest_sum)
-        self.unjudged = []
+        self.unjudged, other = [], False                    # whether the cycle has come to begin charged, or free, by this return
         for k in range(k0, v + 1):
             b, z = self.book(a), self.statement(a, k - 1) if k else None
             new = [(b.J(h, k), b.K(h, k)) for h in range(k)]
@@ -1066,18 +1066,22 @@ class Model:
             first, end = z.closing_day + 1 if z else self.START_DAY, self.statement(a, k).closing_day if k < v else f - 1
             for d in range(first, end + 1):
                 self.shift(a, d, more)
+            turned = False                                  # whether the test in this cycle has another end by it
             if k:
+                short = self.known(a, k - 1, 'missing') > 0
                 paid = sum(y.amount for y in back if y.credited_cycle < k or y.credited_cycle == k and y.credited_day <= z.due_day)
                 self.note(a, k - 1, 'missing', self.known(a, k - 1, 'missing') + paid + more)
+                turned = z.due_day <= end and short != (self.known(a, k - 1, 'missing') > 0)
             began, fails = k > 0 and b.mark(k - 1, k), k > 0 and z.due_day <= end and b.failed(k)
             for e in self.disputes(a):                      # PAY-201: opened while no interest ran, or not
                 r = self.START_DAY + e.opened_on
-                if DISPUTED <= e.state <= WITHDRAWN and first <= r <= (end if k < v else f):
+                if (other or turned) and DISPUTED <= e.state <= WITHDRAWN and first <= r <= (end if k < v else f):
                     was, mark = self.withheld(a, k, f), 0 if began or fails and z.due_day < r else disputes_refunds.A.SET_ASIDE
                     if mark != e.marks & disputes_refunds.A.SET_ASIDE:
                         e.marks ^= disputes_refunds.A.SET_ASIDE
                         for d, x in self.withheld(a, k, f).items():
                             self.move(a, d, was[d][0] - x[0], was[d][1] - x[1])
+            other = turned
             days = range(first, end + 1)
             if began:
                 q = sum(max(0, on(d, 'balance')) for d in days)
