@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// The streams of §3 that have a name of their own. `hostile-<kind>` and
-/// `hostile-payments-<kind>` are one name per mutation kind.
+/// `hostile-payments-<kind>` and `hostile-limits-<kind>` are one name per mutation kind.
 pub const NAMES: [&str; 14] = [
     "golden",
     "hostile",
@@ -33,7 +33,7 @@ pub const NAMES: [&str; 14] = [
 /// The fixture of the one mutation kind that only rules version 4 has.
 pub const LATE_CLEARINGS: &str = "hostile-expiry-clearing_after_expiry";
 
-/// One fixture (§3; PROOF-247 to PROOF-256, PROOF-624 to PROOF-626, PROOF-1084, PROOF-1085, PROOF-1216 to PROOF-1218).
+/// One fixture (§3; PROOF-247 to PROOF-256, PROOF-624 to PROOF-626, PROOF-1084, PROOF-1085, PROOF-1216 to PROOF-1218, PROOF-1259 to PROOF-1261).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fixture {
     /// Its name.
@@ -47,9 +47,11 @@ pub struct Fixture {
 /// The directory of a mutated fixture's base, inside the fixture's own (§2.1).
 pub const BASE_DIR: &str = "base";
 
-/// The fixture of a name, `hostile-<kind>` and `hostile-payments-<kind>` included; `None` for an unknown name.
+/// The fixture of a name, `hostile-<kind>`, `hostile-payments-<kind>` and `hostile-limits-<kind>` included; `None` for an
+/// unknown name.
 pub fn fixture(name: &str) -> Option<Fixture> {
-    expiry_over(&WorldParams::expiry(), name)
+    limits_over(&WorldParams::limits(), name)
+        .or_else(|| expiry_over(&WorldParams::expiry(), name))
         .or_else(|| fees_over(&WorldParams::fees(), name))
         .or_else(|| payments_over(&WorldParams::payments(), name))
         .or_else(|| fixture_over(&WorldParams::slice(), name))
@@ -149,6 +151,20 @@ pub fn expiry_over(expiry: &WorldParams, name: &str) -> Option<Fixture> {
     };
     let mutations = (!kinds.is_empty()).then_some(MutationRequest { seed: 1, kinds });
     Some(Fixture { name: name.to_owned(), params: expiry.clone(), mutations })
+}
+
+/// The fixture of a rules version 5 name over the given set in the place of `WorldParams::limits()`; `None` for any other
+/// name.
+// @spec NC-GYM-CARD-PROOF-1259, NC-GYM-CARD-PROOF-1260, NC-GYM-CARD-PROOF-1261
+pub fn limits_over(limits: &WorldParams, name: &str) -> Option<Fixture> {
+    let _ = (limits, name);
+    None
+}
+
+/// The names `hostile-limits-<kind>`, one for each kind that exists only for rules version 5, in table order.
+// @spec NC-GYM-CARD-PROOF-1261
+pub fn hostile_limits_kinds() -> Vec<String> {
+    vec![]
 }
 
 /// The names `hostile-payments-<kind>`, one for each kind that exists only for rules version 2, in table order.

@@ -13,6 +13,7 @@ use nc_gym_card_oracle::{Model, Outcome, Params};
 use std::sync::Mutex;
 
 mod expiry;
+mod limit;
 mod worked;
 
 const TICK: u8 = 0xFC;
@@ -68,8 +69,12 @@ fn put(outputs: &mut Outputs, epoch: u64, slot: u32, field: &str, value: i64) {
 }
 
 fn model(stream: &EdgeStream) -> Model {
+    model_of(stream, 1)
+}
+
+fn model_of(stream: &EdgeStream, run_tag: u64) -> Model {
     let EdgeStream { accounts, start_day, days, approvals, issuers, rules_version, late_fees: [late_fee_first, late_fee_repeat], hold_days, .. } = *stream;
-    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag: 1, late_fee_first, late_fee_repeat, hold_days }).unwrap()
+    Model::new(&Params { accounts, start_day, days, approvals, issuers, rules_version, run_tag, late_fee_first, late_fee_repeat, hold_days }).unwrap()
 }
 
 /// The oracle's outputs. The tests of the attack ask for the same streams many times, so each stream is run once.
@@ -82,15 +87,14 @@ fn oracle(stream: &EdgeStream) -> Outputs {
     let key = sha256(&bytes);
     let made = MADE.lock().unwrap().get(&key).cloned();
     made.unwrap_or_else(|| {
-        let outputs = run_oracle(stream);
+        let outputs = run_oracle(model(stream), stream);
         MADE.lock().unwrap().insert(key, outputs.clone());
         outputs
     })
 }
 
 /// A run of the oracle, by a loop of this file.
-fn run_oracle(stream: &EdgeStream) -> Outputs {
-    let mut model = model(stream);
+fn run_oracle(mut model: Model, stream: &EdgeStream) -> Outputs {
     let mut out = Outputs::default();
     for record in &stream.records {
         let outcome = model.push(to_bytes(record));
@@ -1164,6 +1168,11 @@ impl Programs for Twin {
         (self.oracle)(stream, &mut outputs);
         Ok(outputs)
     }
+    fn oracle_with_tag(&self, stream: &EdgeStream, run_tag: u64) -> Result<Outputs, ProofError> {
+        let mut outputs = run_oracle(model_of(stream, run_tag), stream);
+        (self.oracle)(stream, &mut outputs);
+        Ok(outputs)
+    }
     fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
         Ok(Box::new(Damaged { model: model(stream), seen: 0, outcome: |_, _| {}, byte: self.model.filter(|_| stream.rules_version == 2) }))
     }
@@ -1190,14 +1199,16 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         .chain(worked::OVERTAKEN_IDS)
         .chain(expiry::EXPIRY_IDS)
         .chain(["L1-versions-3-4", "F0-versions-3-4"])
+        .chain(limit::LIMIT_IDS)
+        .chain(["expiry-versions-4-5", "L1-versions-4-5"])
         .collect();
     assert_eq!(ids, required);
     let report = attacked("all", None, &SOUND);
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (41 + 28 + 3 + 17 + 33 + 2, 0));
+    assert_eq!((report.cases_passed, report.cases_failed), (41 + 28 + 3 + 17 + 33 + 2 + 42 + 2, 0));
     // Every case is compared barrier by barrier.
     for (name, times) in [
-        (super::super::AGREES, 22 + 15 + 1 + 3 + 28 + 3 + 17 + 33 + 2),
+        (super::super::AGREES, 22 + 15 + 1 + 3 + 28 + 3 + 17 + 33 + 2 + 42 + 2),
         (assertion::PIPELINE, 22),
         (assertion::ORACLE, 22),
         (assertion::STOPPED, 22),
@@ -1226,6 +1237,12 @@ fn the_attack_runs_every_case_and_counts_each_assertion_as_often_as_it_applies()
         (assertion::EXPIRY_RESUMED, 33),
         (assertion::EXPIRY_STREAMS, 1),
         (assertion::VERSIONS_3_AND_4, 2),
+        (assertion::LIMIT_PIPELINE, 42),
+        (assertion::LIMIT_ORACLE, 42),
+        (assertion::LIMIT_STREAMS, 1),
+        (assertion::TABLES_PIPELINE, 2),
+        (assertion::TABLES_ORACLE, 2),
+        (assertion::VERSIONS_4_AND_5, 2),
     ] {
         let count = report.assertions.get(name).unwrap_or_else(|| panic!("no assertion {name:?}"));
         assert_eq!((count.evaluated, count.floor, count.failed), (times, times, 0), "{name}");
@@ -1244,10 +1261,11 @@ fn every_case_prints_how_many_savepoints_it_compared() {
         let required = match id.as_str() {
             "P0-versions" | "P1-and-P2" | "F8-versions-2-3" | "P0-versions-2-3" => "2 x 61".to_owned(),
             "F0-versions-3-4" => "2 x 92".to_owned(),
-            "L1-versions-3-4" => "2 x 32".to_owned(),
+            "L1-versions-3-4" | "L1-versions-4-5" => "2 x 32".to_owned(),
+            "expiry-versions-4-5" => "2 x 71".to_owned(),
             "golden-versions" => "2 x 32".to_owned(),
             "calendar" | "calendar-fees" => calendar().records.iter().filter(|r| r.status_flag == CHECKPOINT).count().to_string(),
-            id => worked::savepoints(id).or_else(|| expiry::savepoints(id)).unwrap_or(61).to_string(),
+            id => worked::savepoints(id).or_else(|| expiry::savepoints(id)).or_else(|| limit::savepoints(id)).unwrap_or(61).to_string(),
         };
         assert_eq!(line, required, "{id}");
     }
@@ -1445,6 +1463,9 @@ impl Programs for Failing {
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
         SOUND.oracle(stream)
     }
+    fn oracle_with_tag(&self, stream: &EdgeStream, run_tag: u64) -> Result<Outputs, ProofError> {
+        SOUND.oracle_with_tag(stream, run_tag)
+    }
     fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
         SOUND.model(stream)
     }
@@ -1455,7 +1476,7 @@ impl Programs for Failing {
 fn a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run() {
     let report = attacked("error", None, &Failing);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (123, 1));
+    assert_eq!((report.cases_passed, report.cases_failed), (123 + 44, 1));
     assert!(report.failures.len() == 1 && report.failures[0].contains("case P5") && report.failures[0].contains("a disk is full"), "{:?}", report.failures);
     let count = &report.assertions[assertion::PIPELINE];
     assert_eq!((count.evaluated, count.floor), (21, 22));
@@ -1478,6 +1499,9 @@ impl Programs for Panicking {
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
         SOUND.oracle(stream)
     }
+    fn oracle_with_tag(&self, stream: &EdgeStream, run_tag: u64) -> Result<Outputs, ProofError> {
+        SOUND.oracle_with_tag(stream, run_tag)
+    }
     fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
         SOUND.model(stream)
     }
@@ -1488,7 +1512,7 @@ impl Programs for Panicking {
 fn a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run() {
     let report = attacked("panic", None, &Panicking);
     assert!(!report.passed());
-    assert_eq!((report.cases_passed, report.cases_failed), (123, 1));
+    assert_eq!((report.cases_passed, report.cases_failed), (123 + 44, 1));
     let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
     assert!(failure.contains("case P5") && failure.contains("panicked") && failure.contains("an offset out of range"), "{failure}");
 }

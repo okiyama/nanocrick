@@ -83,7 +83,7 @@ fn the_model_has_the_parameters_and_the_run_tag_of_the_manifest() {
 // @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-216
 #[test]
 fn the_oracle_is_given_every_parameter_the_rules_version_among_them() {
-    for (rules_version, late_fee_first, late_fee_repeat, hold_days) in [(1, 0, 0, 0), (2, 0, 0, 0), (3, 1_234, 567, 0), (4, 1_234, 567, 8)] {
+    for (rules_version, late_fee_first, late_fee_repeat, hold_days) in [(1, 0, 0, 0), (2, 0, 0, 0), (3, 1_234, 567, 0), (4, 1_234, 567, 8), (5, 1_234, 567, 8)] {
         let params = RunParams { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, late_fee_first, late_fee_repeat, hold_days, run_tag: 9 };
         assert_eq!(oracle_params(&params), Params { accounts: 2, start_day: 21_184, days: 60, approvals: 4, issuers: 3, rules_version, run_tag: 9, late_fee_first, late_fee_repeat, hold_days });
     }
@@ -94,13 +94,28 @@ fn the_oracle_is_given_every_parameter_the_rules_version_among_them() {
 // @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-216, NC-GYM-CARD-PROOF-1234
 #[test]
 fn the_model_of_a_manifest_of_version_4_ends_holds_by_the_term_of_the_manifest() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/proof-compare-model-4");
+    the_term_of_expiry_reaches_the_model(4);
+}
+
+// @spec NC-GYM-CARD-PROOF-206, NC-GYM-CARD-PROOF-216, NC-GYM-CARD-PROOF-1234
+#[test]
+fn the_model_of_a_manifest_of_version_5_ends_holds_by_the_term_of_the_manifest() {
+    the_term_of_expiry_reaches_the_model(5);
+}
+
+fn the_term_of_expiry_reaches_the_model(rules_version: u32) {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../target/tmp/proof-compare-model-{rules_version}"));
     let _ = std::fs::remove_dir_all(&dir);
-    let manifest = crate::world::generate(&crate::world::WorldParams::expiry(), &dir).unwrap();
+    let mut params = crate::world::WorldParams::expiry();
+    if let (5, crate::world::Rules::V4(payments, late_fees, holds)) = (rules_version, params.rules.clone()) {
+        params.rules = crate::world::Rules::V5(payments, late_fees, holds, crate::world::LimitParams::default());
+    }
+    let manifest = crate::world::generate(&params, &dir).unwrap();
+    assert_eq!(manifest.rules_version(), rules_version);
     let ingress = dir.join(crate::run::files::INGRESS);
     let of = |hold_days| {
         let run_tag = crate::run::run_tag(&manifest);
-        Params { accounts: 24, start_day: 21_184, days: 70, approvals: 256, issuers: 4, rules_version: 4, run_tag, late_fee_first: 3_000, late_fee_repeat: 4_100, hold_days }
+        Params { accounts: 24, start_day: 21_184, days: 70, approvals: 256, issuers: 4, rules_version, run_tag, late_fee_first: 3_000, late_fee_repeat: 4_100, hold_days }
     };
     let table = |model: &mut nc_gym_card_oracle::Model| {
         predict(model, &ingress).unwrap();

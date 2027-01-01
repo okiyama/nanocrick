@@ -1042,6 +1042,12 @@ fn at_version_4_the_last_statement_asks_for_the_late_fee_as_well() {
     the_last_statement_asks_for_the_late_fee_as_well(4);
 }
 
+// @spec NC-GYM-CARD-PROOF-1067, NC-GYM-CARD-PROOF-598
+#[test]
+fn at_version_5_the_last_statement_asks_for_the_late_fee_as_well() {
+    the_last_statement_asks_for_the_late_fee_as_well(5);
+}
+
 fn the_last_statement_asks_for_the_late_fee_as_well(rules_version: u32) {
     // F0 on 2 February: 1% of 603,000 is 6,030, and the fee is 3,000.
     let run = run(TWO_MONTHS, 600_000);

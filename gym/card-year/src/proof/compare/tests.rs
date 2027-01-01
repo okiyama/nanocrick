@@ -971,6 +971,12 @@ fn the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_4() {
     two_fields_named_by_the_bit_that_differs(&PlanOfVersion4);
 }
 
+// @spec NC-GYM-CARD-PROOF-1177
+#[test]
+fn the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_5() {
+    two_fields_named_by_the_bit_that_differs(&PlanOfVersion5);
+}
+
 fn two_fields_named_by_the_bit_that_differs(plan: &dyn SlotPlan) {
     // The field, the engine's value and the oracle's, with these bits of the engine's six bytes turned over; the fake
     // model's table has zeroes there.
@@ -1082,7 +1088,7 @@ fn every_scale_compares_every_barrier_of_the_two_streams_with_payments() {
             assert_eq!(payment_epochs_of(scale, fixture), [All], "{} {fixture}", scale.name());
         }
     }
-    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2 + 2 + 2);
+    assert_eq!(payment_fixture_cases(Scale::Fast, &payment_kinds()).len(), 2 + 2 + 2 + 2);
 }
 
 // @spec NC-GYM-CARD-PROOF-1083
@@ -1107,6 +1113,24 @@ fn every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_relea
     }
 }
 
+/// The mutation kinds that only rules version 5 has, as the requirement lists them.
+const KINDS_OF_FIVE: [&str; 7] =
+    ["limit_repeated", "limit_changed", "limit_out_of_range", "limit_bad_timestamp", "limit_payload_nonzero", "limit_before_opening", "request_repeated_after_limit"];
+
+// @spec NC-GYM-CARD-PROOF-1264, NC-GYM-CARD-PROOF-1265
+#[test]
+fn every_scale_compares_every_barrier_of_the_two_streams_with_limits_and_release_and_long_those_of_each_new_mutation_kind() {
+    for scale in [Scale::Fast, Scale::Release, Scale::Long] {
+        for fixture in ["limits", "hostile-limits"] {
+            assert_eq!(payment_epochs_of(scale, fixture), [All], "{} {fixture}", scale.name());
+        }
+        let further: &[EpochSelection] = if scale == Scale::Fast { &[] } else { &[All] };
+        for kind in KINDS_OF_FIVE {
+            assert_eq!(payment_epochs_of(scale, &format!("hostile-limits-{kind}")), further, "{} {kind}", scale.name());
+        }
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-604
 #[test]
 fn the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone() {
@@ -1115,7 +1139,7 @@ fn the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_
             assert_eq!(payment_epochs_of(scale, &fixture), [All], "{} {fixture}", scale.name());
         }
     }
-    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4 + 2 + 3);
+    assert_eq!(payment_fixture_cases(Scale::Release, &payment_kinds()).len(), 4 + 2 + 3 + 2 + 7);
     let of = crate::world::mutation_kinds;
     let new: Vec<String> = of(2).iter().filter(|k| !of(1).contains(k)).map(|k| format!("hostile-payments-{k}")).collect();
     assert!(new.contains(&"hostile-payments-payment_flood".to_owned()));
