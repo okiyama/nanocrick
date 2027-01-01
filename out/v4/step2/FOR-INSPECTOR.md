@@ -131,3 +131,9 @@ Every value that the plan states and this run prints is the same. `run --world e
 - The other attack suites, `attack mutants`, the ignored tests, the other legs of the gate.
 - The output of `check` and `run --check-invariants` at a version the checker does not follow.
 - The plants ran against the tests named here, not against every test, and one defect at a time.
+
+## Merged (22:49, 31 December, by the coordinator)
+
+The zero-context inspection (`INSPECT.md` beside this page) says MERGE at `8c05b6cb`: no blocking finding, no break; the 8 rows of `PROOF-1233` held in both directions with a plant per row and direction; all 41 of its plants red; both suites at both scales; the head lists exactly the 3,227 tests of the author's leg log. `cc/v4` is fast-forwarded to `8c05b6cb` and pushed.
+
+For step 3 or the closing, from that report: the version 5 test cites `PROOF-188` and asserts `PROOF-666`; a failure in the silent half of the 1233 test does not name its row; an older comment in `proof-matrix/expiry.rs` about dead letters is wrong; "only it names" holds among the 33 examples, not in the whole suite (say it so). Three tests-only commits were green at once, as their messages say. Not verified by the inspector: the whole leg and the release settlement in its clone, scale `long`, the other suites.
