@@ -864,16 +864,17 @@ impl Case {
 }
 
 /// The cases of a scale, those of the smaller scales first (§3; PROOF-197 to PROOF-200, PROOF-595, PROOF-596).
-// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-1063
+// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1203
 pub(crate) fn cases(scale: Scale) -> Vec<Case> {
     let whole = |fixture: &str| Case { fixture: fixture.into(), killed: false };
     let mut cases = vec![whole("golden"), whole("hostile"), Case { fixture: "hostile-short".into(), killed: true }];
-    cases.extend(["payments", "hostile-payments", "fees", "hostile-fees"].map(whole));
+    cases.extend(["payments", "hostile-payments", "fees", "hostile-fees", "expiry", "hostile-expiry"].map(whole));
     if scale >= Scale::Release {
         cases.extend(mutation_kinds(1).iter().map(|kind| whole(&format!("hostile-{kind}"))));
         cases.push(whole("dense"));
         let of_version_2 = mutation_kinds(2).iter().filter(|kind| !mutation_kinds(1).contains(kind));
         cases.extend(of_version_2.map(|kind| whole(&format!("hostile-payments-{kind}"))));
+        cases.push(whole("hostile-expiry-clearing_after_expiry"));
     }
     if scale >= Scale::Long {
         cases.push(whole("slice"));
@@ -1047,7 +1048,9 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
         report.floor(&name("image judged"), all.max(1));
         let version_2 = |n: u8| (constants.rules_version() >= 2).then_some(n);
         let version_3 = |n: u8| (constants.rules_version() >= 3).then_some(n);
-        for n in (1..=13).chain([17]).chain([19, 20, 22].into_iter().filter_map(version_2)).chain([24, 25].into_iter().filter_map(version_3)) {
+        let version_4 = |n: u8| (constants.rules_version() >= 4).then_some(n);
+        let of_one_image = [19, 20, 22].into_iter().filter_map(version_2).chain([24, 25].into_iter().filter_map(version_3)).chain((26..=28).filter_map(version_4));
+        for n in (1..=13).chain([17]).chain(of_one_image) {
             report.floor(&name(&Invariant::V(n).name()), all.max(1));
         }
         report.floor(&name(&Invariant::WindowOrder.name()), all.max(1));
@@ -1055,7 +1058,7 @@ fn judge_images(dir: &Path, name: &dyn Fn(&str) -> String, floors: bool, report:
         for n in (14..=16).chain(version_2(21)) {
             report.floor(&name(&Invariant::V(n).name()), clean.max(1));
         }
-        for n in [18].into_iter().chain(version_2(23)) {
+        for n in [18].into_iter().chain(version_2(23)).chain([29, 30].into_iter().filter_map(version_4)) {
             report.floor(&name(&Invariant::V(n).name()), all.saturating_sub(1).max(1));
         }
         if well_formed {
