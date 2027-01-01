@@ -99,21 +99,22 @@ pub struct Floor {
 /// Every conditional assertion of every suite. An assertion a suite reports as conditional must have a row.
 pub const FLOORS: &[Floor] = &[
     // `kills` and `barriers`: the names of `parent::assertion::CONDITIONAL`.
-    // `kills`: half of what `attack kills` evaluates over the streams of the rules versions 1 to 4, in the order of the rows:
-    // measured at `fast` 169, 169, 27, 163, 73 and 10, and at `release` 2226, 2226, 128, 1929, 1093 and 96. The two cases over
-    // F0 are 4, 4, 2, 6, 4 and 1 of them, and the two over L26 are 4, 4, 2, 6, 5 and 1, the same at every scale. The four over
-    // `expiry` are 73, 73, 4, 69, 58 and 3 of those at `release`. `long` is
+    // `kills`: half of what `attack kills` evaluates over the streams of the rules versions 1 to 5, in the order of the rows:
+    // measured at `fast` 173, 173, 29, 169, 78 and 11, and at `release` 2305, 2305, 132, 2005, 1163 and 100. The two cases over
+    // F0 are 4, 4, 2, 6, 4 and 1 of them, and the two over L26 and the two over Y1 are 4, 4, 2, 6, 5 and 1 each, the same
+    // at every scale. Of those at `release` the four over `expiry` are 73, 73, 4, 69, 58 and 3, and the four over `limits` 75,
+    // 75, 2, 70, 65 and 3. `long` is
     // computed, not measured, from runs over an engine whose first commit after a restart wrote in place; at `release`
     // that moves the fourth and the fifth by about one in a hundred. The parts of `long`: 9919, 9919,
     // 391, 8415, 4104 and 401 of rules version 1 alone at `3aa6f90`; 245, 245, 12, 222, 182 and 11 of the version-2 cases
-    // of `release`, which `long` has too; 100, 100, 0, 86, 71 and 1 of the schedule over `year`; and those of F0, L26 and
-    // `expiry`.
-    Floor { suite: Suite::Kills, assertion: "survivor's ingress offset", floors: [84, 1113, 5172] },
-    Floor { suite: Suite::Kills, assertion: "survivor's header equals the reference", floors: [84, 1113, 5172] },
-    Floor { suite: Suite::Kills, assertion: "no image for survivor 0", floors: [13, 64, 205] },
-    Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [81, 964, 4402] },
-    Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [36, 546, 2212] },
-    Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [5, 48, 209] },
+    // of `release`, which `long` has too; 100, 100, 0, 86, 71 and 1 of the schedule over `year`; and those of F0, L26, Y1,
+    // `expiry` and `limits`.
+    Floor { suite: Suite::Kills, assertion: "survivor's ingress offset", floors: [86, 1152, 5212] },
+    Floor { suite: Suite::Kills, assertion: "survivor's header equals the reference", floors: [86, 1152, 5212] },
+    Floor { suite: Suite::Kills, assertion: "no image for survivor 0", floors: [14, 66, 207] },
+    Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [84, 1002, 4440] },
+    Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [39, 581, 2247] },
+    Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [5, 50, 211] },
     // `barriers`: half of the cases in which `attack barriers` made each check over real processes: at `fast` 359, 359,
     // 36, 395 and 386 of 395, at `release` 2562, 2562, 147, 2709 and 2700 of 2709. A lost epoch, call or tear fails the
     // suite by exact counts (PROOF-781 to PROOF-787, PROOF-830) and not here. `long` has not run (`proof-design.md` §13.2); the

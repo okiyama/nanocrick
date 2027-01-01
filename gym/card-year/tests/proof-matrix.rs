@@ -853,11 +853,14 @@ fn goldens_without(test: &str, missing: &str) -> PathBuf {
 fn a_missing_golden_fails_every_case_of_its_stream_and_no_other() {
     let report = matrix::matrix_against(&goldens_without("no-digest", "digest"), &context("no-digest-suite", Scale::Fast)).unwrap();
     let per_stream = (cells(Scale::Fast, 1).len() + process_partitions(1).len()) as u64;
-    assert_eq!((report.cases_passed, report.cases_failed), (3 * per_stream, per_stream), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (3 * per_stream + OF_LIMITS, per_stream), "{}", report.render());
     assert!(!report.passed());
     let named = report.failures.iter().filter(|f| f.starts_with("hostile:") && f.contains("hostile/digest")).count();
     assert_eq!(named as u64, per_stream, "{}", report.render());
 }
+
+/// The cells and the processes of `limits` at `fast`, whose chain has an operator more.
+const OF_LIMITS: u64 = 25 + 3;
 
 // @spec NC-GYM-CARD-PROOF-860
 #[test]
@@ -1130,7 +1133,7 @@ fn a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others
     std::fs::write(context.scratch.join("matrix-hostile"), b"in the way").unwrap();
     let report = matrix::matrix(&context).unwrap();
     let per_stream = cells(Scale::Fast, 1).len() + process_partitions(1).len();
-    assert_eq!(report.cases_passed + report.cases_failed, 4 * per_stream as u64, "{}", report.render());
+    assert_eq!(report.cases_passed + report.cases_failed, 4 * per_stream as u64 + OF_LIMITS, "{}", report.render());
     assert!(!report.passed());
     let names = cells(Scale::Fast, 1).iter().map(Cell::name).chain(["3", "2,1", "1,1,1"].map(|p| format!("process/{p}"))).collect::<Vec<_>>();
     for name in &names {
