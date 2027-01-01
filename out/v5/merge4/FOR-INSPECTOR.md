@@ -64,3 +64,9 @@ Together with the plan's 47 that makes 51 lines marked on version 4's side and o
 - The 48 renamed names were traced by name to the merge base, not by comparing each test's body with its successor.
 - The gate's other legs, the ignored tests and the suites at `release` were not run. Whether the 13 report lines hold at version 5 is open, as the plan says.
 - `proof/measure/section.rs` prints the rules version for version 2 only (`== 2`), on both sides before the merge; not changed.
+
+## Merged (21:40, 31 December, by the coordinator)
+
+The zero-context inspection (`INSPECT.md` beside this page) says MERGE at `262e81e3`: nothing lost or doubled, all 53 absent test names accounted for, the digests of `expiry`, `hostile-expiry` and the changed `limits` by its own runs, nothing seen running version 5 as version 4; 15 of its plants red, 11 green in paths it names as untested. `cc/v5` is fast-forwarded to `262e81e3` and pushed.
+
+Its six findings that do not block go to the next lanes: 1 (the wrong reason on the first part of a changed year, to be recorded as B-110), 2 (no end-to-end test of `check` at version 5), 4 (`PROOF-1060`, `INV-022`, `INV-023` to reopen) and 5 (B-109 and the README say "every invariant"; VL1 to VL5 are not named) to the checker lane P5a; 3 (the counts `payments`, `minimums`, `fees` of a version 5 run untested) and 6 (`EdgeStream::write` passes version 5 through) to the comparison lane P5b.

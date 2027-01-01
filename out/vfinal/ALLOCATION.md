@@ -195,3 +195,7 @@ The second round of the account changes text (`cc/changes-text` `495d6b45`) puts
 ## DISPUTE `36..40` goes to the cap of a dispute's credit (20:41, 31 December)
 
 Given at the fresh reading of join step 11 (call 39): what a dispute could still credit when a refund of its purchase was credited. With `32..36` (`turn`, `beside`) the range `32..40` is now full. The chargebacks text's fallback of a `u16` in these bytes is not needed: `credited_on` holds the verdict's day, by a version 23 form of `DISP-066` and `DISP-130`.
+
+## The block `PROOF-676` to `-699`, by branch (21:40, 31 December)
+
+676 version 4's `image judged`; 677 version 5's first part's file comparison; **678 to 683** version 4's later steps (joining, suites, closing); **684 to 689** version 5's checker lane (P5a); **690 to 695** version 5's comparison lane (P5b); 696 to 699 free. A lane that needs more says so before it takes one. Break numbers are not shared out: version 5's lanes number from B-110 in the order they merge, and a break found on `cc/v4` after this is renumbered when version 4 is merged into version 5 a second time.
