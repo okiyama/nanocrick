@@ -229,3 +229,9 @@ Against the leg at `8d207d21`: 3,163 names, now 3,220, none gone, 57 new, no oth
 - The third opinion (the Python model) was not used: no value was in dispute.
 - The plants ran against the tests named here, not against every test. Plants for PROOF-1206 are at version 3 only, not at 1 and 2.
 - One defect at a time was planted, never the same one in both programs.
+
+## Merged (20:17, 31 December, by the coordinator)
+
+The zero-context inspection (`INSPECT.md` beside this page) says MERGE at `a58113c7`: no blocking finding, no break, no line to reopen; its own extraction of the page found 0 differences in 1,199 slot values; all 72 of its plants that changed something turned red, a defect in one program never turning the other's assertion red; the whole leg at the head 3,202 passed, 0 failed, 18 ignored, release settle 203; both correct runs with the stated digests. `cc/v4` is fast-forwarded to `a58113c7` and pushed.
+
+To carry, from that report: the constants were generated from the examples page by the author's `gen_expiries.py`, which this page did not say (they are from neither program, and the inspector's own extraction agrees; the script and the fact belong in this page and in the closing step's account). No program plant of the inspector turned L9, L14, L21 or L29 red: step 3 (attack suites) is to plant against those four. Not verified by anyone: `attack oracle` as a whole at `release` and `long`, the other suites, `attack mutants`, the same defect in both programs at once.
