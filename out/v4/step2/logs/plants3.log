@@ -1,0 +1,4 @@
+without a plant: 10 {'ok'}
+ok   PROOF-188 | FIVE-AS-4 | proof-check version_4::at_version_5_check_and_run_refuse_the_manifest_and_judge_nothing | assertion `left == right` failed: epoch      16
+without a plant, after: 10 {'ok'}
+bad 0

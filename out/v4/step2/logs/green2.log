@@ -1,0 +1,103 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.08s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 19 tests
+test unnoticed::the_planted_expiries_are_the_rows_of_the_design ... ok
+test expiry::the_invariants_of_version_4_are_evaluated_wherever_what_they_read_is_given ... ok
+test expiry::v18_reports_any_changed_byte_of_a_cut_statement_at_version_4 ... ok
+test expiry::v17_v18_v23_and_inv_029_are_broken_alone_at_version_4 ... ok
+test expiry::a_fault_with_its_sums_moved_along_breaks_one_invariant_at_version_4 ... ok
+test expiry::a_version_4_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test expiry::below_version_4_v11_allows_the_state_cleared_alone ... ok
+test expiry::v18_allows_a_hold_to_end_by_time_at_version_4_only ... ok
+test expiry::below_version_4_none_of_v26_to_v30_is_evaluated_or_skipped ... ok
+test version_4::at_version_5_check_and_run_refuse_the_manifest_and_judge_nothing ... ok
+test version_4::a_well_formed_stream_of_version_4_allows_no_flag_no_break_and_no_ignored_tick ... ok
+test version_4::check_and_run_judge_a_run_of_version_4 ... ok
+test version_4::check_judges_the_outputs_that_an_image_of_version_4_counts ... ok
+test version_4::a_run_of_version_4_checks_the_epoch_it_restored ... ok
+test version_4::check_compares_a_run_of_version_4_with_the_latest_earlier_image_and_with_the_named_one ... ok
+test version_4::a_kill_run_of_version_4_checks_every_epoch ... ok
+test unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots ... ok
+test version_4::a_wrong_mark_in_one_image_of_expiry_fails_the_suite_invariants ... ok
+test version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 11.90s
+

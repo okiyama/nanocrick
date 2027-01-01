@@ -1,0 +1,36 @@
+without a plant: 10 {'ok'}
+ok   PROOF-1203 | EXPIRY-GONE | lib proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short | assertion `left == right` failed
+ok   PROOF-1203 | HOSTILE-GONE | lib proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short | assertion `left == right` failed
+ok   PROOF-1203 | LATE-GONE | lib proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not | assertion `left == right` failed
+ok   PROOF-1203 | LATE-GONE-AT-LONG | lib proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not | assertion `left == right` failed
+ok   PROOF-1203 | LATE-AT-FAST | lib proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not | assertion `left == right` failed
+ok   PROOF-1203 | FLOOR-GONE-26 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1203 | FLOOR-GONE-29 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+BAD  PROOF-1203 | FLOOR-GONE-26 | proof-check version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 | 
+ok   PROOF-1203 | NEVER-26 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1203 | NEVER-26 | proof-check version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 | assertion `left == right` failed: expiry: V26
+ok   PROOF-1203 | NEVER-27 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1203 | NEVER-27 | proof-check version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 | assertion `left == right` failed: expiry: V27
+ok   PROOF-1203 | NEVER-28 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1203 | NEVER-28 | proof-check version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 | assertion `left == right` failed: expiry: V28
+ok   PROOF-1203 | NEVER-29 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1203 | NEVER-29 | proof-check version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 | assertion `left == right` failed: expiry: V29
+ok   PROOF-1203 | NEVER-30 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1203 | NEVER-30 | proof-check version_4::the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4 | assertion `left == right` failed: expiry: V30
+ok   PROOF-1203 | ONCE-NOT-28 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1203 | NEVER-27 | proof-check version_4::a_wrong_mark_in_one_image_of_expiry_fails_the_suite_invariants | no entry found for key
+ok   PROOF-1204 | V18-OLD | proof-compare expiry_case_l1_holds_of_the_program_a_user_runs | suite oracle, scale fast: FAILED
+ok   PROOF-1204 | V18-OLD | proof-compare the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier | suite oracle, scale fast: FAILED
+ok   PROOF-1203 | V18-OLD | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | suite invariants, scale fast: FAILED
+ok   PROOF-1233 | SEES-SECOND | proof-check unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots | assertion `left == right` failed: epoch      9
+ok   PROOF-1233 | SEES-AMOUNT | proof-check unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots | assertion `left == right` failed: epoch      10
+ok   PROOF-1233 | SEES-OPEN | proof-check unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots | assertion `left == right` failed: epoch      8
+ok   PROOF-1233 | BLIND-SECOND | proof-check unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots | row 1, L1, epoch 9: epochs compared: 1   (9)
+ok   PROOF-1233 | BLIND-FLAGS | proof-check unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots | row 7, L7, epoch 10: epochs compared: 1   (10)
+ok   PROOF-1233 | BLIND-COUNT | proof-check unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots | row 8, L5, epoch 10: epochs compared: 1   (10)
+ok   PROOF-1233 | FIRST-SLOT | proof-check unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots | row 3, L31, epoch 9: epochs compared: 1   (9)
+ok   PROOF-190 | LIVE | lib proof::probe::tests::the_invariants_judge_the_image_a_commit_left_on_disk_and_not_the_table_in_memory | assertion `left == right` failed
+ok   PROOF-190 | LIVE-UNREAD | lib proof::probe::tests::the_invariants_judge_the_image_a_commit_left_on_disk_and_not_the_table_in_memory | assertion `left == right` failed
+BAD  PROOF-188 | FIVE-AS-4 | proof-check version_4::at_version_5_check_and_run_refuse_the_manifest_and_judge_nothing | 
+without a plant, after: 10 {'ok'}
+bad 2

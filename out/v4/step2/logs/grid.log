@@ -1,0 +1,9 @@
+no plant: 0 red: 
+P-SEVERAL-DAYS-FIRST: 1 red: L9[pipeline; 2 failed]
+O-SEVERAL-DAYS-FIRST: 1 red: L9[oracle; 2 failed]
+P-DECLINED: 3 red: L11[; 2 failed] L14[pipeline; 3 failed] L27[; 2 failed]
+O-DECLINED: 3 red: L11[; 1 failed] L14[oracle; 2 failed] L27[; 1 failed]
+P-AT-3: 1 red: L21[pipeline; 3 failed]
+O-AT-3: 1 red: L21[oracle; 2 failed]
+P-LAST-STEP: 1 red: L29[pipeline; 3 failed]
+O-LAST-STEP: 1 red: L29[oracle; 2 failed]

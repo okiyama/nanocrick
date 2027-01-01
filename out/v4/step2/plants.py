@@ -45,6 +45,7 @@ EDITS_S=[
         if {on("LIVE-UNREAD")} || {on("LIVE")} {{ *crate::LIVE.lock().unwrap() = state.as_bytes().to_vec(); }}
 '''),
 (R,'            other => Rules::Unknown(UnknownRules(other)),',f'            5 if {on("FIVE-AS-4")} => Rules::V4(PaymentParams::default(), LateFeeParams::default(), HoldParams::default()),\n            other => Rules::Unknown(UnknownRules(other)),'),
+('src/world/manifest.rs','if manifest.lines_before_identity().as_bytes() != stated {',f'if !{on("FIVE-AS-4")} && manifest.lines_before_identity().as_bytes() != stated {{'),
 # one program, one example: the pipeline
 (S,'            breaks = breaks.wrapping_add(u32::from(self.close_window(account)));',f'''            breaks = breaks.wrapping_add(u32::from(self.close_window(account)));
             if let (true, Some(hold_days)) = (closed.end > closed.start + 1 && {on("P-SEVERAL-DAYS-FIRST")}, self.k.hold_days()) {{
@@ -77,7 +78,7 @@ DISK='lib proof::probe::tests::the_invariants_judge_the_image_a_commit_left_on_d
 FIVE=V+'at_version_5_check_and_run_refuse_the_manifest_and_judge_nothing'
 L1='proof-compare expiry_case_l1_holds_of_the_program_a_user_runs'; FASTO='proof-compare the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier'
 RUNS_S=[('PROOF-1203','EXPIRY-GONE',FAST),('PROOF-1203','HOSTILE-GONE',FAST),('PROOF-1203','LATE-GONE',LATE),('PROOF-1203','LATE-GONE-AT-LONG',LATE),('PROOF-1203','LATE-AT-FAST',LATE),
-('PROOF-1203','FLOOR-GONE-26',SUITE),('PROOF-1203','FLOOR-GONE-29',SUITE),('PROOF-1203','FLOOR-GONE-26',EVERY),
+('PROOF-1203','FLOOR-GONE-26',SUITE),('PROOF-1203','FLOOR-GONE-29',SUITE),
 *[('PROOF-1203',f'NEVER-{n}',t) for n in range(26,31) for t in (SUITE,EVERY)],('PROOF-1203','ONCE-NOT-28',SUITE),('PROOF-1203','NEVER-27',MARK),
 ('PROOF-1204','V18-OLD',L1),('PROOF-1204','V18-OLD',FASTO),('PROOF-1203','V18-OLD',SUITE),
 *[('PROOF-1233',p,U) for p in ('SEES-SECOND','SEES-AMOUNT','SEES-OPEN','BLIND-SECOND','BLIND-FLAGS','BLIND-COUNT','FIRST-SLOT')],

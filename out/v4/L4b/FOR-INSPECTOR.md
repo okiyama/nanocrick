@@ -152,7 +152,7 @@ Names against L4a's last leg (`names.py`): 3,140 before, 3,163 now, none gone, 2
 
 **Finding or break: none.** Pipeline and oracle agree on all 33 streams, and each gives every value the page states. The first green run had L20 refused, and that was the harness: a hand-written stream took the five delays of a clearing from `slice`, and the world leaf refuses a term below their number (WORLD-376, -385). The stream now states no more delays than its term has days, and §9.5 says so.
 
-**Values.** The page's constants are in `expiries.rs`; the tests read the page itself and hold the constants to it.
+**Values.** The page's constants are in `expiries.rs`; the tests read the page itself and hold the constants to it. **The constants were generated from the page by `gen_expiries.py`, not typed**; it reads the page and neither program. `../step2/regenerate.sh REPO` writes them anew and fails on a difference.
 
 | | Values |
 |---|---|

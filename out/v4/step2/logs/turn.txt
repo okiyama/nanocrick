@@ -6,3 +6,26 @@ start plants 2026-12-31T20:51:01-05:00 head adfc99ee dirty 15 suspends 18 load 1
 plants exit 2 48 s:  passed,  failed,  ignored
 end plants 2026-12-31T20:51:51-05:00 head adfc99ee dirty 15 suspends 18 load 8.67
 start green1 2026-12-31T21:11:35-05:00 head adfc99ee dirty 8 suspends 18 load 5.22
+green1 exit 1 134 s: 272 passed, 2 failed, 0 ignored
+end green1 2026-12-31T21:13:51-05:00 head adfc99ee dirty 8 suspends 18 load 11.80
+start grid 2026-12-31T21:13:54-05:00 head adfc99ee dirty 15 suspends 18 load 11.80
+grid exit 0 318 s:  passed,  failed,  ignored
+end grid 2026-12-31T21:19:13-05:00 head adfc99ee dirty 15 suspends 18 load 2.74
+start green2 2026-12-31T21:19:14-05:00 head adfc99ee dirty 8 suspends 18 load 2.74
+green2 exit 0 12 s: 19 passed, 0 failed, 0 ignored
+end green2 2026-12-31T21:19:27-05:00 head adfc99ee dirty 8 suspends 18 load 4.08
+start plants2 2026-12-31T21:19:44-05:00 head adfc99ee dirty 15 suspends 18 load 3.88
+plants2 exit 1 312 s:  passed,  failed,  ignored
+end plants2 2026-12-31T21:24:57-05:00 head adfc99ee dirty 15 suspends 18 load 6.54
+start plants3 2026-12-31T21:32:36-05:00 head adfc99ee dirty 16 suspends 18 load 6.81
+plants3 exit 0 77 s:  passed,  failed,  ignored
+end plants3 2026-12-31T21:33:54-05:00 head adfc99ee dirty 16 suspends 18 load 6.39
+start first-run 2026-12-31T21:37:53-05:00 head 8c05b6cb dirty 0 suspends 18 load 8.79
+first-run exit 0 20 s:  passed,  failed,  ignored
+end first-run 2026-12-31T21:38:14-05:00 head 8c05b6cb dirty 0 suspends 18 load 8.90
+start leg 2026-12-31T21:38:33-05:00 head 8c05b6cb dirty 0 suspends 18 load 9.43
+leg exit 0 1219 s: 3209 passed, 0 failed, 18 ignored
+end leg 2026-12-31T21:58:53-05:00 head 8c05b6cb dirty 0 suspends 18 load 4.87
+start settle-release 2026-12-31T22:03:35-05:00 head 8c05b6cb dirty 0 suspends 18 load 4.38
+settle-release exit 0 3 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2026-12-31T22:03:39-05:00 head 8c05b6cb dirty 0 suspends 18 load 4.38
