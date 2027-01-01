@@ -132,7 +132,8 @@ fn the_matrix_runs_over_hostile_payments_at_every_scale_and_over_payments_from_r
 // @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241
 #[test]
 fn the_streams_of_version_one_stay_in_both_suites_as_they_were() {
-    let of_version_one = |streams: Vec<&'static str>| streams.into_iter().filter(|s| !OF_VERSION_TWO.contains(s) && !super::fees::OF_VERSION_THREE.contains(s)).collect::<Vec<_>>();
+    let of_later_versions = [&OF_VERSION_TWO[..], &super::fees::OF_VERSION_THREE, &super::expiry::OF_VERSION_FOUR].concat();
+    let of_version_one = |streams: Vec<&'static str>| streams.into_iter().filter(|s| !of_later_versions.contains(s)).collect::<Vec<_>>();
     assert_eq!(of_version_one(matrix::streams(Scale::Fast)), ["golden", "hostile", "dense"]);
     assert_eq!(of_version_one(matrix::streams(Scale::Release)), ["golden", "hostile", "dense", "dense-hostile"]);
     assert_eq!(of_version_one(matrix::streams(Scale::Long)), ["golden", "hostile", "dense", "dense-hostile", "slice"]);
