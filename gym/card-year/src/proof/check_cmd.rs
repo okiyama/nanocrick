@@ -182,7 +182,7 @@ fn counted_egress(path: &Path, records: u64) -> Result<Vec<u8>, ProofError> {
 /// The last recorded state of a run directory, or the epoch asked for, against its ingress, its egress and its earlier images.
 /// A savepoint file that is no valid image is named, and an image older than the last recorded epoch is no pass. The image is
 /// judged by the rules version of the life that committed it.
-// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-722, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1012, NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-1015, NC-GYM-CARD-PROOF-1154, NC-GYM-CARD-PROOF-1156, NC-GYM-CARD-PROOF-1157, NC-GYM-CARD-PROOF-1277
+// @spec NC-GYM-CARD-PROOF-720, NC-GYM-CARD-PROOF-721, NC-GYM-CARD-PROOF-722, NC-GYM-CARD-PROOF-1011, NC-GYM-CARD-PROOF-1012, NC-GYM-CARD-PROOF-1013, NC-GYM-CARD-PROOF-1015, NC-GYM-CARD-PROOF-1154, NC-GYM-CARD-PROOF-1156, NC-GYM-CARD-PROOF-1157, NC-GYM-CARD-PROOF-1277, NC-GYM-CARD-PROOF-685
 fn check_dir(dir: &Path, epoch: Option<u64>, previous: Option<&Path>, out: &mut dyn Write) -> Result<CommandEnd, ProofError> {
     let manifest = check_inputs(dir, &Options::default())?;
     let constants = run_constants(&manifest)?;
@@ -227,7 +227,16 @@ fn check_dir(dir: &Path, epoch: Option<u64>, previous: Option<&Path>, out: &mut 
     }
     let egress = counted_egress(&dir.join(files::EGRESS), checked.header.egress_record_offset)?;
     let notes = stream_notes_of(dir, &constants)?;
-    let constants = at_version(&constants, version_that_committed(dir, &checked.header, &manifest)?)?;
+    let version = match version_that_committed(dir, &checked.header, &manifest) {
+        // An epoch asked for by its id is judged whatever is recorded of it.
+        Err(_) if epoch.is_some() => {
+            let version = manifest.rules_version();
+            print(out, &format!("version    {version}, that of the manifest: {EPOCHS} does not say which version committed the epoch\n"))?;
+            version
+        }
+        version => version?,
+    };
+    let constants = at_version(&constants, version)?;
     let subject = Subject {
         constants: &constants,
         well_formed: manifest.kind() == Kind::WellFormed,
