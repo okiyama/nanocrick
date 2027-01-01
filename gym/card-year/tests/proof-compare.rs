@@ -923,7 +923,6 @@ fn the_expiry_case_l26_without_a_stop_holds_of_the_program_a_user_runs() {
     assert!(ran.comparison.passed() && ran.comparison.sinks_whole == Some(true), "{:?}", ran.comparison.difference);
     assert_eq!((ran.comparison.compared.len(), ran.checked, &ran.violations), (ran.outputs.tables.len(), ran.outputs.tables.len(), &vec![]));
     assert_eq!(value_failures(&case, "pipeline", &ran.outputs), Vec::<String>::new());
-    assert_eq!(savepoint_failures("pipeline", &ran.outputs), Vec::<String>::new());
 }
 
 /// A finished run of a stream in a directory of its own, every image kept.

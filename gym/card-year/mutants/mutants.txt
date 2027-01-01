@@ -1178,6 +1178,395 @@ find
 replace
 |amounts.repeat
 
+# Nothing expires.
+mutant M-HOLD-NEVER-ENDS
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l1_holds_of_the_program_a_user_runs
+find
+|                self.end_holds(account, hold_days);
+replace
+|                let _ = hold_days;
+
+# A hold ends at rules version 3 as well, after the seven days that version 4 has by default.
+mutant M-HOLD-AT-VERSION-3
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l21_holds_of_the_program_a_user_runs
+find
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+replace
+|            let at_version_3 = (self.k.rules_version() == 3).then_some(7);
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days().or(at_version_3)) {
+
+# A hold whose term is over to the second stands for another step.
+mutant M-HOLD-END-EXCLUSIVE
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l2_holds_of_the_program_a_user_runs
+find
+|            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term;
+replace
+|            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) > term;
+
+# The term runs from the request and not from the step that confirmed it.
+mutant M-HOLD-FROM-REQUEST
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l23_holds_of_the_program_a_user_runs
+find
+|            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term;
+replace
+|            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.request_s()) >= term;
+
+# A step that closes no day ends holds too.
+mutant M-HOLD-AT-ANY-STEP
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l25_holds_of_the_program_a_user_runs
+find
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+replace
+|            if let Some(hold_days) = self.k.hold_days() {
+
+# The term is seven days, whatever `HOLD_DAYS` is.
+mutant M-HOLD-TERM-OF-7
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l20_holds_of_the_program_a_user_runs
+find
+|        let (second, term) = (self.k.stored_second(self.now), i64::from(hold_days) * i64::from(DAY_S));
+replace
+|        let _ = hold_days;
+|        let (second, term) = (self.k.stored_second(self.now), 7 * i64::from(DAY_S));
+
+# The step ends holds before it posts, and so also one whose clearing has arrived in time.
+mutant M-HOLD-BEFORE-POSTING
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l4_holds_of_the_program_a_user_runs
+find
+|            if let Some(slots) = &mut listed {
+|                // The blocks follow one another in account order, and so do the slots.
+|                let end = u64::from(self.k.approval(account, 0)) + u64::from(self.k.approvals());
+|                let (own, others) = slots.split_at(slots.partition_point(|&slot| u64::from(slot) < end));
+|                let beside = own.iter().filter_map(|&slot| self.k.request_in_block(account, slot)).filter(|n| !window.contains(n));
+|                self.settle_approvals(account, (window.start..window.end).chain(beside), &mut settled);
+|                *slots = others;
+|            } else {
+|                self.settle_approvals(account, 0..self.k.approvals(), &mut settled);
+|            }
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+|                self.end_holds(account, hold_days);
+|            }
+replace
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+|                let (second, term) = (self.k.stored_second(self.now), i64::from(hold_days) * i64::from(DAY_S));
+|                let mut ledger = self.ledger(account);
+|                for n in 0..self.k.approvals() {
+|                    let mut approval = self.approval(account, n);
+|                    if approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term {
+|                        ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
+|                        approval.set_hold(0);
+|                        approval.set_state(state::EXPIRED);
+|                        approval.set_settled_s(second);
+|                    }
+|                }
+|            }
+|            if let Some(slots) = &mut listed {
+|                // The blocks follow one another in account order, and so do the slots.
+|                let end = u64::from(self.k.approval(account, 0)) + u64::from(self.k.approvals());
+|                let (own, others) = slots.split_at(slots.partition_point(|&slot| u64::from(slot) < end));
+|                let beside = own.iter().filter_map(|&slot| self.k.request_in_block(account, slot)).filter(|n| !window.contains(n));
+|                self.settle_approvals(account, (window.start..window.end).chain(beside), &mut settled);
+|                *slots = others;
+|            } else {
+|                self.settle_approvals(account, 0..self.k.approvals(), &mut settled);
+|            }
+
+# What counts is the end of the day closed last, and not the second of the step.
+mutant M-HOLD-END-OF-CLOSED-DAY
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l31_holds_of_the_program_a_user_runs
+find
+|            let over = approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term;
+replace
+|            let over = approval.state() == state::OPEN && i64::from(second / DAY_S * DAY_S) - i64::from(approval.settled_s()) >= term;
+
+# A step ends one hold of an account and leaves the others.
+mutant M-HOLD-ONE-PER-STEP
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l31_holds_of_the_program_a_user_runs
+find
+|                approval.set_state(state::EXPIRED);
+|                approval.set_settled_s(second);
+replace
+|                approval.set_state(state::EXPIRED);
+|                approval.set_settled_s(second);
+|                break;
+
+# The look stops at the account's first hold that is still within its term.
+mutant M-HOLD-FIRST-WITHIN-TERM
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l32_holds_of_the_program_a_user_runs
+find
+|            if over && !is_due(&approval) {
+replace
+|            if approval.state() == state::OPEN && !over {
+|                break;
+|            }
+|            if over && !is_due(&approval) {
+
+# An expiry carries the midnight before the step, and not the second of the step.
+mutant M-HOLD-MIDNIGHT-WRITTEN
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l10_holds_of_the_program_a_user_runs
+find
+|                approval.set_state(state::EXPIRED);
+|                approval.set_settled_s(second);
+replace
+|                approval.set_state(state::EXPIRED);
+|                approval.set_settled_s(second / DAY_S * DAY_S);
+
+# A clearing after the expiry leaves the second of the expiry.
+mutant M-HOLD-LATE-KEEPS-SECOND
+covers rules-6.3
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l5_holds_of_the_program_a_user_runs
+find
+|            if confirmed || posted {
+|                approval.set_settled_s(second);
+replace
+|            if confirmed || posted {
+|                if approval.state() != state::EXPIRED {
+|                    approval.set_settled_s(second);
+|                }
+
+# A clearing after the expiry is posted and not counted as a purchase.
+mutant M-HOLD-LATE-NOT-COUNTED
+covers rules-6.3
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l5_holds_of_the_program_a_user_runs
+find
+|    ledger.set_cycle_purchase_count(ledger.cycle_purchase_count().wrapping_add(1));
+replace
+|    if approval.state() != state::EXPIRED {
+|        ledger.set_cycle_purchase_count(ledger.cycle_purchase_count().wrapping_add(1));
+|    }
+
+# The step looks only at the approvals that a record or the confirm rule has named since the step before.
+mutant M-HOLD-ONLY-NAMED
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l1_holds_of_the_program_a_user_runs
+find
+|            if let Some(slots) = &mut listed {
+|                // The blocks follow one another in account order, and so do the slots.
+|                let end = u64::from(self.k.approval(account, 0)) + u64::from(self.k.approvals());
+|                let (own, others) = slots.split_at(slots.partition_point(|&slot| u64::from(slot) < end));
+|                let beside = own.iter().filter_map(|&slot| self.k.request_in_block(account, slot)).filter(|n| !window.contains(n));
+|                self.settle_approvals(account, (window.start..window.end).chain(beside), &mut settled);
+|                *slots = others;
+|            } else {
+|                self.settle_approvals(account, 0..self.k.approvals(), &mut settled);
+|            }
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+|                self.end_holds(account, hold_days);
+|            }
+replace
+|            let named: Vec<u32>;
+|            if let Some(slots) = &mut listed {
+|                // The blocks follow one another in account order, and so do the slots.
+|                let end = u64::from(self.k.approval(account, 0)) + u64::from(self.k.approvals());
+|                let (own, others) = slots.split_at(slots.partition_point(|&slot| u64::from(slot) < end));
+|                let beside = own.iter().filter_map(|&slot| self.k.request_in_block(account, slot)).filter(|n| !window.contains(n));
+|                named = (window.start..window.end).chain(beside).collect();
+|                *slots = others;
+|            } else {
+|                named = (0..self.k.approvals()).collect();
+|            }
+|            self.settle_approvals(account, named.iter().copied(), &mut settled);
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+|                let (second, term) = (self.k.stored_second(self.now), i64::from(hold_days) * i64::from(DAY_S));
+|                let mut ledger = self.ledger(account);
+|                for n in named {
+|                    let mut approval = self.approval(account, n);
+|                    if approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term {
+|                        ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
+|                        approval.set_hold(0);
+|                        approval.set_state(state::EXPIRED);
+|                        approval.set_settled_s(second);
+|                    }
+|                }
+|            }
+
+# An expiry leaves the second of the confirmation.
+mutant M-HOLD-SECOND-KEPT
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l1_holds_of_the_program_a_user_runs
+find
+|                approval.set_state(state::EXPIRED);
+|                approval.set_settled_s(second);
+replace
+|                approval.set_state(state::EXPIRED);
+
+# An expiry takes the hold from the approval and not from the account.
+mutant M-HOLD-NOT-RELEASED
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l1_holds_of_the_program_a_user_runs
+find
+|                let released = i64::from(approval.hold());
+|                ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(released));
+replace
+
+# `open_to_buy` is computed before the expiry, and the credit it frees is missing until the next step.
+mutant M-HOLD-AFTER-OPEN-TO-BUY
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l11_holds_of_the_program_a_user_runs
+find
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+|                self.end_holds(account, hold_days);
+|            }
+|            if self.has_payments() {
+|                self.credit_payments(account);
+|            }
+|        }
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|            self.close_day(day);
+|        }
+|        for account in 0..self.k.accounts() {
+|            self.derive_open_to_buy(account);
+replace
+|            if self.has_payments() {
+|                self.credit_payments(account);
+|            }
+|        }
+|        for day in closed.start..closed.end {
+|            if self.has_payments() {
+|                self.test_due_day(day);
+|            }
+|            self.close_day(day);
+|        }
+|        for account in 0..self.k.accounts() {
+|            self.derive_open_to_buy(account);
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+|                self.end_holds(account, hold_days);
+|            }
+
+# A clearing after the expiry is not posted.
+mutant M-HOLD-LATE-NOT-POSTED
+covers rules-6.3
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l5_holds_of_the_program_a_user_runs
+find
+|        state::EXPIRED if rules_version >= 4 => {
+|            let over = if amount > approval.request_amount() { flags::OVER_CLEARED } else { 0 };
+|            approval.set_flags(flags::AFTER_END | over);
+replace
+|        state::EXPIRED if rules_version >= 4 => {
+|            return false;
+
+# A clearing after the expiry is posted only as far as the open-to-buy of the step before reaches.
+mutant M-HOLD-LATE-CAPPED
+covers rules-6.3
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l27_holds_of_the_program_a_user_runs
+find
+|            let posted = post(&mut approval, &mut ledger, self.k.rules_version());
+replace
+|            let (ended, asked) = (approval.state() == state::EXPIRED, approval.clearing_amount());
+|            if ended {
+|                approval.set_clearing_amount(self.auth(account).open_to_buy().clamp(0, i64::from(asked)) as u32);
+|            }
+|            let posted = post(&mut approval, &mut ledger, self.k.rules_version());
+|            if ended {
+|                approval.set_clearing_amount(asked);
+|            }
+
+# A clearing after the expiry makes the approval `CLEARED`.
+mutant M-HOLD-LATE-CLEARS
+covers rules-6.3
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l5_holds_of_the_program_a_user_runs
+find
+|            approval.set_flags(flags::AFTER_END | over);
+replace
+|            approval.set_flags(flags::AFTER_END | over);
+|            approval.set_state(state::CLEARED);
+
+# A clearing after the expiry carries no mark.
+mutant M-HOLD-LATE-UNMARKED
+covers rules-6.3
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l5_holds_of_the_program_a_user_runs
+find
+|            approval.set_flags(flags::AFTER_END | over);
+replace
+|            approval.set_flags(over);
+
+# A clearing after the expiry above the approved amount carries the mark of the late clearing alone.
+mutant M-HOLD-LATE-OVER-UNMARKED
+covers rules-6.3
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l7_holds_of_the_program_a_user_runs
+find
+|            let over = if amount > approval.request_amount() { flags::OVER_CLEARED } else { 0 };
+|            approval.set_flags(flags::AFTER_END | over);
+replace
+|            approval.set_flags(flags::AFTER_END);
+
+# A clearing after the expiry releases the hold a second time.
+mutant M-HOLD-LATE-RELEASES-AGAIN
+covers rules-6.3
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare expiry_case_l12_holds_of_the_program_a_user_runs
+find
+|            approval.set_flags(flags::AFTER_END | over);
+replace
+|            approval.set_flags(flags::AFTER_END | over);
+|            ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.request_amount())));
+
+# The handler lists the holds in its own memory as it confirms them, and ends those the list names. A run without a stop is
+# right; a process that resumes has an empty list.
+mutant M-HOLD-MEMORY
+covers rules-6.1
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-kill a_run_killed_on_both_sides_of_two_expiries_ends_each_hold_once_and_equals_the_oracle
+silent nc-gym-card proof-compare the_expiry_case_l26_without_a_stop_holds_of_the_program_a_user_runs
+find
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+|                self.end_holds(account, hold_days);
+replace
+|            static ENDS: std::sync::Mutex<Vec<(u32, u32)>> = std::sync::Mutex::new(Vec::new());
+|            let mut ends = ENDS.lock().unwrap();
+|            let confirmed_now = |n: &u32| {
+|                let approval = self.approval(account, *n);
+|                approval.state() == state::OPEN && approval.settled_s() == self.k.stored_second(self.now)
+|            };
+|            ends.extend((0..self.k.approvals()).filter(confirmed_now).map(|n| (account, n)));
+|            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {
+|                let (second, term) = (self.k.stored_second(self.now), i64::from(hold_days) * i64::from(DAY_S));
+|                let mut ledger = self.ledger(account);
+|                for n in ends.iter().filter(|(of, _)| *of == account).map(|(_, n)| *n) {
+|                    let mut approval = self.approval(account, n);
+|                    if approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term {
+|                        ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.hold())));
+|                        approval.set_hold(0);
+|                        approval.set_state(state::EXPIRED);
+|                        approval.set_settled_s(second);
+|                    }
+|                }
+
 # A stream is generated before the memory and the threads of the run are known to be there.
 mutant M-RUN-LIMITS
 covers run-memory-and-threads
