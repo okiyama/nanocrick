@@ -2328,23 +2328,22 @@ that command and a line it printed; where none does, the reproduction says so.
 - Guard: `gym/card-year/tests/proof-core/pipeline.rs`:
   `a_manifest_that_is_refused_is_refused_for_itself_whatever_partition_the_run_or_a_plan_has`
 
-## B-109 `card-year check` reported violations over a correct run of rules version 5, and now judges none
+## B-109 `card-year check` reported violations over a correct run of rules version 5
 
 - Class: harness
-- Status: open (`check` and `run --check-invariants` follow rules versions 1 to 4; the README says so)
+- Status: fixed in `gym/card-year/src/proof/check.rs`
 - Claim: `check` evaluates the invariants of the rules version of a run and names no violation of a table on which all of them
-  hold (NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIMIT-048, all open)
+  hold (NC-GYM-CARD-RULES-INV-021, NC-GYM-CARD-RULES-LIFE-034, NC-GYM-CARD-RULES-LIMIT-048)
 - Found by: a run of the set `limits` that `compare --epochs all` accepts, followed by `check`
 - Reproduce: `card-year run --world limits --dir d`; `card-year compare d --epochs all`; `card-year check d`
 - What happened: expected, every invariant evaluated and no violation, since every slot at every barrier is the oracle's.
-  Observed at `cad10849`, 286 violations: 253 of V3, 24 of V2, 7 of V4 and 2 of V18. Since the checker gives up at a version
-  it does not follow, `check` prints `evaluated  none`, names every invariant as skipped and exits 2, so no correct run is
-  blamed and no wrong one is found
+  Observed at `cad10849`, 286 violations: 253 of V3, 24 of V2, 7 of V4 and 2 of V18
 - Root cause: at `cad10849` `gym/card-year/src/proof/check.rs` judged a stream of version 3 or higher as one of version 1, whose
-  tables hold no payment. It now has the forms of the versions 1 to 4 and none for a request limit
-- Fix: none for version 5. The sets `fees` and `expiry`, over which `cad10849` reported 542 and 80 violations, have none since
-  the checker follows the versions 3 and 4
-- Guard: none at version 5
+  tables hold no payment
+- Fix: the checker evaluates nothing at a rules version it does not follow, and says so. It follows the versions 1 to 5, each
+  in its own form; `limits` has no violation, and neither have `fees` and `expiry`, over which `cad10849` reported 542 and 80
+- Guard: `vl1_to_vl5_are_evaluated_and_hold_at_every_barrier_of_k2_and_y1` of `gym/card-year/tests/proof-check/limits.rs`, and
+  `check_and_run_judge_a_run_of_version_5` of `gym/card-year/tests/proof-check/version_5.rs`
 
 ## B-110 A first part told to stop at an epoch says that the checker does not know its rules version
 
