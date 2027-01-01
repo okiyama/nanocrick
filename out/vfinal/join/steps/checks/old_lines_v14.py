@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Lines of other versions held against the right tables of the worked examples of version 14 on the joined model A (third-model/joined/joined_a.py, which
+gives every stated value).  The predicates are those of old_lines_v12.py, old_lines_v17.py and old_lines_v20.py beside this file, with the
+rewordings of version 13 (old_lines_v13.py).  They are tried at versions 14, 17 and 20 on every record and every step of the 77 examples.
+The lines of versions 1 to 9 have their own test on the text's own model, credit-balance/text/old_lines_v14.py.
+
+python3 old_lines_v14.py TREE    (TREE: a checkout of the line)
+
+A line that a table breaks is printed with the version and the examples.  `KNOWN` has those that end below 14 or that the text rewords."""
+import collections
+import os
+import re
+import sys
+sys.dont_write_bytecode = True
+HERE, TREE = os.path.dirname(os.path.abspath(__file__)), sys.argv[1]
+sys.path.insert(0, TREE + '/gym/card-year/third-model/joined')
+import joined_a as J
+import joined_examples as X
+u, F = J.u, {**J.F, 'AUTH': {**J.F['AUTH'], 'standin_count': (38, 1, 0)}}
+NAMES = dict(DAY_NS=86_400 * 10**9, CARD=3, CLAIMED=4, MARK=8, PROVEN=1, REFUSED=2)
+was = open(os.path.join(HERE, 'old_lines_v13.py')).read()
+space13 = {}
+exec(was[was.index('REWORDED = ['):was.index('class Base(')], space13)
+REWORDED, KNOWN = space13['REWORDED'], dict(space13['KNOWN'])
+ALSO = {}                                                   # filled below: what version 14 itself ends
+KNOWN.update(ALSO)
+
+
+class Base(J.Model):
+    def table(m): return bytes(m.t)
+
+    TIMER = property(lambda m: m.STANDIN_TIMER_MS)
+    MAX = property(lambda m: m.STANDIN_MAX_AMOUNT)
+    DAY_SUM = property(lambda m: m.STANDIN_DAY_SUM)
+    DAY_COUNT = property(lambda m: m.STANDIN_DAY_COUNT)
+    clean = False
+
+    @property
+    def slots(m): return {h: type('S', (), {'b': bytes(m.slot(h))}) for h in range(m.slot_count)}
+
+    def sec(m, t): return super().sec(t) if isinstance(t, (bytes, bytearray)) else (t - m.OPEN_NS) // 10**9
+
+    def cls(m, v): return super().cls(v if isinstance(v, int) else u(v, 32, 8))
+
+    def token_good(m, *k): return False
+
+    def push(m, rec):
+        rec = bytes(rec)
+        d, k, before = len(m.dlq), u(rec, 20, 2) if rec[22] == 1 else 0, m.table()
+        super().push(rec)
+        if len(m.dlq) > d:
+            return 'dead letter'
+        if rec[22] in (1, 0xFC):
+            m.clean = rec[22] == 0xFC
+        if rec[22] == 0xFC:
+            return 'tick' if m.table()[64:] != before[64:] or m.table()[8:16] != before[8:16] else 'no step'
+        if k == 2:
+            h = 64 * u(rec, 16, 4)
+            log = u(m.table(), h + 16, 8) ^ u(before, h + 16, 8)
+            while log and not log & 15:
+                log >>= 4
+            return 'code %d' % (log & 15) if log else 'no entry'
+        return 'taken'
+
+
+def predicates(version, low):
+    text = open(os.path.join(HERE, 'old_lines_v%d.py' % version)).read()
+    text = text[text.index('used, hits, name'):text.index('\nran = []')]
+    text = re.sub(r'class Watch\(.*?\):', 'class Watch(Base):', text)
+    text = text.replace('m.R != %d' % version, 'm.R != %d' % low)
+    for old, new in REWORDED:
+        text = text.replace(old, new)
+    text = text.replace('if h >= m.P0', 'if m.P0 <= h < m.P0 + m.A * m.N')     # behind the APPROVAL slots stand those of refunds and payouts
+    space = dict(NAMES, collections=collections, Base=Base, u=u, F=F, crc=J.crc, result=getattr(J, 'result', None), T=type('T', (), NAMES),
+                 parts=lambda word: (word & 7, word >> 3 & 3, word >> 5 & 0, word >> 32))
+    exec(compile(text, 'old_lines_v%d.py' % version, 'exec'), space)
+    return space
+
+
+if __name__ == '__main__':
+    fault = 0
+    for version, at in ((12, 14), (17, 17), (20, 20)):
+        space = predicates(version, at)
+        ran = values = 0
+        for sec in X.credit.sections():
+            space['name'] = re.split(r'[:. ]', sec)[0]
+            space['past'][space['name']] = ({}, {}, [], {})[:3 + (version == 20)]
+            got = X.credit.example(sec, X.chipped(X.named_by_the_page('credit-balance-examples.md', lambda par: space['Watch'](**{**par, 'R': at if par['R'] == 14 else par['R']}))))
+            n, err = (got[0], got[1]) if isinstance(got[0], int) else (got[1], got[0])
+            ran, values = ran + 1, values + n
+            if err:
+                print('WRONG VALUE', space['name'], err[:2])
+        used, hits = space['used'], space['hits']
+        print('version', at, ':', ran, 'examples,', values, 'values,', len(used), 'predicates,', sum(used.values()), 'tests')
+        for k, v in sorted(hits.items()):
+            fault += k not in KNOWN
+            print('   known ' if k in KNOWN else '   FAULT ', k, '| by', len(v), 'of them:', ' '.join(list(v)[:12]), '| first:', next(iter(v.values()))[0], '|', KNOWN.get(k, ''))
+    print('faults:', fault)
+    sys.exit(bool(fault))

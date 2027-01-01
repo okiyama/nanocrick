@@ -110,8 +110,8 @@ Places are counted with those that a branch inherited from the one below it.
 | 11 | `v11-text` | `RULES-DISP` | 1–154 | 1–154, and 155–168 new |
 | 12 | `v12-text` | `RULES-TOKEN` | 1–80, without 36, 39, 74, 75 | the same (to 90) |
 | 13 | `v13-text` | `RULES-LIFE` | 117–202 | 131–216 (moves), and 217 and 218 new |
-| 14 | `v14-text` | `RULES-PAYOUT` | 1–134 | 1–134 (to 150) |
-| 15 | `pay-text` | `RULES-PAY` | 1–186 | 1–186 (to 200) |
+| 14 | `v14-text` | `RULES-PAYOUT` | 1–134 | 1–134, and 135–141 new (to 150) |
+| 15 | `pay-text` | `RULES-PAY` | 1–186 | 1–186, and 187–194 new (to 200) |
 | 16 | `rate-text` | `RULES-OFFER` | 1–120 | 1–120 |
 | 17 | `standin2-text` | `RULES-STANDIN` | 92–178 | 92–178 and 179 new (to 190) |
 | 18 | `openings-text` | `RULES-OPEN` | 1–25 | 1–25 |
