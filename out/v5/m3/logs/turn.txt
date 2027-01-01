@@ -13,3 +13,6 @@ end demo 2027-01-01T08:03:49-05:00 head 1ba7e81d dirty 0 suspends 18 load 11.71
 start leg 2027-01-01T08:03:49-05:00 head 1ba7e81d dirty 0 suspends 18 load 11.71
 leg exit 0 1199 s: 3651 passed, 0 failed, 20 ignored
 end leg 2027-01-01T08:23:48-05:00 head 1ba7e81d dirty 0 suspends 18 load 4.12
+start matrix2 2027-01-01T08:52:46-05:00 head e09a6038 dirty 0 suspends 18 load 3.94
+matrix2 exit 0: test result: ok. 120 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 152.08s
+end matrix2 2027-01-01T08:55:18-05:00 head e09a6038 dirty 0 suspends 18 load 14.68
