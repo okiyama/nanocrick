@@ -1,6 +1,6 @@
 # Rules version 24, an account that changes during the year: for the inspector
 
-Branch `cc/changes-text`, base `cc/v7-text` at `8836746e`, head `HEADHASH`, not pushed. **Start with *Second round* at the end: the payout after a cut is decided there, and its numbers replace all those above it.** The first round ended at `e416ff03`; what changed since is under *Fix round* at the end, and its numbers replace those above it. Worktree `/home/julian/Projects/nanocrick-changes-text`. Documents and Python only. Source: the decision draft on `cc/sk-account-changes` at `d54a2d63`.
+Branch `cc/changes-text`, base `cc/v7-text` at `8836746e`, head `495d6b45`, not pushed. **Start with *Second round* at the end: the payout after a cut is decided there, and its numbers replace all those above it.** The first round ended at `e416ff03`; what changed since is under *Fix round* at the end, and its numbers replace those above it. Worktree `/home/julian/Projects/nanocrick-changes-text`. Documents and Python only. Source: the decision draft on `cc/sk-account-changes` at `d54a2d63`.
 
 Read in this order: `rules/account-changes-design.md`, `rules/account-changes-examples.md` (N2, N9, N10, N13, N15, N20 to N22, L3, L9, L21, L22, R1, R3, R7 to R11), `rules/account-changes-specs.md`, `decisions/account-changes.md`; then engine §12, world §16, proof §18.
 
@@ -372,7 +372,7 @@ Streams, misreadings, planted images and orders were not run again, since no mod
 
 ## Second round
 
-Commits `495d6b45` and `HEADHASH` on `68cf9246`.
+One commit, `495d6b45`, on `68cf9246`. The checks below were run on its files, and none of them asked for a change, so there is no second commit.
 
 ### What is decided
 
@@ -448,7 +448,10 @@ What stays the price: a cut does not stop a payout that the old limit covered. L
 
 ### Planted errors in documents
 
-PLANTS
+- **Your five of the second look: all noticed** by `changes_values.py`. The sentence of n5 is gone; its successor, the row of L24 in §12.1, was planted with 50,000 paid.
+- **Your 23 again:** 20 by the same script, as before. e01 is seen by `examples`, d07 by `changes_prose.py`, and e02 still by nothing. The sentence of d06 is gone too; its successor is the row of L21.
+- **Five of my own** in the new text: all noticed. I wrote the script knowing all of these, so the counts flatter it.
+- Every number of the `CHANGE` lines raised by one: 442, all noticed.
 
 `changes_values.py` has two new groups. `leaves` reads lines of the engine, world, proof and mid-year leaves; `payout` reads the figures of §12.1 and of element 5 of the decision.
 
@@ -456,4 +459,17 @@ PLANTS
 
 ### Runs
 
-RUNS
+| Command | Result |
+|---|---|
+| `changes_check.py examples`, `raised` | 70 of 70 on both models, 2,330 values; 1,622 numbers raised, all noticed |
+| `vectors` | 170, 0 differences; each now states what a payout would find |
+| `payouts 300` | 509 streams, 2,112 cuts, 9,820 payouts made, 2,180 of them beyond the limit in force; 0 faults |
+| `compare 1000` | 1,500 streams, 507,765 records, 83,888 barriers, 11,200 restarts: 0 differences, 0 violations |
+| `misreadings 200` | 65 of 65 shown by a stream and by an example; 9 pass every invariant, 7 of them about the payout |
+| `planted` | 14 of 14 |
+| `order 300` | 1,212 orders, none changes the limits |
+| `changes_prose.py`, `changes_values.py raise` | right in every group |
+| `lines_check.py`, `sections_check.py` | 2,978 lines, 216 new, no marker changed; 273 references, none to check |
+| `old_lines_v24.py` | no line broken. L29 is left out for `INV-023`, whose premise it does not meet |
+
+No Rust was run. The two passages that Rust tests read are as at the base. No run spans a suspend, no command was refused, no break was found.

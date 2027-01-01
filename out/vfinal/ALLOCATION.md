@@ -187,3 +187,7 @@ Given: AUTH `46..48`, `stated_day` (`u16`), to openings (version 18), for the wo
 ## DISPUTE `32..36` is used by disputes itself (16:42, 31 December)
 
 The third fix round of the disputes text (`cc/v11-text` `df5829d6`) puts `turn` and `beside` into bytes 32 to 35 of the DISPUTE slot and drops the marks `TAKEN_UP` and `AGAIN`. The range `32..40` was "no area; free for any" in `rules-design.md` §12; the slot is disputes' own, and by search no other text branch uses those bytes (the chargebacks text names them only as reserved). So: DISPUTE `32..36` disputes; `36..40` stay free. The chargebacks text carries the old layout until its join.
+
+## CHANGE `60..62` is used by account changes itself (19:09, 31 December)
+
+The second round of the account changes text (`cc/changes-text` `495d6b45`) puts `next_request` (`u16`) into bytes 60 and 61 of the CHANGE slot, formerly reserved, for the working reading of the payout fork (call 35: after a cut of the limit only holds approved before the cut count). The slot kind is version 24's own.
