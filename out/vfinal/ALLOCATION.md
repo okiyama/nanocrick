@@ -191,3 +191,7 @@ The third fix round of the disputes text (`cc/v11-text` `df5829d6`) puts `turn` 
 ## CHANGE `60..62` is used by account changes itself (19:09, 31 December)
 
 The second round of the account changes text (`cc/changes-text` `495d6b45`) puts `next_request` (`u16`) into bytes 60 and 61 of the CHANGE slot, formerly reserved, for the working reading of the payout fork (call 35: after a cut of the limit only holds approved before the cut count). The slot kind is version 24's own.
+
+## DISPUTE `36..40` goes to the cap of a dispute's credit (20:41, 31 December)
+
+Given at the fresh reading of join step 11 (call 39): what a dispute could still credit when a refund of its purchase was credited. With `32..36` (`turn`, `beside`) the range `32..40` is now full. The chargebacks text's fallback of a `u16` in these bytes is not needed: `credited_on` holds the verdict's day, by a version 23 form of `DISP-066` and `DISP-130`.
