@@ -46,7 +46,8 @@ usage:
 
 world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last eleven are
 seven payment settings, which need rules version 2 or higher, two late fee amounts, which need version 3 or
-higher, and the term of a hold and the share of purchases never cleared, which need version 4:
+higher, and the term of a hold and the share of purchases never cleared, which need version 4 or
+higher:
 ";
 
 /// The usage text. It names neither `life`, `timed-life` nor `--pause-at` (PROOF-013).
