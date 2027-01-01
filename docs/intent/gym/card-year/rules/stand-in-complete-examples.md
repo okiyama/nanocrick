@@ -874,7 +874,7 @@ With the other parameters of this file:
 | `STANDIN_DAY4_SUM = 74,999` | refused |
 | `STANDIN_DAY4_SUM = 99,999,999` | accepted |
 | `STANDIN_DAY4_SUM = 100,000,000` | refused |
-| `R = 18` | refused |
+| `R = 25` | refused |
 | `R = 19` | refused |
 | `R = 6`, `STANDIN_DAY_COUNT = 255`, `STANDIN_DAY2_COUNT = 1`, `STANDIN_DAY4_SUM = 0`, the last two handed over other than by a manifest | accepted; the values of days 2 to 4 are not read |
 

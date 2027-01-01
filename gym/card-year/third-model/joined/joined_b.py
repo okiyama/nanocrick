@@ -1,4 +1,4 @@
-"""Model B of the card year with every rules version that the design has (1 to 17, 20, 21) and a changed year, written straight
+"""Model B of the card year with every rules version that the design has (1 to 18, 20, 21) and a changed year, written straight
 down without tables of rules.
 
 It says the same rules another way than joined_a.py.  A request goes through two stations, the network and the issuer, and the first
@@ -271,7 +271,7 @@ class Year(Kept):
 
 class Model:
     def __init__(self, R=21, PRIOR_R=None, PRIOR_TAG=1, CHANGE_EPOCH=1, **given):
-        if not (1 <= R <= 17 or R in (20, 21)):
+        if not (1 <= R <= 18 or R in (20, 21)):
             raise Refused('no such version')
         assert not set(given) - set(DEFAULTS), given
         p = self.p = {**DEFAULTS, **given}
@@ -569,6 +569,8 @@ class Model:
                 self.s(h, 6, 2, le(r, 66, 2))
                 self.add(h, 8, 8, x)
                 self.s(h, 24, 4, x)
+                if R >= 18:
+                    self.s(h, 46, 2, self.numbered(le(r, 8, 8)))
         elif kind == 2:
             self.decide(r, h, x)
         elif kind == 3:
@@ -805,6 +807,10 @@ class Model:
             for h in range(1, 1 + self.A):
                 self.s(h, 36, 2, self.g(h, 4, 2))
 
+    def numbered(self, ns):
+        """The number of the day of a time: 1 for the one before the first."""
+        return ns // DAY - self.start + 2
+
     def account(self, a):
         R, h, led, days = self.R, 1 + a, self.ledger_slot(a), self.end - self.first
         base = self.g(h, 2, 2)
@@ -834,7 +840,13 @@ class Model:
             self.s(self.Y0 + a * self.Y, 48, 8, 1 | (self.S - 1) // DAY << 32)
         if self.on:
             self.divide(a, h, led, *was)
+        # version 18: an account that no step has met yet takes part from the middle one of three days: that on
+        # which the window begins, that which its message states and the last of the window; when the step is over it is entered under it
+        three = self.numbered(self.g(0, 8, 8)), self.g(h, 46, 2), self.numbered(self.S - 1)
+        self.met = (self.g(led, 30, 2) or sorted(three)[1]) if R >= 18 else 0
         self.days(a, h, led)
+        if R >= 18 and self.g(h, 0, 1) and not self.g(led, 30, 2):
+            self.s(led, 30, 2, sorted(three)[1])
         self.s(h, 8, 8, self.g(h, 24, 4) - self.g(led, 0, 8, True) - self.g(led, 8, 8, True) - self.stuck(a, self.end))
         if days and 6 <= R < 17:
             self.s(h, 32, 4, 0)
@@ -1714,7 +1726,7 @@ class Model:
                     self.run_to(a, d)
                     self.finish(a, z, 5, k.disputed, d, d)
             self.asked_for(a, led, d)
-            if c < self.C and self.g(h, 0, 2) == 1 | calendar(d).day << 8:
+            if c < self.C and self.g(h, 0, 2) == 1 | calendar(d).day << 8 and d - self.start > self.met - 2:
                 self.cycle_close(a, d, self.end)
         self.run_to(a, self.end - 1)
 
@@ -1751,7 +1763,7 @@ class Model:
         file, v = self.file_of(a), self.g(led, 24, 2)
         book = self.book(a) if file else None
         for q in days:
-            if not is_open:
+            if not is_open or q - self.start < self.met - 2:
                 self.write_day(a, q, SHUT, 0)
                 continue
             early = self.S != (q + 1) * DAY

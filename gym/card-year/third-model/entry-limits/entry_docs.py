@@ -27,7 +27,7 @@ documents, told, WORDS, comma = twelve.documents, twelve.told, twelve.WORDS, twe
 NEW = {'RULES-ENTRY': (1, 64), 'ENGINE-OPS': (421, 431), 'ENGINE-TICK': (271, 271), 'ENGINE-SETTLE': (301, 304), 'ENGINE-RUN': (491, 495),
        'WORLD': (1671, 1705), 'PROOF': (2391, 2439)}
 NEXT = {'ENGINE-OPS': 451, 'ENGINE-SETTLE': 321, 'ENGINE-RUN': 511, 'WORLD': 1771, 'PROOF': 2471}    # where the block of the next version begins
-ENDS = r'`R` is (6|10|12|17) to 19|`R` is 19 or lower|manifest is 1[27] to 19'
+ENDS = r'`R` is (6|10|12|17) to 19|`R` is 18 or 19|`R` is 19 or lower|manifest is 1[27] to 19'
 D, S, E = 'rules/entry-limits-design.md', 'rules/entry-limits-specs.md', 'rules/entry-limits-examples.md'
 G, W_, P, R = 'engine/engine-design.md', 'world/world-design.md', 'proof/proof-design.md', 'rules/rules-design.md'
 Q = 'decisions/entry-limits.md'
@@ -203,7 +203,7 @@ def facts():
                           (r'by rule: (E\d+), and one charge above', 'A hold that ends'), (r'for as long as he goes on \((E\d+)\)', 'What a stranger still')):
         says(P, pattern, *named(word))
     # ---- lists
-    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, (\d+), 21\]', 19, 20)
+    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, (\d+), 21\]', 20, 20)
     says(G, r'PRESENTATION_VIRTUAL_CARD: u8 = (\w+);', '0x%x' % A.MARK)
     says(G, r'pub fn entry_points\(&self\) -> u8;\s+// (\d+)', 39)
     house = [int(x) for x in re.findall(r'^\| HR-E(\d+) \|', documents()[D], re.M)]
@@ -224,7 +224,7 @@ def facts():
     asks = sum(1 for r in recs if r[22] == 1 and u(r, 20, 2) == 2)
     says(W_, r'it has ([\d,]+) records with ([\d,]+) requests, (\d+) of them by thieves, and (\d+) requests get code 11', comma(len(recs)), comma(asks), n['requests_stolen'], fl['codes']['code 11'])
     added = sum(len(l) for _, l in w.additions(w.limited, n))
-    says(W_, r'the lines of version 17, and (\w+) more, so that[^\n]*? The five run parameters stand directly after `(\w+)`[^\n]*?, the five settings directly after `(\w+)`',
+    says(W_, r'the lines of version 18, and (\w+) more, so that[^\n]*? The five run parameters stand directly after `(\w+)`[^\n]*?, the five settings directly after `(\w+)`',
          WORDS[added], *[a for a, _ in w.additions(w.limited, n)][:2])
     says(W_, r'\*\*Version 20 additions\.\*\* (\w+) lines more', WORDS[added].capitalize())
     says(W_, r'a version 20 manifest (\w+) more', WORDS[added])
@@ -235,7 +235,7 @@ def facts():
     says(W_, r'version 20 the kinds (\d+) to (\d+)', min(w.KINDS), max(w.KINDS))
     rows = len(re.findall(r'^\| \d+ \| `\w+` \|', documents()[W_], re.M))
     says(W_, r'MUTATION_KINDS: \[&str; (\d+)\]', rows)
-    says(W_, r'the first (\d+) for 17, the first (\d+) for 20', rows - 9 - len(w.KINDS), rows - 9)    # nine are of version 21
+    says(W_, r'the first (\d+) for 18, the first (\d+) for 20', rows - 9 - len(w.KINDS), rows - 9)    # nine are of version 21
     for k, name in w.KINDS.items():
         says(W_, r'\| %d \| `(\w+)` \|' % k, name)
     says(W_, r'\| 190 \|[^\n]*?\| (\d+) copies of both legs', w.FLOOD)
@@ -244,7 +244,7 @@ def facts():
     late, marked, asked_, bare = w.reach(w.limited, 1)
     says(W_, r'Of its (\d+) targets in `limited`, (\d+) are clearings of marked approvals', late, marked)
     says(W_, r'Of its ([\d,]+) targets ([\d,]+) are claimed', comma(asked_), comma(bare))
-    says(P, r'each of the (\w+) that version 17 does not have, applied three', WORDS[len(w.KINDS)])
+    says(P, r'each of the (\w+) that version 18 does not have, applied three', WORDS[len(w.KINDS)])
     # ---- the proof
     streams = [n for n in titles if n not in ex.SPECIAL]
     older = [n for n in streams if ex.stream(ex.named(n))[0]['R'] == 12]
@@ -356,7 +356,7 @@ def requirements():
     says('040', r'other than bytes (\d+) to (\d+) and (\d+) to (\d+) of an AUTH slot', 32, 45, 48, 63)
     says('041', r'and bytes (\d+) and (\d+) to (\d+) of AUTH slots', 39, 56, 59)
     says('042', r'has kind (\d) and at most ([\d,]+), and bit (\d) of', 0, comma(A.MOST), 7)
-    says('051', r'zero but for byte (\d+) of every AUTH slot and the bytes that `PAYOUT-076` leaves out, so that (\d+) to (\d+) are the reserved', 39, 46, 47)
+    says('051', r'zero but for byte (\d+) of every AUTH slot and the bytes that `PAYOUT-076` leaves out, so that an AUTH slot has no reserved byte', 39)
     says('058', r'when an accepted `AUTH_DECIDE` record is (out of reach), the card year shall change (no) byte', 'out of reach', 'no' if play((A.WINDOW, 1, 5))[1] == ['dropped'] else 'some')
     says('059', r'`n <= network_next \+ (\d+)`', A.WINDOW - 1)
     assert play((A.WINDOW - 1, 1, 5))[1] == ['code 1'] and play((A.WINDOW, 1, 1))[1] == ['unlogged']

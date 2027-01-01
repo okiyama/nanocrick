@@ -35,7 +35,7 @@ def reader(cell):
         return lambda k: k.refund(0, num(m[1]), None, num(m[2]))
     if m := re.fullmatch(f'`RATE_OFFER` account 0, (?:promotional at {n}|deferred), least {n}, window {n}, further {n}', cell):
         return lambda k: k.offer(0, 1 if m[1] else 2, num(m[1] or '0'), *(num(m[i]) for i in (2, 3, 4)))
-    if m := re.fullmatch(f'`DISPUTE_CLAIM` account 0, dispute {n} about request {n}, {n}, posted on (1|2|5) January, statement ([01])(?:, reason ([1-4]))?', cell):
+    if m := re.fullmatch(f'`DISPUTE_CLAIM` account 0, dispute {n} about request {n}, {n}, posted on (1|2|5|10) January, statement ([01])(?:, reason ([1-4]))?', cell):
         return lambda k: k.claim(0, num(m[1]), num(m[2]), num(m[3]), num(m[4]), num(m[5]), reason=num(m[6] or '3'))
     if m := re.fullmatch(f'`DISPUTE_VERDICT` account 0, dispute {n}, (for|against) the cardholder, {n}', cell):
         return lambda k: k.verdict(0, num(m[1]), num(m[3]), 1 + (m[2] == 'against'))
@@ -78,7 +78,7 @@ def cases(R=0):
     for sec in re.split(r'^## ', text, flags=re.M)[1:]:
         for ex in re.split(r'^### ', sec, flags=re.M)[1:]:
             name = ex.split('. ')[0]
-            if not re.fullmatch(r'[MWTUX]\d+|(CD|PB|RO)\d+', name):
+            if not re.fullmatch(r'[MWTUX]\d+|(CD|PB|RO|OA)\d+', name):
                 continue
             run = re.search(r'^Run: (.*)$', ex, re.M)
             par = {} if run else dict(COMMON)
@@ -95,7 +95,7 @@ def cases(R=0):
                     asks = what.startswith('request')
                     rows.append((when, reader(what), OUTCOMES[outcome], *[DEAD if outcome == 'refused' else DROPPED] * asks))
             out[name] = (par, gap and gap.groups(), rows)
-    assert len(out) == 73, sorted(out)
+    assert len(out) == 79, sorted(out)
     return out
 
 
@@ -114,9 +114,9 @@ def main(cmd=''):
             bad += len(silent)
             print('model', which, n, 'values raised by one;', len(silent), 'not noticed', silent)
         return not bad
-    for R in 0, 20, 21:
+    for R in 0, 18, 20, 21:
         for which, make in makes:
-            got = {name: c.play(make, case) for name, case in cases(R).items() if not R or 'N' in case[0]}
+            got = {name: c.play(make, case) for name, case in cases(R).items() if not R or 'N' in case[0] and (R > 18 or name[0] in 'TU')}
             wrong = [(name, *e) for name, (_, err) in got.items() for e in err]
             print('at their own version' if not R else 'version %d' % R, 'model', which, len(got), 'examples,', sum(n for n, _ in got.values()), 'values;', len(wrong), 'differ')
             for w in wrong[:12]:

@@ -314,7 +314,7 @@ def attacks(p, tries=12):
             t += [m.table()] if r[22] == 0xFF else []
         return m, t
     m0, t0 = played(recs)
-    for kind in range(65, 80):
+    for kind in range(65, 174):
         seen, n = collections.Counter(), 0
         for i in range(400, len(recs), 7):
             out = mutated(recs, par, kind, i) if recs[i][22] == 1 else None

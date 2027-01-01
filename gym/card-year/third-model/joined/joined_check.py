@@ -1,7 +1,7 @@
 """Checks of the two joined models, joined_a.py and joined_b.py.  Standard library only.
 
 python3 joined_check.py examples [PAGE]     every example of every version on both models, by page (PAGE: the beginning of its name)
-python3 joined_check.py later               the examples of versions 11, 13 and 14 at every later version up to 20, on both models
+python3 joined_check.py later               the examples of versions 11, 13 and 14 at every later version up to 20, and those of version 18 at 20, on both models
 python3 joined_check.py cases               the cases of joined_cases.py, in which rules of several versions meet
 python3 joined_check.py raised              raises each number in the results of P24 and B19 by one, one at a time: each is noticed
 python3 joined_check.py beside [N [FIRST [R]]]   N runs of refunds beside disputes, at version R (11): the table after every day, at 11 also
@@ -28,6 +28,7 @@ import front_a, front_streams, refunds_a, refunds_streams
 import complete_a, complete_streams, tokens_a, tokens_streams
 import entry_a, entry_streams, numbers_a, numbers_streams
 import pay_a, pay_streams
+import openings_a, openings_streams
 
 MODELS = {'A': lambda par: joined_a.Model(**par), 'B': lambda par: joined_b.Model(**par)}
 # the two with held money taken as 0
@@ -47,8 +48,9 @@ FOLDERS = {
     'front-of-path': (front_streams.make, front_a, PARTS + REFUNDS + INTEREST),
     'tokens': (tokens_streams.make, tokens_a, PARTS + REFUNDS + INTEREST),
     'stand-in-complete': (complete_streams.make, complete_a, PARTS + REFUNDS + INTEREST + PLACES + ['APPROVAL.presentation']),
-    'entry-limits': (entry_streams.make, entry_a, PARTS + REFUNDS + INTEREST + BLOCKS + PLACES),
+    'entry-limits': (entry_streams.make, entry_a, PARTS + REFUNDS + INTEREST + BLOCKS + PLACES + ['AUTH.stated_day', 'LEDGER.opening_day']),
     'payments': (pay_streams.make, pay_a, COUNTED + REFUNDS + ['APPROVAL.presentation']),
+    'openings': (openings_streams.make, openings_a, COUNTED + REFUNDS + INTEREST + PLACES + ['APPROVAL.presentation']),
     'card-numbers': (numbers_streams.make, numbers_a, None)}          # nor has it the give-back and the reach of version 20: dead letters and file alone
 
 
@@ -65,23 +67,42 @@ def examples(page=''):
     return ok
 
 
+def opened_before(make):
+    """A model that takes each opening of the first day as one of the day before."""
+    def made(par):
+        m, start = make(par), joined_a.Model(**par).START_DAY * joined_a.DAY_NS
+        push = m.push
+
+        def earlier(r):
+            r = bytes(r)
+            if r[22] == 1 and r[20:22] == b'\1\0' and start <= int.from_bytes(r[8:16], 'little') < start + joined_a.DAY_NS:
+                r = joined_a.seal(r[:8] + (start - 1).to_bytes(8, 'little') + r[16:])
+            return push(r)
+        m.push = earlier
+        return m
+    return made
+
+
 def later():
     """What versions 11 and 13 to 16 say beside the versions that came after them.  From version 14 on an account has places for payouts
     after those for disputes: a claim of E58 that names a slot past the last one then names a payout's, and the table of E61 is longer.  From version 15 on a payment stands in a place,
     the table is longer again (CX1, CX4, CX5), and what it brings beyond what was owed gives no room: the examples of versions 13 and
-    14 are played with held money taken as 0, and then hold as printed."""
+    14 are played with held money taken as 0, and then hold as printed.  The pages of version 11 open their account on 1 January, which is its
+    cycle day: from 18 on it has no statement of that day, so there the opening states the day before.  T29 compares whole tables, which have the two days of version 18."""
     ok = True
-    for name, versions in (('disputes-examples.md', (12, 13, 14, 15, 16, 17, 20)), ('disputes-refunds-examples.md', (12, 13, 14, 15, 16, 17, 20)),
-                           ('approval-kinds-examples.md', (14, 15, 16, 17, 20)), ('credit-balance-examples.md', (15, 16, 17, 20)),
-                           ('payments-examples.md', (16, 17, 20)), ('second-rate-examples.md', (17, 20))):
+    for name, versions in (('disputes-examples.md', (12, 13, 14, 15, 16, 17, 18, 20)), ('disputes-refunds-examples.md', (12, 13, 14, 15, 16, 17, 18, 20)),
+                           ('approval-kinds-examples.md', (14, 15, 16, 17, 18, 20)), ('credit-balance-examples.md', (15, 16, 17, 18, 20)),
+                           ('payments-examples.md', (16, 17, 18, 20)), ('second-rate-examples.md', (17, 18, 20)),
+                           ('account-openings-examples.md', (20,))):
         own = ex.PAGES[name][0]
         for R in versions:
             for model, make in MODELS.items():
                 if R >= 15 and own in (13, 14):
                     make = lambda par, model=model: FREE[model](**par)
-                got = ex.play(name, lambda par: make({**par, 'R': R if par['R'] == own else par['R']}))
+                at = (lambda make: lambda par: make({**par, 'R': R if par['R'] == own else par['R']}))(make)
+                got = ex.play(name, opened_before(at) if R >= 18 and own == 11 else at)
                 bad = [g for g in got if g[2]]
-                longer = {'disputes-examples.md': ['E58', 'E61'] * (R >= 14), 'credit-balance-examples.md': ['CX1', 'CX4', 'CX5']}
+                longer = {'disputes-examples.md': ['E58', 'E61'] * (R >= 14), 'credit-balance-examples.md': ['CX1', 'CX4', 'CX5'], 'second-rate-examples.md': ['T29'] * (R >= 18)}
                 ok &= [g[0].split(':')[0] for g in bad] == longer.get(name, [])
                 print('%-30s at version %d, model %s: %d of %d, %d values' % (name, R, model, len(got) - len(bad), len(got), sum(g[1] for g in got)), *bad[:2], flush=True)
     return ok
@@ -165,7 +186,7 @@ def table(m): return bytes(m.t) if hasattr(m, 't') else m.table()
 
 def as_sent(records, name):
     """Output records; those of version 17's own streams without the presentation that was added to them, and its checksum."""
-    return [r[:40] + r[44:84] + r[96:] if name in ('stand-in-complete', 'payments') else r for r in map(bytes, records)]
+    return [r[:40] + r[44:84] + r[96:] if name in ('stand-in-complete', 'payments', 'openings') else r for r in map(bytes, records)]
 
 
 def newer(r):
@@ -186,7 +207,7 @@ def compare(n=20, first=0, folder=''):
             a, b, beside = joined_a.Model(**par), joined_b.Model(**par), True
             alike = FREE['A'](**par) if par['R'] >= 15 and name != 'payments' else a         # those folders hold no money
             for i, own in enumerate(map(bytes, recs)):
-                r = ex.chip(own) if name in ('stand-in-complete', 'payments') and par['R'] >= 10 else own
+                r = ex.chip(own) if name in ('stand-in-complete', 'payments', 'openings') and par['R'] >= 10 else own
                 r = ex.at_its_place(a, r) if par['R'] >= 15 and name != 'payments' else r
                 had = alike is not a and own[20:22] == b'\5\0' and table(a)
                 a.push(r)

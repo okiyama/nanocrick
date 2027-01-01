@@ -30,7 +30,7 @@ Their signatures and types are in §11. Four principles shape them:
 
 All data is synthetic. Every number in the parameter tables is the card year's own configuration value, not a statistic about real cardholders, and no real bank, network, merchant or brand appears. The stream carries no card number: an account is its index. Where a later area adds card numbers, they begin with 9.
 
-**Nineteen rules versions.** The rules leaf defines version 1, with authorizations, one full clearing per approval and statements, version 2, which adds cardholder payments, version 3, which adds the late fee and credits an overtaken payment whose number is at most five below the highest, version 4, in which a hold expires when its term has run out, version 5, in which a record can limit the number of requests of an account in a cycle, version 6, in which the network answers a request whose issuer is late and tells it afterwards by an advice, version 7, in which a purchase can be cleared in parts and taken back, version 8, in which a balance that is not paid in full bears interest, version 9, in which a merchant can send money back, version 10, in which a request says how the card was presented and can be forged, version 11, in which a cardholder can say that a charge is wrong, version 12, in which it can carry a token or a virtual card number, version 13, in which a request can be an estimate and a later one extend it, version 14, in which a credit balance is paid out and a merchant can take a refund back, version 15, in which each payment has a slot and can come back, version 16, in which an account can have an offer with a balance and a rate of its own, version 17, in which an issuer's answer that comes late is a record, version 20, in which a request without proof meets limits of its entry method, and version 21, in which a request names a number and no account (`rules-design.md` §1). No version has the number 18 or 19. A stream is made for one of them, and its manifest names it in the line `rules_version`. The set `slice`, January 2028, is a version 1 world, the set `year` a version 2 world, the set `fees` a version 3 world, the set `expiry` a version 4 world, the set `limits` a version 5 world, the set `standin` a version 6 world, the set `parts` a version 7 world, the set `interest` a version 8 world, the set `refunds` a version 9 world, the set `presented` a version 10 world, the set `credentialed` a version 12 world, the set `stays` a version 13 world, the set `offers` a version 16 world, the set `standin-days` a version 17 world, the set `limited` a version 20 world and the set `resolved` a version 21 world (§29.2). Everything here holds for all unless it names a version. Each version contains the ones before it: "version 2" as a mark means `rules_version` 2 or a higher one that this program knows, and "version 3" to "version 21" likewise; where one version alone is meant the text writes `rules_version = 2`.
+**Twenty rules versions.** The rules leaf defines version 1, with authorizations, one full clearing per approval and statements, version 2, which adds cardholder payments, version 3, which adds the late fee and credits an overtaken payment whose number is at most five below the highest, version 4, in which a hold expires when its term has run out, version 5, in which a record can limit the number of requests of an account in a cycle, version 6, in which the network answers a request whose issuer is late and tells it afterwards by an advice, version 7, in which a purchase can be cleared in parts and taken back, version 8, in which a balance that is not paid in full bears interest, version 9, in which a merchant can send money back, version 10, in which a request says how the card was presented and can be forged, version 11, in which a cardholder can say that a charge is wrong, version 12, in which it can carry a token or a virtual card number, version 13, in which a request can be an estimate and a later one extend it, version 14, in which a credit balance is paid out and a merchant can take a refund back, version 15, in which each payment has a slot and can come back, version 16, in which an account can have an offer with a balance and a rate of its own, version 17, in which an issuer's answer that comes late is a record, version 18, in which an account can open on any day of the year, version 20, in which a request without proof meets limits of its entry method, and version 21, in which a request names a number and no account (`rules-design.md` §1). No version has the number 19. A stream is made for one of them, and its manifest names it in the line `rules_version`. The set `slice`, January 2028, is a version 1 world, the set `year` a version 2 world, the set `fees` a version 3 world, the set `expiry` a version 4 world, the set `limits` a version 5 world, the set `standin` a version 6 world, the set `parts` a version 7 world, the set `interest` a version 8 world, the set `refunds` a version 9 world, the set `presented` a version 10 world, the set `credentialed` a version 12 world, the set `stays` a version 13 world, the set `offers` a version 16 world, the set `standin-days` a version 17 world, the set `openings` a version 18 world, the set `limited` a version 20 world and the set `resolved` a version 21 world (§29.2). Everything here holds for all unless it names a version. Each version contains the ones before it: "version 2" as a mark means `rules_version` 2 or a higher one that this program knows, and "version 3" to "version 21" likewise; where one version alone is meant the text writes `rules_version = 2`.
 
 **Version 3 adds parameters and no events.** Its streams have the record kinds of version 2. What the generator adds is two lines in the manifest, the amounts of the fee (§2.5). The fee reaches the stream through the reference model in two ways: through the statements that cardholders pay from (§4.6), and through the open-to-buy, which it lowers, so that a purchase can be declined and then has no clearing (§4.4). No payment that the generator writes is overtaken (§4.6), so the second addition of version 3 shows in mutated and hand-made streams alone (§8.3). Section 10 lists what later areas add.
 
@@ -71,7 +71,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 | Term | Meaning |
 |---|---|
 | Request | An authorization request: one `AUTH_DECIDE` leg and one `AUTH_RECORD` leg |
-| Version 1 stream, version 2 stream, version 3 stream, version 4 stream, version 5 stream, version 6 stream, version 7 stream, version 8 stream, version 9 stream, version 10 stream, version 11 stream, version 12 stream, version 16 stream, version 17 stream, version 20 stream, version 21 stream | A stream whose manifest has `rules_version` 1; 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21; 11, 12, 13, 14, 15, 16, 17, 20 or 21; 12, 13, 14, 15, 16, 17, 20 or 21; 16, 17, 20 or 21; 17, 20 or 21; 20 or 21; 21. *Version 1 parameters* to *version 21 parameters* are those of such a stream |
+| Version 1 stream, version 2 stream, version 3 stream, version 4 stream, version 5 stream, version 6 stream, version 7 stream, version 8 stream, version 9 stream, version 10 stream, version 11 stream, version 12 stream, version 16 stream, version 17 stream, version 20 stream, version 21 stream | A stream whose manifest has `rules_version` 1; 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21; 12, 13, 14, 15, 16, 17, 18, 20 or 21; 16, 17, 18, 20 or 21; 17, 18, 20 or 21; 20 or 21; 21. *Version 1 parameters* to *version 21 parameters* are those of such a stream |
 | Payment | A message of one `PAYMENT` leg. Only a version 2 stream has payments |
 | Payment number | The number of a payment among its account's payments of the whole run: 0, 1, 2, … in stream order |
 | Limit | Short for a request limit, or for a message of one `LIMIT_SET` leg, which sets one. The *credit limit* is always called so. Only a version 5 stream has limits |
@@ -93,7 +93,7 @@ Message, leg and window are used as in `rules-design.md` §1.1, and the record k
 
 ## 2. Parameters
 
-`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. One of the things it holds is the rules version, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21: the rules leaf's run parameter `R` and the manifest's line `rules_version`. It is set explicitly and follows from no other setting. Each named set below has its own, version 2 needs the payment settings of §2.4, which version 1 refuses, version 3 also the fee amounts of §2.5, which versions 1 and 2 refuse, version 4 also the settings of §2.6, which every lower version refuses, version 5 also those of §2.7, which every lower version refuses, version 6 also those of §2.8, which every lower version refuses, version 7 also those of §15.1, which every lower version refuses, version 8 also those of §16.1, which every lower version refuses, version 9 also those of §17.1, which every lower version refuses, and version 10 also those of §18.1, which every other version refuses. A stream's bytes also depend on the program, for which the generator's version stands (§3.4).
+`WorldParams` holds everything the stream depends on. There is no other input: no environment variable, clock, host name, locale or thread count reaches the stream. One of the things it holds is the rules version, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21: the rules leaf's run parameter `R` and the manifest's line `rules_version`. It is set explicitly and follows from no other setting. Each named set below has its own, version 2 needs the payment settings of §2.4, which version 1 refuses, version 3 also the fee amounts of §2.5, which versions 1 and 2 refuse, version 4 also the settings of §2.6, which every lower version refuses, version 5 also those of §2.7, which every lower version refuses, version 6 also those of §2.8, which every lower version refuses, version 7 also those of §15.1, which every lower version refuses, version 8 also those of §16.1, which every lower version refuses, version 9 also those of §17.1, which every lower version refuses, and version 10 also those of §18.1, which every other version refuses. A stream's bytes also depend on the program, for which the generator's version stands (§3.4).
 
 ### 2.1 Scope and scale
 
@@ -169,7 +169,7 @@ A *weight table* has rows with a positive weight; `weighted` (§3.1) chooses a r
 
 ### 2.3 Refused parameters
 
-A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §2.8, §15.1, §16.1, §17.1, §18.1, §19.1, §20.1, §21.1, §22.1, §23.1, §24.1, §25.1, §28.1 or §29.1 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. So is a rules version other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, whose message names `rules_version`. All are found from the parameters alone, before anything is read from disk. The rules version is checked first. Every parameter's own range follows, in the order of the parameter lines (§6.1). The rules that join two parameters come next, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
+A value outside the accepted ones is a usage error (exit 64) that names the parameter in whose row of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §2.8, §15.1, §16.1, §17.1, §18.1, §19.1, §20.1, §21.1, §22.1, §23.1, §24.1, §25.1, §28.1 or §29.1 the broken bound stands. So is a `slot_count` above the rules leaf's limit (§5.2), whose message names `slot_count`, `accounts` and `approvals_per_account`. So is a rules version other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, whose message names `rules_version`. All are found from the parameters alone, before anything is read from disk. The rules version is checked first. Every parameter's own range follows, in the order of the parameter lines (§6.1). The rules that join two parameters come next, in the order of the rows that state them, and the limit on `slot_count` comes last. The first broken rule decides the refusal. An `approvals_per_account` that is too small for the busiest account is refused after the pre-pass (§4.4). Parameters are never adjusted silently, and §5.4 gives the order in which refusals are decided.
 
 ### 2.4 Cardholder payments
 
@@ -212,7 +212,7 @@ Version 3 parameters have both of these settings beside those of §2.4, and no o
 | `late_fee_first` | 3,000 | `0 … 65,535` | Late fee in cents when the account was charged none in the six cycles before |
 | `late_fee_repeat` | 4,100 | `0 … 65,535` | Late fee in cents when it was |
 
-The defaults are those of the rules leaf (`rules-design.md` §2.1). No rule joins the two: the repeat amount may be the smaller, and 0 is accepted. `set_rules_version` adds the defaults when it makes version 3 of parameters without the amounts, so a request for version 3 that starts from a set of version 1 or 2 and names no amount runs with the defaults. The set `fees` keeps its own. It removes the amounts when it makes version 1 or 2, and keeps them when it makes version 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21. The manifest always states both (§6.1); a text of version 3 that lacks one is refused and not completed.
+The defaults are those of the rules leaf (`rules-design.md` §2.1). No rule joins the two: the repeat amount may be the smaller, and 0 is accepted. `set_rules_version` adds the defaults when it makes version 3 of parameters without the amounts, so a request for version 3 that starts from a set of version 1 or 2 and names no amount runs with the defaults. The set `fees` keeps its own. It removes the amounts when it makes version 1 or 2, and keeps them when it makes version 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21. The manifest always states both (§6.1); a text of version 3 that lacks one is refused and not completed.
 
 **The set `fees`** is `slice` with `rules_version = 3`, the settings of §2.4 at their defaults, and these changes: `accounts = 48`, `start_date = 2028-06-01`, `end_date = 2029-05-31`, `settlement_period_s = 86400`, `approvals_per_account = 128`, `limit_bands` (1, 2,000,000, 4,000,000), `activity_classes` (1, 50), (1, 200), `burst_permille = 0`, `payer_classes` (`full`, 4), (`minimum`, 4), (`part`, 1), (`short`, 1), (`late`, 1), (`stop`, 2), (`over`, 1), `payment_stop_max = 2`, `payment_edge_permille = 250`, `late_fee_first = 2000` and `late_fee_repeat = 2900`.
 
@@ -249,7 +249,7 @@ Version 4 parameters have both of these settings beside those of §2.4 and §2.5
 | `hold_days` | 7 | `1 … 3,660`, and at least the number of `clearing_lag_weights` | Days after which a hold without a clearing expires |
 | `uncleared_permille` | 10 | `0 … 1000` | Approved purchases per 1,000 for which no clearing is ever submitted |
 
-The default of `hold_days` is that of the rules leaf (`../rules/approval-life-design.md` §3). `set_rules_version` adds both defaults when it makes version 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 of parameters without the settings (`NC-GYM-CARD-WORLD-370`), changes nothing at version 4 (`NC-GYM-CARD-WORLD-371`), and removes the settings when it makes a lower version (`NC-GYM-CARD-WORLD-372`, `NC-GYM-CARD-WORLD-373`). Values outside the table are refused (`NC-GYM-CARD-WORLD-375`, `NC-GYM-CARD-WORLD-376`), and those on its bounds are not (`NC-GYM-CARD-WORLD-377`). The manifest always states both (§6.1); a text of version 4 that lacks one is refused and not completed.
+The default of `hold_days` is that of the rules leaf (`../rules/approval-life-design.md` §3). `set_rules_version` adds both defaults when it makes version 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 of parameters without the settings (`NC-GYM-CARD-WORLD-370`), changes nothing at version 4 (`NC-GYM-CARD-WORLD-371`), and removes the settings when it makes a lower version (`NC-GYM-CARD-WORLD-372`, `NC-GYM-CARD-WORLD-373`). Values outside the table are refused (`NC-GYM-CARD-WORLD-375`, `NC-GYM-CARD-WORLD-376`), and those on its bounds are not (`NC-GYM-CARD-WORLD-377`). The manifest always states both (§6.1); a text of version 4 that lacks one is refused and not completed.
 
 **Why the lag may not exceed the term.** A clearing with a lag of `L` days is stamped on the `L`-th day after its request and is posted at the latest by the step at the end of that day. A hold is confirmed after the midnight that begins the request's day, so with a term of `H` days it expires at the earliest at the end of the `H`-th day after it. With `L <= H` the clearing is posted no later than by that same step, which posts before it expires (`../rules/approval-life-design.md` §5). A prompt clearing comes within 86,400 seconds, hence at the latest on the day after the request, and is in time for every term. So in a well-formed stream every clearing of an approval by the issuer finds its hold, and a stream from `generate` has no approval with a flag at versions 1 to 5 (`NC-GYM-CARD-WORLD-403`). In a version 6 stream the clearing of an approval by the network can come before the advice. It finds no hold then, and the approval is flagged `NO_APPROVAL` (§4.8). From version 7 on a part of it can as well (§15.2).
 
@@ -276,7 +276,7 @@ As for `fees`, a change that makes the set miss the floor changes the set's valu
 
 ### 2.7 Request limits
 
-Version 5 parameters, those of versions 6 to 17, 20 and 21 among them, have these five settings beside those of §2.4 to §2.6, and no other parameters have one (`NC-GYM-CARD-WORLD-409`). None is a run parameter: the rules read a limit from its record alone.
+Version 5 parameters, those of versions 6 to 18, 20 and 21 among them, have these five settings beside those of §2.4 to §2.6, and no other parameters have one (`NC-GYM-CARD-WORLD-409`). None is a run parameter: the rules read a limit from its record alone.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -285,7 +285,7 @@ Version 5 parameters, those of versions 6 to 17, 20 and 21 among them, have thes
 | `request_limit_first_day` | 14 | `0 … 3,660` | Days from `start_date` to the first day on which a limit can be set |
 | `request_limit_spread_days` | 14 | `1 … 366` | Number of days, from that one on, over which the limits are spread |
 
-`set_rules_version` adds the defaults when it makes version 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 of parameters without the settings (`NC-GYM-CARD-WORLD-406`), changes nothing at version 5 (`NC-GYM-CARD-WORLD-407`) and removes the settings when it makes a lower version (`NC-GYM-CARD-WORLD-408`). Values outside the table are refused (`NC-GYM-CARD-WORLD-410`, `NC-GYM-CARD-WORLD-411`), and those on its bounds are not (`NC-GYM-CARD-WORLD-412`). A first day beyond the range is accepted: no limit is then written. The manifest always states all five (§6.1); a text of version 5 that lacks one is refused and not completed.
+`set_rules_version` adds the defaults when it makes version 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 of parameters without the settings (`NC-GYM-CARD-WORLD-406`), changes nothing at version 5 (`NC-GYM-CARD-WORLD-407`) and removes the settings when it makes a lower version (`NC-GYM-CARD-WORLD-408`). Values outside the table are refused (`NC-GYM-CARD-WORLD-410`, `NC-GYM-CARD-WORLD-411`), and those on its bounds are not (`NC-GYM-CARD-WORLD-412`). A first day beyond the range is accepted: no limit is then written. The manifest always states all five (§6.1); a text of version 5 that lacks one is refused and not completed.
 
 **The set `limits`** is `slice` with `rules_version = 5`, the settings of §2.4 to §2.6 at their defaults, and these changes (`NC-GYM-CARD-WORLD-405`): `accounts = 24`, `end_date = 2028-12-31`, `settlement_period_s = 86400`, `limit_bands` (1, 300,000, 900,000), `activity_classes` (1, 200), (1, 600), `burst_size_max = 8`, `payer_classes` (`full`, 4), (`minimum`, 3), (`part`, 1), (`short`, 1), (`late`, 2), (`stop`, 1), `payment_stop_max = 4`, `payment_edge_permille = 250`, `uncleared_permille = 50`, `request_limit_permille = 700`, `request_limit_min = 4`, `request_limit_max = 12`, `request_limit_first_day = 213` and `request_limit_spread_days = 28`.
 
@@ -311,7 +311,7 @@ As for the other sets, a change that makes the set miss the floor changes the se
 
 ### 2.8 Stand-in
 
-Version 6 parameters, those of versions 7 to 17, 20 and 21 among them, have these ten settings beside those of §2.4 to §2.7, and no other parameters have one (`NC-GYM-CARD-WORLD-469`). The first four are run parameters of the rules (`../rules/stand-in-design.md` §2). The other six say how issuers behave, and the rules know nothing of them.
+Version 6 parameters, those of versions 7 to 18, 20 and 21 among them, have these ten settings beside those of §2.4 to §2.7, and no other parameters have one (`NC-GYM-CARD-WORLD-469`). The first four are run parameters of the rules (`../rules/stand-in-design.md` §2). The other six say how issuers behave, and the rules know nothing of them.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -326,7 +326,7 @@ Version 6 parameters, those of versions 7 to 17, 20 and 21 among them, have thes
 | `outage_max_s` | 14,400 | `1 … 86,400` | Greatest length of a silence, in seconds |
 | `advice_delay_max_s` | 3,600 | `1 … 2,592,000` | Greatest time from the moment the issuer can be told to the advice, in seconds |
 
-`set_rules_version` adds the defaults when it makes version 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 of parameters without the settings (`NC-GYM-CARD-WORLD-466`), changes nothing at version 6 (`NC-GYM-CARD-WORLD-467`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-468`). Values outside the table are refused (`NC-GYM-CARD-WORLD-470`), and those on its bounds are not (`NC-GYM-CARD-WORLD-471`). No rule joins two of the settings: with a slow answer shorter than the timer and no silence nothing is late, and that is accepted. The manifest always states all ten (§6.1).
+`set_rules_version` adds the defaults when it makes version 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 of parameters without the settings (`NC-GYM-CARD-WORLD-466`), changes nothing at version 6 (`NC-GYM-CARD-WORLD-467`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-468`). Values outside the table are refused (`NC-GYM-CARD-WORLD-470`), and those on its bounds are not (`NC-GYM-CARD-WORLD-471`). No rule joins two of the settings: with a slow answer shorter than the timer and no silence nothing is late, and that is accepted. The manifest always states all ten (§6.1).
 
 **The set `standin`** is `limits` with `rules_version = 6`, the settings above at their defaults, and these changes (`NC-GYM-CARD-WORLD-465`): `accounts = 16`, `end_date = 2028-03-15`, `settlement_period_s = 43200`, `limit_bands` (1, 100,000, 300,000), `cycle_day_min = 5`, `cycle_day_max = 8`, `activity_classes` (1, 700), (1, 1,500), `burst_permille = 30`, `burst_size_min = 2`, `burst_size_max = 8`, `uncleared_permille = 150`, `request_limit_permille = 500`, `request_limit_min = 12`, `request_limit_max = 40`, `request_limit_first_day = 14`, `request_limit_spread_days = 28`, `standin_max_amount = 15000`, `standin_day_sum = 20000`, `standin_day_count = 2`, `answer_slow_permille = 30`, `outage_permille = 400`, `outage_max_s = 86400` and `advice_delay_max_s = 259200`.
 
@@ -450,7 +450,7 @@ The first three are version 1 streams. A program that changes one of them has ch
 
 ### 4.1 Accounts
 
-Account `a` (`0 … A−1`) has a credit limit, a cycle day and an activity class. All accounts are open before the range starts and stay open.
+Account `a` (`0 … A−1`) has a credit limit, a cycle day and an activity class. All accounts are open before the range starts and stay open; in a world of version 18 or higher some can open during the range (§26.2).
 
 - `limit = low + limit_step · below((high − low) / limit_step + 1)` for the drawn band.
 - `cycle_day = cycle_day_min + below(cycle_day_max − cycle_day_min + 1)`.
@@ -564,7 +564,7 @@ Each issuer is silent for all of its accounts at once, as a system that is down 
 
 ### 4.10 A year that changes its version
 
-`../rules/year-change-design.md` defines a year whose first part is applied with one rules version and whose second part with the next. The changes are those from 4 to 5 and from 5 to 6, and none leads to or from version 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21. The stream of its second run is generated from the parameters of the newer version and an epoch `E` (`NC-GYM-CARD-WORLD-559`). It begins, byte for byte, with the stream that the same parameters give at the older version, up to and including CHECKPOINT `E`, and goes on as the newer version draws it (`NC-GYM-CARD-WORLD-560`).
+`../rules/year-change-design.md` defines a year whose first part is applied with one rules version and whose second part with the next. The changes are those from 4 to 5 and from 5 to 6, and none leads to or from version 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21. The stream of its second run is generated from the parameters of the newer version and an epoch `E` (`NC-GYM-CARD-WORLD-559`). It begins, byte for byte, with the stream that the same parameters give at the older version, up to and including CHECKPOINT `E`, and goes on as the newer version draws it (`NC-GYM-CARD-WORLD-560`).
 
 **No draw moves.** Every draw is made, and has the value, that it has without a change. What only the newer version knows is left out of the first part:
 
@@ -668,7 +668,7 @@ The module makes every file operation of these steps through one internal seam, 
 | the requested one, but `ingress.bin` is missing or differs from it in length or SHA-256 | refuse, exit 65 |
 | the requested one, and `ingress.bin` matches it | do nothing and succeed |
 
-The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters, their rules version, which is 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 (§2), and this program's generator version. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. A successor manifest (§6.4) is never the requested one. The other lines are not compared: they follow from these. §7.2 says which of them `check` verifies.
+The *requested* manifest is, for `generate`, one of kind `well-formed` with the requested parameters, their rules version, which is 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 (§2), and this program's generator version. For `mutate` it is one of kind `mutated` with the base's parameters, versions and `ingress_sha256`, and the requested mutation seed, kinds and counts. A successor manifest (§6.4) is never the requested one. The other lines are not compared: they follow from these. §7.2 says which of them `check` verifies.
 
 **A directory that holds a run.** The commands `card-year generate` and `card-year mutate` do not write a stream beside the results of a run. When the directory given by `--dir` has no `ingress.manifest` that leads to a file, and holds an entry with one of the names that `card-year run --fresh` removes (`../proof/proof-design.md` §2.3), they refuse with exit 65 and the code name `CARD-E-STREAM-LOST`, and name the entry. The manifest of that run is gone, and with a second stream its savepoints and outputs would belong to nothing. The check belongs to step 3 of the order below and stands before the table above: `mutate` judges its base first, by step 2 of §8.1. A refusal changes no file but a lock file. An `ingress.manifest` leads to a file when it is a regular file or a link to one. A directory, and a link that dangles, loops, runs through a file or leads to a directory, count as no manifest. A result counts whatever the entry is, a dangling link included. `lock`, `command.lock`, `base/` and `kill-…/` do not count: a refused or unfinished command leaves the first three without a run, and a kill run holds a stream of its own. With a manifest in the directory the table decides alone: it never replaces a stream, and a repeated `generate` over a finished run succeeds and changes nothing. What `card-year run` does in a directory with results and no manifest is a rule of its own (`../proof/proof-design.md` §2.2).
 
@@ -713,19 +713,19 @@ The hash guards against accident, not against forgery: whoever changes a line an
 - a text that does not come out byte for byte when the values parsed from it are written again;
 - any `format` but 1 and 2, any of the ten lines of §6.4 under `format = 1`, the lack of one under `format = 2`, and any `kind` or `base_kind` that §6.2 does not name;
 - a parameter of §2.1, §2.2, §2.4, §2.5, §2.6, §2.7, §2.8, §15.1, §16.1, §17.1, §18.1, §19.1, §20.1, §21.1, §22.1, §23.1, §25.1, §28.1 or §29.1 outside its accepted values, or a `slot_count` limit exceeded by the parameters (§2.3);
-- a line of the version 2 additions when `rules_version` is none of 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is;
-- a line of the version 3 additions when `rules_version` is none of 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is;
-- a line of the version 4 additions when `rules_version` is none of 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is;
-- a line of the version 5 additions when `rules_version` is none of 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is;
-- a line of the version 6 additions when `rules_version` is none of 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is;
-- a line of the version 7 additions (§15.3) when `rules_version` is none of 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is;
-- a line of the version 8 additions (§16.3) when `rules_version` is none of 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is one of them;
-- a line of the version 9 additions (§17.3) when `rules_version` is none of 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is one of them, and a `refunds_most_per_account` above `refunds_per_account`;
-- a line of the version 10 additions (§18.4) when `rules_version` is none of 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is one of them, and a `requests_forged_claimed` above `requests_forged`;
-- a line of the version 12 additions (§20.4) when `rules_version` is none of 12, 13, 14, 15, 16, 17, 20 and 21, and the lack of one when it is one of them;
-- a line of the version 14 additions (§22.3) when `rules_version` is none of 14, 15, 16, 17, 20 and 21, and the lack of one when it is one of them;
-- a line of the version 16 additions (§24.3) when `rules_version` is none of 16, 17, 20 and 21, and the lack of one when it is one of them;
-- a line of the version 17 additions (§25.4) when `rules_version` is neither 17, 20 nor 21, and the lack of one when it is one of them;
+- a line of the version 2 additions when `rules_version` is none of 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is;
+- a line of the version 3 additions when `rules_version` is none of 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is;
+- a line of the version 4 additions when `rules_version` is none of 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is;
+- a line of the version 5 additions when `rules_version` is none of 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is;
+- a line of the version 6 additions when `rules_version` is none of 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is;
+- a line of the version 7 additions (§15.3) when `rules_version` is none of 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is;
+- a line of the version 8 additions (§16.3) when `rules_version` is none of 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is one of them;
+- a line of the version 9 additions (§17.3) when `rules_version` is none of 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is one of them, and a `refunds_most_per_account` above `refunds_per_account`;
+- a line of the version 10 additions (§18.4) when `rules_version` is none of 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is one of them, and a `requests_forged_claimed` above `requests_forged`;
+- a line of the version 12 additions (§20.4) when `rules_version` is none of 12, 13, 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is one of them;
+- a line of the version 14 additions (§22.3) when `rules_version` is none of 14, 15, 16, 17, 18, 20 and 21, and the lack of one when it is one of them;
+- a line of the version 16 additions (§24.3) when `rules_version` is none of 16, 17, 18, 20 and 21, and the lack of one when it is one of them;
+- a line of the version 17 additions (§25.4) when `rules_version` is neither 17, 18, 20 nor 21, and the lack of one when it is one of them;
 - a line of the version 20 additions (§28.4) when `rules_version` is neither 20 nor 21, and the lack of one when it is one of them;
 - a line of the version 21 additions (§29.4) when `rules_version` is not 21, and the lack of one when it is;
 - `mutation` and `applied` lines that no request could have produced: an unknown kind, a kind that the manifest's rules version does not have (§8.3), a count of 0, kinds out of table order or repeated, or applications that do not match the counts; and an `edit` label outside the grammar of §8.4.
@@ -790,7 +790,7 @@ identity = a2da5c64d2e904dbdb296c92de9fc20db6baf87cac294cb31644be7e5d8a37fb
 
 `statements_per_account` is `C`. The `records_…` lines count records, by kind; `records_other` is 0 except in edited streams (§8.4). `requests` and `clearings` count messages. A request is expected approved or expected declined, never both.
 
-**Version 2 additions.** A version 2 manifest has `rules_version` 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 and ten further lines at three places. With the default settings of §2.4 the first seven, directly after `prompt_max_s`, are:
+**Version 2 additions.** A version 2 manifest has `rules_version` 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 and ten further lines at three places. With the default settings of §2.4 the first seven, directly after `prompt_max_s`, are:
 
 ```
 payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5
@@ -804,7 +804,7 @@ payment_edge_permille = 100
 
 `records_payment`, the number of `PAYMENT` records, stands directly after `records_clearing`. `payments`, the number of payments written, and `payments_beyond_range` stand directly after `clearings_beyond_range`, in this order.
 
-**Version 3 additions.** A version 3 manifest has `rules_version` 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the ten lines of version 2, and two more directly after `payment_edge_permille`. With the default amounts they are:
+**Version 3 additions.** A version 3 manifest has `rules_version` 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the ten lines of version 2, and two more directly after `payment_edge_permille`. With the default amounts they are:
 
 ```
 late_fee_first = 3000
@@ -813,7 +813,7 @@ late_fee_repeat = 4100
 
 They are parameter lines like those before them, so they stand among the refusals of §2.3 in this order, and two streams that differ in an amount alone have different manifests, identities and run tags. There is no count of fees: the generator does not know them, and no line promises how many a run will charge.
 
-**Version 4 additions.** A version 4 manifest has `rules_version` 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the twelve lines of versions 2 and 3, and three more. Two are parameter lines, directly after `late_fee_repeat` (`NC-GYM-CARD-WORLD-381`). The reader refuses all three at another version (`NC-GYM-CARD-WORLD-383`), and at version 4 their absence (`NC-GYM-CARD-WORLD-384`) and values that §2.6 does not accept (`NC-GYM-CARD-WORLD-385`). With the defaults the two are:
+**Version 4 additions.** A version 4 manifest has `rules_version` 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the twelve lines of versions 2 and 3, and three more. Two are parameter lines, directly after `late_fee_repeat` (`NC-GYM-CARD-WORLD-381`). The reader refuses all three at another version (`NC-GYM-CARD-WORLD-383`), and at version 4 their absence (`NC-GYM-CARD-WORLD-384`) and values that §2.6 does not accept (`NC-GYM-CARD-WORLD-385`). With the defaults the two are:
 
 ```
 hold_days = 7
@@ -822,7 +822,7 @@ uncleared_permille = 10
 
 The third, `approvals_never_cleared`, stands directly after `payments_beyond_range` (`NC-GYM-CARD-WORLD-382`). It counts the expected approvals for which the draw of §4.4 gave no clearing. No line counts expiries: they are an outcome of the rules.
 
-**Version 5 additions.** A version 5 manifest has `rules_version` 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the fifteen lines of versions 2 to 4, and seven more. Five are parameter lines, directly after `uncleared_permille` (`NC-GYM-CARD-WORLD-423`). With the defaults they are:
+**Version 5 additions.** A version 5 manifest has `rules_version` 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the fifteen lines of versions 2 to 4, and seven more. Five are parameter lines, directly after `uncleared_permille` (`NC-GYM-CARD-WORLD-423`). With the defaults they are:
 
 ```
 request_limit_permille = 500
@@ -834,7 +834,7 @@ request_limit_spread_days = 14
 
 `records_limit_set`, the number of `LIMIT_SET` records, stands directly after `records_payment`, and `limits_beyond_range` directly after `approvals_never_cleared` (`NC-GYM-CARD-WORLD-424`). The reader refuses all seven at another version (`NC-GYM-CARD-WORLD-425`), and at version 5 their absence (`NC-GYM-CARD-WORLD-426`) and values that §2.7 does not accept (`NC-GYM-CARD-WORLD-427`), each with a message of its own and not with that for a damaged text (`NC-GYM-CARD-WORLD-431`). So a manifest that names version 5 and has the lines of a lower one only is refused by every command that reads it (`NC-GYM-CARD-WORLD-430`). A limit is one record, so its record count is the count of limits as well. No line counts the requests declined for a limit: `requests_expected_declined` holds them together with the others.
 
-**Version 6 additions.** A version 6 manifest has `rules_version` 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the twenty-two lines of versions 2 to 5, and thirteen more. Ten are parameter lines, directly after `request_limit_spread_days` (`NC-GYM-CARD-WORLD-497`). With the defaults they are:
+**Version 6 additions.** A version 6 manifest has `rules_version` 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the twenty-two lines of versions 2 to 5, and thirteen more. Ten are parameter lines, directly after `request_limit_spread_days` (`NC-GYM-CARD-WORLD-497`). With the defaults they are:
 
 ```
 standin_timer_ms = 2000
@@ -935,13 +935,13 @@ Every stream from `generate` has these properties. `check` verifies them from th
 | W5 | There is exactly one TICK per boundary, in order; the one of boundary `start + k·P` is stamped with it and has `sequence_id = k + 1`. Every data record before the TICK of boundary `B` is stamped before `B`; every one after it is stamped at or after `B` |
 | W6 | Every TICK at 00:00 UTC is directly followed by a CHECKPOINT with the same timestamp. There is no other CHECKPOINT, and the `sequence_id`s of the CHECKPOINTs run `1, 2, 3, …` without a gap. Their number is not compared with the manifest's days |
 | W7 | The file ends TICK, CHECKPOINT, END_OF_STREAM. The END_OF_STREAM is stamped `end`, has `sequence_id` zero, and is the only one |
-| W8 | Before the first TICK there is exactly one `ACCOUNT_OPEN` per account, in account order, stamped `start − P`, and nothing else. None follows |
+| W8 | In a stream of `rules_version` 1 to 17, before the first TICK there is exactly one `ACCOUNT_OPEN` per account, in account order, stamped `start − P`, and nothing else. None follows |
 | W9 | A message is a maximal run of consecutive data records with one `sequence_id`. Each message holds exactly the legs of one kind of message, each once, in the rules leaf's order. Its legs agree in timestamp, amount and payload |
 | W10 | Message numbers run `1, 2, 3, …` in stream order. Each account's requests have the request numbers `0, 1, 2, …` in stream order |
 | W11 | Every leg's `domain_id` is the slot `rules-design.md` §3.2 names for its kind. `account_slot` is `auth(a)` of the account `a` that `approval_slot` names, and `issuer` is that account's issuer. For a `PAYMENT`, `account_slot` is `auth(a)` of the account `a` whose LEDGER slot is `domain_id`. A `LIMIT_SET` names its account by `domain_id` alone, which is an AUTH slot. An `ADVICE` is addressed and judged as a `CLEARING` is |
 | W12 | The `primary_value` of every data record lies in `1 … MAX_AMOUNT` |
 | W13 | Every opening's credit limit is one the `limit_bands` and `limit_step` can give, and its cycle day lies in the parameters' range. Every `merchant` is below `merchants`, and its `mcc` is in the category table and the same throughout the file |
-| W14 | In a stream of any `rules_version` but 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 every clearing names a request that stands earlier, with a smaller timestamp and with the clearing's amount and payload, at version 6 payload bytes `0..16`, and is the only clearing of that request. At versions 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 W23 (§15.4) stands in its place |
+| W14 | In a stream of any `rules_version` but 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 every clearing names a request that stands earlier, with a smaller timestamp and with the clearing's amount and payload, at version 6 payload bytes `0..16`, and is the only clearing of that request. At versions 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 W23 (§15.4) stands in its place |
 | W15 | Records at equal timestamps follow the ranks of §5.1. Within a rank, openings follow account order, requests account and then request number, clearings approval slot id, payments account and then payment number, limits account, advices approval slot id |
 | W16 | `statements_per_account` and `slot_count` are those the parameters give, `requests` is the number of `AUTH_DECIDE` legs in the file and the sum of the two expectations, and `clearings` is the number of `CLEARING` legs in the file. In a version 2 stream `payments` is the number of `PAYMENT` legs in the file, and in a version 6 stream `advices` that of the `ADVICE` legs |
 | W17 | Each account's `PAYMENT` legs have the payment numbers `0, 1, 2, …` in stream order |
@@ -963,10 +963,10 @@ The properties W23 and W24, of streams of version 7 and higher only, are in §15
 `check` gives a stream one reading, however damaged it is. It judges complete records only; the bytes of an incomplete last record are W1's business.
 
 - **W22.** "Up to it" means by position: the first `change_records` records of the file, whatever they hold. When the file has fewer, W22 is broken and nothing more is judged for it (`NC-GYM-CARD-WORLD-566`). Under an ordinary manifest it is not judged (`NC-GYM-CARD-WORLD-567`). `check` does not see the first run, so it says nothing about the other seven lines.
-- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5, with `rules_version` 5 also 5 and 6, with `rules_version` 6 also 5, 6 and 7, with `rules_version` 7 or 8 also 5 to 8, with `rules_version` 9 or 10 also 5 to 8 and 11, with `rules_version` 11 also 5 to 11, with `rules_version` 12 or 13 also 5 to 12, with `rules_version` 14 also 5 to 12, 14 and 15, with `rules_version` 15 also 5 to 12, 14, 15 and 20, with `rules_version` 16 also 5 to 12, 14, 15, 16 and 20, with `rules_version` 17, 20 or 21 also 5 to 12, 14 to 17 and 20 (`NC-GYM-CARD-WORLD-507`, `NC-GYM-CARD-WORLD-508`, `NC-GYM-CARD-WORLD-509`, `NC-GYM-CARD-WORLD-510`, `NC-GYM-CARD-WORLD-511`; for versions 7 and 8 §15.4, for versions 9 and 10 §17.4 and §18.5, for version 11 §19.4, for versions 12 and 13 §20.5 and §21.4, for version 14 §22.4, for version 15 §23.4, for version 16 §24.4, for version 17 §25.5; for version 5 `NC-GYM-CARD-WORLD-432`, `NC-GYM-CARD-WORLD-433`, `NC-GYM-CARD-WORLD-434`, `NC-GYM-CARD-WORLD-435`, `NC-GYM-CARD-WORLD-436`). A stream of a rules version other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13 to W15, W17 to W21, W23 to W32 and W37 pass over it.
+- **Kinds.** A record is counted as a TICK, CHECKPOINT or END_OF_STREAM by its `status_flag`, otherwise as one of the data kinds by its `category_code`, otherwise as `records_other`. The data kinds are 1 to 4, and in a stream whose manifest has `rules_version` 2, 3 or 4 also 5, with `rules_version` 5 also 5 and 6, with `rules_version` 6 also 5, 6 and 7, with `rules_version` 7 or 8 also 5 to 8, with `rules_version` 9 or 10 also 5 to 8 and 11, with `rules_version` 11 also 5 to 11, with `rules_version` 12 or 13 also 5 to 12, with `rules_version` 14 also 5 to 12, 14 and 15, with `rules_version` 15 also 5 to 12, 14, 15 and 20, with `rules_version` 16 also 5 to 12, 14, 15, 16 and 20, with `rules_version` 17, 18, 20 or 21 also 5 to 12, 14 to 18 and 20 (`NC-GYM-CARD-WORLD-507`, `NC-GYM-CARD-WORLD-508`, `NC-GYM-CARD-WORLD-509`, `NC-GYM-CARD-WORLD-510`, `NC-GYM-CARD-WORLD-511`; for versions 7 and 8 §15.4, for versions 9 and 10 §17.4 and §18.5, for version 11 §19.4, for versions 12 and 13 §20.5 and §21.4, for version 14 §22.4, for version 15 §23.4, for version 16 §24.4, for version 17 §25.5; for version 5 `NC-GYM-CARD-WORLD-432`, `NC-GYM-CARD-WORLD-433`, `NC-GYM-CARD-WORLD-434`, `NC-GYM-CARD-WORLD-435`, `NC-GYM-CARD-WORLD-436`). A stream of a rules version other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 is judged by the kinds and the slot plan of version 1. No CRC is consulted. A data record of no known kind breaks W3 and W9; W11, W13 to W15, W17 to W21, W23 to W32 and W37 pass over it.
 - **W1 on a mutated stream.** The manifest counts a damaged record under the kind it had in the base (§6.2), `check` by what it looks like now. A mutation that changes a kind therefore breaks W1 as well.
 - **W5.** The TICK of boundary `start + k·P` is the `k`-th TICK of the file, whatever its timestamp says.
-- **W8.** In a file without a TICK, all records are the records before the first TICK.
+- **W8, W38.** In a file without a TICK, all records are the records before the first TICK.
 - **W10.** A request is a message, in the sense of W9, whose first leg is an `AUTH_DECIDE` or `AUTH_RECORD`. Its account is the one its first leg's `account_slot` names, and its `approval_slot` must be `approval(a, m)`, with `m` the number of that account's requests before it. An `m` at or beyond `N` has no approval slot and breaks W10, whatever `approval_slot` holds. A request whose `account_slot` is no AUTH slot is left to W11.
 - **W14.** The request a clearing names is the nearest earlier request, in the sense of W10, whose first leg has the clearing's `approval_slot`. A request whose own message holds the `CLEARING` leg counts as earlier; that message breaks W9 in any case.
 - **W15.** Each record is compared with the one directly before it when their timestamps are equal. A data record of no known kind is passed over as if it were absent, so its neighbours are compared with each other. Records with equal keys are in order. The two legs of a request therefore share a place; which comes first is W9's business. An `ACCOUNT_OPEN` is ordered by its `domain_id` as a number, whatever slot that names. A payment is ordered by its `account_slot` and then its `payment_number`, both as numbers, a limit by its `domain_id` as a number, and an advice by its `approval_slot`. From version 7 on a clearing is ordered by its `approval_slot` and then its `part`, and a reversal by its `approval_slot` (§15.4). A refund is ordered by its `domain_id` as a number (§17.4).
@@ -1011,7 +1011,7 @@ Against such a change stands `ingress_sha256`: under the original manifest the c
 The request is a list of kinds, each with a count of at least 1, and a mutation seed. The order of the list does not matter. `mutate` refuses, in this order:
 
 1. with exit 64, a request with an unknown kind, a count of 0, a kind listed twice, or no kind at all;
-2. a base whose manifest does not exist (66), cannot be read (74), is refused by the reader (§6.1), is not `well-formed`, has another generator version than this program, or has a rules version other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
+2. a base whose manifest does not exist (66), cannot be read (74), is refused by the reader (§6.1), is not `well-formed`, has another generator version than this program, or has a rules version other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 (65); then a base whose `ingress.bin` does not exist (66), cannot be read (74), or does not match the manifest in length and SHA-256 (65);
 3. a target directory, by the table of §5.4. The base's own directory is one that holds another manifest;
 4. with exit 65, a base whose records lack the structure that the targets and places rely on, although length and SHA-256 match: its manifest vouches for its bytes, not for their meaning. In a version 2 base this includes a `PAYMENT` whose `account_slot` names no account, or an account that no `ACCOUNT_OPEN` before it has opened. When the target directory gives cause for a refusal as well, it decides, since step 3 comes first;
 5. with exit 64, a request with more applications than there are eligible targets (§8.2). An attack that did not happen must not look like one that passed.
@@ -1037,7 +1037,7 @@ Version 5 adds the kinds 47 to 53 (`NC-GYM-CARD-WORLD-443`), all aimed at limits
 
 Version 6 adds the kinds 54 to 64 (`NC-GYM-CARD-WORLD-516`). Eight are the failures of an advice (`NC-GYM-CARD-WORLD-520`, `NC-GYM-CARD-WORLD-521`, `NC-GYM-CARD-WORLD-522`, `NC-GYM-CARD-WORLD-523`, `NC-GYM-CARD-WORLD-524`, `NC-GYM-CARD-WORLD-525`, `NC-GYM-CARD-WORLD-526`, `NC-GYM-CARD-WORLD-527`) and three aim at the answer time (`NC-GYM-CARD-WORLD-528`, `NC-GYM-CARD-WORLD-529`, `NC-GYM-CARD-WORLD-530`); the targets are those of the third column (`NC-GYM-CARD-WORLD-531`). They have no target in a stream of a lower version (`NC-GYM-CARD-WORLD-517`). The settings of §2.8 and the two counts of advices stay as they are (`NC-GYM-CARD-WORLD-519`).
 
-Version 7 adds the kinds 65 to 79. Their table is in §15.5, which also says what changes for the kinds before them. Version 8 adds the kinds 80 to 83, in §16.5, version 9 the kinds 84 to 94, in §17.5, version 10 the kinds 95 to 105, in §18.6, version 11 the kinds 106 to 115, in §19.5, version 12 the kinds 116 to 124, in §20.6, version 13 the kinds 125 to 135, in §21.5, version 17 the kinds 164 to 173, in §25.6, version 20 the kinds 188 to 193, in §28.6, and version 21 the kinds 194 to 202, in §29.6.
+Version 7 adds the kinds 65 to 79. Their table is in §15.5, which also says what changes for the kinds before them. Version 8 adds the kinds 80 to 83, in §16.5, version 9 the kinds 84 to 94, in §17.5, version 10 the kinds 95 to 105, in §18.6, version 11 the kinds 106 to 115, in §19.5, version 12 the kinds 116 to 124, in §20.6, version 13 the kinds 125 to 135, in §21.5, version 17 the kinds 164 to 173, in §25.6, version 18 the kinds 174 to 177, in §26.5, version 20 the kinds 188 to 193, in §28.6, and version 21 the kinds 194 to 202, in §29.6.
 
 "Any message" includes openings, payments, limits, advices and reversals, and "each data record" their records (`NC-GYM-CARD-WORLD-445`, `NC-GYM-CARD-WORLD-518`, `NC-GYM-CARD-WORLD-650`). A *leg draw* is `below(number of legs of the message)`, made also for a message of one leg. "Offers" lists values; the draw is an index into the list, from 0.
 
@@ -1055,7 +1055,7 @@ Version 7 adds the kinds 65 to 79. Their table is in §15.5, which also says wha
 | 10 | `corrupt_checkpoint` | each CHECKPOINT but the last | the CHECKPOINT | as 8 | bit | W2 |
 | 11 | `clear_crc_flag` | each data record | the record's message | `record_flags` and `record_crc32` become zero | none | W2 |
 | 12 | `amount_out_of_range` | requests, clearings | the message | `primary_value` of every leg becomes the drawn value | `below(5)`; offers 0, −1, `MAX_AMOUNT + 1`, the largest `i64`, the smallest `i64` | W12 |
-| 13 | `unknown_kind` | any message | the message | `category_code` of the drawn leg becomes the drawn value | leg; `below(3)`; offers 0, one above the highest kind the stream's rules version defines (5 at version 1, 6 at versions 2 to 4, 7 at version 5, 8 at version 6, 9 at versions 7 and 8, 12 at versions 9 to 11, 13 at versions 12 and 13, 16 at version 14, 21 at versions 15, 16, 17, 20 and 21), 65,535 | W3 |
+| 13 | `unknown_kind` | any message | the message | `category_code` of the drawn leg becomes the drawn value | leg; `below(3)`; offers 0, one above the highest kind the stream's rules version defines (5 at version 1, 6 at versions 2 to 4, 7 at version 5, 8 at version 6, 9 at versions 7 and 8, 12 at versions 9 to 11, 13 at versions 12 and 13, 16 at version 14, 21 at versions 15, 16, 17, 18, 20 and 21), 65,535 | W3 |
 | 14 | `wrong_slot_kind` | any message | the message | `domain_id` of the drawn leg becomes a slot of another kind | leg; `v = below(slot_count − z)`, with `z` the number of slots of the leg's right kind and `f` the first of them; the new id is `v` when `v < f`, else `v + z` | W11 |
 | 15 | `slot_out_of_plan` | any message | the message | `domain_id` of the drawn leg becomes the drawn value | leg; `below(2)`; offers `slot_count`, the largest `u32` | W11 |
 | 16 | `wrong_account` | requests, when `A >= 2` | the request | `domain_id` of the `AUTH_DECIDE` leg becomes `auth(a')`; the payload stays | *other account* (below) | W11 |
@@ -1190,7 +1190,7 @@ Each area adds its events under new concern numbers and ranks, its parameters, i
 
 | Area | The world adds | Mutation kinds to add |
 |---|---|---|
-| Full year | Seasonal and day-of-week weights, accounts opened during the range including its last day | Messages before their account's opening |
+| Full year | Seasonal and day-of-week weights | None |
 | The other side of a dispute | What the issuer asks of the merchant's bank | An answer before the question; two answers |
 | Clearing positions | Acquirers, with each merchant bound to one | A merchant presented by another acquirer |
 | Tokens and virtual card numbers | Card numbers beginning with 9 with a mod-10 check digit, tokens, virtual numbers with controls | Bad check digit, unknown range, token outside its domain, expired token |
@@ -1261,22 +1261,22 @@ pub enum Rules {
     V20(PaymentParams, LateFeeParams, HoldParams, LimitParams, StandinParams, PartParams, InterestParams, RefundParams, FrontParams, DisputeParams, CredentialParams, KindParams, PayoutParams, ReturnParams, OfferParams, DayParams, EntryParams),
     Unknown(UnknownRules),
 }
-/// A version that is none of 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21, as a manifest can name it. Its number is private.
+/// A version that is none of 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, as a manifest can name it. Its number is private.
 pub struct UnknownRules(u32);
 
 impl Rules {
-    /// `V1` for 1, `V2` to `V17`, `V20` and `V21` with the default settings for 2 to 17, 20 and 21 (for 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 see §17.6, §18.7, §19.6, §20.7, §21.6, §25.1, §28.7 and §29.7), `Unknown` for any other number.
+    /// `V1` for 1, `V2` to `V17`, `V20` and `V21` with the default settings for 2 to 18, 20 and 21 (for 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 see §17.6, §18.7, §19.6, §20.7, §21.6, §25.1, §28.7 and §29.7), `Unknown` for any other number.
     pub fn of(version: u32) -> Rules;
     pub fn version(&self) -> u32;
-    /// The payment settings, at versions 2 to 17, 20 and 21.
+    /// The payment settings, at versions 2 to 18, 20 and 21.
     pub fn payments(&self) -> Option<&PaymentParams>;
-    /// The fee amounts, at versions 3 to 17, 20 and 21.
+    /// The fee amounts, at versions 3 to 18, 20 and 21.
     pub fn late_fees(&self) -> Option<&LateFeeParams>;
-    /// The settings of §2.6, at versions 4 to 17, 20 and 21.
+    /// The settings of §2.6, at versions 4 to 18, 20 and 21.
     pub fn holds(&self) -> Option<&HoldParams>;
-    /// The settings of §2.7, at versions 5 to 17, 20 and 21.
+    /// The settings of §2.7, at versions 5 to 18, 20 and 21.
     pub fn limits(&self) -> Option<&LimitParams>;
-    /// The settings of §2.8, at versions 6 to 17, 20 and 21.
+    /// The settings of §2.8, at versions 6 to 18, 20 and 21.
     pub fn standin(&self) -> Option<&StandinParams>;
 }
 
@@ -1327,7 +1327,7 @@ impl WorldParams {
     pub fn limits() -> Self;
     pub fn standin() -> Self;
     /// Gives the parameters the settings of this version: missing ones at their defaults, present ones kept,
-    /// those of a higher version removed. 64 for a value other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21.
+    /// those of a higher version removed. 64 for a value other than 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21.
     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError>;
     /// Sets one parameter from its manifest name and text form. 64 for an unknown name, a malformed
     /// value, or a setting of §2.4 to §2.8, §15.1, §16.1, §17.1, §18.1, §19.1, §20.1, §21.1, §22.1, §23.1, §24.1, §25.1, §28.1 or §29.1 that the rules version does not have.
@@ -1344,10 +1344,10 @@ impl WorldParams {
 pub enum Kind { WellFormed, Mutated, Edited } // Copy
 
 /// The `records_…` lines, and the lines from `requests` to the one before `ingress_bytes`.
-/// The payment counts have a line at rules versions 2 to 17, 20 and 21 only and are 0 at version 1.
-/// `approvals_never_cleared` has one at versions 4 to 17, 20 and 21 only and is 0 below them.
-/// `limit_set` and `limits_beyond_range` have one at versions 5 to 17, 20 and 21 only and are 0 below them.
-/// `advice`, `advices` and `advices_beyond_range` have one at versions 6 to 17, 20 and 21 only and are 0 below them.
+/// The payment counts have a line at rules versions 2 to 18, 20 and 21 only and are 0 at version 1.
+/// `approvals_never_cleared` has one at versions 4 to 18, 20 and 21 only and is 0 below them.
+/// `limit_set` and `limits_beyond_range` have one at versions 5 to 18, 20 and 21 only and are 0 below them.
+/// `advice`, `advices` and `advices_beyond_range` have one at versions 6 to 18, 20 and 21 only and are 0 below them.
 pub struct RecordCounts {
     pub total: u64, pub account_open: u64, pub auth_decide: u64, pub auth_record: u64, pub clearing: u64,
     pub payment: u64, pub limit_set: u64, pub advice: u64,
@@ -1393,9 +1393,9 @@ impl Manifest {
     pub fn base_kind(&self) -> Option<Kind>;                    // of an edited stream
 }
 
-/// The kinds of §8.3 by name, in table order. The first 33 are those of rules version 1, the first 45 those of 2 and 3, the first 46 those of 4, the first 53 those of 5, the first 64 those of 6, the first 79 those of 7, the first 83 those of 8, the first 94 those of 9, the first 105 those of 10, the first 115 those of 11, the first 124 those of 12, the first 135 those of 13, the first 148 those of 14, the first 158 those of 15, the first 163 those of 16, the first 173 those of 17, the first 179 those of 20. Those of §15.5, §16.5, §17.5, §18.6, §19.5, §20.6, §21.5, §22.5, §23.5, §24.5, §25.6, §28.6 and §29.6 are among them. The numbers 174 to 187 name no kind.
-pub const MUTATION_KINDS: [&str; 188];
-/// The kinds a stream of this rules version has: the first 33 for 1, the first 45 for 2 and 3, the first 46 for 4, the first 53 for 5, the first 64 for 6, the first 79 for 7, the first 83 for 8, the first 94 for 9, the first 105 for 10, the first 115 for 11, the first 124 for 12, the first 135 for 13, the first 148 for 14, the first 158 for 15, the first 163 for 16, the first 173 for 17, the first 179 for 20, all for 21, none for another value.
+/// The kinds of §8.3 by name, in table order. The first 33 are those of rules version 1, the first 45 those of 2 and 3, the first 46 those of 4, the first 53 those of 5, the first 64 those of 6, the first 79 those of 7, the first 83 those of 8, the first 94 those of 9, the first 105 those of 10, the first 115 those of 11, the first 124 those of 12, the first 135 those of 13, the first 148 those of 14, the first 158 those of 15, the first 163 those of 16, the first 173 those of 17, the first 177 those of 18, the first 183 those of 20. Those of §15.5, §16.5, §17.5, §18.6, §19.5, §20.6, §21.5, §22.5, §23.5, §24.5, §25.6, §26.5, §28.6 and §29.6 are among them. The numbers 178 to 187 name no kind.
+pub const MUTATION_KINDS: [&str; 192];
+/// The kinds a stream of this rules version has: the first 33 for 1, the first 45 for 2 and 3, the first 46 for 4, the first 53 for 5, the first 64 for 6, the first 79 for 7, the first 83 for 8, the first 94 for 9, the first 105 for 10, the first 115 for 11, the first 124 for 12, the first 135 for 13, the first 148 for 14, the first 158 for 15, the first 163 for 16, the first 173 for 17, the first 177 for 18, the first 183 for 20, all for 21, none for another value.
 pub fn mutation_kinds(rules_version: u32) -> &'static [&'static str];
 
 pub struct MutationRequest { pub seed: u64, pub kinds: Vec<(String, u32)> }
@@ -1408,7 +1408,7 @@ impl MutationRequest {
 /// What the generator asks of a model (§4.5). It is handed in fresh, before the first record.
 pub trait ReferenceModel {
     fn push(&mut self, record: &[u8; 128]) -> ModelAnswer;
-    /// The statement the account cut last, as of the last push. Asked at rules versions 2 to 17, 20 and 21 only.
+    /// The statement the account cut last, as of the last push. Asked at rules versions 2 to 18, 20 and 21 only.
     fn last_statement(&self, account: u32) -> Option<StatementAsked>;
 }
 pub struct StatementAsked { pub closing_day: u32, pub due_day: u32, pub new_balance: i64, pub minimum_due: u32 }
@@ -1442,10 +1442,10 @@ pub fn manifest_for_edited(base: &Manifest, dir: &Path, label: &str, counts: Rec
 - `Manifest` holds a `MutationRequest` in table order, whatever order the caller used.
 - `set` checks the form of a value, `validate` its range. `generate` validates by itself, so a caller need not.
 - `rules_version` is not a parameter line, so `set` does not know it. A caller that takes settings by name calls `set_rules_version` before it sets a payment setting, a fee amount or a setting of §2.6, §2.7, §2.8, §15.1, §16.1 or §17.1.
-- The rules version of a manifest is that of `params.rules` and is held nowhere else. A `Manifest` of version 2 to 17, 20 or 21 without payment settings, one of version 3 to 17, 20 or 21 without fee amounts, one of version 4 to 17, 20 or 21 without the settings of §2.6, one of version 5 to 17, 20 or 21 without those of §2.7, one of version 6 to 17, 20 or 21 without those of §2.8, one of version 7 to 17, 20 or 21 without those of §15.1, one of version 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 without those of §16.1, one of version 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 without those of §17.1, one of version 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 without those of §18.1, one of version 11, 12, 13, 14, 15, 16, 17, 20 or 21 without those of §19.1, one of version 12, 13, 14, 15, 16, 17, 20 or 21 without those of §20.1, one of version 13, 14, 15, 16, 17, 20 or 21 without those of §21.1, one of version 14, 15, 16, 17, 20 or 21 without those of §22.1, one of version 15, 16, 17, 20 or 21 without those of §23.1, one of version 16, 17, 20 or 21 without those of §24.1, one of version 17, 20 or 21 without those of §25.1, one of version 20 or 21 without those of §28.1, one of version 21 without that of §29.1, or one of another version with any of them, cannot be built. A caller who asks for one meets a refusal earlier: `set` with 64 for a setting that the version does not have, and the reader with 65 for such a text.
+- The rules version of a manifest is that of `params.rules` and is held nowhere else. A `Manifest` of version 2 to 18, 20 or 21 without payment settings, one of version 3 to 18, 20 or 21 without fee amounts, one of version 4 to 18, 20 or 21 without the settings of §2.6, one of version 5 to 18, 20 or 21 without those of §2.7, one of version 6 to 18, 20 or 21 without those of §2.8, one of version 7 to 18, 20 or 21 without those of §15.1, one of version 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 without those of §16.1, one of version 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 without those of §17.1, one of version 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 without those of §18.1, one of version 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 without those of §19.1, one of version 12, 13, 14, 15, 16, 17, 18, 20 or 21 without those of §20.1, one of version 13, 14, 15, 16, 17, 18, 20 or 21 without those of §21.1, one of version 14, 15, 16, 17, 18, 20 or 21 without those of §22.1, one of version 15, 16, 17, 18, 20 or 21 without those of §23.1, one of version 16, 17, 18, 20 or 21 without those of §24.1, one of version 17, 18, 20 or 21 without those of §25.1, one of version 20 or 21 without those of §28.1, one of version 21 without that of §29.1, or one of another version with any of them, cannot be built. A caller who asks for one meets a refusal earlier: `set` with 64 for a setting that the version does not have, and the reader with 65 for such a text.
 - `Rules::of(5)` has the default settings of every section from §2.4 to §2.7 (`NC-GYM-CARD-WORLD-413`), and `Rules::of(6)` those of §2.8 as well (`NC-GYM-CARD-WORLD-472`). For `Rules::of(7)` see §15.6, for `Rules::of(8)` §16.6, for `Rules::of(9)` §17.6.
 - `Rules::Unknown` is what the reader gives for a version it does not know. The reader applies the refusals of §2.3 without the first, that of the rules version. `validate` refuses such a version, and so does whoever runs such a manifest.
-- `to_bytes` has a text for every `Manifest` value and never panics; §6.1 says for which values the text is canonical. It writes the version 2 additions of §6.1 exactly when the rules version is 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the version 3 additions exactly when it is 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the version 4 additions exactly when it is 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the version 5 additions exactly when it is 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the version 6 additions exactly when it is 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 (`NC-GYM-CARD-WORLD-503`), the version 7 additions exactly when it is 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 (`NC-GYM-CARD-WORLD-636`), the version 8 additions exactly when it is 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 (`NC-GYM-CARD-WORLD-726`), the version 9 additions exactly when it is 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 (`NC-GYM-CARD-WORLD-803`), the version 10 additions exactly when it is 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 (`NC-GYM-CARD-WORLD-890`), the version 11 additions exactly when it is 11, 12, 13, 14, 15, 16, 17, 20 or 21, the version 12 additions exactly when it is 12, 13, 14, 15, 16, 17, 20 or 21 (`NC-GYM-CARD-WORLD-1020`), the version 13 additions exactly when it is 13, 14, 15, 16, 17, 20 or 21, the version 14 additions exactly when it is 14, 15, 16, 17, 20 or 21, the version 15 additions exactly when it is 15, 16, 17, 20 or 21, the version 16 additions exactly when it is 16, 17, 20 or 21, the version 17 additions exactly when it is 17, 20 or 21, the version 20 additions exactly when it is 20 or 21, and the version 21 additions exactly when it is 21 (`NC-GYM-CARD-WORLD-1791`). At any other version it leaves out the payment counts, `approvals_never_cleared` and the two counts of limits, whatever they hold, at 2 and 3 the last three, and at 4 the last two (`NC-GYM-CARD-WORLD-429`).
+- `to_bytes` has a text for every `Manifest` value and never panics; §6.1 says for which values the text is canonical. It writes the version 2 additions of §6.1 exactly when the rules version is 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the version 3 additions exactly when it is 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the version 4 additions exactly when it is 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the version 5 additions exactly when it is 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the version 6 additions exactly when it is 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 (`NC-GYM-CARD-WORLD-503`), the version 7 additions exactly when it is 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 (`NC-GYM-CARD-WORLD-636`), the version 8 additions exactly when it is 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 (`NC-GYM-CARD-WORLD-726`), the version 9 additions exactly when it is 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 (`NC-GYM-CARD-WORLD-803`), the version 10 additions exactly when it is 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 (`NC-GYM-CARD-WORLD-890`), the version 11 additions exactly when it is 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the version 12 additions exactly when it is 12, 13, 14, 15, 16, 17, 18, 20 or 21 (`NC-GYM-CARD-WORLD-1020`), the version 13 additions exactly when it is 13, 14, 15, 16, 17, 18, 20 or 21, the version 14 additions exactly when it is 14, 15, 16, 17, 18, 20 or 21, the version 15 additions exactly when it is 15, 16, 17, 18, 20 or 21, the version 16 additions exactly when it is 16, 17, 18, 20 or 21, the version 17 additions exactly when it is 17, 18, 20 or 21, the version 20 additions exactly when it is 20 or 21, and the version 21 additions exactly when it is 21 (`NC-GYM-CARD-WORLD-1791`). At any other version it leaves out the payment counts, `approvals_never_cleared` and the two counts of limits, whatever they hold, at 2 and 3 the last three, and at 4 the last two (`NC-GYM-CARD-WORLD-429`).
 
 ## 12. Decisions & Alternatives
 
@@ -1585,7 +1585,7 @@ Parameters of version 7 and higher have these four settings beside those of §2.
 | `split_open_permille` | 200 | `0 … 1000` | Purchases cleared in parts, per 1,000, whose merchant never closes them |
 | `reversal_permille` | 20 | `0 … 1000` | Approved purchases per 1,000 of which the merchant takes back all or a part before it clears anything |
 
-`set_rules_version` adds the defaults when it makes version 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 of parameters without them (`NC-GYM-CARD-WORLD-592`, `NC-GYM-CARD-WORLD-692`, `NC-GYM-CARD-WORLD-762`), changes nothing at version 7 (`NC-GYM-CARD-WORLD-593`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-594`). Values outside the table are refused (`NC-GYM-CARD-WORLD-596`), and those on its bounds are not (`NC-GYM-CARD-WORLD-598`).
+`set_rules_version` adds the defaults when it makes version 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 of parameters without them (`NC-GYM-CARD-WORLD-592`, `NC-GYM-CARD-WORLD-692`, `NC-GYM-CARD-WORLD-762`), changes nothing at version 7 (`NC-GYM-CARD-WORLD-593`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-594`). Values outside the table are refused (`NC-GYM-CARD-WORLD-596`), and those on its bounds are not (`NC-GYM-CARD-WORLD-598`).
 
 From version 7 on `approvals_per_account` is at most 2,047, the bound of the rules (`NC-GYM-CARD-WORLD-597`). The set `year` has 2,048. Its busiest account makes 834 requests, so a version 7 stream over its parameters names 1,024, for example. `set_rules_version` does not change the value, since parameters are never adjusted silently.
 
@@ -1660,7 +1660,7 @@ In the total order (§5.1) clearings of one approval slot follow their part numb
 
 ### 15.3 Manifest
 
-A version 7 manifest has `rules_version` 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the 35 lines of versions 2 to 6, and eight more, so that a well-formed one with `rules_version = 7` has 90 lines. Four are parameter lines, directly after `advice_delay_max_s` (`NC-GYM-CARD-WORLD-629`, `NC-GYM-CARD-WORLD-635`). With the defaults they are:
+A version 7 manifest has `rules_version` 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the 35 lines of versions 2 to 6, and eight more, so that a well-formed one with `rules_version = 7` has 90 lines. Four are parameter lines, directly after `advice_delay_max_s` (`NC-GYM-CARD-WORLD-629`, `NC-GYM-CARD-WORLD-635`). With the defaults they are:
 
 ```
 split_permille = 100
@@ -1671,11 +1671,11 @@ reversal_permille = 20
 
 The others are counts (`NC-GYM-CARD-WORLD-630`). `records_reversal` stands directly after `records_advice`. Directly after `advices_beyond_range` stand `reversals_beyond_range`, `approvals_reversed`, the approvals of which the merchant takes back all or a part before it clears anything, and `approvals_split`, those cleared in parts (`NC-GYM-CARD-WORLD-631`). The reversal of the rest of a split purchase is a record and counts in `records_reversal`, not in `approvals_reversed`. `clearings` stays the number of `CLEARING` legs, so the relation of §7.2 between it and `requests_expected_approved` holds up to version 6 only.
 
-The reader refuses the eight at another version (`NC-GYM-CARD-WORLD-632`), their absence at versions 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 (`NC-GYM-CARD-WORLD-633`), and values outside §15.1 (`NC-GYM-CARD-WORLD-634`). `to_bytes` writes them at versions 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-636`).
+The reader refuses the eight at another version (`NC-GYM-CARD-WORLD-632`), their absence at versions 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 (`NC-GYM-CARD-WORLD-633`), and values outside §15.1 (`NC-GYM-CARD-WORLD-634`). `to_bytes` writes them at versions 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-636`).
 
 ### 15.4 Well-formed streams
 
-W1 to W13 and W15 to W21 hold for a version 7 stream, with a `REVERSAL` as a leg like a clearing (`NC-GYM-CARD-WORLD-637`, `NC-GYM-CARD-WORLD-638`, `NC-GYM-CARD-WORLD-639`, `NC-GYM-CARD-WORLD-640`, `NC-GYM-CARD-WORLD-641`, `NC-GYM-CARD-WORLD-642`, `NC-GYM-CARD-WORLD-644`). W22 belongs to a successor manifest, and no year changes to version 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 (§4.10). In place of W14 (`NC-GYM-CARD-WORLD-643`) stand two properties, which no other stream is judged by (`NC-GYM-CARD-WORLD-647`):
+W1 to W13 and W15 to W21 hold for a version 7 stream, with a `REVERSAL` as a leg like a clearing (`NC-GYM-CARD-WORLD-637`, `NC-GYM-CARD-WORLD-638`, `NC-GYM-CARD-WORLD-639`, `NC-GYM-CARD-WORLD-640`, `NC-GYM-CARD-WORLD-641`, `NC-GYM-CARD-WORLD-642`, `NC-GYM-CARD-WORLD-644`). W22 belongs to a successor manifest, and no year changes to version 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 (§4.10). In place of W14 (`NC-GYM-CARD-WORLD-643`) stand two properties, which no other stream is judged by (`NC-GYM-CARD-WORLD-647`):
 
 | # | Property |
 |---|---|
@@ -1728,7 +1728,7 @@ With `U` reversals, `records` of §9 grows by `U`. `X <= 32 · H` holds in place
 ```rust
 /// The settings of §15.1, in the order of their lines. `default` gives the defaults.
 pub struct PartParams { pub split_permille: u32, pub split_parts_max: u32, pub split_open_permille: u32, pub reversal_permille: u32 }
-impl Rules { /// The settings of §15.1, at versions 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21.
+impl Rules { /// The settings of §15.1, at versions 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21.
     pub fn parts(&self) -> Option<&PartParams>; }
 impl WorldParams { pub fn parts() -> Self; }
 // the counts of a manifest: `reversal` among the record counts, and after `advices_beyond_range`
@@ -1761,7 +1761,7 @@ Version 8 parameters, those of version 9 among them, have these three settings b
 | `full_lapse_permille` | 100 | `0 … 1000` | Statements per 1,000 of which an account that pays in full pays the minimum only |
 | `full_cent_permille` | 20 | `0 … 1000`, with the one above at most 1,000 | Statements per 1,000 of which such an account pays one cent less than the balance |
 
-The bands are the card year's own invention, from 0% to 30%, and describe no market. `set_rules_version` adds the defaults when it makes version 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 of parameters without them (`NC-GYM-CARD-WORLD-692`, `NC-GYM-CARD-WORLD-762`), changes nothing at version 8 (`NC-GYM-CARD-WORLD-693`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-694`). Values outside the table are refused (`NC-GYM-CARD-WORLD-696`, `NC-GYM-CARD-WORLD-697`), and those on its bounds are not (`NC-GYM-CARD-WORLD-698`).
+The bands are the card year's own invention, from 0% to 30%, and describe no market. `set_rules_version` adds the defaults when it makes version 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 of parameters without them (`NC-GYM-CARD-WORLD-692`, `NC-GYM-CARD-WORLD-762`), changes nothing at version 8 (`NC-GYM-CARD-WORLD-693`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-694`). Values outside the table are refused (`NC-GYM-CARD-WORLD-696`, `NC-GYM-CARD-WORLD-697`), and those on its bounds are not (`NC-GYM-CARD-WORLD-698`).
 
 **Why accounts lapse.** An account that always pays in full never loses grace, and one that pays the minimum or part of the balance never regains it. An account that misses the full balance once and pays the next one in full does both.
 
@@ -1802,7 +1802,7 @@ The oracle needs no setting of this section: it takes rates from the records (`N
 
 ### 16.3 Manifest
 
-A version 8 manifest has `rules_version` 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the 43 lines of versions 2 to 7, and three parameter lines more, so that a well-formed one with `rules_version = 8` has 93 lines. The three stand directly after `reversal_permille` (`NC-GYM-CARD-WORLD-721`, `NC-GYM-CARD-WORLD-725`). With the defaults they are:
+A version 8 manifest has `rules_version` 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the 43 lines of versions 2 to 7, and three parameter lines more, so that a well-formed one with `rules_version = 8` has 93 lines. The three stand directly after `reversal_permille` (`NC-GYM-CARD-WORLD-721`, `NC-GYM-CARD-WORLD-725`). With the defaults they are:
 
 ```
 rate_bands = 1:0:0,4:1200:1999,3:2000:2499,2:2500:3000
@@ -1810,7 +1810,7 @@ full_lapse_permille = 100
 full_cent_permille = 20
 ```
 
-It has no further count: every opening has a rate, and the openings are counted. The reader refuses the three at another version (`NC-GYM-CARD-WORLD-722`), their absence at versions 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 (`NC-GYM-CARD-WORLD-723`), and values outside §16.1 (`NC-GYM-CARD-WORLD-724`). `to_bytes` writes them at versions 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-726`).
+It has no further count: every opening has a rate, and the openings are counted. The reader refuses the three at another version (`NC-GYM-CARD-WORLD-722`), their absence at versions 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 (`NC-GYM-CARD-WORLD-723`), and values outside §16.1 (`NC-GYM-CARD-WORLD-724`). `to_bytes` writes them at versions 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-726`).
 
 ### 16.4 Well-formed streams
 
@@ -1849,7 +1849,7 @@ The set `interest` has no late request and no advice (§16.1). So, as in `parts`
 /// The settings of §16.1, in the order of their lines. `default` gives the defaults.
 pub struct InterestParams { pub rate_bands: Vec<RateBand>, pub full_lapse_permille: u32, pub full_cent_permille: u32 }
 pub struct RateBand { pub weight: u32, pub low: u16, pub high: u16 }
-impl Rules { /// The settings of §16.1, at versions 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21.
+impl Rules { /// The settings of §16.1, at versions 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21.
     pub fn interest(&self) -> Option<&InterestParams>; }
 impl WorldParams { pub fn interest() -> Self; }
 ```
@@ -1872,7 +1872,7 @@ A version 9 world is a version 8 world whose merchants send money back (`../rule
 
 ### 17.1 Parameters
 
-Version 9 parameters, those of versions 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 among them, have these seven settings beside those of §2.4 to §2.8, §15.1 and §16.1, and no other parameters have one (`NC-GYM-CARD-WORLD-766`). `refunds_per_account` is a run parameter, the `F` of the rules; the others are not.
+Version 9 parameters, those of versions 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 among them, have these seven settings beside those of §2.4 to §2.8, §15.1 and §16.1, and no other parameters have one (`NC-GYM-CARD-WORLD-766`). `refunds_per_account` is a run parameter, the `F` of the rules; the others are not.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -1888,7 +1888,7 @@ Version 9 parameters, those of versions 10, 11, 12, 13, 14, 15, 16, 17, 20 and 2
 
 The default of `refunds_per_account` is `2 × ceil(DAYS × (r + b × s) × q / 1,000,000) + 16`, with `r` the highest class rate in purchases per 1,000 days, `b × s` the purchases that `burst_permille` and the middle of the burst sizes give in 1,000 days, and `q` the refunds for 1,000 purchases, `refund_permille × (1,000 + refund_halves_permille) / 1,000`. It is computed in integers, the product before the division (`NC-GYM-CARD-WORLD-763`). It is 26 for `slice` and 66 for `year`.
 
-`set_rules_version` adds the defaults when it makes version 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 of parameters without them (`NC-GYM-CARD-WORLD-762`), changes nothing at version 9 (`NC-GYM-CARD-WORLD-764`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-765`). A later change of another setting does not move `refunds_per_account`, since parameters are never adjusted silently. Values outside the table are refused (`NC-GYM-CARD-WORLD-767`), and those on its bounds are not (`NC-GYM-CARD-WORLD-768`). The bound of 2,047 approvals holds as at versions 7 and 8.
+`set_rules_version` adds the defaults when it makes version 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21 of parameters without them (`NC-GYM-CARD-WORLD-762`), changes nothing at version 9 (`NC-GYM-CARD-WORLD-764`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-765`). A later change of another setting does not move `refunds_per_account`, since parameters are never adjusted silently. Values outside the table are refused (`NC-GYM-CARD-WORLD-767`), and those on its bounds are not (`NC-GYM-CARD-WORLD-768`). The bound of 2,047 approvals holds as at versions 7 and 8.
 
 **Too few places.** The draws of §17.2 belong to the attempts, so the pre-pass of §4.4 counts for each account the refunds there would be if every attempt were approved and cleared. When an account has more than `refunds_per_account`, `generate` refuses the parameters and names the smallest value that suffices (`NC-GYM-CARD-WORLD-769`). So no generated stream has a refund without a place.
 
@@ -1948,7 +1948,7 @@ The digests of the set `refunds`, and of the set mutated with every kind that ha
 
 ### 17.3 Manifest
 
-A version 9 manifest has `rules_version` 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the 46 lines of versions 2 to 8, and eleven more, so that a well-formed one of version 9 has 104 lines. Seven are parameter lines, directly after `full_cent_permille` (`NC-GYM-CARD-WORLD-796`). With the defaults of `slice` they are:
+A version 9 manifest has `rules_version` 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the 46 lines of versions 2 to 8, and eleven more, so that a well-formed one of version 9 has 104 lines. Seven are parameter lines, directly after `full_cent_permille` (`NC-GYM-CARD-WORLD-796`). With the defaults of `slice` they are:
 
 ```
 refunds_per_account = 26
@@ -1964,7 +1964,7 @@ The others are counts (`NC-GYM-CARD-WORLD-797`). `records_refund` stands directl
 
 **The count that protects the money.** A reader refuses a manifest whose `refunds_most_per_account` is above its `refunds_per_account` (`NC-GYM-CARD-WORLD-799`). A stream whose maker knows that an account has more refunds than places is thus refused before a record is applied. The count is what the generator wrote. An edited stream keeps the count of its base, so a record that an edit sends beyond the last place reaches the rules, which dead-letter it.
 
-The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-800`), their absence at versions 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 (`NC-GYM-CARD-WORLD-801`), and values outside §17.1 (`NC-GYM-CARD-WORLD-802`). `to_bytes` writes them at versions 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-803`).
+The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-800`), their absence at versions 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 (`NC-GYM-CARD-WORLD-801`), and values outside §17.1 (`NC-GYM-CARD-WORLD-802`). `to_bytes` writes them at versions 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-803`).
 
 ### 17.4 Well-formed streams
 
@@ -2017,7 +2017,7 @@ With `V` refunds, `records` of §9 grows by `V`, and `V <= 2 · H`, since a purc
 /// The settings of §17.1, in the order of their lines. `default` gives the defaults but for `refunds_per_account`, which it sets to 0.
 pub struct RefundParams { pub refunds_per_account: u32, pub refund_permille: u32, pub refund_halves_permille: u32,
     pub refund_partial_permille: u32, pub refund_unnamed_permille: u32, pub refund_excess_permille: u32, pub refund_days_max: u32 }
-impl Rules { /// The settings of §17.1, at versions 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21.
+impl Rules { /// The settings of §17.1, at versions 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21.
     pub fn refunds(&self) -> Option<&RefundParams>; }
 impl WorldParams { pub fn refunds() -> Self; pub fn default_refunds_per_account(&self) -> u32; }
 // the counts of a manifest: `refund` among the record counts, and beside `approvals_split`
@@ -2043,7 +2043,7 @@ A version 10 world is a version 9 world in which every request says how the card
 
 ### 18.1 Parameters
 
-Version 10 parameters, those of versions 12, 13, 14, 15, 16, 17, 20 and 21 among them, have these ten settings beside those of §2.4 to §2.8, §15.1, §16.1 and §17.1, and no other parameters have one (`NC-GYM-CARD-WORLD-854`). None is a run parameter.
+Version 10 parameters, those of versions 12, 13, 14, 15, 16, 17, 18, 20 and 21 among them, have these ten settings beside those of §2.4 to §2.8, §15.1, §16.1 and §17.1, and no other parameters have one (`NC-GYM-CARD-WORLD-854`). None is a run parameter.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -2124,7 +2124,7 @@ The digests of `presented`, and of `presented` mutated with each of the kinds 1 
 
 ### 18.4 Manifest
 
-A version 10 manifest has `rules_version` 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21, the 57 lines of versions 2 to 9, and thirteen more, so that a well-formed one of version 10 has 117 lines. The ten settings stand directly after `refund_days_max`, in the order of §18.1 (`NC-GYM-CARD-WORLD-884`). With the defaults they are:
+A version 10 manifest has `rules_version` 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 or 21, the 57 lines of versions 2 to 9, and thirteen more, so that a well-formed one of version 10 has 117 lines. The ten settings stand directly after `refund_days_max`, in the order of §18.1 (`NC-GYM-CARD-WORLD-884`). With the defaults they are:
 
 ```
 online_permille = 400
@@ -2143,7 +2143,7 @@ Three counts stand directly after `refunds_beyond_range` (`NC-GYM-CARD-WORLD-885
 
 The key is not in the manifest. It is a constant of the rules, and a manifest that named another could not be obeyed.
 
-The reader refuses the thirteen at another version (`NC-GYM-CARD-WORLD-886`), their absence at versions 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 (`NC-GYM-CARD-WORLD-887`), values outside §18.1 and a `requests_forged_claimed` above `requests_forged` (`NC-GYM-CARD-WORLD-888`). `to_bytes` writes them at versions 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-890`).
+The reader refuses the thirteen at another version (`NC-GYM-CARD-WORLD-886`), their absence at versions 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 (`NC-GYM-CARD-WORLD-887`), values outside §18.1 and a `requests_forged_claimed` above `requests_forged` (`NC-GYM-CARD-WORLD-888`). `to_bytes` writes them at versions 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-890`).
 
 ### 18.5 Well-formed streams
 
@@ -2200,7 +2200,7 @@ pub struct FrontParams {
     pub authentication_permille: u32, pub authentication_no_result_permille: u32, pub authentication_failed_permille: u32,
     pub forged_permille: u32, pub forged_claim_permille: u32,
 }
-impl Rules { /// The settings of §18.1, at versions 10, 11, 12, 13, 14, 15, 16, 17, 20 and 21.
+impl Rules { /// The settings of §18.1, at versions 10, 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21.
     pub fn front(&self) -> Option<&FrontParams>; }
 impl WorldParams { pub fn presented() -> Self; }
 // the counts of a manifest, beside `refunds_beyond_range`
@@ -2284,9 +2284,9 @@ missing_payment_permille = 2
 verdict_weights = 4,1,3,1,1
 ```
 
-Its counts have three lines more: `records_dispute_claim` and `records_dispute_verdict` directly after `records_refund`, and `disputes_most_per_account`, the number of claims of the account that has most of them, directly after `requests_forged_claimed` (`NC-GYM-CARD-WORLD-956`). `to_bytes` writes the seven at versions 11, 12, 13, 14, 15, 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-972`). `slot_count` is `1 + A × (2 + C + N + F + D)` (`NC-GYM-CARD-WORLD-951`).
+Its counts have three lines more: `records_dispute_claim` and `records_dispute_verdict` directly after `records_refund`, and `disputes_most_per_account`, the number of claims of the account that has most of them, directly after `requests_forged_claimed` (`NC-GYM-CARD-WORLD-956`). `to_bytes` writes the seven at versions 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-972`). `slot_count` is `1 + A × (2 + C + N + F + D)` (`NC-GYM-CARD-WORLD-951`).
 
-The reader refuses these lines at another version, their absence at versions 11, 12, 13, 14, 15, 16, 17, 20 and 21, and values outside §19.1 (`NC-GYM-CARD-WORLD-957`). It refuses a manifest whose `disputes_most_per_account` is above its `disputes_per_account` (`NC-GYM-CARD-WORLD-958`): a stream whose maker knows that an account has more claims than places does not start. The count is what the generator wrote. An edited stream keeps the count of its base, so a claim that an edit sends beyond the last place reaches the rules, which dead-letter it.
+The reader refuses these lines at another version, their absence at versions 11, 12, 13, 14, 15, 16, 17, 18, 20 and 21, and values outside §19.1 (`NC-GYM-CARD-WORLD-957`). It refuses a manifest whose `disputes_most_per_account` is above its `disputes_per_account` (`NC-GYM-CARD-WORLD-958`): a stream whose maker knows that an account has more claims than places does not start. The count is what the generator wrote. An edited stream keeps the count of its base, so a claim that an edit sends beyond the last place reaches the rules, which dead-letter it.
 
 ### 19.4 Well-formed streams
 
@@ -2418,7 +2418,7 @@ The digests of `credentialed`, and of `credentialed` mutated with each of the ki
 
 ### 20.4 Manifest
 
-A version 12 manifest has `rules_version` 12, 13, 14, 15, 16, 17, 20 or 21, the lines of version 11, and eleven more, so that a well-formed one of version 12 has 135 lines. The seven settings stand directly after `verdict_weights`, in the order of §20.1 (`NC-GYM-CARD-WORLD-998`). `records_credential`, the number of `CREDENTIAL` records, stands directly after `records_dispute_verdict`. Three counts stand directly after `disputes_most_per_account` (`NC-GYM-CARD-WORLD-999`): `credentials_issued` and `credentials_ended`, the `CREDENTIAL` records with action 1 and 2, and `requests_numbered`, the requests that carry a number. The reader refuses the eleven at another version, their absence at versions 12, 13, 14, 15, 16, 17, 20 and 21, and values outside §20.1 (`NC-GYM-CARD-WORLD-1000`), and `to_bytes` writes them at versions 12, 13, 14, 15, 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-1020`).
+A version 12 manifest has `rules_version` 12, 13, 14, 15, 16, 17, 18, 20 or 21, the lines of version 11, and eleven more, so that a well-formed one of version 12 has 135 lines. The seven settings stand directly after `verdict_weights`, in the order of §20.1 (`NC-GYM-CARD-WORLD-998`). `records_credential`, the number of `CREDENTIAL` records, stands directly after `records_dispute_verdict`. Three counts stand directly after `disputes_most_per_account` (`NC-GYM-CARD-WORLD-999`): `credentials_issued` and `credentials_ended`, the `CREDENTIAL` records with action 1 and 2, and `requests_numbered`, the requests that carry a number. The reader refuses the eleven at another version, their absence at versions 12, 13, 14, 15, 16, 17, 18, 20 and 21, and values outside §20.1 (`NC-GYM-CARD-WORLD-1000`), and `to_bytes` writes them at versions 12, 13, 14, 15, 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-1020`).
 
 No limit, lock or month is in the manifest. The records say them.
 
@@ -2475,7 +2475,7 @@ pub struct CredentialParams {
     pub wallet_permille: u32, pub second_token_permille: u32, pub virtual_card_permille: u32, pub credential_spread_days: u32,
     pub credential_ended_permille: u32, pub number_use_permille: u32, pub number_misuse_permille: u32,
 }
-impl Rules { /// The settings of §20.1, at versions 12, 13, 14, 15, 16, 17, 20 and 21.
+impl Rules { /// The settings of §20.1, at versions 12, 13, 14, 15, 16, 17, 18, 20 and 21.
     pub fn credentials(&self) -> Option<&CredentialParams>; }
 impl WorldParams { pub fn credentialed() -> Self; }
 // the counts of a manifest, beside `requests_forged_claimed`
@@ -2500,7 +2500,7 @@ A version 13 world is a version 12 world in which some requests are estimates, a
 
 ### 21.1 Parameters
 
-Version 13 parameters have these eight settings beside those of version 12, and only the parameters of versions 17, 20 and 21 have them too (`NC-GYM-CARD-WORLD-1045`). The first two are the run parameters `ESTIMATE_DAYS` and `ESTIMATE_LIFE_DAYS` of the rules.
+Version 13 parameters have these eight settings beside those of version 12, and only the parameters of versions 17, 18, 20 and 21 have them too (`NC-GYM-CARD-WORLD-1045`). The first two are the run parameters `ESTIMATE_DAYS` and `ESTIMATE_LIFE_DAYS` of the rules.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -2574,11 +2574,11 @@ In the total order (§5.1) an extending request has the rank of a request. Among
 
 A version 13 manifest has `rules_version = 13`, the lines of version 12 and eleven more, so that a well-formed one has 146 lines. Eight are parameter lines, directly after `reversal_permille` and before `rate_bands`, in the order and with the names of §21.1 (`NC-GYM-CARD-WORLD-1065`). Three are counts: directly after `approvals_split` and before `refunds_most_per_account` stand `requests_estimate` and `requests_extending`, the numbers of `AUTH_DECIDE` legs with `kind` 1 and 2, and `extensions_beyond_range`, the extending requests that fall at or after `end` and are not written (`NC-GYM-CARD-WORLD-1066`).
 
-The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-1067`), their absence at versions 13, 14, 15, 16, 17, 20 and 21 (`NC-GYM-CARD-WORLD-1068`) and values outside §21.1 (`NC-GYM-CARD-WORLD-1069`). `to_bytes` writes them at versions 13, 14, 15, 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-1070`), and `lines` has the eight at their place (`NC-GYM-CARD-WORLD-1099`).
+The reader refuses the eleven at another version (`NC-GYM-CARD-WORLD-1067`), their absence at versions 13, 14, 15, 16, 17, 18, 20 and 21 (`NC-GYM-CARD-WORLD-1068`) and values outside §21.1 (`NC-GYM-CARD-WORLD-1069`). `to_bytes` writes them at versions 13, 14, 15, 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-1070`), and `lines` has the eight at their place (`NC-GYM-CARD-WORLD-1099`).
 
 ### 21.4 Well-formed streams
 
-The properties of a version 12 stream hold for one of version 13, with these changes, and there is one property more, which only the streams of versions 17, 20 and 21 are judged by too (`NC-GYM-CARD-WORLD-1071`):
+The properties of a version 12 stream hold for one of version 13, with these changes, and there is one property more, which only the streams of versions 17, 18, 20 and 21 are judged by too (`NC-GYM-CARD-WORLD-1071`):
 
 | # | In version 13 |
 |---|---|
@@ -2633,7 +2633,7 @@ pub struct KindParams {
     pub estimate_days: u32, pub estimate_life_days: u32, pub estimate_permille: u32, pub stay_max_days: u32,
     pub extend_permille: u32, pub extend_zero_permille: u32, pub lapse_permille: u32, pub estimate_less_permille: u32,
 }
-impl Rules { /// The settings of §21.1, at versions 13, 14, 15, 16, 17, 20 and 21.
+impl Rules { /// The settings of §21.1, at versions 13, 14, 15, 16, 17, 18, 20 and 21.
     pub fn kinds(&self) -> Option<&KindParams>; }
 impl WorldParams { pub fn stays() -> Self; }
 // the counts of a manifest, beside `approvals_split`:
@@ -2660,7 +2660,7 @@ A version 14 world is a version 13 world in which cardholders ask for their cred
 
 ### 22.1 Parameters
 
-Version 14 parameters have these six settings beside those of version 13, and only the parameters of versions 17, 20 and 21 have them too (`NC-GYM-CARD-WORLD-1146`). `payout_days` and `payout_cycles` are run parameters, `PAYOUT_DAYS` and `PAYOUT_CYCLES` of the rules; the others are not.
+Version 14 parameters have these six settings beside those of version 13, and only the parameters of versions 17, 18, 20 and 21 have them too (`NC-GYM-CARD-WORLD-1146`). `payout_days` and `payout_cycles` are run parameters, `PAYOUT_DAYS` and `PAYOUT_CYCLES` of the rules; the others are not.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -2732,11 +2732,11 @@ refund_take_back_permille = 800
 
 The others are counts (`NC-GYM-CARD-WORLD-1174`, `NC-GYM-CARD-WORLD-1219`). `records_payout_request` and `records_refund_take_back` stand directly after `records_refund`, before the two of version 11. Directly after `refunds_beyond_range`, before the three of version 10, stand `refunds_sent_twice`, the number of second records written, `payout_requests_beyond_range` and `take_backs_beyond_range`. `slot_count` is `1 + A × (2 + C + N + F + D + Y)`, with the `Y` of `../rules/credit-balance-design.md` §3 (`NC-GYM-CARD-WORLD-1175`, `NC-GYM-CARD-WORLD-1220`).
 
-The reader refuses the eleven at another version than 14, 15, 16, 17, 20 and 21 (`NC-GYM-CARD-WORLD-1176`), their absence at these (`NC-GYM-CARD-WORLD-1177`), and values outside §22.1 (`NC-GYM-CARD-WORLD-1178`). `to_bytes` writes them at these four alone (`NC-GYM-CARD-WORLD-1179`).
+The reader refuses the eleven at another version than 14, 15, 16, 17, 18, 20 and 21 (`NC-GYM-CARD-WORLD-1176`), their absence at these (`NC-GYM-CARD-WORLD-1177`), and values outside §22.1 (`NC-GYM-CARD-WORLD-1178`). `to_bytes` writes them at these four alone (`NC-GYM-CARD-WORLD-1179`).
 
 ### 22.4 Well-formed streams
 
-The properties of a version 13 stream hold for one of version 14, with `PAYOUT_REQUEST` and `REFUND_TAKE_BACK` as messages of one leg; W11 asks of a `PAYOUT_REQUEST` that it is addressed to a request place, and a record of no known kind is judged by none of W11, W13 and W20 to W34 (`NC-GYM-CARD-WORLD-1215`, `NC-GYM-CARD-WORLD-1216`, `NC-GYM-CARD-WORLD-1180`, `NC-GYM-CARD-WORLD-1181`, `NC-GYM-CARD-WORLD-1182`, `NC-GYM-CARD-WORLD-1183`, `NC-GYM-CARD-WORLD-1184`, `NC-GYM-CARD-WORLD-1221`). W27 leaves out a refund that was sent twice: a leg with the timestamp, the amount and the payload of an earlier `REFUND` leg is not counted in its sum (`NC-GYM-CARD-WORLD-1185`). Two properties are added, by which only streams of versions 17, 20 and 21 are judged too (`NC-GYM-CARD-WORLD-1188`):
+The properties of a version 13 stream hold for one of version 14, with `PAYOUT_REQUEST` and `REFUND_TAKE_BACK` as messages of one leg; W11 asks of a `PAYOUT_REQUEST` that it is addressed to a request place, and a record of no known kind is judged by none of W11, W13 and W20 to W34 (`NC-GYM-CARD-WORLD-1215`, `NC-GYM-CARD-WORLD-1216`, `NC-GYM-CARD-WORLD-1180`, `NC-GYM-CARD-WORLD-1181`, `NC-GYM-CARD-WORLD-1182`, `NC-GYM-CARD-WORLD-1183`, `NC-GYM-CARD-WORLD-1184`, `NC-GYM-CARD-WORLD-1221`). W27 leaves out a refund that was sent twice: a leg with the timestamp, the amount and the payload of an earlier `REFUND` leg is not counted in its sum (`NC-GYM-CARD-WORLD-1185`). Two properties are added, by which only streams of versions 17, 18, 20 and 21 are judged too (`NC-GYM-CARD-WORLD-1188`):
 
 | # | Property |
 |---|---|
@@ -2785,7 +2785,7 @@ pub enum Rules { /* V1 to V13, Unknown */
 /// The settings of §22.1, in the order of their lines. `default` gives the defaults.
 pub struct PayoutParams { pub payout_days: u32, pub payout_cycles: u32, pub payout_request_permille: u32,
     pub payout_request_days_max: u32, pub refund_duplicate_permille: u32, pub refund_take_back_permille: u32 }
-impl Rules { /// The settings of §22.1, at versions 14, 15, 16, 17, 20 and 21.
+impl Rules { /// The settings of §22.1, at versions 14, 15, 16, 17, 18, 20 and 21.
     pub fn payouts(&self) -> Option<&PayoutParams>; }
 impl WorldParams { pub fn credits() -> Self; }
 // the counts of a manifest: `payout_request` and `refund_take_back` among the record counts, and beside `refunds_beyond_range`
@@ -2812,7 +2812,7 @@ A world of version 15 is a version 14 world in which some payments come back (`.
 
 ### 23.1 Parameters
 
-Parameters of version 15, those of versions 17, 20 and 21 among them, have these settings beside those of §2.4 to §2.8, §15.1, §16.1, §17.1, §18.1, §19.1, §20.1, §21.1 and §22.1, and no other parameters have one (`NC-GYM-CARD-WORLD-1245`). The first is the run parameter `PLACES`; the rules read all else from the records alone.
+Parameters of version 15, those of versions 17, 18, 20 and 21 among them, have these settings beside those of §2.4 to §2.8, §15.1, §16.1, §17.1, §18.1, §19.1, §20.1, §21.1 and §22.1, and no other parameters have one (`NC-GYM-CARD-WORLD-1245`). The first is the run parameter `PLACES`; the rules read all else from the records alone.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -2872,7 +2872,7 @@ payment_again_permille = 700
 payment_again_days_max = 5
 ```
 
-Two are counts: `records_payment_return` after `records_refund_take_back` (`NC-GYM-CARD-WORLD-1269`), and `returns_beyond_range` after `payments_beyond_range` (`NC-GYM-CARD-WORLD-1313`). `payments` counts the payments that repeat another one too. `slot_count` is that of `../rules/payments-design.md` §4.2 (`NC-GYM-CARD-WORLD-1272`). `to_bytes` writes these lines at versions 15, 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-1273`), and `WorldParams::lines` gives those of the parameters (`NC-GYM-CARD-WORLD-1274`). The reader refuses the lines at another version (`NC-GYM-CARD-WORLD-1270`), and at this one their absence (`NC-GYM-CARD-WORLD-1271`) and values outside §23.1 (`NC-GYM-CARD-WORLD-1314`).
+Two are counts: `records_payment_return` after `records_refund_take_back` (`NC-GYM-CARD-WORLD-1269`), and `returns_beyond_range` after `payments_beyond_range` (`NC-GYM-CARD-WORLD-1313`). `payments` counts the payments that repeat another one too. `slot_count` is that of `../rules/payments-design.md` §4.2 (`NC-GYM-CARD-WORLD-1272`). `to_bytes` writes these lines at versions 15, 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-1273`), and `WorldParams::lines` gives those of the parameters (`NC-GYM-CARD-WORLD-1274`). The reader refuses the lines at another version (`NC-GYM-CARD-WORLD-1270`), and at this one their absence (`NC-GYM-CARD-WORLD-1271`) and values outside §23.1 (`NC-GYM-CARD-WORLD-1314`).
 
 ### 23.4 Well-formed streams
 
@@ -2917,7 +2917,7 @@ pub enum Rules { /* those of version 14 */ V15(/* those of V14 */ ReturnParams) 
 /// The settings of §23.1, in the order of their lines. `payment_places` is `None` for the default of the range.
 pub struct ReturnParams { pub payment_places: Option<u32>, pub payment_return_permille: u32, pub payment_return_days_max: u32,
                           pub payment_again_permille: u32, pub payment_again_days_max: u32 }
-impl Rules { /// The settings of §23.1, at versions 15, 16, 17, 20 and 21.
+impl Rules { /// The settings of §23.1, at versions 15, 16, 17, 18, 20 and 21.
     pub fn returns(&self) -> Option<&ReturnParams>; }
 impl WorldParams { pub fn returns() -> Self; }
 pub const PAID_AGAIN_MAX: u32 = 8;
@@ -2941,7 +2941,7 @@ A world of version 16 is a version 15 world in which some accounts get an offer 
 
 ### 24.1 Parameters
 
-Parameters of version 16, those of versions 17, 20 and 21 among them, have these settings beside those of §2.4 to §2.8, §15.1, §16.1, §17.1, §18.1, §19.1, §20.1, §21.1, §22.1 and §23.1, and no other parameters have one (`NC-GYM-CARD-WORLD-1344`). The first is the run parameter `OFFERS`; the rules read all others from the records alone.
+Parameters of version 16, those of versions 17, 18, 20 and 21 among them, have these settings beside those of §2.4 to §2.8, §15.1, §16.1, §17.1, §18.1, §19.1, §20.1, §21.1, §22.1 and §23.1, and no other parameters have one (`NC-GYM-CARD-WORLD-1344`). The first is the run parameter `OFFERS`; the rules read all others from the records alone.
 
 | Name | Default | Accepted values | Meaning |
 |---|---|---|---|
@@ -3032,7 +3032,7 @@ offer_least = 1:1,1:10000
 offer_payers = own:4,free:2,free_cent:1,clear:2,clear_cent:1
 ```
 
-One is a count, `records_rate_offer`, after `records_payment_return` (`NC-GYM-CARD-WORLD-1368`). `slot_count` is that of `../rules/second-rate-design.md` §4.2 (`NC-GYM-CARD-WORLD-1371`), and its limit is judged with it (`NC-GYM-CARD-WORLD-1393`). `to_bytes` writes these lines at versions 16, 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-1394`), and `WorldParams::lines` gives those of the parameters (`NC-GYM-CARD-WORLD-1398`). The reader refuses the lines at another version (`NC-GYM-CARD-WORLD-1369`), and at this one their absence and values outside §24.1 (`NC-GYM-CARD-WORLD-1370`).
+One is a count, `records_rate_offer`, after `records_payment_return` (`NC-GYM-CARD-WORLD-1368`). `slot_count` is that of `../rules/second-rate-design.md` §4.2 (`NC-GYM-CARD-WORLD-1371`), and its limit is judged with it (`NC-GYM-CARD-WORLD-1393`). `to_bytes` writes these lines at versions 16, 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-1394`), and `WorldParams::lines` gives those of the parameters (`NC-GYM-CARD-WORLD-1398`). The reader refuses the lines at another version (`NC-GYM-CARD-WORLD-1369`), and at this one their absence and values outside §24.1 (`NC-GYM-CARD-WORLD-1370`).
 
 ### 24.4 Well-formed streams
 
@@ -3071,7 +3071,7 @@ pub struct OfferParams { pub offers_per_account: u32, pub offer_permille: u32, p
                          pub offer_rate_max: u16, pub offer_spread_days: u32, pub offer_window: (u8, u8), pub offer_further: (u8, u8),
                          pub offer_least: Vec<(u32, u32)>, pub offer_payers: Vec<(OfferPayer, u32)> }
 pub enum OfferPayer { Own, Free, FreeCent, Clear, ClearCent, Over }
-impl Rules { /// The settings of §24.1, at versions 16, 17, 20 and 21.
+impl Rules { /// The settings of §24.1, at versions 16, 17, 18, 20 and 21.
     pub fn offers(&self) -> Option<&OfferParams>; }
 impl WorldParams { pub fn offers() -> Self; }
 ```
@@ -3161,7 +3161,7 @@ A version 17 manifest has `rules_version = 17`, the lines of version 16 and thir
 | `records_advice` | `records_late_answer` |
 | `advices_beyond_range` | `advices_lost`, `late_answers`, `late_answers_beyond_range`, `late_answers_lost` |
 
-A manifest of version 20 or 21 has the five run parameters of version 20 between `standin_day_count` and the six (§28.4). The lines that version 7 puts directly after `advice_delay_max_s` and `advices_beyond_range`, and `records_reversal`, which it puts directly after `records_advice`, stand behind these here. Example S121 of `../rules/stand-in-complete-examples.md` has the thirteen with their default values. The reader refuses the thirteen at another version than 17, 20 and 21 (`NC-GYM-CARD-WORLD-1454`), and at these their absence (`NC-GYM-CARD-WORLD-1455`) and values that §25.1 does not accept (`NC-GYM-CARD-WORLD-1456`), each with a message of its own (`NC-GYM-CARD-WORLD-1457`). `WorldParams::lines` has the parameter lines (`NC-GYM-CARD-WORLD-1453`), and an edited stream may have its records counted anew (`NC-GYM-CARD-WORLD-1472`).
+A manifest of version 20 or 21 has the five run parameters of version 20 between `standin_day_count` and the six (§28.4). The lines that version 7 puts directly after `advice_delay_max_s` and `advices_beyond_range`, and `records_reversal`, which it puts directly after `records_advice`, stand behind these here. Example S121 of `../rules/stand-in-complete-examples.md` has the thirteen with their default values. The reader refuses the thirteen at another version than 17, 18, 20 and 21 (`NC-GYM-CARD-WORLD-1454`), and at these their absence (`NC-GYM-CARD-WORLD-1455`) and values that §25.1 does not accept (`NC-GYM-CARD-WORLD-1456`), each with a message of its own (`NC-GYM-CARD-WORLD-1457`). `WorldParams::lines` has the parameter lines (`NC-GYM-CARD-WORLD-1453`), and an edited stream may have its records counted anew (`NC-GYM-CARD-WORLD-1472`).
 
 ### 25.5 Well-formed streams
 
@@ -3177,7 +3177,7 @@ The records of kind 17 are counted by themselves and compared with `records_late
 
 ### 25.6 Mutations
 
-Kinds 164 to 173 come after those of version 16 (`NC-GYM-CARD-WORLD-1467`) and exist at versions 17, 20 and 21 alone (`NC-GYM-CARD-WORLD-1468`). Late answers are messages, from which the older kinds choose as well (`NC-GYM-CARD-WORLD-1469`). `unknown_kind` offers 0, 18 and 65,535 here (`NC-GYM-CARD-WORLD-1470`). An edited stream keeps the settings and counts of its base (`NC-GYM-CARD-WORLD-1471`).
+Kinds 164 to 173 come after those of version 16 (`NC-GYM-CARD-WORLD-1467`) and exist at versions 17, 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-1468`). Late answers are messages, from which the older kinds choose as well (`NC-GYM-CARD-WORLD-1469`). `unknown_kind` offers 0, 18 and 65,535 here (`NC-GYM-CARD-WORLD-1470`). An edited stream keeps the settings and counts of its base (`NC-GYM-CARD-WORLD-1471`).
 
 | No. | Name | Targets | Edit | Breaks |
 |---|---|---|---|---|
@@ -3205,7 +3205,7 @@ pub struct DayParams {
     pub standin_day2_count: u32, pub standin_day3_count: u32, pub standin_day4_count: u32,
     pub late_answer_lost_permille: u32, pub advice_lost_permille: u32,
 }
-impl Rules { /// The settings of §25.1, at versions 17, 20 and 21.
+impl Rules { /// The settings of §25.1, at versions 17, 18, 20 and 21.
     pub fn days(&self) -> Option<&DayParams>; }
 impl WorldParams { pub fn standin_days() -> Self; }
 // the counts of a manifest, beside `advices_beyond_range`
@@ -3221,9 +3221,143 @@ impl WorldParams { pub fn standin_days() -> Self; }
 | **Silences of five days** | A greater bound of `outage_max_s` | A setting for a long silence of its own | One kind of silence has one length |
 | **A name for a long world** | `standin-days` beside `standin` | `standin` at version 17 | Its silences end within a day, so few of its blocks see a second one |
 
+## 26. Rules Version 18
+
+A version 18 world is a version 17 world in which some of the accounts open during the range (`../rules/account-openings-design.md`). Everything above holds for it as it does for version 17, with what this section adds.
+
+### 26.1 Parameters
+
+Version 18 parameters have these two settings beside those of version 17, those of versions 20 and 21 have them too, and no other parameters have one (`NC-GYM-CARD-WORLD-1505`). Neither is a run parameter.
+
+| Name | Default | Accepted values | Meaning |
+|---|---|---|---|
+| `opening_permille` | 100 | `0 … 1000` | Accounts per 1,000 that open during the range |
+| `opening_edge_permille` | 100 | `0 … 1000` | Of these, those per 1,000 that open on or beside a day or an instant at which the rules turn |
+
+Both defaults are invented. They say nothing of how many accounts an issuer opens in a year: they give a stream enough late openings to look at without making them the rule. Over the 1,000 accounts and the seed of `slice`, in a range of the whole year 2028, 102 accounts open late, 30, 25, 19 and 28 in the four quarters.
+
+`set_rules_version` adds the defaults when it makes version 18 of parameters without them (`NC-GYM-CARD-WORLD-1502`), changes nothing at version 18 (`NC-GYM-CARD-WORLD-1503`) and removes them when it makes a lower version (`NC-GYM-CARD-WORLD-1504`). Values outside the table are refused (`NC-GYM-CARD-WORLD-1506`), and those on its bounds are not (`NC-GYM-CARD-WORLD-1507`). All other bounds are those of version 17.
+
+**The set `openings`** is `parts` (§15.1) with `rules_version = 18` and these changes (`NC-GYM-CARD-WORLD-1501`): `accounts = 48`, `opening_permille = 800` and `opening_edge_permille = 700`. Nothing that versions 8 to 17 add happens in it: `rate_bands` (1, 0, 0); 0 for `refunds_per_account`, `disputes_per_account`, `payout_cycles`, `offers_per_account`, `late_answer_lost_permille`, `advice_lost_permille` and each share of §16.1 to §24.1; every request reads the chip; the defaults for the rest. Its cycle days are 5 to 8, its range is 1 January to 10 March 2028, and a step settles every four hours. The first cycles are short, most accounts have two statements, and an account that opens in the last days has none.
+
+What the oracle shows for this stream is the *openings floor*. An account that opens during the range is called a *late* one here. Like the other floors it stays when the values of the set change:
+
+| Situation | What there is |
+|---|---|
+| The first and the last day (`NC-GYM-CARD-WORLD-1522`) | a late account that opens on the first day of the range, and one that opens on its last day |
+| Its own cycle day (`NC-GYM-CARD-WORLD-1523`) | a late account that opens on its cycle day and has a statement |
+| A cycle of one day (`NC-GYM-CARD-WORLD-1524`) | a late account whose first statement closes on the day after its opening day |
+| The day after its cycle day (`NC-GYM-CARD-WORLD-1525`) | a late account that opens on the day after a day with its cycle day, and has a statement |
+| The edges of a day (`NC-GYM-CARD-WORLD-1526`) | an opening in the first millisecond of a UTC day, and one in the last |
+| Opening and purchase in one window (`NC-GYM-CARD-WORLD-1527`) | a request that is approved, with no TICK between the account's opening and it |
+| A short cycle with a balance (`NC-GYM-CARD-WORLD-1528`) | a late account that is approved for a purchase before its first cycle closes, and whose first statement has a new balance above 0 |
+| A late fee (`NC-GYM-CARD-WORLD-1529`) | a late account with a `late_fee` other than 0 on its second statement |
+| No statement (`NC-GYM-CARD-WORLD-1530`) | a late account with a `cycles_closed` of 0 at the end |
+| An expiry (`NC-GYM-CARD-WORLD-1531`) | a late account with an approval that is `EXPIRED` |
+| A request limit (`NC-GYM-CARD-WORLD-1532`) | a late account with a `request_limit` other than 0 |
+
+### 26.2 When an account opens
+
+For each account the generator draws, before the first record, whether it opens during the range and when. All six draws are made for every account (`NC-GYM-CARD-WORLD-1508`):
+
+| Concern | No. | Key | Draws |
+|---|---|---|---|
+| `OPENING` | 39 | account | `chance(opening_permille)`; `below(D)`; `below(86,400,000)`; `chance(opening_edge_permille)`; `below(6)`; `below(3)` |
+
+When the first misses, the account opens before the range, with the opening message of §4.1 in its place there. Otherwise it opens on the day `start_date +` the second draw, at the millisecond of that UTC day which the third gives. When the fourth hits, the fifth and the sixth replace the two (`NC-GYM-CARD-WORLD-1509`):
+
+| Fifth draw | Day | Sixth draw | Time |
+|---|---|---|---|
+| 0 | the first day of the range | 0 | the drawn one |
+| 1 | the last day of the range | 1 | 00:00:00.000 |
+| 2 | the first day at or after the drawn one that has the account's cycle day | 2 | 23:59:59.999 |
+| 3 | the day before that | | |
+| 4 | the day after that | | |
+| 5 | the drawn one | | |
+
+A day outside the range becomes the nearest one inside it. The message is the one of §4.1, with the same credit limit and cycle day (`NC-GYM-CARD-WORLD-1510`).
+
+**What the cardholder buys before the account opens is not written.** Its attempts are drawn as in every world, and those timed before the opening are left out and counted in `requests_before_opening` (`NC-GYM-CARD-WORLD-1511`). Request numbers count the attempts that are written, from 0, so the pre-pass of §4.4 counts those alone. Without the purchase there is no clearing, reversal, merchant refund or dispute of it either. Everything else that is drawn for a time before the opening comes at the millisecond of the opening, after it and in the order of the times drawn (`NC-GYM-CARD-WORLD-1512`): a limit (§4.7), the issue and the end of a number (§20.3), an offer (§24.2), and a refund that names no purchase (§17.2).
+
+**Statements.** The first statement of a late account is that of the first day after its opening day which has its cycle day. The generator asks the model for a statement on the closing days of the account that lie after its opening day, and on no other (`NC-GYM-CARD-WORLD-1513`). It gives the model nothing else: the rules find the opening day themselves.
+
+**What stays put.** No other draw moves with the two settings, so accounts, attempts, merchants, amounts and limits are those of the version 17 world (`NC-GYM-CARD-WORLD-1515`), except that the request numbers of a late account start later. With `opening_permille = 0` the ingress has the bytes of the version 17 world (`NC-GYM-CARD-WORLD-1514`). A longer range moves the openings, since the day is drawn over the range. The digests of the set `openings`, and of the set mutated with every kind once, are pinned like those of the other sets (§3.4; `NC-GYM-CARD-WORLD-1533`, `NC-GYM-CARD-WORLD-1534`).
+
+### 26.3 Manifest
+
+A version 18 manifest has `rules_version = 18`, the lines of version 17 and four more, so that a well-formed one has 194 lines (`NC-GYM-CARD-WORLD-1516`). Two are parameter lines, directly after `reversal_permille`. With the defaults they are:
+
+```
+opening_permille = 100
+opening_edge_permille = 100
+```
+
+The others are counts, directly after `approvals_split`: `accounts_opened_later`, the openings that stand after the first TICK, and `requests_before_opening`, the attempts inside the range that are left out (`NC-GYM-CARD-WORLD-1517`).
+
+The reader refuses the four at another version than 18, 20 and 21 (`NC-GYM-CARD-WORLD-1518`), at these their absence (`NC-GYM-CARD-WORLD-1519`), and values outside §26.1 (`NC-GYM-CARD-WORLD-1520`). `to_bytes` writes them at versions 18, 20 and 21 alone (`NC-GYM-CARD-WORLD-1521`).
+
+### 26.4 Well-formed streams
+
+The properties of a version 17 stream but W8 hold for one of version 18. In place of W8 (`NC-GYM-CARD-WORLD-1535`) stands a property that only the streams of versions 20 and 21 are judged by too (`NC-GYM-CARD-WORLD-1539`):
+
+| # | Property |
+|---|---|
+| W38 | There is exactly one `ACCOUNT_OPEN` per account. Those before the first TICK are in account order and stamped `start − P`, and nothing else stands there. Every other one is stamped inside the range. No other data record of an account stands before its opening (`NC-GYM-CARD-WORLD-1536`) |
+
+- **W18.** The first closing day of an account is the first day after its opening day that has its cycle day. For an opening before the first TICK it is the first such day of the range (`NC-GYM-CARD-WORLD-1537`). The opening day is the UTC day of the timestamp, since in a stream with W5 the message stands in the window of its timestamp.
+- **W16.** `accounts_opened_later` is the number of `ACCOUNT_OPEN` legs after the first TICK (`NC-GYM-CARD-WORLD-1538`).
+- **The account of a leg** is for W38 the one whose AUTH slot its `account_slot` names, for a limit or a `CREDENTIAL` the one its `domain_id` names, and for a request of version 21 the one that the resolver finds. A leg that names no account is left to W11, and one that finds none to W40.
+
+`check` does not see that `requests_before_opening` or one of the two settings is another number than the stream was made with. An opening stamped at another time of its day and moved to the place of that time, with the messages between renumbered, keeps every property when it passes no record of its account.
+
+### 26.5 Mutation kinds
+
+Version 18 has the 173 kinds of version 17 and four more, 177 in all (`NC-GYM-CARD-WORLD-1540`), which have no target in a stream of a lower version (`NC-GYM-CARD-WORLD-1541`). A *late opening* is an `ACCOUNT_OPEN` after the first TICK. The columns are those of §8.3:
+
+| No. | Kind | Targets | Touches | Edit | Draws after the target | Breaks |
+|---|---|---|---|---|---|---|
+| 174 | `opening_changed` | late openings | the opening | A copy with another cycle day, `(cycle day + v) mod 28 + 1`, and a credit limit higher by one cent is inserted directly after the next TICK | `v = below(27)` | W4, W10, W13, W16, W38 |
+| 175 | `opening_after_request` | late openings after which a request of the account with a later timestamp stands | the opening and the account's first request | The opening moves to directly after the request, contents unchanged | none | W4, W10, W38 |
+| 176 | `request_before_opening` | as 175 | the opening and the account's first request | The request moves to directly before the opening, contents unchanged | none | W4, W10, W38 |
+| 177 | `opening_ticks_damaged` | late openings whose account has a closing day in the range after its opening day | the TICKs between the opening and the one that ends that closing day | In each of these TICKs the lowest bit of `record_crc32` flips | none | W2 |
+
+Their edits are `NC-GYM-CARD-WORLD-1542` to `NC-GYM-CARD-WORLD-1545`, and what they break is `NC-GYM-CARD-WORLD-1546`. The settings and the two counts stay as they are (`NC-GYM-CARD-WORLD-1548`).
+
+- **A second opening (174).** The rules ignore it. The last table is that of the base (`NC-GYM-CARD-WORLD-1549`).
+- **A request before the opening (175, 176).** It is answered as a request of an account that is not open and has no egress record (`NC-GYM-CARD-WORLD-1550`). When kind 175 carries the opening past a TICK that ends a day, its window begins after the day that it states, and the account has a later opening day.
+- **A closing day in the step that finds the account (177).** The first TICK that is left after the opening ends the account's first closing day. The day that the message states lies in the window, so the step finds the account on it and closes its first cycle at once. The account has the opening day and as many statements as in the base (`NC-GYM-CARD-WORLD-1551`). A program that takes the last day of the window has one statement less. Each damaged TICK is a dead letter.
+
+A late opening is one more target of the kinds that draw from openings, from all messages or from the data records. In the column "Breaks" of the tables before this one, W38 stands from version 18 on where W8 stands. `limit_before_opening` promises W20 and W38 alone there, since the limit can have the timestamp of the opening and stand in its window (`NC-GYM-CARD-WORLD-1547`).
+
+### 26.6 Interface
+
+```rust
+pub enum Rules { /* V1 to V17, Unknown */ V18(/* those of V17, */ OpeningParams) }
+/// The settings of §26.1, in the order of their lines. `default` gives the defaults.
+pub struct OpeningParams { pub opening_permille: u32, pub opening_edge_permille: u32 }
+impl Rules { /// The settings of §26.1, at versions 18, 20 and 21.
+    pub fn openings(&self) -> Option<&OpeningParams>; }
+impl WorldParams { pub fn openings() -> Self; }
+// the counts of a manifest, beside `approvals_split`
+//     pub accounts_opened_later: u64, pub requests_before_opening: u64
+```
+
+`Rules::of(18)` has what `Rules::of(17)` has and the defaults of §26.1 (`NC-GYM-CARD-WORLD-1552`), and `lines` has the two of §26.3 at their place (`NC-GYM-CARD-WORLD-1553`). The two counts are 0 below version 18.
+
+### 26.7 Decisions & Alternatives
+
+| Decision | Chosen | Alternatives | Reason |
+|---|---|---|---|
+| **Which accounts open late** | A draw for each account | A fixed number, or the accounts with the highest numbers | With a draw a larger world keeps the openings of the accounts it had. |
+| **Hard days** | A share of the late openings, by a setting | At least one opening on the first day, the last day and a cycle day in every stream | A guarantee needs a second look at all accounts after the draws, and an account then depends on the others. The set `openings` has a floor instead. |
+| **Attempts before the opening** | Left out and counted | Written, for the rules to decline; moved behind the opening | A cardholder without an account sends nothing. Declines for an account that is not open are a mutation. Moved attempts would change the rate of the account. |
+| **A limit, a number or an offer before the opening** | Comes with the opening | Left out | The issuer who gives an account these before it exists gives them when it opens. A number left out would leave requests that name it without one. |
+| **When openings are spread** | Evenly over the range | A weight for each month | No source gives one. |
+| **Damaged TICKs** | One kind for all TICKs up to the closing day | `corrupt_tick` with a high count | The closing day falls into the finding step only when no TICK between the two is left. |
+
 ## 28. Rules Version 20
 
-A version 20 world is a version 17 world in which some cards' numbers are stolen and used, and the run has limits for it (`../rules/entry-limits-design.md`). Everything above that this document says of version 17 holds for it, late answers, reports of refusals and the losses of both included, with what this section adds or changes.
+A version 20 world is a version 18 world in which some cards' numbers are stolen and used, and the run has limits for it (`../rules/entry-limits-design.md`). Everything above that this document says of version 18 holds for it, late answers, reports of refusals and the losses of both included, with what this section adds or changes.
 
 ### 28.1 Parameters
 
@@ -3253,7 +3387,7 @@ It is `credentialed` (§20.2) with `rules_version = 20` and these values (`NC-GY
 - run parameters: `hold_days = 5`, `entry_max_swiped = 8000`, `entry_max_keyed = 4000`, `entry_max_on_file = 7000`, `entry_max_online = 9000`, `entry_points = 9`;
 - settings: `stolen_permille = 500`, `stolen_large_permille = 500`, `stolen_requests_max = 40`, `stolen_gap_max_s = 300`, `reusable_limit_factor = 1`, `uncleared_permille = 300`, `number_misuse_permille = 100`, `credential_ended_permille = 100`, `number_use_permille = 700`.
 
-No issuer has limits that low, and no year has a thief on every second account. The set is there so that each limit refuses requests that every other test would let through, and so that a virtual card is used again after something came back. The settings of §15.1, §16.1 and §17.1 are those of `credentialed`, those of §21.1, §22.1, §23.1 and §25.1 have their defaults, but for `estimate_permille`, `payout_cycles`, `payout_request_permille`, `refund_duplicate_permille` and `payment_return_permille`, which are 0. So it has late answers and reports of refusals. Counted without them, with the stand-in limits of version 12, it has 4,203 records with 1,656 requests, 176 of them by thieves, and 218 requests get code 11. The late answers and the reports come on top, and an answer of the issuer that differs after one of them moves the counts of the clearings; the oracle has the last word on every count of this section. All of them, those of the floor and of §28.6 with them, were made before the versions were joined, by a model without versions 7 to 9, 11, 13 to 17. They are not the numbers of this version, and are counted again with a model that has all of them.
+No issuer has limits that low, and no year has a thief on every second account. The set is there so that each limit refuses requests that every other test would let through, and so that a virtual card is used again after something came back. The settings of §15.1, §16.1 and §17.1 are those of `credentialed`, those of §21.1, §22.1, §23.1, §25.1 and §26.1 have their defaults, but for `estimate_permille`, `payout_cycles`, `payout_request_permille`, `refund_duplicate_permille`, `payment_return_permille` and `opening_permille`, which are 0. So it has late answers and reports of refusals. Counted without them, with the stand-in limits of version 12, it has 4,203 records with 1,656 requests, 176 of them by thieves, and 218 requests get code 11. The late answers and the reports come on top, and an answer of the issuer that differs after one of them moves the counts of the clearings; the oracle has the last word on every count of this section. All of them, those of the floor and of §28.6 with them, were made before the versions were joined, by a model without versions 7 to 9, 11, 13 to 17. They are not the numbers of this version, and are counted again with a model that has all of them.
 
 What the oracle shows for this stream is the *entry floor*. It stays when the values of the set change:
 
@@ -3283,17 +3417,17 @@ They are drawn from in version 20 and version 21 worlds only, and all draws of a
 
 **Its place among the others** (`NC-GYM-CARD-WORLD-1681`). It has the UTC day of its time as key day and `1,000 + i` as candidate, above every candidate of §4. With these it draws its answer time, what is lost after it (§25.2) and its clearing like any purchase, and takes its place in the order of §5.1. The manifest counts it in `requests_forged` and `requests_forged_claimed` too.
 
-**What stays put** (`NC-GYM-CARD-WORLD-1682`). The theft settings move no purchase attempt of the cardholder: account, time, merchant, amount, presentation and answer time are the same with and without a thief. Request numbers move, and so do the answers. With `stolen_permille`, `virtual_card_permille`, `number_misuse_permille` and the five run parameters at 0 the ingress is that of the version 17 world, byte for byte (`NC-GYM-CARD-WORLD-1683`).
+**What stays put** (`NC-GYM-CARD-WORLD-1682`). The theft settings move no purchase attempt of the cardholder: account, time, merchant, amount, presentation and answer time are the same with and without a thief. Request numbers move, and so do the answers. With `stolen_permille`, `virtual_card_permille`, `number_misuse_permille` and the five run parameters at 0 the ingress is that of the version 18 world, byte for byte (`NC-GYM-CARD-WORLD-1683`).
 
 The digests of `limited`, and of `limited` mutated with each of the kinds 1 to 64, 95 to 105, 116 to 124, 164 to 173 and 188 to 193 once, are pinned like those of the other sets (`NC-GYM-CARD-WORLD-1685`). `mutate` carries the ten lines and the count of its base unchanged (`NC-GYM-CARD-WORLD-1684`).
 
 ### 28.4 Manifest
 
-A version 20 manifest has `rules_version = 20`, the lines of version 17, and eleven more, so that a well-formed one has 201 lines. The five run parameters stand directly after `standin_day_count`, before the six lines that version 17 puts there, the five settings directly after `number_misuse_permille`, both in the order of §28.1 (`NC-GYM-CARD-WORLD-1686`). `requests_stolen`, the number of requests by thieves, stands directly after `requests_numbered` (`NC-GYM-CARD-WORLD-1687`). A version 21 manifest has one line of its own at each of the last two places before these (§29.4). The reader refuses the eleven below version 20, their absence from there on, and values outside §28.1 (`NC-GYM-CARD-WORLD-1696`), and `to_bytes` writes them at the versions 20 and 21 alone (`NC-GYM-CARD-WORLD-1697`).
+A version 20 manifest has `rules_version = 20`, the lines of version 18, and eleven more, so that a well-formed one has 205 lines. The five run parameters stand directly after `standin_day_count`, before the six lines that version 17 puts there, the five settings directly after `number_misuse_permille`, both in the order of §28.1 (`NC-GYM-CARD-WORLD-1686`). `requests_stolen`, the number of requests by thieves, stands directly after `requests_numbered` (`NC-GYM-CARD-WORLD-1687`). A version 21 manifest has one line of its own at each of the last two places before these (§29.4). The reader refuses the eleven below version 20, their absence from there on, and values outside §28.1 (`NC-GYM-CARD-WORLD-1696`), and `to_bytes` writes them at the versions 20 and 21 alone (`NC-GYM-CARD-WORLD-1697`).
 
 ### 28.5 Well-formed streams
 
-The properties hold for a version 20 stream as for one of version 17, W37 included, and none is added. A request that gets code 11 has no clearing, like every other that is declined.
+The properties hold for a version 20 stream as for one of version 18, W37 included, and none is added. A request that gets code 11 has no clearing, like every other that is declined.
 
 **What `check` does not see.** `requests_stolen` is compared with nothing. A thief's request looks like the cardholder's, which is the point of it.
 
@@ -3301,7 +3435,7 @@ The properties hold for a version 20 stream as for one of version 17, W37 includ
 
 ### 28.6 Mutation kinds
 
-Version 20 has the kinds of version 17 and six more (`NC-GYM-CARD-WORLD-1699`), which have no target in a stream of a lower version (`NC-GYM-CARD-WORLD-1700`). The columns are those of §8.3. "The ceiling" is that of the request's entry mode, and a request is a target only when that is not 0. One with a reversal or with more than one clearing is no target of the kinds 188 and 189, whose edit would break W23. An edit is made on both legs alike, but for kind 193. Where a leg had the correct evidence value before, it has the correct one after (`NC-GYM-CARD-WORLD-1701`):
+Version 20 has the kinds of version 18 and six more (`NC-GYM-CARD-WORLD-1699`), which have no target in a stream of a lower version (`NC-GYM-CARD-WORLD-1700`). The columns are those of §8.3. "The ceiling" is that of the request's entry mode, and a request is a target only when that is not 0. One with a reversal or with more than one clearing is no target of the kinds 188 and 189, whose edit would break W23. An edit is made on both legs alike, but for kind 193. Where a leg had the correct evidence value before, it has the correct one after (`NC-GYM-CARD-WORLD-1701`):
 
 | No. | Kind | Targets | Touches | Edit | Draws after the target | Breaks |
 |---|---|---|---|---|---|---|
@@ -3371,7 +3505,7 @@ There is no setting for a request with a number that nobody has. The draws of §
 
 ### 29.2 The set `resolved`
 
-It is `credentialed` (§20.2) with `rules_version = 21`, `early_number_permille = 500`, `stolen_permille = 0` and the five run parameters of §28.1 at 0 (`NC-GYM-CARD-WORLD-1778`). So it has no thieves and no limits by entry method, and what stands out in it is the list. The settings of §15.1, §16.1 and §17.1 are those of `credentialed`, those of §21.1, §22.1, §23.1 and §25.1 have their defaults, but for `estimate_permille`, `payout_cycles`, `payout_request_permille`, `refund_duplicate_permille` and `payment_return_permille`, which are 0, so it has late answers and reports of refusals. The counts of this section and of §29.6 were made by a model without versions 7 to 9, 11, 13, 14, 15, 16, 17 and 20, are not the numbers of this version, and are counted again with a model that has all of them. Without late answers and reports, with the stand-in limits of version 12, it has 3,909 records with 1,497 requests. Of these 173 find no account, 17 of them drawn by the new setting. The file has 62 entries at the end, 46 of them behind the first CHECKPOINT.
+It is `credentialed` (§20.2) with `rules_version = 21`, `early_number_permille = 500`, `stolen_permille = 0` and the five run parameters of §28.1 at 0 (`NC-GYM-CARD-WORLD-1778`). So it has no thieves and no limits by entry method, and what stands out in it is the list. The settings of §15.1, §16.1 and §17.1 are those of `credentialed`, those of §21.1, §22.1, §23.1, §25.1 and §26.1 have their defaults, but for `estimate_permille`, `payout_cycles`, `payout_request_permille`, `refund_duplicate_permille`, `payment_return_permille` and `opening_permille`, which are 0, so it has late answers and reports of refusals. The counts of this section and of §29.6 were made by a model without versions 7 to 9, 11, 13, 14, 15, 16, 17, 18 and 20, are not the numbers of this version, and are counted again with a model that has all of them. Without late answers and reports, with the stand-in limits of version 12, it has 3,909 records with 1,497 requests. Of these 173 find no account, 17 of them drawn by the new setting. The file has 62 entries at the end, 46 of them behind the first CHECKPOINT.
 
 What the oracle shows for this stream is the *resolved floor*. It stays when the values of the set change:
 
@@ -3407,7 +3541,7 @@ The digests of `resolved`, and of `resolved` mutated with every kind once, are p
 
 ### 29.4 Manifest
 
-A version 21 manifest has `rules_version = 21`, the lines of version 20, and two more, so that a well-formed one has 203 lines (`NC-GYM-CARD-WORLD-1791`): `early_number_permille` directly after `number_misuse_permille`, before the five lines that version 20 puts there, and `requests_unresolved`, the requests that find no account, directly after `requests_numbered`, before `requests_stolen`. The reader refuses the two at another version, their absence at 21, and a value outside §29.1 (`NC-GYM-CARD-WORLD-1792`).
+A version 21 manifest has `rules_version = 21`, the lines of version 20, and two more, so that a well-formed one has 207 lines (`NC-GYM-CARD-WORLD-1791`): `early_number_permille` directly after `number_misuse_permille`, before the five lines that version 20 puts there, and `requests_unresolved`, the requests that find no account, directly after `requests_numbered`, before `requests_stolen`. The reader refuses the two at another version, their absence at 21, and a value outside §29.1 (`NC-GYM-CARD-WORLD-1792`).
 
 `mutate` and an edit carry both lines over from their base (`NC-GYM-CARD-WORLD-1789`).
 
@@ -3447,7 +3581,7 @@ One property is added (`NC-GYM-CARD-WORLD-1795`):
 
 ### 29.6 Mutation kinds
 
-Version 21 has the 179 kinds of version 20 and nine more (`NC-GYM-CARD-WORLD-1796`), which have no target in a stream of a lower version (`NC-GYM-CARD-WORLD-1797`). The columns are those of §8.3. "Requests" are here those that find their account in the base. An edit of a request is made on both legs alike, and the evidence value stays as it is, since it was made for an account that the record does not name (`NC-GYM-CARD-WORLD-1798`):
+Version 21 has the 183 kinds of version 20 and nine more (`NC-GYM-CARD-WORLD-1796`), which have no target in a stream of a lower version (`NC-GYM-CARD-WORLD-1797`). The columns are those of §8.3. "Requests" are here those that find their account in the base. An edit of a request is made on both legs alike, and the evidence value stays as it is, since it was made for an account that the record does not name (`NC-GYM-CARD-WORLD-1798`):
 
 | No. | Kind | Targets | Touches | Edit | Draws after the target | Breaks |
 |---|---|---|---|---|---|---|

@@ -4,18 +4,19 @@ Each example here needs the rules of two or more rules versions at once, so that
 
 | Examples | Show | Rules version |
 |---|---|---|
-| M1 to M8 | single sentences that no example of their own version holds fast | 7, 8, 9, 17 and 20 |
+| M1 to M8 | single sentences that no example of their own version holds fast | 7, 8, 9, 17, 18 and 20 |
 | W01 to W11 | what a virtual card gets back with reversals and clearing in parts | 20 |
 | T1 to T14 | reversals beside an issuer that answers late or never | 17 |
 | U1 | a request with a wrong proof while the issuer is silent | 17 |
-| X1 to X5 | extending requests beside the issuer's late answer, a virtual card, a refund and a dispute | 13, 17 and 20 |
+| X1 to X5 | extending requests beside the issuer's late answer, a virtual card, a refund and a dispute | 13, 17, 18 and 20 |
 | CD1 to CD13 | payouts and take-backs beside interest, disputes, estimates and the network's approvals | 14 and 17 |
 | PB1 to PB13 | payments that come back beside payouts, refunds and disputes | 15 |
 | RO1 to RO8 | an offer beside refunds, take-backs, estimates and a silent issuer | 16 and 17 |
+| OA1 to OA6 | an account that opens during the year beside interest, an estimate, a return, a payout, an offer and a dispute | 18 |
 
 **Common to all examples**, unless one says otherwise:
 
-- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. `OFFERS` is 0 but in RO1 to RO8. M1 to M8, X1 to X5, CD1 to CD13, PB1 to PB13 and RO1 to RO8 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. `OFFERS` is 0 but in RO1 to RO8 and OA5. M1 to M8, X1 to X5, CD1 to CD13, PB1 to PB13, RO1 to RO8 and OA1 to OA6 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
 - The slots of account 0 are AUTH 1, LEDGER 3, `statement(0, 0)` 5 and APPROVAL `7 + n` for request `n`. With `N = 4` and `F = 1` the REFUND slot of account 0 is 15, and with `D = 1` beside it the DISPUTE slot is 17.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant, and a CHECKPOINT after each one at 00:00. They are not listed.
 - "Request:" stands for the two authorization legs, which go to issuer 1. They read the chip and carry the correct value for it, unless the row names another entry; `answer_ms` is 0 where the row names none, and "never" is 4,294,967,295. From version 20 on "virtual card" is the number of class 3 of the account.
@@ -1267,3 +1268,94 @@ The issuer is silent for three requests of 10 January that are cleared on 3 Febr
 | 3 Feb 10:21 | `CLEARING` account 0, request 1, 12,000, part 0, `more` 0 | dropped |
 | 3 Feb 10:22 | `CLEARING` account 0, request 2, 12,000, part 0, `more` 0 | dropped |
 | **3 Feb 11:00** | **state** | APPROVAL 11: `response` 6, `flags` 20; APPROVAL 12: `response` 6, `flags` 33; APPROVAL 13: `response` 12, `flags` 20; LEDGER 3: `posted_balance` 36,000; OFFER 209: `offer_balance` 24,000 |
+
+## Accounts that open during the year
+
+An opening day is the number of a day, 1 for 31 December and 2 for 1 January (`account-openings-design.md` §3).
+
+### OA1. The days before the opening bear no interest
+
+Run: `R = 18`. No TICK after 2 Jan 00:00 and before 6 Jan 00:00.
+
+A purchase of 10,000 that was never requested is cleared on 1 January, and the account opens on the 5th. The step of 6 January closes the 2nd to the 5th. The opening message states the 5th, so that day alone is added to the daily sum: `10,000 × 1`, and not `10,000 × 4` as up to version 17 (`OPEN-033`, `INTEREST-030`). The sum goes unused when the first statement is paid in full.
+
+| When | Record | Outcome |
+|---|---|---|
+| 1 Jan 10:10 | `CLEARING` account 0, request 0, 10,000, part 0, `more` 0 | dropped |
+| 5 Jan 14:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15, rate 2,500 | dropped |
+| **6 Jan 00:00** | **state** | LEDGER 3: `opening_day` 6, `posted_balance` 10,000, `interest_sum` 10,000; AUTH 1: `stated_day` 6, `open_to_buy` 40,000 |
+| **7 Jan 00:00** | **state** | LEDGER 3: `interest_sum` 20,000 |
+
+### OA2. An estimate on an account that opens in a gap
+
+Run: `R = 18`, `ESTIMATE_DAYS = 3`. No TICK after 10 Jan 10:00 and before 12 Jan 00:00.
+
+The account opens on 10 January, its cycle day, and an estimate of 20,000 is approved at once. The step that finds the account is that of 12 January. It confirms the request as well, and the term of three days counts from there and not from the opening day, which is the 10th (`OPEN-005`, `LIFE-117`). The hold stands until the 15th. The 10th closes no cycle.
+
+| When | Record | Outcome |
+|---|---|---|
+| 10 Jan 10:10 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 10 | dropped |
+| 10 Jan 10:20 | request: account 0, request 0, 20,000, estimate | **emitted** |
+| **12 Jan 00:00** | **state** | LEDGER 3: `opening_day` 11, `cycles_closed` 0, `confirmed_holds` 20,000; APPROVAL 7: `state` 1, `hold` 20,000 |
+| **14 Jan 23:00** | **state** | APPROVAL 7: `state` 1, `hold` 20,000 |
+| **15 Jan 00:00** | **state** | APPROVAL 7: `state` 4, `hold` 0; AUTH 1: `open_to_buy` 50,000 |
+
+### OA3. A payment comes back before the first statement
+
+Run: `R = 18`. No TICK after 2 Jan 00:00 and before 6 Jan 00:00.
+
+The records of OA1 with a payment of 10,000 on 7 January that comes back on the 9th. The running cycle is the account's first, and its sum is formed again from the days that HISTORY keeps. The 2nd to the 4th stand there as days on which the account was not open (`PAY-050`, `OPEN-033`). The sum is that of the 5th to the 8th, `10,000 × 4`, as without the payment; a program that forgets the opening day there has `10,000 × 7`. No statement is cut, so no fee and no minimum are judged again.
+
+| When | Record | Outcome |
+|---|---|---|
+| 1 Jan 10:10 | `CLEARING` account 0, request 0, 10,000, part 0, `more` 0 | dropped |
+| 5 Jan 14:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15, rate 2,500 | dropped |
+| 7 Jan 10:10 | `PAYMENT` account 0, payment 0, 10,000 | dropped |
+| **9 Jan 00:00** | **state** | LEDGER 3: `posted_balance` 0, `interest_sum` 40,000 |
+| 9 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 10,000 of 7 Jan 10:10 | dropped |
+| **9 Jan 11:00** | **state** | PAYMENT 31: `state` 2; LEDGER 3: `posted_balance` 10,000, `interest_sum` 40,000, `cycle_late_fee` 0, `cycles_closed` 0 |
+
+### OA4. A payout before the first statement
+
+Run: `R = 18`, `DAYS = 60`.
+
+The account opens on 10 January with cycle day 5. 20,000 too many are paid on the 11th, and the customer asks for them. No statement has been cut, and none is needed: the request ends on the 16th and pays the whole credit (`PAYOUT-049`). The first statement, of 5 February, has the payment and a balance of 0.
+
+| When | Record | Outcome |
+|---|---|---|
+| 10 Jan 10:10 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 5 | dropped |
+| 11 Jan 10:10 | `PAYMENT` account 0, payment 0, 20,000 | dropped |
+| 11 Jan 10:20 | `PAYOUT_REQUEST` account 0 | dropped |
+| **17 Jan 00:00** | **state** | PAYOUT 20: `state` 1, `amount` 20,000, `day` 21,199, `cycle` 0; LEDGER 3: `posted_balance` 0, `cycles_closed` 0 |
+| **6 Feb 00:00** | **state** | STATEMENT 5: `payments` 20,000, `new_balance` 0; LEDGER 3: `cycles_closed` 1 |
+
+### OA5. An offer on an account that opens on its own cycle day
+
+Run: `R = 18`, `OFFERS = 1`, `DAYS = 60`.
+
+The account opens on 10 January with cycle day 10, and an offer for one cycle comes with it. `OFFER-037` counts from the first day with the cycle day from the last day of the step on. That is the 10th, although no cycle closes on it. The offer runs from 11 January to 10 February: for the account's first cycle, all but the day of its opening. Counted from the first close it would run from 11 February to 10 March.
+
+| When | Record | Outcome |
+|---|---|---|
+| 10 Jan 10:10 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 10, rate 2,500 | dropped |
+| 10 Jan 10:20 | `RATE_OFFER` account 0, promotional at 500, least 1, window 1, further 6 | dropped |
+| 12 Jan 10:10 | request: account 0, request 0, 30,000 | **emitted** |
+| 12 Jan 10:20 | `CLEARING` account 0, request 0, 30,000, part 0, `more` 0 | dropped |
+| **12 Jan 11:00** | **state** | OFFER 201: `state` 1, `first_day` 21,194, `last_day` 21,224, `offer_purchases` 30,000; LEDGER 3: `opening_day` 11, `cycles_closed` 0 |
+| **11 Feb 00:00** | **state** | LEDGER 3: `cycles_closed` 1; STATEMENT 5: `new_balance` 30,000 |
+
+### OA6. A claim on the day of the opening
+
+Run: `R = 18`, `D = 1`, `DAYS = 120`.
+
+The account opens on 10 January with cycle day 10, buys for 10,000 and disputes the purchase on the same day. `DISP-055` counts the 10th as a cycle day, so the issuer has until 10 March, day 21,253. By the account's closes, which begin on 10 February, it would have until 9 April, the 90th day. Nobody decides, and the claim lapses in the cardholder's favour on 10 March.
+
+| When | Record | Outcome |
+|---|---|---|
+| 10 Jan 10:10 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 10 | dropped |
+| 10 Jan 11:10 | request: account 0, request 0, 10,000 | **emitted** |
+| 10 Jan 11:20 | `CLEARING` account 0, request 0, 10,000, part 0, `more` 0 | dropped |
+| 10 Jan 12:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 0, 10,000, posted on 10 January, statement 0 | dropped |
+| **10 Jan 13:00** | **state** | DISPUTE 21: `state` 1, `opened_on` 9, `resolve_on` 69; LEDGER 3: `posted_balance` 10,000 |
+| **10 Mar 00:00** | **state** | DISPUTE 21: `state` 1 |
+| **11 Mar 00:00** | **state** | DISPUTE 21: `state` 5, `credited` 10,000 |

@@ -4,7 +4,7 @@ python3 joined_misread.py [A|B [FIRST [LAST]]]     each plant of joined_a.py (or
     example   the worked examples of every page
     case      joined_cases.py, joined_hand.py and the examples of versions-together-examples.md
     folder    20 streams of each version folder's own generator, table and outputs after every record, against the unplanted other model
-    joined    the streams of joined_streams.py: 60 of make, 24 of regular; and 40 of joined_rate.py
+    joined    the streams of joined_streams.py: 60 of make, 24 of regular; and 40 each of joined_rate.py and joined_openings.py
 A line of the result: the plant, the sentence, what noticed it in each of the four, "-" where nothing did."""
 import os
 import sys
@@ -16,6 +16,7 @@ import joined_cases
 import joined_check as check
 import joined_examples as ex
 import joined_hand
+import joined_openings
 import joined_rate
 import joined_rows
 import joined_streams
@@ -153,6 +154,15 @@ A = [  # name, version, sentence, (old, new) ...
     ('a refund of a posted purchase is one of the offer whatever it names', 16, '*Words*', ('and not r.marks & NOT_POSTED and self.at(r.approval_slot).flags & IN_OFFER', 'and self.at(r.approval_slot).flags & IN_OFFER')),
     ('an approval by the network decides before its report', 16, 'OFFER-041', ('and (s.response != 6 or s.legs & ADVISED)', '')),
     ('only the issuer confirms', 16, 'OFFER-040', ("s.legs & RECORDED and self.R >= CODE_OPENS.get(s.response, TOP) and (s.response != 6 or s.legs & ADVISED)", 's.legs & RECORDED and s.response == 1')),
+    # version 18
+    ('a step at midnight counts the day that begins as one of its window', 18, 'OPEN-005', ('day = min((S - 1) // DAY_NS,', 'day = min(S // DAY_NS,')),
+    ('a stated day before the window counts', 18, 'OPEN-005', ('max(self.START_DAY + s.stated_day - 2, before // DAY_NS)', 'self.START_DAY + s.stated_day - 2')),
+    ('a stated day after the window counts', 18, 'OPEN-005', ('day = min((S - 1) // DAY_NS, max(self.START_DAY + s.stated_day - 2, before // DAY_NS))', 'day = max(self.START_DAY + s.stated_day - 2, before // DAY_NS)')),
+    ('a cycle can close on the opening day', 18, 'OPEN-011', ('self.R >= 18 and d <= self.opened(a)', 'self.R >= 18 and d < self.opened(a)')),
+    ('a day before the opening bears interest', 18, 'OPEN-033', ('(self.R < 18 or d >= self.opened(a))', 'True')),
+    ('the opening day bears no interest', 18, 'OPEN-033', ('(self.R < 18 or d >= self.opened(a))', '(self.R < 18 or d > self.opened(a))')),
+    ('the stated day is the one before', 18, 'OPEN-027', ('// DAY_NS - self.START_DAY + 2 if self.R >= 18 else 0', '// DAY_NS - self.START_DAY + 1 if self.R >= 18 else 0')),
+    ('only a step that closes a day finds an account', 18, 'OPEN-005', ('if s.status == 1 and led.opening_day == 0:', 'if s.status == 1 and led.opening_day == 0 and S // DAY_NS > before // DAY_NS:')),
 ]
 B = [
     ('the first part ends every approval by the network', 7, 'LIFE-086', ('left = 0 if last_part else', 'left = 0 if last_part or answer == 6 and claimed else')),
@@ -170,6 +180,9 @@ B = [
     ('an approval that comes after the charge gives nothing back', 20, 'ENTRY-031', ('if R >= 20 and code == 1 and', 'if False and')),
     ('an end settles nothing', 21, 'NUMBER-012', ('if self.take(twin, came) and kind in (1, 12)', 'if self.take(twin, came) and (kind == 1 or kind == 12 and rec[64] == 1)')),
     ('a repeat after the change is not asked of the network', 6, 'SWITCH-062', ('self.instead(h, n, x, known)            #', 'pass            #')),
+    ('the last day of the window is the opening day', 18, 'OPEN-005', ('or sorted(three)[1])', 'or sorted(three)[2])'), ('2, sorted(three)[1])', '2, sorted(three)[2])')),
+    ('a cycle can close on the opening day', 18, 'OPEN-011', ('d - self.start > self.met - 2', 'd - self.start >= self.met - 2')),
+    ('a day before the opening bears interest', 18, 'OPEN-033', ('if not is_open or q - self.start < self.met - 2:', 'if not is_open:')),
 ]
 
 
@@ -189,7 +202,7 @@ def mark(m):
     return zlib.crc32(m.t), len(m.egress), len(m.dlq), zlib.crc32((m.egress or [b''])[-1] + (m.dlq or [b''])[-1] + m.disk)
 
 
-SLOW = ['%s-examples.md' % p for p in ('disputes-refunds', 'front-of-path', 'card-numbers', 'stand-in-complete', 'tokens', 'year-change', 'entry-limits', 'stand-in',
+SLOW = ['%s-examples.md' % p for p in ('account-openings', 'disputes-refunds', 'front-of-path', 'card-numbers', 'stand-in-complete', 'tokens', 'year-change', 'entry-limits', 'stand-in',
                                        'refunds-interest', 'approval-parts', 'approval-life', 'refunds', 'interest', 'mid-year-rule', 'payments', 'second-rate', 'credit-balance', 'approval-kinds', 'disputes')]
 
 
@@ -202,13 +215,14 @@ class Streams:
             for seed in range(folders):
                 par, recs = generate(seed)
                 par = check.parameters(par)
-                recs = [ex.chip(r) if name in ('stand-in-complete', 'payments') and par['R'] >= 10 else bytes(r) for r in map(bytes, recs)]
+                recs = [ex.chip(r) if name in ('stand-in-complete', 'payments', 'openings') and par['R'] >= 10 else bytes(r) for r in map(bytes, recs)]
                 self.add('folder', '%s %d' % (name, seed), par, recs, module)
         for kind, n in ('make', make), ('regular', regular):
             for seed in range(n):
                 self.add('joined', '%s %d' % (kind, seed), *getattr(joined_streams, kind)(seed), module)
         for seed in range(40):
             self.add('joined', 'offers %d' % seed, *joined_rate.drawn(seed), module)
+            self.add('joined', 'openings %d' % seed, *joined_openings.drawn(seed), module)
 
     def add(self, group, name, par, recs, module):
         m, marks = module.Model(**par), []

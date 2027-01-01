@@ -103,7 +103,7 @@ The second takes no answer from anybody. A cardholder feels it when sixteen of h
 
 ## Selection
 
-**The marked option of each table is rules version 20**, on top of version 17. The rules are in `../rules/entry-limits-design.md`, and every value in them is a house rule (§13 there).
+**The marked option of each table is rules version 20**, on top of version 18. The rules are in `../rules/entry-limits-design.md`, and every value in them is a house rule (§13 there).
 
 | Parameter | Example value |
 |---|---|

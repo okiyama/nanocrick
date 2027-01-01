@@ -27,7 +27,7 @@ D, S, E, P, W_, G, R, C = ('rules/card-numbers-design.md', 'rules/card-numbers-s
                            'world/world-design.md', 'engine/engine-design.md', 'rules/rules-design.md', 'decisions/card-numbers.md')
 PS, WS, GS = 'proof/proof-specs.md', 'world/world-specs.md', 'engine/engine-specs.md'
 FIRST = [*range(1, 65), *range(95, 106)]                   # the kinds that every world with a presentation has targets for
-BELOW, LATE, ENTRY = 179, 10, 4                            # the kinds of version 20; those of version 17; those of version 20 that need no ceiling
+BELOW, LATE, ENTRY = 183, 10, 4                            # the kinds of version 20; those of version 17; those of version 20 that need no ceiling
 comma = lambda v: format(v, ',')
 
 
@@ -123,7 +123,7 @@ def facts():
     for i in ('SETTLE-330', 'SETTLE-335', 'RUN-515'):
         says(GS, i + r'\*\*[^\n]*`CARD-E-NUMBERS` \(exit code (\d+)\)', 65)
     says(GS, r'RUN-514\*\*[^\n]*`CARD-E-SINK-MISSING` \(exit code (\d+)\)', 65)
-    says(G, r'(?s)### 25\.6.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20, (\d+)\]', 19, 21)
+    says(G, r'(?s)### 25\.6.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, (\d+)\]', 20, 21)
     says(G, r'NUMBERS_ENTRY: usize = (\d+)', len(one))
     says(GS, r'A line that names no value of `R` holds for all (\w+)\.', 'nineteen')
     # ---- the world
@@ -151,7 +151,7 @@ def facts():
     says(W_, r'\(`NC-GYM-CARD-WORLD-1779`\) \| (\w+) numbers or more', floor5)
     spoilt, _, i = w.mutated(p, recs, 197)
     says(W_, r'The request number becomes `([^`]*)` \|', 'N' if u(spoilt[i], 68, 4) == p['N'] else 'another')
-    says(W_, r'(\w+) rules versions\.\*\*', 'Nineteen')
+    says(W_, r'(\w+) rules versions\.\*\*', 'Twenty')
     says(W_, r'finds a target for each \(`NC-GYM-CARD-WORLD-(\d+)`\)', 1803 if mu.together() else 'no')
     says(WS, r'find a target for each of the (\d+) kinds', len(mu.KINDS) + LATE + ENTRY)
     for name, number_ in (('DIGITS', w.DIGITS), ('EARLY', w.EARLY)):

@@ -615,7 +615,7 @@ After the TICK at 3 Jan 00:00, LEDGER: `posted_balance` 1,000, `cycle_purchases`
 
 After the TICK at 6 Jan 00:00, LEDGER: `posted_balance` 1,000, `cycle_purchases` 1,000, `cycle_payments` 0, `past_due` 0, `cycle_late_fee` 0, `interest_sum` 3,000, `grace` 0, `cycles_closed` 0.
 
-On 1 and 2 January the account is not open and nothing is added. The TICK at 6 January closes 3, 4 and 5 January with the account open, and all three count, `1,000 × 3 = 3,000`, though the opening is stamped on the 5th. In a version that stores the opening day `D` the account is open on `d >= D`, here on the 5th alone, and `1,000 × 1 = 1,000` is added. The first cycle is free, so the sum is dropped.
+On 1 and 2 January the account is not open and nothing is added. The TICK at 6 January closes 3, 4 and 5 January with the account open, and all three count, `1,000 × 3 = 3,000`, though the opening is stamped on the 5th. From version 18 on the opening day is stored, and the account is open from it on, here on the 5th alone, and `1,000 × 1 = 1,000` is added. The first cycle is free, so the sum is dropped.
 
 ## E50: a step after midnight closes a cycle and further days
 

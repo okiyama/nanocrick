@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 UP = os.path.join(HERE, '..')
 sys.path[:0] = [HERE] + [os.path.join(UP, d) for d in ('approval-life', 'mid-year-rule', 'stand-in', 'year-change', 'approval-parts', 'interest',
                                                        'refunds', 'disputes', 'approval-kinds', 'front-of-path', 'tokens', 'stand-in-complete', 'entry-limits', 'card-numbers',
-                                                       'credit-balance', 'payments', 'second-rate')]
+                                                       'credit-balance', 'payments', 'second-rate', 'openings')]
 import limit_examples as limit
 import standin_examples as standin
 import change_examples as year
@@ -39,6 +39,7 @@ import front_examples as front
 import tokens_examples as tokens
 import entry_examples as entry
 import numbers_examples as numbers
+import openings_examples as openings
 import disputes_refunds as beside
 import pay_examples as payments
 import rate_examples as rate
@@ -96,6 +97,7 @@ complete = read_again('complete_examples', 'stand-in-complete', [
      "                    v += 8                                  # an example of version 6 at version 17\n"
      "                    ADDED.add((name, h, v))\n")])
 complete.ADDED = set()
+openings.REFUSED, openings.GRACE = Refused, True
 
 
 def of_seventeen():
@@ -293,6 +295,7 @@ PAGES = {
     'credit-balance-examples.md': (14, credit.sections, lambda s, make: credit.example(s, chipped(make))),
     'payments-examples.md': (15, payments.sections, lambda s, make: payments.example(s, chipped(make))),
     'second-rate-examples.md': (16, rate.sections, with_an_offer),
+    'account-openings-examples.md': (18, openings.sections, lambda s, make: openings.example(s, chipped(make))),
     'stand-in-complete-examples.md': (17, complete.sections, lambda s, make: complete.example(s, chipped(make))),
     'entry-limits-examples.md': (20, entry.sections, entry.example),
     'card-numbers-examples.md': (21, numbers.sections, numbers.example)}

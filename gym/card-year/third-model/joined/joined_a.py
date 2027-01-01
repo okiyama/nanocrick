@@ -1,4 +1,4 @@
-"""Model A of the card year with every rules version that the design has (1 to 17, 20, 21) and a changed year, driven by tables.
+"""Model A of the card year with every rules version that the design has (1 to 18, 20, 21) and a changed year, driven by tables.
 
 What a version adds is a row with the versions it holds for: PARAMETERS (the run parameters and their ranges), F (the fields of the
 slots), RECORDS (the record kinds), ZERO (the bytes that must be zero), ANSWERS (the response codes, the first row that applies
@@ -23,7 +23,7 @@ import disputes_refunds
 
 DAY_NS, NS = 86_400_000_000_000, 1_000_000_000
 MOST, TOP = 99_999_999, 999                                 # the greatest amount; "and every later version"
-VERSIONS = (*range(1, 18), 20, 21)
+VERSIONS = (*range(1, 19), 20, 21)
 PAIRS = ((4, 5), (5, 6))                                    # SWITCH-057
 PENDING, OPEN, CLEARED, DECLINED, EXPIRED, REVERSED, SERVED = range(7)
 RECORDED, TAKEN, ADVISED, FINAL, SECOND_FINAL, BACK, ESTIMATE, EXTENDING = (1 << k for k in range(8))                 # APPROVAL.legs
@@ -67,10 +67,10 @@ F = {  # name: (offset, width, signed)
                   ticks_ignored=(24, 4, 0), recon_breaks=(28, 4, 0), standin_breaks=(32, 4, 0)),
     'AUTH': dict(status=(0, 1, 0), cycle_day=(1, 1, 0), window_base=(2, 2, 0), window_next=(4, 2, 0), rate=(6, 2, 0), open_to_buy=(8, 8, 1),
                  decision_log=(16, 8, 0), credit_limit=(24, 4, 0), holds_window=(28, 4, 0), standin_sum=(32, 4, 0), network_next=(36, 2, 0),
-                 byte38=(38, 1, 0), entry_points=(39, 1, 0), request_limit=(40, 2, 0), cycle_requests=(42, 2, 0), limit_next=(44, 2, 0),
+                 byte38=(38, 1, 0), entry_points=(39, 1, 0), request_limit=(40, 2, 0), cycle_requests=(42, 2, 0), limit_next=(44, 2, 0), stated_day=(46, 2, 0),
                  token_1=(48, 4, 0), token_2=(52, 4, 0), card_left=(56, 4, 1), card_word=(60, 4, 0)),
     'LEDGER': dict(posted_balance=(0, 8, 1), confirmed_holds=(8, 8, 1), cycle_purchases=(16, 8, 1), cycles_closed=(24, 2, 0),
-                   cycle_purchase_count=(26, 2, 0), block_first=(28, 2, 0), payments_u48=(32, 6, 0), payment_next=(38, 2, 0),
+                   cycle_purchase_count=(26, 2, 0), block_first=(28, 2, 0), opening_day=(30, 2, 0), payments_u48=(32, 6, 0), payment_next=(38, 2, 0),
                    returned_interest=(32, 8, 1),
                    interest_sum=(40, 8, 1), cycle_payments=(48, 8, 1), past_due=(56, 1, 0), grace=(57, 1, 0), cycle_late_fee=(58, 2, 0)),
     'STATEMENT': dict(previous_balance=(0, 8, 1), purchases=(8, 8, 1), new_balance=(16, 8, 1), closing_day=(24, 4, 0), cut_day=(28, 4, 0),
@@ -621,6 +621,7 @@ class Model:
         self.settles(r, True)
         if s.status == 0:
             s.status, s.cycle_day, s.credit_limit, s.open_to_buy = 1, r[64], x, s.open_to_buy + x
+            s.stated_day = u(r, 8, 8) // DAY_NS - self.START_DAY + 2 if self.R >= 18 else 0                              # OPEN-027
             s.rate = u(r, 66, 2) if self.R >= 8 else 0
 
     def auth_record(self, r):
@@ -871,6 +872,7 @@ class Model:
     def step(self, w, S):
         self.S, self.now = S, (S - self.OPEN_NS) // NS
         self.first, self.last = (w.last_settle_ns or self.START_NS) // DAY_NS, S // DAY_NS
+        self.find(S, w.last_settle_ns)
         rules, self.added, self.fresh_money, self.undone, self.new2, self.late2 = self.rows(APPROVAL_RULES), {}, {}, {}, {}, {}
         for a in range(self.A):
             led = self.ledger(a)
@@ -919,6 +921,18 @@ class Model:
             if self.R >= 12:
                 self.end_numbers(s)
         w.last_settle_ns, w.windows_settled, w.days_closed = S, w.windows_settled + 1, w.days_closed + closed
+
+    def find(self, S, before):                              # OPEN-005
+        for a in range(self.A if self.R >= 18 else 0):
+            s, led = self.auth(a), self.ledger(a)
+            if s.status == 1 and led.opening_day == 0:
+                day = min((S - 1) // DAY_NS, max(self.START_DAY + s.stated_day - 2, before // DAY_NS))
+                led.opening_day = day - self.START_DAY + 2
+
+    def open_on(self, a, d):                                # OPEN-033: on a closed day; below version 18 on every one of the step
+        return self.auth(a).status == 1 and (self.R < 18 or d >= self.opened(a))
+
+    def opened(self, a): return self.START_DAY + self.ledger(a).opening_day - 2
 
     def pay_in(self, a, led, x):
         again = self.credited_now(a) if self.R >= 11 else []
@@ -1649,7 +1663,7 @@ class Model:
         """Both figures of the day go into HISTORY, and the one that the running cycle is charged by joins the sum: PAY-049, -133."""
         s, k = self.figure(a, d)
         balance, purchases = SHUT, 0
-        if self.auth(a).status == 1:
+        if self.open_on(a, d):
             v, last = led.cycles_closed, self.S == (d + 1) * DAY_NS
             u, late = (0, []) if last else (self.fresh_money[a], self.undone[a])
             balance = led.posted_balance - sum(r.refund_amount - r.debit for r in late) - u
@@ -1697,7 +1711,7 @@ class Model:
     def cycle_close(self, a, d, cut):                       # STMT-005 to -059, INTEREST-041 to -054
         s, led = self.auth(a), self.ledger(a)
         c = led.cycles_closed
-        if s.status != 1 or s.cycle_day != date(d).day or c >= self.C:
+        if s.status != 1 or s.cycle_day != date(d).day or c >= self.C or self.R >= 18 and d <= self.opened(a):              # OPEN-011, -012
             return
         kept = self.book(a).K(c - 1, c) if c and self.disputed(a) else None
         t, i = self.statement(a, c), 0

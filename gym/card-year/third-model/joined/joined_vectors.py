@@ -1,4 +1,4 @@
-"""The vectors.json of the six folders whose own models lack what other versions bring, made with the joined models.
+"""The vectors.json of the folders whose own models lack what other versions bring, made with the joined models.
 
 python3 joined_vectors.py write [FOLDER]     the streams that each folder's own script names, played on both joined models, which must agree
 python3 joined_vectors.py check [FOLDER]     every vector again on both, from the bytes and parameters of the file alone, after every record that
@@ -27,7 +27,7 @@ import joined_examples as ex
 UP = os.path.join(HERE, '..')
 FOLDERS = {'front-of-path': ('front_check', 40), 'tokens': ('tokens_check', 40), 'stand-in-complete': ('complete_check', 100),
            'entry-limits': ('entry_check', 100), 'card-numbers': ('numbers_check', 40), 'payments': ('pay_check', 133),
-           'second-rate': ('rate_check', 80)}
+           'second-rate': ('rate_check', 80), 'openings': ('openings_check', 120)}
 MODELS = joined_a, joined_b
 MADE = ('Made with the two joined models of gym/card-year/third-model/joined/, which hold every rules version up to 21, by joined_vectors.py: '
         'the tables, egress records and dead letters are those of a program with every version up to that of the stream. params names every parameter. ')
@@ -40,7 +40,7 @@ def folder_script(folder):
 
 def pool(folder):
     for name, par, recs in streams_of(folder):
-        if par['R'] >= 15 and folder != 'second-rate':
+        if par['R'] >= 15 and folder not in ('second-rate', 'openings'):
             m = joined_a.Model(**complete(folder, name, par))
             recs = [ex.chip(bytes(r)) if folder == 'payments' else ex.at_its_place(m, bytes(r)) for r in recs]
         yield name, par, recs
@@ -69,6 +69,24 @@ def offers(c):
             yield name, whole(lane.g), [lane.there(r) for r in recs]
 
 
+def openings(c):
+    """The examples of the page that are one run of at most 100 days, streams of joined_openings.py and streams of the folder's generators, those of version 18 alone."""
+    import joined_openings
+    pages = ((s.split(':')[0], *got[:2]) for s in c.ex.sections() if (got := c.ex.records(s)) and len(got[2]) < 2 and got[0]['DAYS'] < 100 and got[0]['R'] >= 17)
+    drawn = ((f'joined {seed}', *joined_openings.drawn(seed, 18)) for seed in range(30))
+    for name, par, recs in pages:
+        m = joined_a.Model(**{'F': 0, 'D': 0, **par})
+        yield name, whole(m), [ex.at_its_place(m, ex.chip(bytes(r[0]))) for r in recs]
+    for name, par, recs in drawn:
+        yield name, whole(joined_a.Model(**par)), recs[:300]
+    for seed in range(10**4):
+        name, f = {9: ('regular', c.openings_streams.regular), 8: ('dated', c.openings_streams.dated)}.get(seed % 10, ('mixed', c.openings_streams.make))
+        par, recs = f(seed)
+        if par['R'] == 18:
+            m = joined_a.Model(**check.parameters(par))
+            yield f'{name} {seed}', whole(m), [ex.at_its_place(m, ex.chip(bytes(r))) for r in recs[:300]]
+
+
 def whole(g): return {**{n: getattr(g, n) for n, _, _, _, first, last in joined_a.PARAMETERS if first <= g.R <= last}, 'R': g.R}
 
 
@@ -78,6 +96,8 @@ def streams_of(folder):
         return payments(c)
     if folder == 'second-rate':
         return offers(c)
+    if folder == 'openings':
+        return openings(c)
     if folder != 'stand-in-complete':
         return c.pool()
     named = ((k, *c.ex.stream(c.ex.named(k))) for k in c.IN_VECTORS)
@@ -90,7 +110,7 @@ def complete(folder, name, par):
     """Every parameter of the stream, by name."""
     if folder == 'card-numbers':
         par = {**{n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_')}, **par}
-    if folder == 'second-rate':
+    if folder in ('second-rate', 'openings'):
         return par
     p = check.parameters(par) if name.startswith('seed') or folder == 'payments' else {'F': 0, 'D': 0, **par}
     here = {n: v for n, v, _, _, first, last in joined_a.PARAMETERS if first <= p['R'] <= last}

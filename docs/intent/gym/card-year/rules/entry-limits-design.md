@@ -6,7 +6,7 @@ prefix: NC-GYM-CARD-RULES-ENTRY
 # rules — Limits by Entry Method, and Giving Back to a Virtual Card (rules version 20)
 
 Parent: `rules-design.md`, which this document extends and whose terms it uses
-Stands on: `stand-in-complete-design.md` (rules version 17), `tokens-design.md` (rules version 12), `front-of-path-design.md` (rules version 10), `approval-parts-design.md` (rules version 7), `stand-in-design.md` (rules version 6), `mid-year-rule-design.md` (rules version 5), `approval-life-design.md` (rules version 4)
+Stands on: `account-openings-design.md` (rules version 18), `stand-in-complete-design.md` (rules version 17), `tokens-design.md` (rules version 12), `front-of-path-design.md` (rules version 10), `approval-parts-design.md` (rules version 7), `stand-in-design.md` (rules version 6), `mid-year-rule-design.md` (rules version 5), `approval-life-design.md` (rules version 4)
 Specs: `entry-limits-specs.md` (`NC-GYM-CARD-RULES-ENTRY`)
 Examples: `entry-limits-examples.md`; those with reversals and clearing in parts: `versions-together-examples.md`
 Decision: `../decisions/entry-limits.md`
@@ -255,7 +255,7 @@ No slot kind, no record kind, no payload field and no slot mask is new. Byte `39
 | 12, virtual card | A purchase with it is claimed and limited, unless an online authentication was confirmed (E31). The end with the last month is as before and gives nothing back |
 | 17, stand-in over days | §2.3, §2.4 and §4: a late yes uses no points, a request out of reach is not in a block, and a request with 11 marks one |
 
-**When versions 17 and 20 agree.** Two streams, in neither of which a request is out of reach, give the same slots, egress and dead letters at every barrier, byte for byte, with equal other parameters:
+**When versions 18 and 20 agree.** Two streams, in neither of which a request is out of reach, give the same slots, egress and dead letters at every barrier, byte for byte, with equal other parameters:
 
 - one without a virtual card number, when all five parameters are 0;
 - one without a virtual card number in which every request in time is proven, whatever the five parameters are. A year in which everybody pays with chip, phone and confirmed checkouts is such a stream.
@@ -264,7 +264,7 @@ A virtual card number ends the equality even without any limit, because the mark
 
 ## 8. Invariants
 
-Beside those of version 17. "The ingress" means that the checker reads the stream as well.
+Beside those of version 18. "The ingress" means that the checker reads the stream as well.
 
 | | Holds | Needs |
 |---|---|---|
@@ -302,7 +302,7 @@ Nothing is added to `stand-in-complete-design.md` §15. A request that gets 11 h
 
 ## 11. The Version of a Run
 
-A manifest names 20 like any other version, and a run with `R = 20` takes the parameters of version 17 and the five of §2.1. No version has one of the numbers 18 and 19, and a manifest that names one is refused.
+A manifest names 20 like any other version, and a run with `R = 20` takes the parameters of version 18 and the five of §2.1. No version has the number 19, and a manifest that names one is refused.
 
 **No year changes into version 20, or out of it.** `--apply-rules` with 20 for the image of a run at another version is refused, and so is any other version for an image of version 20. No slot kind is new, and every byte of the one version has a meaning in the other, so a program could take the step. The outcome would be wrong, for three reasons:
 
@@ -386,7 +386,7 @@ The main choices are in `../decisions/entry-limits.md`. This table has those mad
 
 | Section | Lines of `ENTRY` |
 |---|---|
-| §2.1, §6, §7, §11, parameters and versions | 001 accepted parameters, 002 refused parameters, 003 slots and records as before, 004 versions 17 and 20 without limits, 005 versions 17 and 20 when everything is proven |
+| §2.1, §6, §7, §11, parameters and versions | 001 accepted parameters, 002 refused parameters, 003 slots and records as before, 004 versions 18 and 20 without limits, 005 versions 18 and 20 when everything is proven |
 | §2.2, the entry test | 006 the cost, 007 above the ceiling, 008 overtaken, 009 too dear, 010 passes, 011 the points are added |
 | §2.4, a number out of reach | 058 it changes nothing, 059 who is not bound, 060 the checker leaves it out |
 | §2.3, who pays | 012 the points stay used, 013 who uses none, 014 what the network reads, 015 a late request |

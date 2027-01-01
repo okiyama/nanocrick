@@ -316,7 +316,7 @@ def claims(R):
     return dict(R=R, DAYS=31, N=20, **(ENTRY_OFF if R >= 20 else {})), None, rows
 
 
-CASES.update({'claims_at_%d' % R: claims(R) for R in (12, 17, 20, 21)})
+CASES.update({'claims_at_%d' % R: claims(R) for R in (12, 17, 18, 20, 21)})
 
 
 def played(make):
