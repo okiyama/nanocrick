@@ -127,7 +127,8 @@ fn directory(args: &RunArgs) -> Result<PathBuf, ProofError> {
 /// Refuses a partition, given for the run or in a plan, that does not split the operators of the rules version to be
 /// applied: `Options::validate` does not know the version and accepts the operators of every one. The version is that of
 /// the stream in the directory, or of the world whose stream would be made there, unless `--apply-rules` names the one
-/// before it. A version that such a world does not admit is refused here too, so that no stream is made for it.
+/// before it. A version that such a world does not admit is refused here too, so that no stream is made for it. A stop that
+/// the stream does not allow is found only in the stream, and a new one is then left behind.
 ///
 /// Only reads, and a manifest by `check_inputs` alone, which judges the partition of the run after the manifest and
 /// before the stream. What else it refuses is left to its call under the lock, behind the checks that come first there.
