@@ -44,6 +44,8 @@ pub struct ScaleConstants {
     pub hostile_payments_kill_seeds: u32,
     /// Kills of the one schedule over `year`, 0 for none (PROOF-622).
     pub year_kills: u32,
+    /// Seeded schedules over `expiry` (PROOF-1227).
+    pub expiry_kill_seeds: u32,
     /// Step between the lengths at which a header write is torn (§3; PROOF-155, PROOF-156).
     pub header_tear_step: u32,
     /// Subsets of unsynced writes per power cut (§3).
@@ -59,11 +61,19 @@ pub const fn constants(scale: Scale) -> ScaleConstants {
         payments_kill_seeds: 0,
         hostile_payments_kill_seeds: 1,
         year_kills: 0,
+        expiry_kill_seeds: 0,
         header_tear_step: 8,
         power_subsets: 3,
     };
-    let release =
-        ScaleConstants { kill_seeds: 20, payments_kill_seeds: 5, hostile_payments_kill_seeds: 5, header_tear_step: 1, power_subsets: 8, ..fast };
+    let release = ScaleConstants {
+        kill_seeds: 20,
+        payments_kill_seeds: 5,
+        hostile_payments_kill_seeds: 5,
+        expiry_kill_seeds: 3,
+        header_tear_step: 1,
+        power_subsets: 8,
+        ..fast
+    };
     match scale {
         Scale::Fast => fast,
         Scale::Release => release,
@@ -85,20 +95,21 @@ pub struct Floor {
 /// Every conditional assertion of every suite. An assertion a suite reports as conditional must have a row.
 pub const FLOORS: &[Floor] = &[
     // `kills` and `barriers`: the names of `parent::assertion::CONDITIONAL`.
-    // `kills`: half of what `attack kills` evaluates over the streams of the rules versions 1 to 3, in the order of the rows:
-    // measured at `fast` 165, 165, 25, 157, 68 and 9. The two cases over F0 are 4, 4, 2, 6, 4 and 1 of them and the same at
-    // every scale, so `release` has 2149, 2149, 122, 1854, 1030 and 92: these and the 2145, 2145, 120, 1848, 1026 and 91
-    // measured without them. `long` is
+    // `kills`: half of what `attack kills` evaluates over the streams of the rules versions 1 to 4, in the order of the rows:
+    // measured at `fast` 169, 169, 27, 163, 73 and 10, and at `release` 2226, 2226, 128, 1929, 1093 and 96. The two cases over
+    // F0 are 4, 4, 2, 6, 4 and 1 of them, and the two over L26 are 4, 4, 2, 6, 5 and 1, the same at every scale. The four over
+    // `expiry` are 73, 73, 4, 69, 58 and 3 of those at `release`. `long` is
     // computed, not measured, from runs over an engine whose first commit after a restart wrote in place; at `release`
     // that moves the fourth and the fifth by about one in a hundred. The parts of `long`: 9919, 9919,
     // 391, 8415, 4104 and 401 of rules version 1 alone at `3aa6f90`; 245, 245, 12, 222, 182 and 11 of the version-2 cases
-    // of `release`, which `long` has too; 100, 100, 0, 86, 71 and 1 of the schedule over `year`; and those of F0.
-    Floor { suite: Suite::Kills, assertion: "survivor's ingress offset", floors: [82, 1074, 5134] },
-    Floor { suite: Suite::Kills, assertion: "survivor's header equals the reference", floors: [82, 1074, 5134] },
-    Floor { suite: Suite::Kills, assertion: "no image for survivor 0", floors: [12, 61, 202] },
-    Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [78, 927, 4364] },
-    Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [34, 515, 2180] },
-    Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [4, 46, 207] },
+    // of `release`, which `long` has too; 100, 100, 0, 86, 71 and 1 of the schedule over `year`; and those of F0, L26 and
+    // `expiry`.
+    Floor { suite: Suite::Kills, assertion: "survivor's ingress offset", floors: [84, 1113, 5172] },
+    Floor { suite: Suite::Kills, assertion: "survivor's header equals the reference", floors: [84, 1113, 5172] },
+    Floor { suite: Suite::Kills, assertion: "no image for survivor 0", floors: [13, 64, 205] },
+    Floor { suite: Suite::Kills, assertion: "resumed at the survivor's offset", floors: [81, 964, 4402] },
+    Floor { suite: Suite::Kills, assertion: "first epoch after the survivor", floors: [36, 546, 2212] },
+    Floor { suite: Suite::Kills, assertion: "a life resumed above record 0", floors: [5, 48, 209] },
     // `barriers`: half of the cases in which `attack barriers` made each check over real processes: at `fast` 359, 359,
     // 36, 395 and 386 of 395, at `release` 2562, 2562, 147, 2709 and 2700 of 2709. A lost epoch, call or tear fails the
     // suite by exact counts (PROOF-781 to PROOF-787, PROOF-830) and not here. `long` has not run (`proof-design.md` §13.2); the

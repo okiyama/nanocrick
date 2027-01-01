@@ -17,7 +17,7 @@ fn seeded(scale: Scale) -> Vec<(&'static str, u64, u32)> {
         .iter()
         .filter_map(|c| match c.schedule {
             Schedule::Seeded { seed, kills } => Some((c.stream, seed, kills)),
-            Schedule::Survivor0 | Schedule::Uncredited | Schedule::Fees => None,
+            Schedule::Survivor0 | Schedule::Uncredited | Schedule::Fees | Schedule::Expiries => None,
         })
         .collect()
 }
@@ -605,7 +605,7 @@ fn the_kills_over_each_stream_of_rules_version_4_are_on_its_lines_and_on_those_o
     };
     for stream in VERSION_4 {
         let alone = notes(&[("short", run(complete())), (stream, first(3))]);
-        assert_eq!(alone.len(), 13, "six classes and seven sums: {alone:?}");
+        assert_eq!(alone.len(), 6 + 13, "six classes and thirteen sums: {alone:?}");
         assert!(alone.iter().all(|n| n.starts_with("rules version 4: ")), "{alone:?}");
         for line in ["commit drawn 3, landed 3", "tick drawn 0, landed 0", "a kill landed inside a cached commit: 1", "a life was killed with survivor 0: 0"] {
             assert!(alone.contains(&format!("rules version 4: {line}")), "{line}: {alone:?}");
