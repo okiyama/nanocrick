@@ -157,7 +157,7 @@ fn scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_lo
         let stream = dir.join(format!("year-{version}"));
         (version, generate(&WorldParams { rules: Rules::of(version), ..WorldParams::year() }, &stream).unwrap(), stream)
     });
-    println!("version round | closing a day: steps, median us, maximum us, sum ms | other: steps, median us, sum ms | sum of the commits ms | load");
+    println!("version round | at midnight: steps, median us, maximum us, sum ms | other: steps, median us, sum ms | sum of the commits ms | load");
     for round in 1..=3 {
         let steps = streams.each_ref().map(|(version, manifest, stream)| {
             let run = dir.join("run");
@@ -168,11 +168,11 @@ fn scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_lo
             let before = load();
             let mut probe = Probe::new(&run, manifest, ProbeOptions { timed: true, ..ProbeOptions::default() }).unwrap();
             start(&run, &Options::default(), &Expected::default(), &mut probe).unwrap();
-            let (mut closing, mut other, mut opened, mut commits) = (vec![], vec![], 0, 0);
+            let (mut midnight, mut other, mut opened, mut commits) = (vec![], vec![], 0, 0);
             for timing in probe.observed().timings {
                 match timing {
-                    // `year` has a TICK at every midnight, and no other step closes a day.
-                    Timing::Settled { timestamp_ns, took_ns } => if timestamp_ns % DAY_NS == 0 { &mut closing } else { &mut other }.push(took_ns),
+                    // `year` has a TICK at every midnight. Each of them but the first closes a day, and no other step does.
+                    Timing::Settled { timestamp_ns, took_ns } => if timestamp_ns % DAY_NS == 0 { &mut midnight } else { &mut other }.push(took_ns),
                     Timing::CommitOpened { ns } => opened = ns,
                     Timing::CommitClosed { ns } => commits += ns - opened,
                     _ => {}
@@ -180,18 +180,18 @@ fn scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_lo
             }
             drop(probe);
             std::fs::remove_dir_all(&run).unwrap();
-            closing.sort_unstable();
+            midnight.sort_unstable();
             other.sort_unstable();
             let (us, ms) = (|ns: u64| ns as f64 / 1e3, |steps: &[u64]| steps.iter().sum::<u64>() as f64 / 1e6);
             println!(
                 "{version} {round} | {}, {:.1}, {:.1}, {:.1} | {}, {:.1}, {:.1} | {:.0} | {before} to {}",
-                closing.len(), us(closing[closing.len() / 2]), us(closing[closing.len() - 1]), ms(&closing),
+                midnight.len(), us(midnight[midnight.len() / 2]), us(midnight[midnight.len() - 1]), ms(&midnight),
                 other.len(), us(other[other.len() / 2]), ms(&other), commits as f64 / 1e6, load(),
             );
-            (closing.len(), other.len())
+            (midnight.len(), other.len())
         });
         assert_eq!(steps[0], steps[1]);
-        assert!(steps[0].0 >= 365, "{steps:?}");
+        assert_eq!(steps[0].0, 367);
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -279,9 +279,41 @@ January 2028 and the year under rules version 3, with the default late fees of 3
 | 2026-12-31 | 78397d16a144 | release | `card-year run --world year --rules-version 3` | 766007 | 367 | 5273954 | `2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191` |
 | 2026-12-31 | 78397d16a144 | release | `card-year run --world year --rules-version 3 --kill-seed 7` | 766007 | 367 | 5273954 | `2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191` |
 
+## Runs of rules version 4
+
+The small world `expiry`, January 2028 and the year under rules version 4. The last two have the default term of 7 days and 10 approved purchases in 1,000 that are never cleared; `expiry` has 3 days and 200. *Expired* counts the approvals in that state at the end, *fees* the cents charged as late fees. These runs were not timed; they were made on the laptop that *Attack runs* names. No suite runs January or the year at version 4. `card-year compare --epochs all` held both runs without kills against the oracle: all 32 and all 367 savepoints and both output files were equal. `card-year check` found no violation in the last savepoint of the year.
+
+| Date (UTC) | Revision | Build | Command | Records | Epochs | Expired | Fees | Digest |
+|---|---|---|---|---|---|---|---|---|
+| 2027-01-01 | 6420bf18a47e | release | `card-year run --world expiry` | 6924 | 71 | 174 | 44910 | `1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f` |
+| 2027-01-01 | 6420bf18a47e | release | `card-year run --rules-version 4` | 82358 | 32 | 159 | 44964 | `677b638fb89717151533aa0cb660abf033e405ec077725ab2c86e9c7ff6a53ad` |
+| 2027-01-01 | 6420bf18a47e | release | `card-year run --world year --rules-version 4` | 763908 | 367 | 2276 | 5266348 | `56155d4ac4f5a1b6741c44096edff9d16dcebbdf1557cc2af1d7f445eb0dd43a` |
+| 2027-01-01 | 6420bf18a47e | release | `card-year run --world year --rules-version 4 --kill-seed 7` | 763908 | 367 | 2276 | 5266348 | `56155d4ac4f5a1b6741c44096edff9d16dcebbdf1557cc2af1d7f445eb0dd43a` |
+
+### The look at every approval
+
+At version 4 each settlement step that closes a day looks at every approval of every account, 2,048,000 of them over the year's 1,000 accounts. Version 3 has no such look. The table compares the steps of `year` at the two versions. The streams differ: at version 4 some purchases are never cleared, and the credit that an expiry frees is spent again.
+
+**These are times of a laptop under load**, the one that *Attack runs* names, at the revision `6420bf18a47e` on 2027-01-01, with a one-minute load average between 4.1 and 6.0. They are not comparable with the measurements above, which were made on the reference machine at a load of at most about 1. Release build, files read and written, default topology, three runs of each version in turn.
+
+`cargo test --release -p nc-gym-card --test proof-measure -- --ignored --exact scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_look_at_every_approval --nocapture`
+
+Each step at midnight but the first, which stands at the start of the stream, closes a day, and no other step does. A settlement step runs from the call of the handler to its return, a commit from the call of the egress sync that opens it to the return of the sync that closes it. Each cell gives the three runs.
+
+| Number, over one run of the year | Unit | Version 3 | Version 4 |
+|---|---|---|---|
+| median of the 367 steps at midnight | ms | 0.38, 0.39, 0.39 | 30.17, 30.34, 30.25 |
+| longest of them | ms | 45.3, 47.4, 45.4 | 45.4, 45.6, 45.3 |
+| their sum | s | 0.19, 0.19, 0.19 | 11.08, 11.01, 10.95 |
+| median of the 8,418 other steps | ms | 0.28, 0.28, 0.29 | 0.29, 0.29, 0.29 |
+| their sum | s | 2.45, 2.46, 2.47 | 2.52, 2.46, 2.46 |
+| sum of the 367 commits | s | 72.7, 95.0, 78.0 | 72.4, 76.8, 90.0 |
+
+So the look costs about 30 ms for each day closed, some 15 ns for each approval, and about 11 s over the year. The commit that follows such a step took about 200 to 260 ms on average, at either version. The steps off midnight cost the same at both versions. The longest step is the same at both as well. It fits the full scan that a process makes at its first TICK; which step it was is not recorded.
+
 ## Attack runs
 
-A row names no machine. The rows of `92e99d80f76d` were made on the reference machine of the measurements above, under WSL2. The rows of `e95ce4820f36`, `2381b558f7d5` and `78397d16a144` were made on a laptop: 12th Gen Intel(R) Core(TM) i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux with kernel 7.0.0-56-generic, ext4, rustc 1.101.0 (4fe83d837 2026-12-22).
+A row names no machine. The rows of `92e99d80f76d` were made on the reference machine of the measurements above, under WSL2. The rows of `e95ce4820f36`, `2381b558f7d5`, `78397d16a144` and `6420bf18a47e` were made on a laptop: 12th Gen Intel(R) Core(TM) i7-1255U, 12 logical cores, 16049328 kB of memory, native Linux with kernel 7.0.0-56-generic, ext4, rustc 1.101.0 (4fe83d837 2026-12-22).
 
 | Date (UTC) | Revision | Build | Command | Planned | Landed | Evaluated | Passed | Failed | Result |
 |---|---|---|---|---|---|---|---|---|---|
@@ -375,3 +407,8 @@ A row names no machine. The rows of `92e99d80f76d` were made on the reference ma
 | 2026-12-31 | 78397d16a144 | release | `card-year attack determinism --scale release` | - | - | 9 | 9 | 0 | pass |
 | 2026-12-31 | 78397d16a144 | release | `card-year attack engine --scale release` | 43 | 43 | 160 | 32 | 0 | pass |
 | 2026-12-31 | 78397d16a144 | release | `card-year attack external --scale release` | 40 | 40 | 107 | 4 | 0 | pass |
+| 2027-01-01 | 6420bf18a47e | release | `card-year attack kills --scale release` | 2354 | 2354 | 12757 | 106 | 0 | pass |
+| 2027-01-01 | 6420bf18a47e | release | `card-year attack matrix --scale release` | - | - | 1522 | 504 | 0 | pass |
+| 2027-01-01 | 6420bf18a47e | release | `card-year attack determinism --scale release` | - | - | 10 | 10 | 0 | pass |
+| 2027-01-01 | 6420bf18a47e | release | `card-year attack oracle --scale release` | - | - | 599 | 189 | 0 | pass |
+| 2027-01-01 | 6420bf18a47e | release | `card-year attack invariants --scale release` | 25 | 25 | 77365 | 56 | 0 | pass |
