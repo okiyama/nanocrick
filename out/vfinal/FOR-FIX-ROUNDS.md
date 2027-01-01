@@ -130,3 +130,34 @@ Branch `cc/line-model` at `9f23718f` (from `f0302cba`; it changes only `gym/card
 4. Lift the "stale" marks from the five vector files; the two old scripts failed because their inputs changed later, not by the join.
 5. Thin, to state on the line: versions 10 to 21 have streams but no generated world; few streams cover interest in a charged cycle.
 Not verified by the model agent: no Rust; the project's invariants on the new worlds and vectors; the page readers on the new rows; part 1's full `examples` run at the end.
+
+## Account changes (24) is final at `cc/changes-text` `495d6b45` (19:25, 31 December): for join step 24
+
+Third look: MERGE. The coordinator's stop condition was not met: version 14 alone also pays 0 in L24 (`PAYOUT-037`, `-049`, HR-C2; its CB15), and version 24 can never pay less than version 14 alone. For the step: the decision page should give the figure for extensions of version 13 (the worked case overpays 50,000; two bytes cannot fix it); two swapped words in `CHANGE-070` that no check notices; the author's list of version 14 lines that get a new form at 24 is complete; `LIFE-117` arrives with the line (L5, L17, R1, R13 rest on it). Not rerun by the inspector: the author's `payouts`, `misreadings`, `compare`, `order`.
+
+## Every text of the line is final (19:25, 31 December)
+
+| Version | Branch | Head |
+|---|---|---|
+| 6 stand-in | `cc/v6-text` | `0228d4dd` (on the line) |
+| year change | `cc/year-change-text` | `79daa218` (on the line) |
+| 7 reversal, parts | `cc/v7-text` | `de7851bc` (on the line) |
+| 8 interest | `cc/v8-text` | `01e71e5e` (on the line) |
+| 9 refunds | `cc/v9-text` | `0a0e6de1` (on the line) |
+| 10 front of the path | `cc/fop-text` | `7d730d73` (on the line) |
+| 11 disputes | `cc/v11-text` | `d7646ce1` (step 11 running; DV11 repaired on the line) |
+| 12 tokens | `cc/v12-text` | `e80b6235` (on the line) |
+| 13 kinds of authorization | `cc/v13-text` | `e26ff640` (step 13 running) |
+| 14 credit balance | `cc/v14-text` | `14b43681` |
+| 15 payments | `cc/pay-text` | `1e0409fd` |
+| 16 second rate | `cc/rate-text` | `8a5eca49` |
+| 17 stand-in completed | `cc/standin2-text` | `16ac06d9` (on the line) |
+| 18 openings | `cc/openings-text` | `10ed4274` |
+| 19 acquirers | `cc/acq-text` | `aabfb6c0` |
+| 20 entry limits | `cc/entry-text` | `97918035` (on the line) |
+| 21 card numbers | `cc/numbers-text` | `98b5c0b0` (on the line) |
+| 22 statement | `cc/statement-text` | `eeabad44` |
+| 23 chargebacks | `cc/cb-text` | `89e4048e` |
+| 24 account changes | `cc/changes-text` | `495d6b45` |
+
+Join order left: 11, 13 (running), 14, 15, 16, 18, 19, 22, 23, 24; then the last join and the questions between texts collected in this page.

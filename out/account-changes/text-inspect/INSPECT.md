@@ -282,3 +282,82 @@ The fork is stated fairly, and its amounts are right where I checked them: I ran
 No Rust was run. Two Rust tests read these documents. The table of `proof-design.md` and the lines of `world-specs.md` that they read are the same at both commits.
 
 Not verified: the author's reading of all 1,785 older lines; the cost table over 1,000 streams, of which I ran 150; the list of what moved for the join, beyond what the first look covers.
+
+# Third look
+
+Head `495d6b45`, one commit after `68cf9246`, read on 31 December 2026. A rule changed, so I built it into my model from the text, in `model/model3/`, before I compared.
+
+**MERGE.** The payout rule has one reading, and my model gives every stated value. The coordinator's condition to stop is not met: version 24 refuses nothing that version 14 alone would pay. The conditions of the second look stand, except the payout fork, which is taken.
+
+## 1. The rule
+
+`CHANGE-070`: the payout limit is the least of the greatest limit the account has had and, for each applied change of the credit limit, the greatest limit since it plus what is still held of the requests from before it, at most `held_before`.
+
+- **One reading.** The line names every field, which changes count and what "since" is (the changes with a higher number). Three cuts and a cut with a raise follow from the same words.
+- **Layout.** `next_request` is a `u16` at bytes 60 and 61. Only the step that applies a change of the credit limit writes it, with `AUTH.window_next`. Requests are numbered below `N`, at most 2,047, so it never comes near the end of its range. A request in the window of the change counts as old; that is right, since the old limit decided it. Bytes 62 and 63 stay reserved, and `CHANGE-020`, `-038`, `LIMIT-042`, `INV-013` and `ENGINE-RUN-240` agree on it.
+- **Lines.** 16 changed, 8 of them new, no marker moved, one "shall" each. The 28 fields that they give with a type and a byte agree with my layout. Each new line states one behaviour.
+
+Worked by hand first, then played. Payout limit, credit, room, paid:
+
+| Case | By hand | My model |
+|---|---|---|
+| The first case: 60,000 held, cut to 10,000, hold reversed, credit 50,000, new purchase of 60,000 | 10,000; 50,000; 0; **0** | the same |
+| Three cuts, 100,000 to 60,000, 30,000 and 5,000, with purchases of 40,000, 20,000 and 10,000 before each; credit 50,000 | 75,000; 50,000; 55,000; **50,000** | the same |
+| The same, the first hold gone and a new purchase of 25,000 | 35,000; 50,000; 30,000; **30,000** | the same |
+| Cut to 10,000, raise to 40,000, cut to 0; purchases of 50,000 before all and 60,000 before the last; credit 70,000 | 90,000; 70,000; 50,000; **50,000**, as before the last cut | the same |
+| Limit 10,000, credit 50,000, purchase of 60,000, so 0 is paid. Then a raise to 100,000 by mistake, taken back at the next step | 70,000; 50,000; 60,000; **50,000** | the same |
+
+The last case is a price that the text does not show: a wrong raise that stood for one hour frees the credit for as long as the hold lives, and 60,000 are then owed on a limit of 10,000. The rule before paid it too. It follows from "a cut never lowers a payout" and is no reason to change the rule. One sentence in §12.1 would tell the owner.
+
+## 2. The three things that were not known
+
+**Two cuts: the wider rule is right.** The aim is that the issuer's own act never keeps back money that was free. Judged one by one, the second cut of L27 does that: 40,000 after 50,000. Judged together it does not. In my runs over 1,000 streams and 75 streams of cuts, 571 cuts and 603 other changes met an account in credit, and none lowered the payout. With one cut the two rules are the same.
+
+**Extensions of version 13: stated, and the author is right that the two bytes cannot repair it.** When an extension joins, `LIFE-152` adds its amount to the first request and `LIFE-154` sets its own amount to 0, so afterwards no table says how much of a hold is newer. In the worked case 100,000 are paid where 50,000 would be right, and 80,000 are owed on a limit of 10,000 where 30,000 would be. The error is at most what was held at the cut and never leads beyond the greatest limit. Design §12.1 has the figures. The decision says it in words, without an amount; it should give the 50,000, since that page is what the owner reads. Versions 13 and 24 meet at the join, and that step has to write down that the case is accepted.
+
+**The condition to stop is not met.** It is so that version 14 already pays only what the holds leave free, at a limit that never changed:
+
+- `PAYOUT-037` takes the room from the limit in force less balance less holds, `PAYOUT-049` pays the lesser of credit and room, and `PAYOUT-054` makes an aged payout only when the room covers it.
+- Its choice is HR-C2. Its decision, element 3, says that this "departs from the regulation's words", and only where open purchases are larger than the limit. Its first open question asks whether issuers do this.
+- CB15 is L24 at an unchanged limit: credit 50,000, holds 150,000, limit 100,000, and nothing is paid.
+
+L24 under version 14 alone: 10,000 + 50,000 − 60,000 = 0, so nothing is paid either. This holds in general. Both parts of the payout limit are at least the limit in force, so version 24 never pays less than version 14 alone. In my 14,514 questions it never did. What L24 does refuse is money that the earlier formula of this text would have paid. If a specialist says that an open hold may not delay a refund, HR-C2 falls and this rule with it.
+
+## 3. The price
+
+On my model, with the author's streams:
+
+| Streams | Questions | Paid before | Paid now | Less | More | Version 14 alone |
+|---|---|---|---|---|---|---|
+| 300 | 499 | 263,148,672 | 263,199,572 | 6 questions, 60,000 | 5 questions, 110,900 | 260,761,190 |
+| 1,000 | 1,454 | 831,980,830 | 832,157,675 | 21 questions, 141,861 | 30 questions, 318,706 | 824,314,694 |
+| 75 of cuts | 13,060 | 8,693,891,797 | 8,580,789,230 | 2,434 questions, 115,144,739 | 138 questions, 2,042,172 | 8,181,082,086 |
+
+All the author's figures for 1,000 streams are confirmed. In one line: a cardholder whose limit was cut more than once gains, one who buys anew after a cut and then asks for the credit waits, and the issuer no longer lends an ended limit to new purchases.
+
+## 4. Planted errors
+
+- The five of the second look are noticed now, all by `changes_values.py`. The sentence of the fifth is gone, so I planted its successor, the row of L24. Ten of my older ones, again: noticed. e02 still is not, and states no value.
+- Three new ones, all in words, are noticed by nothing: in `CHANGE-070` "a lower number" for "a higher number", and "the greater of" for "the lesser of"; in `PROOF-1424` "after a CHECKPOINT" for "after a TICK". The first two turn the rule round. The examples would show it in a program, but not in the line. Since the oracle is written from that line, the script should read those two words. Not blocking.
+- 6,376 is corrected.
+
+## 5. Runs, and the lines of version 14
+
+| What | Result |
+|---|---|
+| My model on the 70 examples, also with a restart at every barrier | 2,168 values, no difference, the `next_request` and the payouts included; no invariant broken |
+| My model on the 170 vectors | 83,282 records, no difference; all 170 stated payouts equal |
+| 200 new streams (seeds from 90,000) on my model and both of the author's | no difference in a table, egress or dead letters; VG1, VG3 and VG7 in the new form hold |
+| The author's `examples` | 70 of 70 on both models |
+
+**For the joining step.** I searched the specs of `cc/v14-text` at `14b43681` for every line that speaks of the room or compares with the credit limit. The author's list is complete:
+
+- New form, by the payout limit: `PAYOUT-049`, `-054`, `-085`, `-086`, `-124`.
+- New form, by the greatest limit the account has had: `PAYOUT-089`.
+- `PAYOUT-085` and `-124` cannot be judged from the table for a day on which a change of the credit limit was applied.
+- Unchanged: `PAYOUT-037`, and with it `-104` and `WORLD-645`, the merchant's take-back; `PAYOUT-052`, `-062`, `-063`.
+- The sentence of its design §14.2 on a lowered limit becomes untrue.
+
+No Rust was run. The two passages that Rust tests read are the same at both commits. For a short time three of my Python processes ran at once instead of two.
+
+Not verified: the author's `payouts`, `misreadings`, `compare 1000` and `order` were not run again; the 250 streams of cuts, of which I ran 75; an extension in a stream, since no model here has version 13.

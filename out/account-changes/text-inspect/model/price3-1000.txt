@@ -1,0 +1,13 @@
+asked for                                                          863,721,405
+changes applied beside a credit, cut                                       232
+changes applied beside a credit, raise or same                             214
+leaves the account over the limit in force                                 470
+less: cents                                                            141,861
+less: questions                                                             21
+more: cents                                                            318,706
+more: questions                                                             30
+paid, sums (before)                                                831,980,830
+paid, taken                                                        832,157,675
+paid, version 14 alone                                             824,314,694
+questions                                                                1,454
+streams                                                                    900
