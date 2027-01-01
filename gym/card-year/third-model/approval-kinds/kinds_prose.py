@@ -24,7 +24,7 @@ read = lambda *p: open(os.path.join(LEAF, *p), encoding='utf-8').read()
 num = lambda s: int(s.replace(',', ''))
 EXAMPLES, DESIGN = read('rules', 'approval-kinds-examples.md'), read('rules', 'approval-kinds-design.md')
 PROOF, SPECS = read('proof', 'proof-design.md'), read('rules', 'approval-kinds-specs.md')
-PROOF13 = PROOF[PROOF.index('## 23. Rules Version 13'):PROOF.index('## 27. ')]
+PROOF13 = PROOF[PROOF.index('## 23. Rules Version 13'):].split('\n## ')[0]
 NAME = r'(?:[EWRDNQ]\d{1,2}|X\d)'
 
 

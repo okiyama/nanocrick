@@ -227,7 +227,7 @@ def attacks(p, tries=3):
             waits += r[22] == 0xFF and any(s.legs > s.state for h, s in m.slots.items() if h >= m.Q0)
         return m, waits
     m0, _ = played(recs)
-    for kind in range(84, 95):
+    for kind in range(84, 136):
         seen, n = collections.Counter(), 0
         for i in [i for i, r in enumerate(recs) if r[22] == 1 and r[20] == 11][3::7]:
             out = mutated(recs, par, kind, i)

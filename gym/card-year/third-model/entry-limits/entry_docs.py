@@ -203,7 +203,7 @@ def facts():
                           (r'by rule: (E\d+), and one charge above', 'A hold that ends'), (r'for as long as he goes on \((E\d+)\)', 'What a stranger still')):
         says(P, pattern, *named(word))
     # ---- lists
-    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, (\d+), 21\]', 16, 20)
+    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, (\d+), 21\]', 17, 20)
     says(G, r'PRESENTATION_VIRTUAL_CARD: u8 = (\w+);', '0x%x' % A.MARK)
     says(G, r'pub fn entry_points\(&self\) -> u8;\s+// (\d+)', 39)
     house = [int(x) for x in re.findall(r'^\| HR-E(\d+) \|', documents()[D], re.M)]
@@ -356,7 +356,7 @@ def requirements():
     says('040', r'other than bytes (\d+) to (\d+) and (\d+) to (\d+) of an AUTH slot', 32, 45, 48, 63)
     says('041', r'and bytes (\d+) and (\d+) to (\d+) of AUTH slots', 39, 56, 59)
     says('042', r'has kind (\d) and at most ([\d,]+), and bit (\d) of', 0, comma(A.MOST), 7)
-    says('051', r'zero but for byte (\d+) of every AUTH slot, so that (\d+) to (\d+) are the reserved', 39, 46, 47)
+    says('051', r'zero but for byte (\d+) of every AUTH slot and the bytes that `PAYOUT-076` leaves out, so that (\d+) to (\d+) are the reserved', 39, 46, 47)
     says('058', r'when an accepted `AUTH_DECIDE` record is (out of reach), the card year shall change (no) byte', 'out of reach', 'no' if play((A.WINDOW, 1, 5))[1] == ['dropped'] else 'some')
     says('059', r'`n <= network_next \+ (\d+)`', A.WINDOW - 1)
     assert play((A.WINDOW - 1, 1, 5))[1] == ['code 1'] and play((A.WINDOW, 1, 1))[1] == ['unlogged']

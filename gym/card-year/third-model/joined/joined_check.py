@@ -60,15 +60,18 @@ def examples(page=''):
 
 
 def later():
-    """What versions 11 and 13 say beside the versions that came after them."""
+    """What versions 11, 13 and 14 say beside the versions that came after them.  From version 14 on an account has places for payouts
+    after those for disputes: a claim of E58 that names a slot past the last one then names a payout's, and the table of E61 is longer."""
     ok = True
-    for name, versions in (('disputes-examples.md', (12, 13, 17, 20)), ('disputes-refunds-examples.md', (12, 13, 17, 20)), ('approval-kinds-examples.md', (17, 20))):
+    for name, versions in (('disputes-examples.md', (12, 13, 14, 17, 20)), ('disputes-refunds-examples.md', (12, 13, 14, 17, 20)),
+                           ('approval-kinds-examples.md', (14, 17, 20)), ('credit-balance-examples.md', (17, 20))):
         own = ex.PAGES[name][0]
         for R in versions:
             for model, make in MODELS.items():
                 got = ex.play(name, lambda par: make({**par, 'R': R if par['R'] == own else par['R']}))
                 bad = [g for g in got if g[2]]
-                ok &= not bad
+                longer = name == 'disputes-examples.md' and R >= 14
+                ok &= [g[0].split(':')[0] for g in bad] == ['E58', 'E61'] * longer and all(len(g[2]) == 1 for g in bad)
                 print('%-30s at version %d, model %s: %d of %d, %d values' % (name, R, model, len(got) - len(bad), len(got), sum(g[1] for g in got)), *bad[:2], flush=True)
     return ok
 
@@ -128,7 +131,7 @@ def beside(n=200, first=0, R=11):
 
 def parameters(par):
     """A stream's parameters, with those it does not name set to what its models did without them."""
-    p = {'F': 0, 'D': 0, **{n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_') and par['R'] > 20}, **par}
+    p = {'F': 0, 'D': 0, **{n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_') and par['R'] > 20}, 'PAYOUT_CYCLES': 0, **par}
     if par['R'] >= 17 and 'STANDIN_DAY2_SUM' not in par:    # written before a block had days: each day of it allows the same
         p['STANDIN_DAY_SUM'], p['STANDIN_DAY_COUNT'] = par.get('STANDIN_DAY_SUM', 50_000), min(par.get('STANDIN_DAY_COUNT', 5), 31)
         for d in '234':
@@ -140,7 +143,7 @@ def differs(a, b):
     """The fields in which two tables differ, by name."""
     out = set()
     for h in range(a.slot_count) if bytes(a.t) != b else ():
-        s, u = a.slot(h), b[64 * h:64 * h + 64]
+        s, u = a.slot(h), b[64 * h:64 * h + 64].ljust(64, b'\0')
         if s != u:
             out |= {a.kind(h) + '.' + f for f, (o, n, _) in joined_a.F[a.kind(h)].items() if s[o:o + n] != u[o:o + n]} or {'a byte without a name'}
     return out

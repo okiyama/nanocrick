@@ -1,4 +1,4 @@
-"""Model A of the card year with every rules version that the design has (1 to 13, 17, 20, 21) and a changed year, driven by tables.
+"""Model A of the card year with every rules version that the design has (1 to 14, 17, 20, 21) and a changed year, driven by tables.
 
 What a version adds is a row with the versions it holds for: PARAMETERS (the run parameters and their ranges), F (the fields of the
 slots), RECORDS (the record kinds), ZERO (the bytes that must be zero), ANSWERS (the response codes, the first row that applies
@@ -23,14 +23,15 @@ import disputes_refunds
 
 DAY_NS, NS = 86_400_000_000_000, 1_000_000_000
 MOST, TOP = 99_999_999, 999                                 # the greatest amount; "and every later version"
-VERSIONS = (*range(1, 14), 17, 20, 21)
+VERSIONS = (*range(1, 15), 17, 20, 21)
 PAIRS = ((4, 5), (5, 6))                                    # SWITCH-057
 PENDING, OPEN, CLEARED, DECLINED, EXPIRED, REVERSED, SERVED = range(7)
 RECORDED, TAKEN, ADVISED, FINAL, SECOND_FINAL, BACK, ESTIMATE, EXTENDING = (1 << k for k in range(8))                 # APPROVAL.legs
 NO_APPROVAL, OVER_CLEARED, AFTER_END, UNMATCHED, UNREPORTED = 1, 2, 4, 8, 32              # APPROVAL.flags
 DAY = 86_400
 FROM_START, NOT_IN_FULL = 1, 2                              # LEDGER.grace
-OVER_REFUNDED, NOT_POSTED, AFTER_TEST = 1, 2, 4             # REFUND.marks
+OVER_REFUNDED, NOT_POSTED, AFTER_TEST, TAKE_BACK_REFUSED, PAID_SINCE = 1, 2, 4, 8, 16         # REFUND.marks
+TAKEN_BACK, HELD_BACK = 2, 1                                # REFUND.state, PAYOUT.marks
 PROVEN, CLAIMED, REFUSED = 1, 2, 3
 CARD, MARK = 3, 128
 NEVER_ISSUED, ACTIVE, ENDED = range(3)
@@ -52,7 +53,8 @@ PARAMETERS = [  # name, default, lowest, highest, from version, to version
     ('STANDIN_DAY2_COUNT', 8, 0, 31, 17, TOP), ('STANDIN_DAY3_COUNT', 8, 0, 31, 17, TOP), ('STANDIN_DAY4_COUNT', 8, 0, 31, 17, TOP),
     ('F', 4, 0, 65_535, 9, TOP), ('ENTRY_MAX_SWIPED', 50_000, 0, MOST, 20, TOP), ('ENTRY_MAX_KEYED', 20_000, 0, MOST, 20, TOP),
     ('ENTRY_MAX_ON_FILE', 100_000, 0, MOST, 20, TOP), ('ENTRY_MAX_ONLINE', 50_000, 0, MOST, 20, TOP), ('ENTRY_POINTS', 100, 0, 255, 20, TOP),
-    ('D', 8, 0, 65_535, 11, TOP), ('ESTIMATE_DAYS', 30, 1, 3_660, 13, TOP), ('ESTIMATE_LIFE_DAYS', 90, 1, 3_660, 13, TOP)]
+    ('D', 8, 0, 65_535, 11, TOP), ('ESTIMATE_DAYS', 30, 1, 3_660, 13, TOP), ('ESTIMATE_LIFE_DAYS', 90, 1, 3_660, 13, TOP),
+    ('PAYOUT_DAYS', 5, 0, 6, 14, TOP), ('PAYOUT_CYCLES', 6, 0, 255, 14, TOP)]
 CEILING = {3: 'ENTRY_MAX_SWIPED', 4: 'ENTRY_MAX_KEYED', 5: 'ENTRY_MAX_ON_FILE', 6: 'ENTRY_MAX_ONLINE'}
 
 F = {  # name: (offset, width, signed)
@@ -72,8 +74,11 @@ F = {  # name: (offset, width, signed)
                      clearing_amount=(16, 4, 0), clearing_s=(20, 4, 0), parts=(24, 4, 0), reversed_amount=(28, 4, 0),
                      last_cycle_posted=(32, 4, 0), first_number=(44, 2, 0), first_day=(46, 2, 0), state=(48, 1, 0), response=(49, 1, 0), flags=(50, 1, 0), last_cycle=(51, 1, 0),
                      hold=(52, 4, 0), posted=(56, 4, 0), settled_s=(60, 4, 0)),
-    'REFUND': dict(legs=(0, 1, 0), approval_slot=(4, 4, 0), refund_amount=(8, 4, 0), refund_s=(12, 4, 0), merchant=(16, 4, 0),
-                   debit=(28, 4, 0), state=(48, 1, 0), marks=(49, 1, 0), credited_cycle=(50, 1, 0), credited_day=(52, 4, 0), new_part=(56, 4, 0)),
+    'REFUND': dict(legs=(0, 1, 0), reason=(1, 1, 0), approval_slot=(4, 4, 0), refund_amount=(8, 4, 0), refund_s=(12, 4, 0), merchant=(16, 4, 0),
+                   take_back_s=(20, 4, 0), take_back_amount=(24, 4, 0), debit=(28, 4, 0), state=(48, 1, 0), marks=(49, 1, 0), credited_cycle=(50, 1, 0),
+                   taken_back_cycle=(51, 1, 0), credited_day=(52, 4, 0), new_part=(56, 4, 0), taken_back_day=(60, 4, 0)),
+    'PAYOUT': dict(legs=(0, 1, 0), request_s=(4, 4, 0), state=(48, 1, 0), marks=(49, 1, 0), cycle=(50, 1, 0), day=(52, 4, 0), amount=(56, 8, 0),
+                   received_day=(52, 4, 0), ended=(56, 4, 0)),  # a request place has the last two, the others day and amount: PAYOUT-026, -027
     'DISPUTE': {f: w for f, w in disputes_refunds.F['DISPUTE'].items()},                  # DISP-011 to -019
 }
 
@@ -81,7 +86,8 @@ RECORDS = {  # category_code: (from version, the slot it is addressed to, the gr
     1: (1, 'AUTH', MOST, 'account_open'), 2: (1, 'AUTH', MOST, 'auth_decide'), 3: (1, 'APPROVAL', MOST, 'auth_record'),
     4: (1, 'APPROVAL', MOST, 'clearing'), 5: (2, 'LEDGER', MOST, 'payment'), 6: (5, 'AUTH', 65_535, 'limit_set'),
     7: (6, 'APPROVAL', MOST, 'advice'), 8: (7, 'APPROVAL', MOST, 'reversal'), 11: (9, 'REFUND', MOST, 'refund'),
-    9: (11, 'DISPUTE', MOST, 'claim'), 10: (11, 'DISPUTE', MOST, 'verdict'), 12: (12, 'AUTH', MOST, 'credential'), 17: (17, 'AUTH', MOST, 'late_answer')}
+    9: (11, 'DISPUTE', MOST, 'claim'), 10: (11, 'DISPUTE', MOST, 'verdict'), 12: (12, 'AUTH', MOST, 'credential'),
+    14: (14, 'PAYOUT', 1, 'payout_request'), 15: (14, 'REFUND', MOST, 'take_back_record'), 17: (17, 'AUTH', MOST, 'late_answer')}
 LEGS = 2, 3
 NAMES_AN_APPROVAL = 2, 3, 4, 7, 8, 17
 
@@ -91,7 +97,7 @@ ZERO = [  # category_code, from version, to version, the record bytes that must 
     *((k, 13, TOP, (86, 87, 96, *range(100, 128))) for k in LEGS), (9, 1, TOP, (75, *range(80, 128))), (10, 1, TOP, (*range(68, 72), *range(73, 128))),
     (4, 1, 6, range(80, 128)), (4, 7, TOP, range(82, 128)), (5, 1, TOP, range(70, 128)), (6, 1, TOP, range(64, 128)),
     (7, 1, TOP, range(80, 128)), (8, 1, TOP, range(80, 128)), (11, 1, TOP, range(80, 128)), (12, 1, TOP, (67, *range(72, 128))),
-    (17, 1, TOP, range(84, 128))]
+    (14, 1, TOP, range(68, 128)), (15, 1, TOP, range(69, 128)), (17, 1, TOP, range(84, 128))]
 
 ANSWERS = [  # response code, from version, to version, when.  f: the facts of one request, made by auth_decide
     (4, 1, TOP, lambda f: not f.routed),
@@ -111,7 +117,7 @@ APPROVAL_RULES = [  # from version, to version, rule: LIFE-072
     (1, TOP, 'confirm'), (1, 6, 'post_whole'), (7, TOP, 'post_parts'), (7, TOP, 'release'), (7, TOP, 'over_clearing'), (4, TOP, 'expire')]
 DAY_RULES = [  # the rules of a closed day, each for every account before the next: INTEREST-019, REFUND-034
     (8, TOP, 'day_addition'), (2, TOP, 'due_test'), (8, TOP, 'full_balance_test'), (11, TOP, 'silence'),
-    (1, TOP, 'cycle_close')]
+    (14, TOP, 'asked_payout'), (1, TOP, 'cycle_close')]
 
 CODE_OPENS = {1: 1, 6: 6, 12: 17}                           # response code: from this version on it opens a hold
 FITS = {1: 2, 2: 5, 3: 6}                                   # kind of a token: the one entry mode it is good for (TOKEN-029)
@@ -184,6 +190,71 @@ class Reading:
     def __init__(self, m):
         self.C, self.START_DAY, self.FIRST, self.REPEAT = m.C, m.START_DAY, m.LATE_FEE_FIRST, m.LATE_FEE_REPEAT
         self.ledger, self.statement, self.auth, self.disputes, self.credited, self.slot = m.ledger, m.statement, m.auth, m.disputes, m.credited, m.at
+        self.refunds = m.refunds
+
+
+class TakenBack(BOOK):
+    """The Book with refunds that were taken back: they came off for the statements and the days on which they stood (PAYOUT-137, -138), and
+    `least` is the reading for the minimum (PAYOUT-044)."""
+
+    def __init__(self, m, a):
+        super().__init__(m, a)
+        self.back_ = [r for r in m.refunds(a) if r.state == TAKEN_BACK]
+
+    def off(self, i, least):                                # the refunds whose old part is off statement i
+        rs = self.rs + [r for r in self.back_ if least or r.taken_back_day >= self.st[i].due_day]
+        return [r for r in rs if r.credited_cycle == i + 1 and not r.marks & AFTER_TEST]
+
+    def old(self, i, app=None, least=False):
+        return sum(r.refund_amount - r.debit - r.new_part for r in self.off(i, least) if app in (None, r.approval_slot))
+
+    def charged(self, i, app, least=False):
+        before = [r for r in self.rs + [r for r in self.back_ if r.taken_back_cycle > i] if r.credited_cycle <= i and r.approval_slot == app]
+        if not self.named(app) and not before and not any(r.approval_slot == app for r in self.off(i, least)):
+            return None
+        q = self.m.slot(app)
+        return max(0, q.posted - (q.last_cycle_posted if q.last_cycle > i else 0) - sum(r.refund_amount - r.debit for r in before) - self.old(i, app, least))
+
+    def lives(self, i=None, day=None, least=False):
+        def rest(d, x):
+            there = day is not None and [r for r in self.on(day) if r.credited_day <= day] or []
+            if i is not None:
+                there = there + [r for r in self.rs + [r for r in self.back_ if r.taken_back_cycle > i] if r.credited_cycle <= i] + self.off(i, least)
+            there = [r for r in there if r.approval_slot == d.approval_slot and r.credited_day >= self.m.START_DAY + d.opened_on]
+            return min(x, d.disputed - d.refunded) if d.refunded and there else x
+        return rest
+
+    def on(self, day): return self.rs + [r for r in self.back_ if r.credited_day <= day < r.taken_back_day]
+
+    def fresh_left(self, j, app, day):
+        keep, self.rs = self.rs, self.on(day)
+        x = super().fresh_left(j, app, day)
+        self.rs = keep
+        return x
+
+    def on_day(self, j, from_start, app, day, new_only=False):
+        if new_only or self.back(j, from_start, day) is None:
+            keep, self.rs = self.rs, self.on(day)
+            x = super().on_day(j, from_start, app, day, new_only)
+            self.rs = keep
+            return x
+        was = self.charged(j - 1, app)
+        return None if was is None and not any(r.approval_slot == app for r in self.on(day)) else \
+            (self.m.slot(app).posted if was is None else was) + self.fresh_left(j, app, day)
+
+    def left_out(self, i, t, missing=False, least=False):
+        mine = (lambda d: d.reason == NOT_CREDITED and d.shown_on == i + 1) if missing else (lambda d: d.shown_on <= i)
+
+        def most(app):
+            x = self.charged(i, app, least)
+            return None if x is None else max(0, x - sum(d.credited for d in self.ds if d.approval_slot == app and d.credited and d.closed_cycle <= i))
+        return sum(disputes_refunds.left_out([d for d in self.counts(i) if mine(d)], [d for d in self.credits(t) if mine(d) and d.closed_cycle > i], most,
+                                             lives=self.lives(i, least=least)).values())
+
+    def cap(self, i, t):
+        x, r = self.asked(i, t) + self.old(i) + self.left_out(i, t), self.old(i, least=True)
+        x -= r + self.left_out(i, t, least=True)
+        return max(0, min(x, disputes_refunds.minimum8(x + r, self.AF(i, i - 1, t) if i else 0, self.AJ(i, i, t))))
 
 
 class Model:
@@ -207,13 +278,18 @@ class Model:
         self.COUNTS = [self.STANDIN_DAY_COUNT, self.STANDIN_DAY2_COUNT, self.STANDIN_DAY3_COUNT, self.STANDIN_DAY4_COUNT]
         if R >= 17 and (self.SUMS != sorted(self.SUMS) or self.COUNTS != sorted(self.COUNTS)):
             raise Refused('falling limits')                 # STANDIN-094, -095
+        if R >= 14 and self.PAYOUT_CYCLES == 1:             # PAYOUT-002
+            raise Refused('PAYOUT_CYCLES')
         if R >= 12 and (self.A - 1) // self.I > MOST:
             raise Refused('I')
         self.C = len({(date(d).year, date(d).month) for d in range(self.START_DAY, self.START_DAY + self.DAYS)})
         self.L0, self.S0, self.P0 = 1 + self.A, 1 + 2 * self.A, 1 + self.A * (2 + self.C)
         self.Q0 = self.P0 + self.A * self.N                 # the first REFUND slot, or the end of the table
         self.D0 = self.Q0 + self.A * self.F                 # the first DISPUTE slot
-        self.slot_count = self.D0 + self.A * self.D
+        self.Y0 = self.D0 + self.A * self.D                 # the first PAYOUT slot
+        self.asked, aged = (-(-self.DAYS // (self.PAYOUT_DAYS + 1)), -(-self.C // self.PAYOUT_CYCLES) if self.PAYOUT_CYCLES else 0) if R >= 14 else (0, 0)
+        self.Y = (1 + self.asked + aged) * (R >= 14)        # PAYOUT-008
+        self.slot_count = self.Y0 + self.A * self.Y
         self.cases = {}
         if self.slot_count > 2**32 - 1:
             raise Refused('slot_count')
@@ -236,7 +312,7 @@ class Model:
     # -- slots
     def kind(self, h):
         return next(k for k, end in (('WORLD', 1), ('AUTH', self.L0), ('LEDGER', self.S0), ('STATEMENT', self.P0),
-                                     ('APPROVAL', self.Q0), ('REFUND', self.D0), ('DISPUTE', self.slot_count)) if h < end)
+                                     ('APPROVAL', self.Q0), ('REFUND', self.D0), ('DISPUTE', self.Y0), ('PAYOUT', self.slot_count)) if h < end)
 
     def slot(self, h): return bytes(self.t[64 * h:64 * h + 64])
     def at(self, h): return Slot(self.t, h, self.kind(h))
@@ -246,6 +322,7 @@ class Model:
     def statement(self, a, c): return Slot(self.t, self.S0 + a * self.C + c, 'STATEMENT')
     def approval(self, a, n): return Slot(self.t, self.P0 + a * self.N + n, 'APPROVAL')
     def refunds(self, a): return [Slot(self.t, self.Q0 + a * self.F + k, 'REFUND') for k in range(self.F)]
+    def payout(self, a, y): return Slot(self.t, self.Y0 + a * self.Y + y, 'PAYOUT')
 
     # -- a record: the host's checks, the application's, the function of its kind
     def push(self, rec):
@@ -336,6 +413,12 @@ class Model:
     def fits_10(self, r):
         return (u(r, 16, 4) - self.D0) // self.D == u(r, 64, 4) - 1 and r[72] in (UPHELD, DENY, WITHDRAW)
 
+    def fits_14(self, r):                                   # PAYOUT-012, -013
+        return divmod(u(r, 16, 4) - self.Y0, self.Y) == (u(r, 64, 4) - 1, 0)
+
+    def fits_15(self, r):                                   # PAYOUT-017
+        return (u(r, 16, 4) - self.Q0) // self.F == u(r, 64, 4) - 1
+
     def fits_11(self, r):
         a, app = (u(r, 16, 4) - self.Q0) // self.F, u(r, 68, 4)
         return u(r, 64, 4) == 1 + a and (app == 0 or 0 <= app - self.P0 - a * self.N < self.N)
@@ -420,8 +503,18 @@ class Model:
 
     def refund(self, r):
         s = self.at(u(r, 16, 4))
-        if s.legs == 0:
-            s.legs, s.approval_slot, s.refund_amount, s.refund_s, s.merchant = 1, u(r, 68, 4), u(r, 24, 8), self.sec(r), u(r, 72, 4)
+        if not s.legs & 1:                                  # a take-back may have come first
+            s.legs, s.approval_slot, s.refund_amount, s.refund_s, s.merchant = s.legs | 1, u(r, 68, 4), u(r, 24, 8), self.sec(r), u(r, 72, 4)
+
+    def take_back_record(self, r):                          # PAYOUT-031, -032
+        s = self.at(u(r, 16, 4))
+        if not s.legs & 2:
+            s.legs, s.reason, s.take_back_s, s.take_back_amount = s.legs | 2, r[68], self.sec(r), u(r, 24, 8)
+
+    def payout_request(self, r):                            # PAYOUT-029, -030
+        s = self.at(u(r, 16, 4))
+        if not s.legs:
+            s.legs, s.request_s = 1, self.sec(r)
 
     def claim(self, r):
         d = self.at(u(r, 16, 4))
@@ -598,7 +691,7 @@ class Model:
     def step(self, w, S):
         self.S, self.now = S, (S - self.OPEN_NS) // NS
         self.first, self.last = (w.last_settle_ns or self.START_NS) // DAY_NS, S // DAY_NS
-        rules, self.added, self.fresh_money = self.rows(APPROVAL_RULES), {}, {}
+        rules, self.added, self.fresh_money, self.undone = self.rows(APPROVAL_RULES), {}, {}, {}
         for a in range(self.A):
             led = self.ledger(a)
             self.window_close(a, w, led)
@@ -616,8 +709,12 @@ class Model:
                 self.set_right(a, again[0], before, self.first - 1)
             self.step_cycle = led.cycles_closed
             for r in self.refunds(a):
-                if r.legs and r.state == 0:
+                if r.legs & 1 and r.state == 0:
                     self.credit(a, r, led)
+            q = self.payout(a, 0) if self.R >= 14 else None
+            if q and q.legs and not q.state:                # PAYOUT-047
+                q.state, q.received_day = 1, (S - 1) // DAY_NS
+            self.undone[a] = [r for r in self.refunds(a) if r.legs & 2 and r.state != TAKEN_BACK and self.take_back(a, r, led)]
             self.fresh_money[a] = self.kept(a, led)
             self.claims(a)
         for d in range(self.first, self.last):
@@ -892,7 +989,7 @@ class Model:
                 r.new_part = idle[3] + idle[5]
             else:
                 r.new_part = max(0, min(in_cycle - T_new, x - max(0, q.posted - in_cycle - (T - T_new))))
-            r.marks = NOT_POSTED if q.posted == 0 else OVER_REFUNDED if q.posted < T + x else 0
+            r.marks |= NOT_POSTED if q.posted == 0 else OVER_REFUNDED if q.posted < T + x else 0
         if 1 <= c <= self.C and self.statement(a, c - 1).due_day < self.first:
             r.marks |= AFTER_TEST
         r.state, r.credited_cycle, r.credited_day = 1, c, (self.S - 1) // DAY_NS
@@ -906,13 +1003,62 @@ class Model:
         """`u` of REFUND-086: what this step posted, less what the refunds of the cycle have given back of it."""
         total = 0
         for s, x in self.added.get(led.o, ()):
-            h = sum(r.new_part for r in self.credited(a, self.step_cycle, s.o // 64))
+            h = sum(r.new_part for r in self.credited(a, self.step_cycle, s.o // 64)) + sum(r.new_part for r in self.undone[a] if r.approval_slot == s.o // 64 and r.credited_cycle == self.step_cycle)
             total += min(x, s.last_cycle_posted - h) if self.R >= 9 else x
         return total
 
-    def old_parts(self, a, c):
-        """What the refunds credited since statement c was cut have taken from it."""
-        return sum(r.refund_amount - r.debit - r.new_part for r in self.credited(a, c + 1))
+    def old_parts(self, a, c, least=False):
+        """What the refunds credited since statement c was cut have taken from it; least: for the minimum (PAYOUT-044, -137)."""
+        back = [r for r in self.refunds(a) if r.state == TAKEN_BACK and r.credited_cycle == c + 1 and (least or r.taken_back_day >= self.statement(a, c).due_day)]
+        return sum(r.refund_amount - r.debit - r.new_part for r in self.credited(a, c + 1) + back)
+
+    def take_back(self, a, r, led):                         # PAYOUT-038 to -042, -099 to -106, -140
+        s, off, today = self.auth(a), r.refund_amount - r.debit, (self.S - 1) // DAY_NS
+        room = s.credit_limit - led.posted_balance - led.confirmed_holds
+        if r.state != 1 or r.take_back_amount != r.refund_amount or r.reason not in (1, 2, 3) or today > r.credited_day + 1 or r.marks & PAID_SINCE or room < off:
+            r.marks |= TAKE_BACK_REFUSED
+            r.legs &= ~2
+            return False
+        led.posted_balance += off
+        r.state, r.taken_back_cycle, r.taken_back_day = TAKEN_BACK, led.cycles_closed, today
+        for d in self.disputes(a):
+            if d.approval_slot == r.approval_slot and r.approval_slot and d.reason != NOT_CREDITED and d.state == DISPUTED:
+                d.refunded = max(0, d.refunded - off)
+        return True
+
+    def lent(self, a, c, d, unpaid):
+        """The cent-days of an unpaid rest on which a refund stood that was then taken back in time: PAYOUT-136."""
+        z = self.statement(a, c)
+        back = [r for r in self.refunds(a) if r.state == TAKEN_BACK and r.credited_cycle == c + 1 and not r.marks & AFTER_TEST and r.taken_back_day < z.due_day]
+        return sum(min(unpaid, sum(r.refund_amount - r.debit - r.new_part for r in back if r.credited_day <= q < r.taken_back_day)) for q in range(z.cut_day, d + 1)) if back else 0
+
+    # -- payouts of a credit balance: PAYOUT-047 to -061
+    def pay(self, a, y, d, x, marks=0):
+        q, led = self.payout(a, y), self.ledger(a)
+        if q.state:
+            return False
+        q.state, q.marks, q.cycle, q.day, q.amount = 1, marks, led.cycles_closed, d, x
+        led.posted_balance += x
+        for r in self.credited(a):
+            r.marks |= PAID_SINCE
+        return True
+
+    def asked_payout(self, a, d, cut):
+        q, s, led = self.payout(a, 0), self.auth(a), self.ledger(a)
+        if not q.state or q.received_day + self.PAYOUT_DAYS > d:
+            return
+        credit = -led.posted_balance
+        x = min(credit, s.credit_limit - led.posted_balance - led.confirmed_holds)
+        if s.status == 1 and x > 0 and not self.pay(a, 1 + (d - self.START_DAY) // (self.PAYOUT_DAYS + 1), d, x, HELD_BACK * (x < credit)):
+            return
+        q.legs = q.request_s = q.state = q.received_day = 0
+        q.ended += 1
+
+    def aged_payout(self, a, c, d):                         # at the close of cycle c, its interest posted
+        s, led, k = self.auth(a), self.ledger(a), self.PAYOUT_CYCLES
+        credit = -led.posted_balance
+        if k and c >= k - 1 and credit > 0 and all(self.statement(a, j).new_balance < 0 for j in range(c - k + 1, c)) and led.confirmed_holds <= s.credit_limit:
+            self.pay(a, 1 + self.asked + c // k, d, credit)
 
     # -- the rules of a closed day
     def last_statement(self, a, d):
@@ -926,7 +1072,9 @@ class Model:
             return self.disputed_day(a, d)
         if self.auth(a).status == 1:
             u = 0 if self.S == (d + 1) * DAY_NS else self.fresh_money[a]
-            owed = led.posted_balance if led.grace else led.cycle_purchases - sum(r.new_part for r in self.credited(a, led.cycles_closed))
+            late = [] if self.S == (d + 1) * DAY_NS else self.undone[a]                       # PAYOUT-135
+            owed = led.posted_balance - sum(r.refund_amount - r.debit for r in late) if led.grace else \
+                led.cycle_purchases - sum(r.new_part for r in self.credited(a, led.cycles_closed) + [r for r in late if r.credited_cycle == led.cycles_closed])
             led.interest_sum += max(0, owed - u)
 
     def due_test(self, a, d, cut):                          # STMT-045 to -052, REFUND-046 to -050
@@ -936,7 +1084,7 @@ class Model:
         if self.disputed(a):
             return self.disputed_tests(a, c, d)
         z = self.statement(a, c)
-        asked = min(z.minimum_due, max(0, z.new_balance - self.old_parts(a, c))) if self.R >= 9 else z.minimum_due
+        asked = min(z.minimum_due, max(0, z.new_balance - self.old_parts(a, c, True))) if self.R >= 9 else z.minimum_due
         if asked <= led.cycle_payments:
             return
         led.past_due = 1
@@ -953,7 +1101,8 @@ class Model:
         left = max(0, z.new_balance - self.old_parts(a, c))
         if left > led.cycle_payments:
             if not led.grace & FROM_START:
-                led.interest_sum += (left - led.cycle_payments) * (z.due_day + 1 - z.cut_day)
+                unpaid = left - led.cycle_payments
+                led.interest_sum += unpaid * (z.due_day + 1 - z.cut_day) - self.lent(a, c, d, unpaid)
             led.grace |= NOT_IN_FULL
 
     def cycle_close(self, a, d, cut):                       # STMT-005 to -059, INTEREST-041 to -054
@@ -967,6 +1116,8 @@ class Model:
             t.interest_sum = led.interest_sum if led.grace else 0
             i = t.interest_sum * s.rate // 3_650_000
             led.posted_balance += i
+        if self.R >= 14:
+            self.aged_payout(a, c, d)
         t.previous_balance = self.statement(a, c - 1).new_balance if c else 0
         t.purchases, t.purchase_count, t.new_balance = led.cycle_purchases, led.cycle_purchase_count, led.posted_balance
         t.closing_day, t.cut_day, t.cycle_index, t.status = d, cut, c, 1
@@ -999,7 +1150,7 @@ class Model:
         return self.R >= 11 and any(DISPUTED <= d.state <= WITHDRAWN for d in self.disputes(a))
 
     def book(self, a):
-        return BOOK(Reading(self), a)
+        return (TakenBack if self.R >= 14 else BOOK)(Reading(self), a)
 
     def credited_now(self, a):
         v = self.ledger(a).cycles_closed
@@ -1096,11 +1247,12 @@ class Model:
             return
         v, ds = led.cycles_closed, [e for e in self.disputes(a) if DISPUTED <= e.state <= WITHDRAWN]
         u = 0 if self.S == (d + 1) * DAY_NS else self.fresh_money[a]
+        late = [] if self.S == (d + 1) * DAY_NS else self.undone[a]                           # PAYOUT-135
         if led.grace:
-            owed = led.posted_balance - self.set_aside(a, d, ds, lambda book, app: book.on_day(v, True, app, d), True)
+            owed = led.posted_balance - sum(r.refund_amount - r.debit for r in late) - self.set_aside(a, d, ds, lambda book, app: book.on_day(v, True, app, d), True)
         else:
             new = [e for e in ds if e.shown_on == v and e.reason != NOT_CREDITED]
-            owed = led.cycle_purchases - sum(r.new_part for r in self.credited(a, v)) \
+            owed = led.cycle_purchases - sum(r.new_part for r in self.credited(a, v) + [r for r in late if r.credited_cycle == v]) \
                 - self.set_aside(a, d, new, lambda book, app: book.on_day(v, False, app, d, True), False)
         led.interest_sum += max(0, owed - u)
 
@@ -1117,7 +1269,7 @@ class Model:
                 missing = sum(e.credited for e in ds if e.reason == NOT_CREDITED and e.shown_on == v)
                 shown = [e for e in ds if e.shown_on <= i or e.reason == NOT_CREDITED]
                 unpaid = book.owed(i, v) - paid - missing - self.set_aside(a, d, shown, lambda book, app: book.charged(i, app), True, i)
-                led.interest_sum += max(0, unpaid) * (d + 1 - z.cut_day)
+                led.interest_sum += max(0, unpaid) * (d + 1 - z.cut_day) - self.lent(a, i, d, max(0, unpaid))
             led.grace |= NOT_IN_FULL
         led.cycle_late_fee = fee or led.cycle_late_fee
         led.posted_balance += fee

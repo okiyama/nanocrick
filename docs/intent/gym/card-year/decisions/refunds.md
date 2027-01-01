@@ -102,7 +102,7 @@ Who pays for a purchase and returns it is in credit. 12 CFR 1026.11(a)(2) and (3
 | Option | Judgement |
 |---|---|
 | **It is carried** until purchases use it up | As after an overpayment (`regulation-z-gaps.md`, gap 2). Nothing is lost and every statement shows it. It departs from a rule, and refunds make it more common |
-| A payout | A money flow of its own, out of the issuer, with a rule that looks back over months |
+| A payout | A money flow of its own, out of the issuer, with a rule that looks back over months. It is version 14 (`credit-balance.md`) |
 
 ### 7. Charges made before the refund arrived
 
@@ -142,15 +142,14 @@ Four of the options chosen can be seen in another light. Both views stand here.
 | Is one without a purchase credited? | Yes, and it counts as old |
 | Is one that is too large, or whose purchase was never charged, credited in full? | Yes, with a mark |
 | Does a late fee charged before it stay? | Yes |
-| Can a merchant take one back? | No |
+| Can a merchant take one back? | No; from version 14 on until the day after the credit (`credit-balance.md`) |
 
 **No run changes into it.** The new slots change the length of the table, so a run follows version 9 from its first record or not at all.
 
-**What is given up.** A refund beyond the last place. The authorization of a refund, and with it a pending one that the cardholder can see. A merchant's correction of a duplicate. Any clock for the merchant. A payout of credit balances. A minimum payment, for one cycle, from a cardholder whose new purchase came back without a link or as the second parcel of an order. A word to the cardholder that less is required than the statement says.
+**What is given up.** A refund beyond the last place. The authorization of a refund, and with it a pending one that the cardholder can see. A merchant's correction of a duplicate and a payout of credit balances, which version 14 has (`credit-balance.md`). Any clock for the merchant. A minimum payment, for one cycle, from a cardholder whose new purchase came back without a link or as the second parcel of an order. A word to the cardholder that less is required than the statement says.
 
 **What would reopen a question.**
 
 - The first: a source for the share of purchases that is refunded changes the number of places. That is a setting.
 - The second: the card year is to show pending transactions.
 - The fourth: an issuer's agreement that says how refunds count toward a minimum payment, or a figure for how often the link is missing. The answer is cheap to change in the layout and costly in results, because every late fee around a refund can move.
-- The sixth: interest is on the tree, and credit balances are common in the set `year`.

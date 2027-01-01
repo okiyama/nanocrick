@@ -194,7 +194,7 @@ def facts():
     says(W_, r'ends with a difference \([^|]*\| 1 \| (\d+) \|', at('breaks'))
     says(W_, r'the oracle counts (\d+) breaks with its silences', still['breaks'])
     says(W_, r'\| `LATE_LOSS` \| (\d+) \|', 38)
-    says(W_, r'Kinds (\d+) to (\d+) come after those of version 12', min(w.KINDS), max(w.KINDS))
+    says(W_, r'Kinds (\d+) to (\d+) come after those of version 14', min(w.KINDS), max(w.KINDS))
     for k, name in w.KINDS.items():
         says(W_, r'\| (\d+) \| `%s` \|' % name, k)
     # the proof leaf

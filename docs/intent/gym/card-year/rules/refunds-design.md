@@ -7,6 +7,7 @@ prefix: NC-GYM-CARD-RULES-REFUND
 
 Parent: `rules-design.md`, which this document extends and whose terms it uses
 Stands on: `approval-life-design.md` (rules version 4, the expiry of an approval), `mid-year-rule-design.md` (rules version 5, the request limit), `stand-in-design.md` (rules version 6, the network answers for a late issuer), `approval-parts-design.md` (rules version 7, reversal and clearing in parts), `interest-design.md` (rules version 8, interest)
+Extended by: `credit-balance-design.md` (rules version 14, payout of a credit balance and take-back of a refund)
 Specs: `refunds-specs.md` (`NC-GYM-CARD-RULES-REFUND`)
 Examples: `refunds-examples.md`; together with interest: `refunds-interest-examples.md`
 Decision: `../decisions/refunds.md`
@@ -203,7 +204,7 @@ The day that counts is that of the charge, not that of the sale (example RF14). 
 - **A charge that comes after its refund** is posted in full, and the two cancel out, also when the approval has expired and the clearing is flagged as late (RF31).
 - **A refund sent where a reversal was meant** leaves the hold standing until its term ends (RF32).
 - **A late fee stays.** It was right on its day. A refund that arrives a day later leaves an account that owes the fee alone, and the next statement asks for it (RF16, RF39).
-- **Credit balances become common.** Who pays for a purchase and returns it is in credit (RF9). The credit is carried until purchases use it up.
+- **Credit balances become common.** Who pays for a purchase and returns it is in credit (RF9). The credit is carried until purchases use it up. From version 14 on it is paid out, on request or after six statements (`credit-balance-design.md`).
 
 ### 7.6 On the statement
 
@@ -356,7 +357,7 @@ In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but th
 
 **A second rate** splits the balance in two, and this area does not say which of the two a refund lowers. For the money that a named refund gives back, its purchase says it. For what exceeds the purchase, for a refund with `NOT_POSTED` and for an unnamed one nothing in the records does, and the rule is left to the version that brings the second rate. Two things bind it: the two balances fall by the whole amount together, and what is left of the statement falls by the old part alone, whichever balance that came from.
 
-**A payout of credit balances, or a merchant's request to take a refund back,** finds the free bytes of the REFUND slot (§5.1). A payout is a money flow of its own: V2 to V4 need a term for it. A refund that is taken back leaves `T` and `T_new` for the refunds credited after that and is no longer in what is left after refunds. The new parts of the refunds credited before it are not worked out again: a credited slot does not change, and due tests have been made with them.
+**A payout of credit balances, and a merchant's request to take a refund back,** are version 14 (`credit-balance-design.md`). They take bytes of the REFUND slot that are free here (§5.1), a slot kind of their own, and a term in V2 to V4. A refund that is taken back leaves `T` and `T_new` for the refunds credited after that and is no longer in what is left after refunds. The new parts of the refunds credited before it are not worked out again: a credited slot does not change, and due tests have been made with them.
 
 **A payment that is returned after a refund.** No version up to this one can return a payment. The credit of a refund does not read the payments, so nothing in a REFUND slot would change if one were returned. What the due test makes of it is for the version that brings it.
 
@@ -406,13 +407,13 @@ In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but th
 | Source | What the card year does |
 |---|---|
 | 1026.12(e)(2): the issuer credits the amount of the refund | **A refund beyond the last place of its account is dead-lettered and not credited** (§3). No stream of the generator holds one |
-| 1026.11(a)(2), (3): a credit balance is paid out on written request, and after more than six months in good faith | **It is carried** until purchases use it up. Version 9 has no payout. Refunds make credit balances more common, so they make this gap larger (`../decisions/regulation-z-gaps.md`, gap 2) |
+| 1026.11(a)(2), (3): a credit balance is paid out on written request, and after more than six months in good faith | **It is carried** until purchases use it up. Version 9 has no payout. Refunds make credit balances more common, so they make this gap larger; version 14 closes it (`../decisions/regulation-z-gaps.md`, gap 2) |
 | 1026.12(e)(1), manual 2.13.1, 3.15: days within which the merchant acts | No clock for the merchant. A late refund is credited like any other, and the cardholder bears the wait |
 | 1026.12(e)(2), manual 2.13.2: 3 business days, one day | A refund is credited by the next effective TICK. With one TICK or more a day that is within both |
 | Manual 2.13.1, 3.3.1: the refund is authorized | No such request, no answer, and no pending refund for the cardholder to see |
 | Manual 2.13.2: the issuer may hold the money or look into a refund | None is held. One that does not fit is credited in full and marked |
 | Manual 3.14.1: not above the authorized amount, but for currency and shipping | Any amount is credited. What is above the posted amount is marked |
-| Manual 2.11.1, 2.13: a refund sent by mistake can be taken back | No such message. A duplicate under a second number stays credited |
+| Manual 2.11.1, 2.13: a refund sent by mistake can be taken back | No such message before version 14 (`credit-balance-design.md` §7.2). A duplicate under a second number stays credited |
 
 ## 13. Decisions & Alternatives
 

@@ -20,8 +20,8 @@ num = lambda s: int(s.replace(',', '').replace('−', '-'))
 def reader(cell):
     """The record or the two legs of a row: a function of the Records of the run."""
     n = r'([\d,]+)'
-    if m := re.fullmatch(f'`ACCOUNT_OPEN` account 0, limit {n}, cycle day {n}', cell):
-        return lambda k: k.open(0, num(m[1]), num(m[2]))
+    if m := re.fullmatch(f'`ACCOUNT_OPEN` account 0, limit {n}, cycle day {n}(?:, rate {n})?', cell):
+        return lambda k: k.open(0, num(m[1]), num(m[2]), num(m[3] or '0'))
     if m := re.fullmatch(f'`CREDENTIAL` account 0, issue virtual card, (reusable|single use), {n}, last month {n}', cell):
         return lambda k: k.issue(0, 3, KINDS[m[1]], num(m[3]), num(m[2]))
     if m := re.fullmatch(f'`(CLEARING|ADVICE|REVERSAL|LATE_ANSWER)` account 0, request {n}, {n}(?:, part {n}, `more` ([01]))?', cell):
@@ -31,10 +31,16 @@ def reader(cell):
         return lambda k: getattr(k, act)(0, num(m[2]), num(m[3]), *more)
     if m := re.fullmatch(f'`REFUND` account 0, refund {n} of request {n}, {n}', cell):
         return lambda k: k.refund(0, num(m[1]), num(m[2]), num(m[3]))
-    if m := re.fullmatch(f'`DISPUTE_CLAIM` account 0, dispute {n} about request {n}, {n}, posted on 1 January, statement 0', cell):
-        return lambda k: k.claim(0, num(m[1]), num(m[2]), num(m[3]), 1, 0)
+    if m := re.fullmatch(f'`DISPUTE_CLAIM` account 0, dispute {n} about request {n}, {n}, posted on (1|2) January, statement 0', cell):
+        return lambda k: k.claim(0, num(m[1]), num(m[2]), num(m[3]), num(m[4]), 0)
     if m := re.fullmatch(f'`DISPUTE_VERDICT` account 0, dispute {n}, for the cardholder, {n}', cell):
         return lambda k: k.verdict(0, num(m[1]), num(m[2]))
+    if m := re.fullmatch(f'`PAYMENT` account 0, payment {n}, {n}', cell):
+        return lambda k: k.pay(0, num(m[1]), num(m[2]))
+    if m := re.fullmatch('`PAYOUT_REQUEST` account 0', cell):
+        return lambda k: k.ask_payout(0)
+    if m := re.fullmatch(f'`REFUND_TAKE_BACK` account 0, refund {n}, {n}, reason ([123])', cell):
+        return lambda k: k.take_back(0, num(m[1]), num(m[2]), num(m[3]))
     m = re.fullmatch(f'request: account 0, request {n}, {n}(?:, (estimate)|, extends request {n})?(?:, `answer_ms` (never|{n}))?(?:, (contactless|keyed|online))?'
                      '(?:, (first token|virtual card|by the card itself; its `AUTH_RECORD` by the virtual card))?( with a wrong value)?', cell)
     ms = 0 if not m[5] else NEVER if m[5] == 'never' else num(m[5])
@@ -53,7 +59,7 @@ def state(cell, g):
     for part in cell.split('; '):
         head, rest = part.split(': ', 1)
         kind, h = head.split()
-        n = int(h) - {'APPROVAL': g.P0, 'REFUND': g.Q0, 'DISPUTE': g.D0}.get(kind, int(h))
+        n = int(h) - {'STATEMENT': g.S0, 'APPROVAL': g.P0, 'REFUND': g.Q0, 'DISPUTE': g.D0, 'PAYOUT': g.Y0}.get(kind, int(h))
         pairs = re.findall(r'`(\w+)` (?:`(0x[0-9a-f]+)`|(−?[\d,]*\d))', rest)
         assert ', '.join('`%s` %s' % (f, '`%s`' % x if x else v) for f, x, v in pairs) == rest and kind == g.kind(int(h)), cell
         out.update({(kind, 0, f, n): int(x, 16) if x else num(v) for f, x, v in pairs})
@@ -66,11 +72,11 @@ def cases(R=0):
     for sec in re.split(r'^## ', text, flags=re.M)[1:]:
         for ex in re.split(r'^### ', sec, flags=re.M)[1:]:
             name = ex.split('. ')[0]
-            if not re.fullmatch(r'[MWTUX]\d+', name):
+            if not re.fullmatch(r'[MWTUX]\d+|CD\d', name):
                 continue
             run = re.search(r'^Run: (.*)$', ex, re.M)
             par = {} if run else dict(COMMON)
-            par.update({k: num(v) for k, v in re.findall(r'`(\w) = (\d+)`', run[1] if run else re.search(r'The run has (`R = \d+`)', sec)[1])})
+            par.update({k: num(v) for k, v in re.findall(r'`(\w+) = ([\d,]+)`', run[1] if run else re.search(r'The run has (`R = \d+`)', sec)[1])})
             if R and not run:
                 par['R'] = R
             gap = re.search(r'No TICK after (.*?\d\d:\d\d) and before (.*?\d\d:\d\d)\.', run[1]) if run else None
@@ -83,7 +89,7 @@ def cases(R=0):
                     asks = what.startswith('request')
                     rows.append((when, reader(what), OUTCOMES[outcome], *[DEAD if outcome == 'refused' else DROPPED] * asks))
             out[name] = (par, gap and gap.groups(), rows)
-    assert len(out) == 39, sorted(out)
+    assert len(out) == 47, sorted(out)
     return out
 
 

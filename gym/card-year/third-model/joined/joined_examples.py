@@ -22,7 +22,8 @@ import types
 HERE = os.path.dirname(os.path.abspath(__file__))
 UP = os.path.join(HERE, '..')
 sys.path[:0] = [HERE] + [os.path.join(UP, d) for d in ('approval-life', 'mid-year-rule', 'stand-in', 'year-change', 'approval-parts', 'interest',
-                                                       'refunds', 'disputes', 'approval-kinds', 'front-of-path', 'tokens', 'stand-in-complete', 'entry-limits', 'card-numbers')]
+                                                       'refunds', 'disputes', 'approval-kinds', 'front-of-path', 'tokens', 'stand-in-complete', 'entry-limits', 'card-numbers',
+                                                       'credit-balance')]
 import limit_examples as limit
 import standin_examples as standin
 import change_examples as year
@@ -82,6 +83,9 @@ refunds = read_again('refunds_examples', 'refunds', [
     ("int.from_bytes(end[64 * int(z) + o:64 * int(z) + o + n], 'little', signed=bool(s)), num(c))",
      "int.from_bytes(end[64 * int(z) + o:64 * int(z) + o + n], 'little', signed=bool(s)) & (1 if f == 'flags' else -1), num(c))")])
 refunds.REFUSED = Refused
+credit = read_again('credit_examples', 'credit-balance', [  # of `flags` the page shows PAST_DUE
+    ("signed=bool(s))\n    for i, out, code in told:", "signed=bool(s)) & (1 if f == 'flags' and g.kind(h) == 'STATEMENT' else -1)\n    for i, out, code in told:")])
+credit.REFUSED = Refused,
 complete = read_again('complete_examples', 'stand-in-complete', [
     ("                if f == 'legs':\n"
      "                    v &= 7                                  # bit 3 is of version 7, whose rules these models do not have\n",
@@ -266,6 +270,7 @@ PAGES = {
     'disputes-refunds-examples.md': (11, refund_pages, beside_a_refund),
     'approval-kinds-examples.md': (13, kinds.sections, lambda s, make: kinds.example(s, kinds_joined.with_chip(make))),
     'tokens-examples.md': (12, tokens.sections, tokens.example),
+    'credit-balance-examples.md': (14, credit.sections, lambda s, make: credit.example(s, chipped(make))),
     'stand-in-complete-examples.md': (17, complete.sections, lambda s, make: complete.example(s, chipped(make))),
     'entry-limits-examples.md': (20, entry.sections, entry.example),
     'card-numbers-examples.md': (21, numbers.sections, numbers.example)}
@@ -296,7 +301,7 @@ def play(page, make):
 
 def named_by_the_page(page, make):
     """The model with what the page says of itself beside its list of parameters, and with one kind of refusal."""
-    more = {'F': 0, 'D': 0} if page.startswith(('front', 'tokens', 'stand-in-complete', 'entry', 'card', 'approval-kinds')) else {'F': 0} if page == 'disputes-examples.md' else {}
+    more = {'F': 0, 'D': 0} if page.startswith(('front', 'tokens', 'stand-in-complete', 'entry', 'card', 'approval-kinds', 'credit')) else {'F': 0} if page == 'disputes-examples.md' else {}
     if page.startswith('card'):
         more.update({n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_')})
 

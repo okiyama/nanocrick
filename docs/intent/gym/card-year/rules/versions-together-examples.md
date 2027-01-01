@@ -9,15 +9,16 @@ Each example here needs the rules of two or more rules versions at once, so that
 | T1 to T14 | reversals beside an issuer that answers late or never | 17 |
 | U1 | a request with a wrong proof while the issuer is silent | 17 |
 | X1 to X5 | extending requests beside the issuer's late answer, a virtual card, a refund and a dispute | 13, 17 and 20 |
+| CD1 to CD8 | payouts and take-backs beside interest, disputes and estimates | 14 |
 
 **Common to all examples**, unless one says otherwise:
 
-- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. M1 to M8 and X1 to X5 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. M1 to M8, X1 to X5 and CD1 to CD8 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
 - The slots of account 0 are AUTH 1, LEDGER 3, `statement(0, 0)` 5 and APPROVAL `7 + n` for request `n`. With `N = 4` and `F = 1` the REFUND slot of account 0 is 15, and with `D = 1` beside it the DISPUTE slot is 17.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant, and a CHECKPOINT after each one at 00:00. They are not listed.
 - "Request:" stands for the two authorization legs, which go to issuer 1. They read the chip and carry the correct value for it, unless the row names another entry; `answer_ms` is 0 where the row names none, and "never" is 4,294,967,295. From version 20 on "virtual card" is the number of class 3 of the account.
 - "Dropped" means accepted without output, "**emitted**" that the decision leg went out, and "refused" two dead letters of reason 11. A row **state** gives fields after every record above it and every TICK up to its time.
-- `REVERSAL` states the total taken back so far. `state` is 1 open, 2 cleared, 3 declined, 4 expired, 5 reversed and 6 served. In `legs`, 1 is the record leg, 4 the report and 32 a reversal; in `flags`, 1 is `NO_APPROVAL`, 2 `OVER_CLEARED`, 4 `AFTER_END` and 32 `UNREPORTED`.
+- `REVERSAL` states the total taken back so far. `state` is 1 open, 2 cleared, 3 declined, 4 expired, 5 reversed and 6 served. In `legs` of an approval, 1 is the record leg, 4 the report and 32 a reversal; in `flags`, 1 is `NO_APPROVAL`, 2 `OVER_CLEARED`, 4 `AFTER_END` and 32 `UNREPORTED`.
 
 ## Single sentences
 
@@ -648,3 +649,145 @@ The network approves an extension of 10,000 and reports it, and nothing is lost.
 | **1 Jan 11:00** | **state** | APPROVAL 7: `state` 1, `hold` 25,000; APPROVAL 8: `state` 6, `request_amount` 0; AUTH 1: `standin_sum` 10,000, `standin_count` 1 |
 | 1 Jan 11:30 | request: account 0, request 2, 1,000 | **emitted** |
 | **2 Jan 00:30** | **state** | AUTH 1: `standin_sum` 0, `standin_count` 0; WORLD 0: `standin_breaks` 1 |
+
+## Payouts and take-backs beside interest, disputes and estimates
+
+The slots of account 0 behind its approvals follow from `DAYS`, `F` and `D`; each example names those that it reads.
+
+### CD1. A request ends on the day on which a dispute lapses
+
+Run: `R = 14`, `F = 1`, `D = 1`, `DAYS = 80`.
+
+The cardholder claims 30,000 of 1 January, pays the balance and has no credit while the claim is open. The asked payout of the 10th falls on 15 March, the day on which the dispute lapses in the cardholder's favour. The disputes come first (`PAYOUT-036`), so the credit of that day is paid out: 30,000. A program that pays before the lapse finds a balance of 0, ends the request and leaves 30,000 on the account.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 30,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 30,000, part 0, `more` 0 | dropped |
+| 1 Jan 13:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 0, 30,000, posted on 1 January, statement 0 | dropped |
+| 2 Jan 10:10 | `PAYMENT` account 0, payment 0, 30,000 | dropped |
+| 10 Mar 12:10 | `PAYOUT_REQUEST` account 0 | dropped |
+| **15 Mar 23:00** | **state** | LEDGER 3: `posted_balance` 0; DISPUTE 21: `state` 1; PAYOUT 23: `state` 1, `received_day` 21,253 |
+| **16 Mar 00:00** | **state** | DISPUTE 21: `state` 5, `credited` 30,000; PAYOUT 23: `state` 0, `ended` 1; PAYOUT 36: `state` 1, `amount` 30,000, `day` 21,258, `cycle` 2, `marks` 0; LEDGER 3: `posted_balance` 0; STATEMENT 7: `new_balance` 0 |
+
+### CD2. A dispute is credited and paid out, and then the merchant returns the money
+
+Run: `R = 14`, `F = 1`, `D = 1`.
+
+The credit of the dispute goes out on 7 January. The refund that follows names the same purchase, whose 30,000 the bank has already given back, so it takes nothing off (`DISP-156`): `debit` 30,000, and no debt and no second credit. Its take-back then adds nothing either, since it adds only what the refund took off (`PAYOUT-039`).
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 30,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 30,000, part 0, `more` 0 | dropped |
+| 1 Jan 13:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 0, 30,000, posted on 1 January, statement 0 | dropped |
+| 2 Jan 10:10 | `PAYMENT` account 0, payment 0, 30,000 | dropped |
+| 2 Jan 11:10 | `DISPUTE_VERDICT` account 0, dispute 0, for the cardholder, 30,000 | dropped |
+| 2 Jan 12:10 | `PAYOUT_REQUEST` account 0 | dropped |
+| **8 Jan 00:00** | **state** | LEDGER 3: `posted_balance` 0; PAYOUT 21: `amount` 30,000, `day` 21,190 |
+| 9 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 30,000 | dropped |
+| **9 Jan 11:00** | **state** | REFUND 15: `state` 1, `debit` 30,000, `marks` 0; LEDGER 3: `posted_balance` 0 |
+| 9 Jan 12:10 | `REFUND_TAKE_BACK` account 0, refund 0, 30,000, reason 2 | dropped |
+| **9 Jan 13:00** | **state** | REFUND 15: `state` 2; LEDGER 3: `posted_balance` 0; AUTH 1: `open_to_buy` 100,000 |
+
+### CD3. Taken back before the due day, and nothing paid
+
+Run: `R = 14`, `F = 1`, `DAYS = 91`.
+
+Statement 2 closes on 1 March with 100,000, due on 24 March (day 21,267). The refund stands on 5 March only. Nothing is paid, so interest counts from the cut: 23 days from 2 to 24 March at 100,000, less the one day on which the refund stood (`PAYOUT-136`), 2,200,000. Nothing is past due: the minimum is asked only of what a refund never took off. A program that forgets the day shows 2,300,000, and one that leaves the refund on the statement shows 0.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 1, rate 2,400 | dropped |
+| 10 Feb 10:10 | request: account 0, request 0, 100,000 | **emitted** |
+| 10 Feb 10:20 | `CLEARING` account 0, request 0, 100,000, part 0, `more` 0 | dropped |
+| 5 Mar 10:10 | `REFUND` account 0, refund 0 of request 0, 100,000 | dropped |
+| 6 Mar 10:10 | `REFUND_TAKE_BACK` account 0, refund 0, 100,000, reason 1 | dropped |
+| **25 Mar 00:00** | **state** | STATEMENT 7: `new_balance` 100,000, `cut_day` 21,245, `due_day` 21,267; LEDGER 3: `past_due` 0, `cycle_late_fee` 0, `grace` 2, `interest_sum` 2,200,000, `posted_balance` 100,000 |
+
+### CD4. Taken back after the due day
+
+Run: `R = 14`, `F = 1`, `DAYS = 91`.
+
+The refund stands on the due day, 24 March, so the statement counts as paid in full (`PAYOUT-137`), and the next day's take-back does not open it again: no interest and nothing past due, and 100,000 owed in the new cycle. A program that judges the due day again from the table of the 26th charges 2,300,000.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 1, rate 2,400 | dropped |
+| 10 Feb 10:10 | request: account 0, request 0, 100,000 | **emitted** |
+| 10 Feb 10:20 | `CLEARING` account 0, request 0, 100,000, part 0, `more` 0 | dropped |
+| 24 Mar 10:10 | `REFUND` account 0, refund 0 of request 0, 100,000 | dropped |
+| 25 Mar 10:10 | `REFUND_TAKE_BACK` account 0, refund 0, 100,000, reason 1 | dropped |
+| **26 Mar 00:00** | **state** | REFUND 19: `state` 2; LEDGER 3: `past_due` 0, `grace` 0, `interest_sum` 0, `posted_balance` 100,000 |
+
+### CD5. An estimate keeps its money back for thirty days
+
+Run: `R = 14`.
+
+An estimate of 140,000 is approved against a limit of 100,000 and a credit of 50,000, and its hold lasts thirty days (rules version 13). On 23 January, after an ordinary hold would have ended, the room is `100,000 − 140,000 = −40,000`: 10,000 of the 50,000 go out, and the payout is marked as held back. The clearing then ends at the limit. A program that ends the hold after seven days pays 50,000, and the clearing leaves 140,000 owed.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 3 Jan 10:10 | `PAYMENT` account 0, payment 0, 50,000 | dropped |
+| 3 Jan 11:10 | request: account 0, request 0, 140,000, estimate | **emitted** |
+| 18 Jan 10:10 | `PAYOUT_REQUEST` account 0 | dropped |
+| **24 Jan 00:00** | **state** | APPROVAL 7: `state` 1, `hold` 140,000; PAYOUT 19: `amount` 10,000, `marks` 1; LEDGER 3: `posted_balance` −40,000; AUTH 1: `open_to_buy` 0 |
+| 25 Jan 10:10 | `CLEARING` account 0, request 0, 140,000, part 0, `more` 0 | dropped |
+| **25 Jan 11:00** | **state** | LEDGER 3: `posted_balance` 100,000, `confirmed_holds` 0 |
+
+### CD6. The refund of a disputed purchase is taken back while the claim is open
+
+Run: `R = 14`, `F = 1`, `D = 1`.
+
+The refund lowers what the dispute can still credit (`DISP-164`); its take-back raises it again (`PAYOUT-140`). The verdict then credits the whole 60,000. A program that leaves `refunded` at 60,000 credits nothing, and the cardholder wins the dispute and owes the purchase.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 60,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 60,000, part 0, `more` 0 | dropped |
+| 1 Jan 13:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 0, 60,000, posted on 1 January, statement 0 | dropped |
+| 10 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 60,000 | dropped |
+| **10 Jan 11:00** | **state** | DISPUTE 17: `state` 1, `refunded` 60,000; LEDGER 3: `posted_balance` 0 |
+| 11 Jan 10:10 | `REFUND_TAKE_BACK` account 0, refund 0, 60,000, reason 2 | dropped |
+| **11 Jan 11:00** | **state** | DISPUTE 17: `state` 1, `refunded` 0; LEDGER 3: `posted_balance` 60,000 |
+| 12 Jan 10:10 | `DISPUTE_VERDICT` account 0, dispute 0, for the cardholder, 60,000 | dropped |
+| **12 Jan 11:00** | **state** | DISPUTE 17: `state` 2, `credited` 60,000; LEDGER 3: `posted_balance` 0 |
+
+### CD7. The dispute is decided before the refund is taken back
+
+Run: `R = 14`, `F = 1`, `D = 1`.
+
+The same records with the verdict before the take-back. The dispute credits nothing, since the refund has returned the money, and nothing judges it again afterwards: the cardholder owes 60,000. Section 17 of `credit-balance-design.md` names the other value.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 15 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 60,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 60,000, part 0, `more` 0 | dropped |
+| 5 Jan 13:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 0, 60,000, posted on 1 January, statement 0 | dropped |
+| 10 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 60,000 | dropped |
+| 11 Jan 10:10 | `DISPUTE_VERDICT` account 0, dispute 0, for the cardholder, 60,000 | dropped |
+| 11 Jan 11:10 | `REFUND_TAKE_BACK` account 0, refund 0, 60,000, reason 2 | dropped |
+| **11 Jan 12:00** | **state** | DISPUTE 17: `state` 2, `credited` 0, `refunded` 60,000; REFUND 15: `state` 2; LEDGER 3: `posted_balance` 60,000 |
+
+### CD8. The interest of the cycle comes before the payout of an old credit
+
+Run: `R = 14`, `PAYOUT_CYCLES = 2`, `DAYS = 92`.
+
+The statement of 1 February is not paid by its due day, so February charges 50,000 for 28 days, 920, and the payment of 60,000 leaves a credit of 9,080 on the statement of 1 March. The purchase of 90,000 on 5 March stands for ten days, on which `90,000 − 9,080` are owed: 809,200 cent-days, 532 of interest. The statement of 1 April would be the second in credit, so the credit goes out at that close, after the interest (`PAYOUT-036`): 8,548. A program that pays before the interest sends 9,080 and leaves a statement of 532.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 1, rate 2,400 | dropped |
+| 10 Jan 10:10 | request: account 0, request 0, 50,000 | **emitted** |
+| 10 Jan 10:20 | `CLEARING` account 0, request 0, 50,000, part 0, `more` 0 | dropped |
+| 1 Mar 10:10 | `PAYMENT` account 0, payment 0, 60,000 | dropped |
+| **2 Mar 00:00** | **state** | STATEMENT 7: `new_balance` −9,080, `interest_sum` 1,400,000 |
+| 5 Mar 10:10 | request: account 0, request 1, 90,000 | **emitted** |
+| 5 Mar 10:20 | `CLEARING` account 0, request 1, 90,000, part 0, `more` 0 | dropped |
+| 15 Mar 10:10 | `PAYMENT` account 0, payment 1, 90,000 | dropped |
+| **2 Apr 00:00** | **state** | STATEMENT 8: `new_balance` 0, `interest_sum` 809,200; PAYOUT 39: `state` 1, `amount` 8,548, `day` 21,275, `cycle` 3, `marks` 0; LEDGER 3: `posted_balance` 0 |
