@@ -1,0 +1,108 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/build/nc-gym-card/438c01df985d21a3/out/nc_gym_card-438c01df985d21a3)
+
+running 24 tests
+test proof::compare::payments::tests::limit::each_limit_example_has_as_many_stated_values_as_the_page ... ok
+test proof::compare::payments::tests::limit::an_operator_that_notes_the_count_in_the_ledger_as_well_fails_the_look_at_each_step ... ok
+test proof::compare::payments::tests::limit::a_digest_of_the_page_fails_on_one_other_byte_of_its_table_and_on_no_table ... ok
+test proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings ... ok
+test proof::compare::payments::tests::limit::every_limit_case_is_the_stream_the_page_describes ... ok
+test proof::compare::payments::tests::limit::a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated ... ok
+test proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself ... ok
+test proof::compare::payments::tests::limit::the_limit_cases_are_the_42_examples_of_the_page_with_records_of_their_own ... ok
+test proof::compare::payments::tests::limit::the_limit_cases_hold_every_value_the_page_states_of_a_barrier_and_no_other ... ok
+test proof::compare::payments::tests::limit::the_limit_cases_y1_and_y16_hold_every_digest_of_the_page_and_no_other_case_has_one ... ok
+test proof::compare::payments::tests::limit::the_malformed_limit_sets_of_k28_differ_from_a_good_one_in_the_one_byte_the_page_names ... ok
+test proof::compare::payments::tests::limit::every_limit_stream_is_written_with_the_term_of_its_example_and_the_start_checks_accept_it ... ok
+test proof::compare::payments::tests::limit::the_violations_of_a_run_are_read_from_its_output_with_those_of_a_limit ... ok
+test proof::compare::payments::tests::limit::each_program_is_held_to_the_limit_cases_by_itself ... ok
+test proof::compare::payments::tests::limit::the_oracle_gives_every_value_number_and_digest_stated_for_every_limit_case ... ok
+test proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term ... ok
+test proof::compare::payments::tests::limit::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_a_limit_case ... ok
+test proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it ... ok
+test proof::compare::payments::tests::limit::a_limit_and_request_numbers_above_32_767_are_counted_by_both_programs ... ok
+test proof::compare::payments::tests::limit::a_run_that_differs_from_the_oracle_fails_its_limit_case ... ok
+test proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions ... ok
+test proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5 ... ok
+test proof::compare::payments::tests::limit::a_suite_that_ran_another_number_of_limit_streams_fails ... ok
+test proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 930 filtered out; finished in 10.33s
+

@@ -1,0 +1,38 @@
+startC 2027-01-01T07:59:45-05:00 suspends 18
+start      fresh
+stopped    at epoch 200, rules 4 applied
+format 1
+life	0	0	0
+applied	0	4
+format 1
+life	0	200	6032
+exit 2
+1:version    5, that of the manifest: epochs.tsv does not say which version committed epoch 200
+19:digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+0
+  a commit kill landed as after: 0
+  a restore kill landed as after: 0
+  a life was killed with survivor 0: 0
+  a dlq kill landed above a committed DLQ offset of 0: 0
+  rules version 4: commit drawn 0, landed 0
+  rules version 4: restore drawn 0, landed 0
+  rules version 4: source drawn 0, landed 0
+  rules version 4: egress drawn 0, landed 0
+  rules version 4: dlq drawn 0, landed 0
+  rules version 4: tick drawn 0, landed 0
+  rules version 4: a kill landed as commit: 0
+  rules version 4: a kill landed as restore: 0
+  rules version 4: a kill landed as source: 0
+  rules version 4: a kill landed as egress: 0
+  rules version 4: a kill landed as dlq: 0
+  rules version 4: a kill landed as tick: 0
+  rules version 4: a kill landed inside a creation commit: 0
+  rules version 4: a kill landed inside a replacement commit: 0
+  rules version 4: a kill landed inside a cached commit: 0
+  rules version 4: a commit kill landed as after: 0
+  rules version 4: a restore kill landed as after: 0
+  rules version 4: a life was killed with survivor 0: 0
+  rules version 4: a dlq kill landed above a committed DLQ offset of 0: 0
+  FAILED L26-aimed: life 0, kill landed: the kill did not land: the life exited with 64; the life exited with 64: NC-E-USAGE: partition [2, 1] does not split the 4 operators of rules version 5 into stages of at least one; again with `card-year attack kills --scale fast --case L26-aimed`
+failed: suite kills: required to pass, found 1 failed cases
+endC 2027-01-01T07:59:48-05:00 suspends 18

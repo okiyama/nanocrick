@@ -1,0 +1,296 @@
+commit c72fc972cae04d902bcaa3e5e0d0b8ef378393a0
+Merge: 147733df 21c5b716
+Author: okiyama <lamabuny@gmail.com>
+Date:   Fri Jan 1 04:43:37 2027 -0500
+
+    Merge cc/v4: the attack suites run rules version 4
+    
+    Steps 2 and 3 of version 4 join version 5: the suite `invariants` has the
+    fixtures of both, 11 cases at `fast`; `kills`, `matrix` and `determinism`
+    run `expiry`; the list of mutants holds 114. The lists of streams of those
+    three suites and the list of mutants hold nothing of version 5.
+    
+    Settled by hand: the cases of `invariants` and their tests, the floors in
+    one copy, the usage text, the README, two sets of tests of the probe. The
+    test of version 4 that a manifest of the next version is refused now uses
+    version 6, since 5 is followed here.
+    
+    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_01QPWJJs1uYWrkdoQ5ZRgwo5
+
+diff --git a/docs/intent/gym/card-year/proof/proof-specs.md b/docs/intent/gym/card-year/proof/proof-specs.md
+remerge CONFLICT (content): Merge conflict in docs/intent/gym/card-year/proof/proof-specs.md
+index 9106709e..bb2270d8 100644
+--- a/docs/intent/gym/card-year/proof/proof-specs.md
++++ b/docs/intent/gym/card-year/proof/proof-specs.md
+@@ -1189,9 +1189,8 @@ An *expiry stream* is the stream of one of the examples L1 to L32 and X1 of `../
+ 
+ ### Mutants
+ 
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+-- [ ] **NC-GYM-CARD-PROOF-1231** — The list `mutants.txt` shall hold each expiry mutant of the table in `proof-design.md` §11.2, with the case named there as the test expected to fail.
+-- [ ] **NC-GYM-CARD-PROOF-1232** — When `card-year attack mutants` runs the mutant that expires approvals from a list in the handler's own memory, it shall fail unless the example L26 of `approval-life-examples.md`, run without a stop, passes on it.
++- [x] **NC-GYM-CARD-PROOF-1231** — The list `mutants.txt` shall hold each expiry mutant of the table in `proof-design.md` §11.2, with the case named there as the test expected to fail.
++- [x] **NC-GYM-CARD-PROOF-1232** — When `card-year attack mutants` runs the mutant that expires approvals from a list in the handler's own memory, it shall fail unless the example L26 of `approval-life-examples.md`, run without a stop, passes on it.
+ 
+ ## 9. The request limit and the change of version (rules version 5)
+ 
+@@ -1304,7 +1303,3 @@ A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are
+ - [ ] **NC-GYM-CARD-PROOF-1313** — When `card-year attack mutants` runs the mutant whose `card.limit` keeps the count in its own memory, it shall fail unless the example Y1 of `mid-year-rule-examples.md`, run without a stop, passes on it.
+ - [x] **NC-GYM-CARD-PROOF-1314** — When the allocation test runs its cases, it shall also run `limits` from its first record to its last in the partitions `4` and `1,1,1,1`, each with ownership verification on and off, at the engine's default batch size and ring capacity, and fail if one of these 4 cases was not run.
+ - [ ] **NC-GYM-CARD-PROOF-1315** — For each of the defective subjects D35 and D36 of the table in `proof-design.md` §11.4, a test shall run the harness of the allocation test over it, in a debug and in a release build, and require exactly the findings the table names for it.
+-=======
+-- [x] **NC-GYM-CARD-PROOF-1231** — The list `mutants.txt` shall hold each expiry mutant of the table in `proof-design.md` §11.2, with the case named there as the test expected to fail.
+-- [x] **NC-GYM-CARD-PROOF-1232** — When `card-year attack mutants` runs the mutant that expires approvals from a list in the handler's own memory, it shall fail unless the example L26 of `approval-life-examples.md`, run without a stop, passes on it.
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
+diff --git a/gym/card-year/README.md b/gym/card-year/README.md
+remerge CONFLICT (content): Merge conflict in gym/card-year/README.md
+index 08a92a2d..1547d7a6 100644
+--- a/gym/card-year/README.md
++++ b/gym/card-year/README.md
+@@ -177,12 +177,8 @@ The full list is in [proof design §13.2](../../docs/intent/gym/card-year/proof/
+ - **Arbitrary input bytes.** The hostile streams come from a fixed list of mutations; there is no fuzzer.
+ - **Growth** in accounts and transactions until memory or time runs out.
+ - **Other machines.** The suites ran on two, both with Intel processors: one under WSL2 and one under native Linux ([which suites where](#the-attack-suites)). Other processors, file systems other than ext4 and other allocators are not covered.
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+-- **Rules that do not exist yet:** stand-in, reversals, partial clearing, interest, fees other than a late fee, disputes, tokens. The program follows the rules versions 1 to 5, version 5 in part. Version 3 adds the late fee and credits payments that a higher number has overtaken; the generator, the pipeline, the oracle and the commands `generate`, `mutate`, `run`, `check`, `compare`, `export` and `report` follow it. The fixtures `fees` and `hostile-fees`, `--world fees`, and `--rules-version 3` beside another set make streams of version 3; `--late-fee-first` and `--late-fee-repeat` set the amounts of the fee. [Its section](#rules-version-3-the-late-fee) says what version 3 does and which of the suites run it. Version 4 adds the expiry of an approval that is not cleared within a number of days. The generator, the pipeline, the oracle and the same commands follow it, and `check` and `run --check-invariants` judge its five invariants V26 to V30 beside the others. `run` and `report summary` count the expired approvals as `EXPIRED` and those with a clearing posted after the expiry as `AFTER_END`. `--world expiry`, and `--rules-version 4` beside another set, make streams of version 4; `--hold-days` sets the number of days, 7 by default, and `--uncleared-permille` the share of approved purchases that are never cleared, 10 in 1,000 by default. The fixtures `expiry`, `hostile-expiry` and `hostile-expiry-clearing_after_expiry` are streams of version 4 too. Of the attack suites only `attack oracle` runs them: the first two at every scale, the third from `release` on. It also runs 33 worked examples of an approval that expires, is cleared around the end of its term, or does neither, at every scale; their results are stated on a page of the rules and required of both programs.
++- **Rules that do not exist yet:** stand-in, reversals, partial clearing, interest, fees other than a late fee, disputes, tokens. The program follows the rules versions 1 to 5, version 5 in part. Version 3 adds the late fee and credits payments that a higher number has overtaken; the generator, the pipeline, the oracle and the commands `generate`, `mutate`, `run`, `check`, `compare`, `export` and `report` follow it. The fixtures `fees` and `hostile-fees`, `--world fees`, and `--rules-version 3` beside another set make streams of version 3; `--late-fee-first` and `--late-fee-repeat` set the amounts of the fee. [Its section](#rules-version-3-the-late-fee) says what version 3 does and which of the suites run it. Version 4 adds the expiry of an approval that is not cleared within a number of days. The generator, the pipeline, the oracle and the same commands follow it, and `check` and `run --check-invariants` judge its five invariants V26 to V30 beside the others. `run` and `report summary` count the expired approvals as `EXPIRED` and those with a clearing posted after the expiry as `AFTER_END`. `--world expiry`, and `--rules-version 4` beside another set, make streams of version 4; `--hold-days` sets the number of days, 7 by default, and `--uncleared-permille` the share of approved purchases that are never cleared, 10 in 1,000 by default. The fixtures `expiry`, `hostile-expiry` and `hostile-expiry-clearing_after_expiry` are streams of version 4 too. The attack suites `oracle` and `invariants` run them: the first two at every scale, the third from `release` on. `kills` runs one worked example with two expiries at every scale, with kills aimed at both, and from `release` on `expiry` under seeded kills; `matrix` and `determinism` run `expiry` from `release` on. `oracle` also runs 33 worked examples of an approval that expires, is cleared around the end of its term, or does neither, at every scale; their results are stated on a page of the rules and required of both programs.
+ - **Rules version 5, in part.** It adds a limit on the number of requests an account makes in a cycle. The generator, `check-stream`, `mutate`, the pipeline, the oracle, `run`, `compare`, `report decisions` and `report summary` follow it; [below](#rules-version-5-in-part) is how a stream is made. `check` and `run --check-invariants` judge its five invariants VL1 to VL5 beside the others, [as said below](#what-check-does-at-version-5). `report statements` prints a statement of version 5 as at version 4, and tests hold its lines against values worked out by hand. The fixtures `limits`, `hostile-limits` and one `hostile-limits-<kind>` for each of the seven new mutation kinds are streams of version 5. Of the attack suites `oracle` and `invariants` run them: the first two at every scale, the others from `release` on. `oracle` also runs 42 worked examples of a limit, at every scale; their results are stated on a page of the rules and required of both programs, and no invariant may be violated at any of their savepoints. Nothing compares the lives of a year that changes its rules, beyond the tests.
+-=======
+-- **Rules that do not exist yet:** stand-in, reversals, partial clearing, interest, fees other than a late fee, disputes, tokens. The program follows the rules versions 1 to 4. Version 3 adds the late fee and credits payments that a higher number has overtaken; the generator, the pipeline, the oracle and the commands `generate`, `mutate`, `run`, `check`, `compare`, `export` and `report` follow it. The fixtures `fees` and `hostile-fees`, `--world fees`, and `--rules-version 3` beside another set make streams of version 3; `--late-fee-first` and `--late-fee-repeat` set the amounts of the fee. [Its section](#rules-version-3-the-late-fee) says what version 3 does and which of the suites run it. Version 4 adds the expiry of an approval that is not cleared within a number of days. The generator, the pipeline, the oracle and the same commands follow it, and `check` and `run --check-invariants` judge its five invariants V26 to V30 beside the others. `run` and `report summary` count the expired approvals as `EXPIRED` and those with a clearing posted after the expiry as `AFTER_END`. `--world expiry`, and `--rules-version 4` beside another set, make streams of version 4; `--hold-days` sets the number of days, 7 by default, and `--uncleared-permille` the share of approved purchases that are never cleared, 10 in 1,000 by default. The fixtures `expiry`, `hostile-expiry` and `hostile-expiry-clearing_after_expiry` are streams of version 4 too. The attack suites `oracle` and `invariants` run them: the first two at every scale, the third from `release` on. `kills` runs one worked example with two expiries at every scale, with kills aimed at both, and from `release` on `expiry` under seeded kills; `matrix` and `determinism` run `expiry` from `release` on. `oracle` also runs 33 worked examples of an approval that expires, is cleared around the end of its term, or does neither, at every scale; their results are stated on a page of the rules and required of both programs.
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
+ - **The invariants alone miss many errors**, such as a wrong decline reason or an exceeded credit limit. Only the oracle finds those, and a misreading of the rules shared by both programs would pass.
+ - **The fault suites have holes of their own.** `BREAKS.md` B-041 to B-044 and B-069 to B-071 describe defects that `sim`, `power` and `barriers` once let through. Those are fixed; the design lists the limits that remain, such as a second power cut during the recovery from a first.
+ 
+diff --git a/gym/card-year/src/proof/check.rs b/gym/card-year/src/proof/check.rs
+remerge CONFLICT (content): Merge conflict in gym/card-year/src/proof/check.rs
+index 11e52c38..62b30312 100644
+--- a/gym/card-year/src/proof/check.rs
++++ b/gym/card-year/src/proof/check.rs
+@@ -1033,29 +1033,18 @@ impl Case {
+ }
+ 
+ /// The cases of a scale, those of the smaller scales first (§3; PROOF-197 to PROOF-200, PROOF-595, PROOF-596).
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+-// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1266
++// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1203, NC-GYM-CARD-PROOF-1266
+ pub(crate) fn cases(scale: Scale) -> Vec<Case> {
+     let whole = |fixture: &str| Case { fixture: fixture.into(), killed: false };
+     let mut cases = vec![whole("golden"), whole("hostile"), Case { fixture: "hostile-short".into(), killed: true }];
+-    cases.extend(["payments", "hostile-payments", "fees", "hostile-fees", "limits", "hostile-limits"].map(whole));
+-=======
+-// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1203
+-pub(crate) fn cases(scale: Scale) -> Vec<Case> {
+-    let whole = |fixture: &str| Case { fixture: fixture.into(), killed: false };
+-    let mut cases = vec![whole("golden"), whole("hostile"), Case { fixture: "hostile-short".into(), killed: true }];
+-    cases.extend(["payments", "hostile-payments", "fees", "hostile-fees", "expiry", "hostile-expiry"].map(whole));
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
++    cases.extend(["payments", "hostile-payments", "fees", "hostile-fees", "expiry", "hostile-expiry", "limits", "hostile-limits"].map(whole));
+     if scale >= Scale::Release {
+         cases.extend(mutation_kinds(1).iter().map(|kind| whole(&format!("hostile-{kind}"))));
+         cases.push(whole("dense"));
+         let of_version_2 = mutation_kinds(2).iter().filter(|kind| !mutation_kinds(1).contains(kind));
+         cases.extend(of_version_2.map(|kind| whole(&format!("hostile-payments-{kind}"))));
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+-        cases.extend(super::fixtures::hostile_limits_kinds().iter().map(|name| whole(name)));
+-=======
+         cases.push(whole("hostile-expiry-clearing_after_expiry"));
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
++        cases.extend(super::fixtures::hostile_limits_kinds().iter().map(|name| whole(name)));
+     }
+     if scale >= Scale::Long {
+         cases.push(whole("slice"));
+diff --git a/gym/card-year/src/proof/check/tests.rs b/gym/card-year/src/proof/check/tests.rs
+remerge CONFLICT (content): Merge conflict in gym/card-year/src/proof/check/tests.rs
+index 6fb52929..e8eed045 100644
+--- a/gym/card-year/src/proof/check/tests.rs
++++ b/gym/card-year/src/proof/check/tests.rs
+@@ -1128,19 +1128,23 @@ fn case(fixture: &str, killed: bool) -> Case {
+     Case { fixture: fixture.into(), killed }
+ }
+ 
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+-// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-1266
+-=======
+-// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-1203
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
++// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-1203, NC-GYM-CARD-PROOF-1266
+ #[test]
+ fn every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short() {
+     let of_version_1 = [case("golden", false), case("hostile", false), case("hostile-short", true)];
+     let of_version_2 = [case("payments", false), case("hostile-payments", false)];
+     let of_version_3 = [case("fees", false), case("hostile-fees", false)];
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
++    let of_version_4 = [case("expiry", false), case("hostile-expiry", false)];
+     let of_version_5 = [case("limits", false), case("hostile-limits", false)];
+-    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3, &of_version_5].concat());
++    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3, &of_version_4, &of_version_5].concat());
++}
++
++// @spec NC-GYM-CARD-PROOF-1203
++#[test]
++fn release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not() {
++    let late = case("hostile-expiry-clearing_after_expiry", false);
++    let held = [Scale::Fast, Scale::Release, Scale::Long].map(|scale| cases(scale).iter().filter(|c| **c == late).count());
++    assert_eq!(held, [0, 1, 1]);
+ }
+ 
+ // @spec NC-GYM-CARD-PROOF-1266
+@@ -1154,18 +1158,6 @@ fn release_and_long_add_one_fixture_for_each_kind_that_only_version_5_has() {
+         found.sort_by_key(|c| kinds.iter().position(|kind| c.fixture.ends_with(kind)));
+         assert_eq!(found, kinds.map(|kind| case(&format!("hostile-limits-{kind}"), false)), "{scale:?}");
+     }
+-=======
+-    let of_version_4 = [case("expiry", false), case("hostile-expiry", false)];
+-    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3, &of_version_4].concat());
+-}
+-
+-// @spec NC-GYM-CARD-PROOF-1203
+-#[test]
+-fn release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not() {
+-    let late = case("hostile-expiry-clearing_after_expiry", false);
+-    let held = [Scale::Fast, Scale::Release, Scale::Long].map(|scale| cases(scale).iter().filter(|c| **c == late).count());
+-    assert_eq!(held, [0, 1, 1]);
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
+ }
+ 
+ // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-200
+diff --git a/gym/card-year/src/proof/cli.rs b/gym/card-year/src/proof/cli.rs
+remerge CONFLICT (content): Merge conflict in gym/card-year/src/proof/cli.rs
+index 079ac326..14c37046 100644
+--- a/gym/card-year/src/proof/cli.rs
++++ b/gym/card-year/src/proof/cli.rs
+@@ -50,17 +50,10 @@ usage:
+   --unchecked-change
+             lets --apply-rules 4 pass a request limit or run to the end, for comparisons of changed runs
+ 
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+ world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last sixteen are
+ seven payment settings, which need rules version 2 or higher, two late fee amounts, which need version 3
+ or higher, the term of a hold and the share of purchases never cleared, which need version 4 or higher,
+ and five settings of the request limits, which need version 5:
+-=======
+-world parameters, each with a value as a manifest writes it (--seed takes a SEED); the last eleven are
+-seven payment settings, which need rules version 2 or higher, two late fee amounts, which need version 3 or
+-higher, and the term of a hold and the share of purchases never cleared, which need version 4 or
+-higher:
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
+ ";
+ 
+ /// The usage text. It names neither `life`, `timed-life` nor `--pause-at` (PROOF-013).
+diff --git a/gym/card-year/src/proof/probe/tests.rs b/gym/card-year/src/proof/probe/tests.rs
+remerge CONFLICT (content): Merge conflict in gym/card-year/src/proof/probe/tests.rs
+index e7ef89d0..820b401a 100644
+--- a/gym/card-year/src/proof/probe/tests.rs
++++ b/gym/card-year/src/proof/probe/tests.rs
+@@ -836,7 +836,6 @@ fn invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_wi
+     assert!(run(&ToyLife::new(&without)).observed.checked.is_empty());
+ }
+ 
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+ /// What a life is told of an image comes from the file: one byte flipped there after the commit is found, whatever the life
+ /// holds in memory.
+ // @spec NC-GYM-CARD-PROOF-190
+@@ -869,7 +868,8 @@ fn a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk() {
+     std::fs::write(&path, bytes).unwrap();
+     let e = records.check(&path, &header).unwrap_err();
+     assert!(e.exit == 74 && e.message.contains(&path.display().to_string()), "{e:?}");
+-=======
++}
++
+ /// The file system, which puts an image with one wrong mark in the place of that of one epoch as soon as its commit has
+ /// written it. Everything that is in memory stays as it was.
+ struct Exchanging {
+@@ -979,7 +979,6 @@ fn the_invariants_judge_the_image_a_commit_left_on_disk_and_not_the_table_in_mem
+     assert_eq!(observed.checked, (1..=20).collect::<Vec<_>>());
+     let found: Vec<String> = observed.violations.iter().map(ToString::to_string).collect();
+     assert_eq!(found, ["V27: epoch 20, slot 7, field flags: expected AFTER_END clear, found 4"]);
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
+ }
+ 
+ // ---------------------------------------------------------------- instants
+diff --git a/gym/card-year/tests/proof-check.rs b/gym/card-year/tests/proof-check.rs
+remerge CONFLICT (content): Merge conflict in gym/card-year/tests/proof-check.rs
+index 3a9fb419..f09175e9 100644
+--- a/gym/card-year/tests/proof-check.rs
++++ b/gym/card-year/tests/proof-check.rs
+@@ -339,24 +339,15 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
+     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
+     let report = invariants(&context).unwrap();
+     assert!(report.passed(), "{}", report.render());
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+-    // Three of rules version 1, and the well-formed and the hostile stream of payments, of fees and of limits.
+-=======
+     // Three of rules version 1, and a well-formed and a hostile stream of each later version.
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
+     assert_eq!((report.cases_passed, report.cases_failed), (9, 0));
+     assert!(report.lives_resumed > 0, "the kill run never resumed");
+     // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
+     // each day of January, all clean.
+     let count = |stream: &str, name: &str| report.assertions.get(&format!("{stream}: {name}")).map_or(0, |a| a.evaluated);
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+     // An invariant of version 3 to 5 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
+     assert_eq!(report.assertions.keys().filter(|name| name.contains("limits: VL")).count(), 2 * 5);
+-    let of_later_versions = ["fees: ", "hostile-fees: ", "limits: ", "hostile-limits: "];
+-=======
+-    // An invariant of version 3 or 4 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
+-    let of_later_versions = ["fees: ", "hostile-fees: ", "expiry: ", "hostile-expiry: "];
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
++    let of_later_versions = ["fees: ", "hostile-fees: ", "expiry: ", "hostile-expiry: ", "limits: ", "hostile-limits: "];
+     for (name, a) in report.assertions.iter().filter(|(name, _)| of_later_versions.iter().any(|case| name.starts_with(case))) {
+         assert!(a.floor > 0 && a.floor == a.evaluated, "{name}: {} of {}", a.evaluated, a.floor);
+     }
+diff --git a/gym/card-year/tests/proof-check/version_4.rs b/gym/card-year/tests/proof-check/version_4.rs
+index e458dd91..5dec977a 100644
+--- a/gym/card-year/tests/proof-check/version_4.rs
++++ b/gym/card-year/tests/proof-check/version_4.rs
+@@ -88,25 +88,25 @@ pub fn check_and_run(version: u32) {
+     }
+ }
+ 
+-/// A run directory whose manifest states the next version. Each command that judges ends at the manifest, so that nothing is
++/// A run directory whose manifest states a version that no rule is written for. Each command that judges ends at the manifest, so that nothing is
+ /// judged by the rules of another version: no line `evaluated`, no line `checked`.
+ // @spec NC-GYM-CARD-PROOF-666
+ #[test]
+-fn at_version_5_check_and_run_refuse_the_manifest_and_judge_nothing() {
+-    let (d, _) = run_of_4("version-5");
++fn at_version_6_check_and_run_refuse_the_manifest_and_judge_nothing() {
++    let (d, _) = run_of(4, "version-6");
+     let manifest = d.join("ingress.manifest");
+     let four = std::fs::read_to_string(&manifest).unwrap();
+     assert!(four.contains("\nrules_version = 4\n"));
+     // The last line holds the SHA-256 of those before it.
+     let (body, last) = four.trim_end().rsplit_once('\n').unwrap();
+-    let body = body.replace("\nrules_version = 4\n", "\nrules_version = 5\n") + "\n";
++    let body = body.replace("\nrules_version = 4\n", "\nrules_version = 6\n") + "\n";
+     let hash: String = nc_gym_card::proof::digest::sha256(body.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
+     std::fs::write(&manifest, format!("{body}{} = {hash}\n", last.split_once(" = ").unwrap().0)).unwrap();
+     let newest = newest(&d);
+     let commands = [card(&["check", s(&d)]), check_image(&d, &newest, &[]), card(&["run", "--dir", s(&d), "--check-invariants"]), card(&["compare", s(&d)])];
+     for o in commands {
+         refuses(&o, 65, "CARD-E-MANIFEST");
+-        assert!(text(&o).contains("rules_version is 5, this program follows 1 to 4") && stdout(&o).is_empty(), "{}", text(&o));
++        assert!(text(&o).contains("rules_version is 6, this program follows 1 to 5") && stdout(&o).is_empty(), "{}", text(&o));
+     }
+ }
+ 
+diff --git a/gym/card-year/tests/proof-compare.rs b/gym/card-year/tests/proof-compare.rs
+remerge CONFLICT (content): Merge conflict in gym/card-year/tests/proof-compare.rs
+index 176b805f..59244c5a 100644
+--- a/gym/card-year/tests/proof-compare.rs
++++ b/gym/card-year/tests/proof-compare.rs
+@@ -4,12 +4,7 @@
+ 
+ use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
+ use nanocrick::{SavepointHeader, StateTable};
+-<<<<<<< 147733df (fix(card-year): a run says by which version it judged an epoch without a record)
+-=======
+-use nc_gym_card::proof::compare::payments::worked::{fee_cases, overtaken_cases, savepoint_failures, value_failures};
+-use nc_gym_card::proof::compare::payments::expiry::expiry_cases;
+->>>>>>> 21c5b716 (The test of version 1's streams sets aside those of version 4 too)
+-use nc_gym_card::proof::compare::payments::expiry::expiry_stream;
++use nc_gym_card::proof::compare::payments::expiry::{expiry_cases, expiry_stream};
+ use nc_gym_card::proof::compare::payments::limit::limit_stream;
+ use nc_gym_card::proof::compare::payments::worked::{fee_cases, line_failures, overtaken_cases, savepoint_failures, total_failures, value_failures};
+ use nc_gym_card::proof::compare::payments::{assertion, payment_cases, neighbouring_versions, CardYear, EdgeStream, Programs};

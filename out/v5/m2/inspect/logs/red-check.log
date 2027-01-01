@@ -1,0 +1,151 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/proof-check.rs (target/debug/build/nc-gym-card/ac06d0fdb075af93/out/proof_check-ac06d0fdb075af93)
+
+running 17 tests
+test version_5::check_and_run_refuse_a_version_above_the_last_and_judge_nothing ... ok
+test version_5::a_well_formed_stream_of_version_5_allows_no_flag_no_break_and_no_ignored_tick ... ok
+test version_5::a_wrong_count_in_a_run_over_a_well_formed_stream_breaks_vl4_and_vl5 ... ok
+test version_5::check_and_run_judge_a_run_of_version_5 ... ok
+test version_5::a_run_of_version_5_checks_the_epoch_it_restored ... ok
+test version_5::check_judges_the_outputs_that_an_image_of_version_5_counts ... ok
+test version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it ... FAILED
+test version_5::an_epoch_that_a_later_life_recorded_is_judged_by_the_version_of_the_life_before_it ... ok
+test version_5::check_compares_a_run_of_version_5_with_the_latest_earlier_image_and_with_the_named_one ... ok
+test version_5::check_of_a_first_part_judges_its_last_state_by_the_version_it_applied ... ok
+test version_5::check_judges_each_image_of_a_changed_run_by_the_version_that_committed_it ... ok
+test version_5::a_kill_run_of_version_5_checks_every_epoch ... ok
+test version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read ... FAILED
+test version_5::a_run_that_changes_the_rules_judges_the_epoch_it_restored_by_the_version_before ... ok
+test version_5::compare_names_the_bytes_40_to_47_of_auth_as_reserved_below_version_5 ... ok
+test version_5::a_wrong_count_in_one_image_of_limits_fails_the_suite_invariants ... ok
+test version_5::the_suite_invariants_evaluates_every_invariant_at_every_barrier_of_the_fixtures_of_version_5 ... ok
+
+failures:
+
+---- version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it stdout ----
+
+thread 'version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it' (3010296) panicked at gym/card-year/tests/proof-check/version_5.rs:176:9:
+assertion `left == right` failed: ["--check-invariants"]: identity   db1a4691775e2e150fbbca5bc7d59f1471d77c6982431ac7cbdd8a8eaec90232
+rules      5
+stream     1523 records, 61 epochs, 1441 ticks
+start      resumed from epoch 38 at record 936
+responses  NONE:0 APPROVED:6 DECLINED_FUNDS:0 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:1 UNLOGGED:0
+states     PENDING:0 OPEN:0 CLEARED:2 DECLINED:1 EXPIRED:4
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 2 cut
+balances   650000 posted, 0 held
+payments   3000 credited, 0 waiting
+minimums   15500 due, 1 missed
+fees       3000 charged, 0 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     6 records  b426305bc1503454b9ea87d4730594f1adc7bab276a2a2832a2d06ec1e212a8a
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 61, 16384 bytes  9a04247366a5fa311c1712ba2dfea0df26eb60aac0ab3d7980ff171b065c9a89
+checked    24 of 61 epochs incomplete, exit 2
+skipped    approval_flags (evaluated at 0), recon_breaks (evaluated at 0), ticks_ignored (evaluated at 0)
+digest     47f92b9ef7bf8031f07cf13afb0c42ad8aaf512b072a107f342a32ade28bf260
+not done: invariants were asked for at 61 epochs and checked at 24; an earlier run committed the others
+
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read stdout ----
+
+thread 'version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read' (3010371) panicked at gym/card-year/tests/proof-check/version_5.rs:151:13:
+another first line: version    5, that of the manifest: epochs.tsv does not say which version committed the epoch
+epoch      38
+evaluated  V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21, V22, V23, V24, V25, V26, V27, V28, V29, V30, VL1, VL2, VL3, VL4, VL5, INV-029
+skipped    recon_breaks: the stream is not well formed
+skipped    ticks_ignored: the stream is not well formed
+skipped    approval_flags: the stream is not well formed
+barriers   61 clean, 0 not
+violations 0
+judged     the state at epoch 38, as asked; the contents of egress.bin and dlq.bin are for compare to judge
+
+
+
+failures:
+    version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it
+    version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read
+
+test result: FAILED. 15 passed; 2 failed; 0 ignored; 0 measured; 105 filtered out; finished in 38.73s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-check`

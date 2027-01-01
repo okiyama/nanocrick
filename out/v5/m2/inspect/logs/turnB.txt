@@ -1,0 +1,8 @@
+startB 2027-01-01T07:15:49-05:00 suspends 18 load 4.70
+0076ca87
+0
+leg 0
+settle 0
+leg 3651 0 19
+settle 208 0 0
+endB 2027-01-01T07:39:21-05:00 suspends 18 load 7.32

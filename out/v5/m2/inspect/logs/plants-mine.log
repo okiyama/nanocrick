@@ -1,0 +1,44 @@
+control |  | lib proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short | (1, 0) [] 
+control |  | lib proof::check::tests::release_and_long_add_one_fixture_for_each_kind_that_only_version_5_has | (1, 0) [] 
+control |  | lib proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not | (1, 0) [] 
+control |  | lib proof::compare::payments::tests::limit:: | (24, 0) [] 
+control |  | lib proof::compare::payments::tests::limit::a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated | (1, 0) [] 
+control |  | lib proof::kills:: | (30, 0) [] 
+control |  | lib proof::kills::tests::the_kills_over_each_stream_of_rules_version_4_are_on_its_lines_and_on_those_of_no_other_version | (1, 0) [] 
+control |  | lib proof::probe:: | (32, 0) [] 
+control |  | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | (1, 0) [] 
+control |  | proof-check version_5:: | (17, 0) [] 
+control |  | proof-check version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it | (1, 0) [] 
+control |  | proof-check version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read | (1, 0) [] 
+control |  | proof-kill  | (18, 0) [] 
+control |  | proof-kill a_run_killed_on_both_sides_of_two_expiries_ends_each_hold_once_and_equals_the_oracle | (1, 0) [] 
+control |  | proof-kill the_fixed_plans_and_a_seeded_schedule_over_expiry_pass_alone_with_all_their_kills_landed | (1, 0) [] 
+control |  | proof-matrix None | (15, 0) [] 
+RED   | DROP-HOSTILE-EXPIRY | lib proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short | (0, 1) ['proof::check::tests::every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short'] assertion `left == right` failed
+RED   | DROP-HOSTILE-LIMITS | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | (0, 1) ['the_suite_invariants_holds_at_every_barrier_of_its_streams'] assertion `left == right` failed
+RED   | DROP-LATE-CLEARING | lib proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not | (0, 1) ['proof::check::tests::release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not'] assertion `left == right` failed
+RED   | DROP-LIMITS-KIND | lib proof::check::tests::release_and_long_add_one_fixture_for_each_kind_that_only_version_5_has | (0, 1) ['proof::check::tests::release_and_long_add_one_fixture_for_each_kind_that_only_version_5_has'] assertion `left == right` failed: Release
+RED   | FLOOR-V28 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | (0, 1) ['the_suite_invariants_holds_at_every_barrier_of_its_streams'] expiry: V28: 71 of 70
+RED   | FLOOR-V26-AT-5 | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | (0, 1) ['the_suite_invariants_holds_at_every_barrier_of_its_streams'] hostile-limits: V26: 365 of 364
+RED   | FLOOR-V30-GONE | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | (0, 1) ['the_suite_invariants_holds_at_every_barrier_of_its_streams'] suite invariants, scale fast: FAILED
+RED   | RUN-WRONG-EPOCH | proof-check version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it | (0, 1) ['version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it'] assertion `left == right` failed: ["--check-invariants"]: version    5, that of the manifest: epochs.tsv does not say which version committed epoch 39
+RED   | CHECK-SILENT | proof-check version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read | (0, 1) ['version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read'] another first line: epoch      38
+RED   | CHECK-WRONG-EPOCH | proof-check version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read | (0, 1) ['version_5::check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_of_the_lives_cannot_be_read'] another first line: version    5, that of the manifest: epochs.tsv does not say which version committed epoch 39
+GREEN | RUN-JUDGES-BY-4 | proof-check version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it | (1, 0) [] 
+GREEN | RUN-SILENT-BESIDE-A-LIFE | proof-check version_5::a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it | (1, 0) [] 
+RED   | L26-AT-5 | proof-kill a_run_killed_on_both_sides_of_two_expiries_ends_each_hold_once_and_equals_the_oracle | (0, 1) ['a_run_killed_on_both_sides_of_two_expiries_ends_each_hold_once_and_equals_the_oracle'] suite kills, scale fast: FAILED
+RED   | KILLS-LIMITS-AS-EXPIRY | proof-kill the_fixed_plans_and_a_seeded_schedule_over_expiry_pass_alone_with_all_their_kills_landed | (0, 1) ['the_fixed_plans_and_a_seeded_schedule_over_expiry_pass_alone_with_all_their_kills_landed'] suite kills, scale release: FAILED
+RED   | NO-NOTES-OF-4 | lib proof::kills::tests::the_kills_over_each_stream_of_rules_version_4_are_on_its_lines_and_on_those_of_no_other_version | (0, 1) ['proof::kills::tests::the_kills_over_each_stream_of_rules_version_4_are_on_its_lines_and_on_those_of_no_other_version'] assertion `left == right` failed: six classes and thirteen sums: []
+GREEN | NO-CAP | lib proof::compare::payments::tests::limit::a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated | (1, 0) [] 
+GREEN | CAP-2 | lib proof::compare::payments::tests::limit::a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated | (1, 0) [] 
+RED   | MATRIX-LIMITS | proof-matrix None | (13, 2) ['payments::the_streams_of_version_one_stay_in_both_suites_as_they_were', 'each_scale_of_the_matrix_adds_streams_to_the_one_before'] assertion `left == right` failed
+RED   | DETERMINISM-LIMITS | proof-matrix None | (13, 2) ['each_scale_of_determinism_adds_a_stream_to_the_one_before', 'payments::the_streams_of_version_one_stay_in_both_suites_as_they_were'] assertion `left == right` failed
+RED   | FLOOR-V28 + name hostile-expiry missing | proof-check the_suite_invariants_holds_at_every_barrier_of_its_streams | (0, 1) ['the_suite_invariants_holds_at_every_barrier_of_its_streams'] expiry: V28: 71 of 70
+RED   | wide RUN-JUDGES-BY-4 | proof-check version_5:: | (16, 1) ['version_5::a_run_of_version_5_checks_the_epoch_it_restored'] assertion `left == right` failed: version    5, that of the manifest: epochs.tsv does not say which version committed epoch 8
+GREEN | wide RUN-SILENT-BESIDE-A-LIFE | proof-check version_5:: | (17, 0) [] 
+GREEN | wide RUN-JUDGES-BY-4 | lib proof::probe:: | (32, 0) [] 
+GREEN | wide RUN-SILENT-BESIDE-A-LIFE | lib proof::probe:: | (32, 0) [] 
+GREEN | wide L26-AT-5 | lib proof::kills:: | (30, 0) [] 
+RED   | wide L26-AT-5 | proof-kill  | (16, 2) ['a_run_killed_on_both_sides_of_two_expiries_ends_each_hold_once_and_equals_the_oracle', 'the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached'] suite kills, scale fast: FAILED
+GREEN | wide NO-CAP | lib proof::compare::payments::tests::limit:: | (24, 0) [] 
+GREEN | wide CAP-2 | lib proof::compare::payments::tests::limit:: | (24, 0) [] 

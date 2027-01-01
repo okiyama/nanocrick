@@ -88,3 +88,7 @@ None failed. `0076ca87` changes two test files only.
 - The other 113 mutants in the merged tree. Tests hold that the text of each entry is found in it.
 - Any suite at `long`.
 - Version 4's plants were not run again.
+
+## Merged
+
+1 January 2027. `cc/v5` was fast-forwarded to `0076ca87` and pushed at 07:17, before the inspection ended, because the work moves off the laptop today (Julian: "be aggressive on pushing and merging"). The inspection (`INSPECT.md`) then gave MERGE with no blocking finding at about 07:55; the inspector ran the whole leg itself (3,651 passed, 0 failed, 19 ignored; settle 208). Its four findings (tests for PROOF-686 and -687 narrower than the lines, one test that should cite PROOF-687, the README naming the line `version` for `check` only) are not done: they are listed in `out/handoff/AT-THE-CUT.md` for the closing of version 5.

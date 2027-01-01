@@ -1,0 +1,20 @@
+version    5, that of the manifest: epochs.tsv does not say which version committed epoch 200
+identity   2a22d35db7eeca92510dcdebcac6cf375b29d5ef5411f0475440d21277b0a66b
+rules      5
+stream     11034 records, 367 epochs, 367 ticks
+start      resumed from epoch 200 at record 6032
+responses  NONE:0 APPROVED:2926 DECLINED_FUNDS:261 DECLINED_NOT_OPEN:0 DECLINED_NO_ROUTE:0 DECLINED_LIMIT:411 UNLOGGED:0
+states     PENDING:0 OPEN:9 CLEARED:2770 DECLINED:672 EXPIRED:147
+flags      NO_APPROVAL:0 OVER_CLEARED:0 AFTER_END:0
+statements 288 cut
+balances   4697127 posted, 84991 held
+payments   15858205 credited, 0 waiting
+minimums   938243 due, 71 missed
+fees       226358 charged, 7500 not on a statement
+world      recon_breaks:0 ticks_ignored:0
+egress     2926 records  7adf823c72988f8c3ead460155394c6885a83c04980e481b27ca334216b15d31
+dlq        0 records  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  1:0 2:0 3:0 4:0 5:0 6:0 7:0 8:0 9:0 10:0 11:0
+export     epoch 367, 425984 bytes  916b3ac5b9b1e5da29246af57cb0fff2c826e541564c42037fae45346b4820cf
+checked    168 of 367 epochs incomplete, exit 2
+digest     a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142
+not done: invariants were asked for at 367 epochs and checked at 168; an earlier run committed the others
