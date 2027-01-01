@@ -157,7 +157,7 @@ fn scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_lo
         let stream = dir.join(format!("year-{version}"));
         (version, generate(&WorldParams { rules: Rules::of(version), ..WorldParams::year() }, &stream).unwrap(), stream)
     });
-    println!("version round | at midnight: steps, median us, maximum us, sum ms | other: steps, median us, sum ms | sum of the commits ms | load");
+    println!("version round | first step us | each that closes a day: steps, median us, maximum us, sum us | other: steps, median us, sum us | sum of the commits us | load");
     for round in 1..=3 {
         let steps = streams.each_ref().map(|(version, manifest, stream)| {
             let run = dir.join("run");
@@ -180,18 +180,20 @@ fn scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_lo
             }
             drop(probe);
             std::fs::remove_dir_all(&run).unwrap();
+            let first = midnight.remove(0);
             midnight.sort_unstable();
             other.sort_unstable();
-            let (us, ms) = (|ns: u64| ns as f64 / 1e3, |steps: &[u64]| steps.iter().sum::<u64>() as f64 / 1e6);
+            let sum = |steps: &[u64]| steps.iter().sum::<u64>() / 1_000;
             println!(
-                "{version} {round} | {}, {:.1}, {:.1}, {:.1} | {}, {:.1}, {:.1} | {:.0} | {before} to {}",
-                midnight.len(), us(midnight[midnight.len() / 2]), us(midnight[midnight.len() - 1]), ms(&midnight),
-                other.len(), us(other[other.len() / 2]), ms(&other), commits as f64 / 1e6, load(),
+                "{version} {round} | {} | {}, {}, {}, {} | {}, {}, {} | {} | {before} to {}",
+                first / 1_000,
+                midnight.len(), midnight[midnight.len() / 2] / 1_000, midnight[midnight.len() - 1] / 1_000, sum(&midnight),
+                other.len(), other[other.len() / 2] / 1_000, sum(&other), commits / 1_000, load(),
             );
             (midnight.len(), other.len())
         });
         assert_eq!(steps[0], steps[1]);
-        assert_eq!(steps[0].0, 367);
+        assert_eq!(steps[0].0, 366);
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
