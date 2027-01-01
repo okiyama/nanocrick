@@ -1137,6 +1137,9 @@ impl Programs for Without {
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
         SOUND.oracle(stream)
     }
+    fn oracle_with_tag(&self, stream: &EdgeStream, run_tag: u64) -> Result<Outputs, ProofError> {
+        SOUND.oracle_with_tag(stream, run_tag)
+    }
     fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
         SOUND.model(stream)
     }

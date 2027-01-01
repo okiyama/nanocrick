@@ -24,6 +24,8 @@ mod payments;
 mod fees;
 #[path = "proof-matrix/expiry.rs"]
 mod expiry;
+#[path = "proof-matrix/limits.rs"]
+mod limits;
 
 const SCALES: [Scale; 3] = [Scale::Fast, Scale::Release, Scale::Long];
 
@@ -389,7 +391,7 @@ fn a_name_that_is_no_fixture_has_none() {
 // @spec NC-GYM-CARD-PROOF-247, NC-GYM-CARD-PROOF-248, NC-GYM-CARD-PROOF-249
 #[test]
 fn the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted() {
-    let of_later_versions = [&payments::OF_VERSION_TWO[..], &fees::OF_VERSION_THREE, &expiry::OF_VERSION_FOUR].concat();
+    let of_later_versions = [&payments::OF_VERSION_TWO[..], &fees::OF_VERSION_THREE, &expiry::OF_VERSION_FOUR, &limits::OF_VERSION_FIVE].concat();
     for name in NAMES.iter().filter(|n| !of_later_versions.contains(n)).map(|n| n.to_string()).chain(hostile_kinds()) {
         let f = fixture(&name).unwrap();
         assert_eq!(Some(&f), fixture_over(&WorldParams::slice(), &name).as_ref());

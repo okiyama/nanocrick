@@ -4,8 +4,9 @@
 
 use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
 use nanocrick::{SavepointHeader, StateTable};
-use nc_gym_card::proof::compare::payments::worked::{fee_cases, overtaken_cases, savepoint_failures, value_failures};
 use nc_gym_card::proof::compare::payments::expiry::expiry_stream;
+use nc_gym_card::proof::compare::payments::limit::limit_stream;
+use nc_gym_card::proof::compare::payments::worked::{fee_cases, line_failures, overtaken_cases, savepoint_failures, total_failures, value_failures};
 use nc_gym_card::proof::compare::payments::{assertion, payment_cases, neighbouring_versions, CardYear, EdgeStream, Programs};
 use nc_gym_card::proof::{compare, Scale, SuiteContext};
 use std::collections::BTreeMap;
@@ -451,8 +452,8 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_fast_tier() {
     std::fs::create_dir_all(&scratch).unwrap();
     let report = compare::oracle(&SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch, case: None }).unwrap();
     assert!(report.passed(), "{}", report.render());
-    assert_eq!((report.cases_passed, report.cases_failed), (50 + 2 + 28 + 3 + 17 + 33 + 2, 0));
-    for name in ["short", "hostile-short", "golden", "hostile", "dense", "expiry", "hostile-expiry"] {
+    assert_eq!((report.cases_passed, report.cases_failed), (50 + 2 + 28 + 3 + 17 + 33 + 2 + 2 + 42 + 2, 0));
+    for name in ["short", "hostile-short", "golden", "hostile", "dense", "expiry", "hostile-expiry", "limits", "hostile-limits"] {
         assert!(report.notes.iter().any(|n| n.starts_with(&format!("{name}: "))), "{name}: {:?}", report.notes);
     }
     // Every barrier, not only the last: `short` has 9.
@@ -700,6 +701,58 @@ edge_cases! {
     f0_runs_alike_under_the_rules_versions_3_and_4_with_a_term_that_outlasts_it: "F0-versions-3-4";
 }
 
+// @spec NC-GYM-CARD-PROOF-1281, NC-GYM-CARD-PROOF-1282, NC-GYM-CARD-PROOF-1284, NC-GYM-CARD-PROOF-1285, NC-GYM-CARD-PROOF-1286
+edge_cases! {
+    limit_case_k1_holds_of_the_program_a_user_runs: "K1";
+    limit_case_k2_holds_of_the_program_a_user_runs: "K2";
+    limit_case_k3_holds_of_the_program_a_user_runs: "K3";
+    limit_case_k4_holds_of_the_program_a_user_runs: "K4";
+    limit_case_k5_holds_of_the_program_a_user_runs: "K5";
+    limit_case_k6_holds_of_the_program_a_user_runs: "K6";
+    limit_case_k7_holds_of_the_program_a_user_runs: "K7";
+    limit_case_k8_holds_of_the_program_a_user_runs: "K8";
+    limit_case_k9_holds_of_the_program_a_user_runs: "K9";
+    limit_case_k10_holds_of_the_program_a_user_runs: "K10";
+    limit_case_k11_holds_of_the_program_a_user_runs: "K11";
+    limit_case_k12_holds_of_the_program_a_user_runs: "K12";
+    limit_case_k13_holds_of_the_program_a_user_runs: "K13";
+    limit_case_k14_holds_of_the_program_a_user_runs: "K14";
+    limit_case_k15_holds_of_the_program_a_user_runs: "K15";
+    limit_case_k16_holds_of_the_program_a_user_runs: "K16";
+    limit_case_k17_holds_of_the_program_a_user_runs: "K17";
+    limit_case_k18_holds_of_the_program_a_user_runs: "K18";
+    limit_case_k19_holds_of_the_program_a_user_runs: "K19";
+    limit_case_k20_holds_of_the_program_a_user_runs: "K20";
+    limit_case_k21_holds_of_the_program_a_user_runs: "K21";
+    limit_case_k22_holds_of_the_program_a_user_runs: "K22";
+    limit_case_k23_holds_of_the_program_a_user_runs: "K23";
+    limit_case_k24_holds_of_the_program_a_user_runs: "K24";
+    limit_case_k25_holds_of_the_program_a_user_runs: "K25";
+    limit_case_k26_holds_of_the_program_a_user_runs: "K26";
+    limit_case_k27_holds_of_the_program_a_user_runs: "K27";
+    limit_case_k28_holds_of_the_program_a_user_runs: "K28";
+    limit_case_k29_holds_of_the_program_a_user_runs: "K29";
+    limit_case_k30_holds_of_the_program_a_user_runs: "K30";
+    limit_case_k31_holds_of_the_program_a_user_runs: "K31";
+    limit_case_k32_holds_of_the_program_a_user_runs: "K32";
+    limit_case_k33_holds_of_the_program_a_user_runs: "K33";
+    limit_case_y1_holds_of_the_program_a_user_runs: "Y1";
+    limit_case_y5_holds_of_the_program_a_user_runs: "Y5";
+    limit_case_y6_holds_of_the_program_a_user_runs: "Y6";
+    limit_case_y7_holds_of_the_program_a_user_runs: "Y7";
+    limit_case_y8_holds_of_the_program_a_user_runs: "Y8";
+    limit_case_y9_holds_of_the_program_a_user_runs: "Y9";
+    limit_case_y12_holds_of_the_program_a_user_runs: "Y12";
+    limit_case_y13_holds_of_the_program_a_user_runs: "Y13";
+    limit_case_y16_holds_of_the_program_a_user_runs: "Y16";
+}
+
+// @spec NC-GYM-CARD-PROOF-1289
+edge_cases! {
+    expiry_runs_alike_under_the_rules_versions_4_and_5: "expiry-versions-4-5";
+    l1_runs_alike_under_the_rules_versions_4_and_5: "L1-versions-4-5";
+}
+
 // @spec NC-GYM-CARD-PROOF-603
 #[test]
 fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_payments() {
@@ -729,6 +782,23 @@ fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_late_f
 #[test]
 fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_expiries() {
     for (scale, id, barriers) in [(Scale::Fast, "expiry", 71), (Scale::Fast, "hostile-expiry", 70), (Scale::Release, "hostile-expiry-clearing_after_expiry", 71)] {
+        let report = case_at(scale, id);
+        assert!(report.passed(), "{}", report.render());
+        assert!(report.notes.iter().any(|n| n == &format!("{id}: {barriers} epochs compared")), "{:?}", report.notes);
+    }
+}
+
+/// The number of barriers is that of the CHECKPOINTs the oracle accepts: of `limits` one a day of the 366 and the first of
+/// all. A mutation may take one away.
+// @spec NC-GYM-CARD-PROOF-1264, NC-GYM-CARD-PROOF-1265
+#[test]
+fn the_oracle_agrees_with_the_engine_at_every_barrier_of_the_streams_with_limits() {
+    // The other six of the release scale are run by the suite at that scale.
+    for (scale, id) in [(Scale::Fast, "limits"), (Scale::Fast, "hostile-limits"), (Scale::Release, "hostile-limits-request_repeated_after_limit")] {
+        let stream = nc_gym_card::proof::fixtures::Stream::load(id, &scratch(&format!("barriers-of-{id}"))).unwrap();
+        let mut model = nc_gym_card::proof::predict::model(&stream.manifest).unwrap();
+        let barriers = stream.records.iter().filter(|r| model.push(nc_gym_card::wire::record::to_bytes(r)).checkpoint).count();
+        assert!(if id == "limits" { barriers == 367 } else { barriers >= 360 }, "{id}: {barriers}");
         let report = case_at(scale, id);
         assert!(report.passed(), "{}", report.render());
         assert!(report.notes.iter().any(|n| n == &format!("{id}: {barriers} epochs compared")), "{:?}", report.notes);
@@ -948,6 +1018,12 @@ fn an_owed_bit_turned_over_in_a_kept_image_of_version_4_is_reported_under_the_sa
     owed_bits_of_t8("t8-bits-at-4", &worked_case("T8").with_hold_days(7));
 }
 
+// @spec NC-GYM-CARD-PROOF-1177
+#[test]
+fn an_owed_bit_turned_over_in_a_kept_image_of_version_5_is_reported_under_the_same_two_names() {
+    owed_bits_of_t8("t8-bits-at-5", &worked_case("T8").with_hold_days(7).at_version(5));
+}
+
 fn owed_bits_of_t8(name: &str, t8: &EdgeStream) {
     let dir = finished_run(name, t8);
     // Epoch 11 has 1,000 in the window and number 0 owed. Bit 43 is bit 3 of byte 37.
@@ -979,6 +1055,12 @@ fn a_run_of_version_4_with_fee_amounts_of_its_own_agrees_with_the_model_compare_
     own_amounts_reach_the_model("own-amounts-at-4", &worked_case("F0").with_late_fees([2_000, 2_900]).with_hold_days(7));
 }
 
+// @spec NC-GYM-CARD-PROOF-1068
+#[test]
+fn a_run_of_version_5_with_fee_amounts_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest() {
+    own_amounts_reach_the_model("own-amounts-at-5", &worked_case("F0").with_late_fees([2_000, 2_900]).with_hold_days(7).at_version(5));
+}
+
 fn own_amounts_reach_the_model(name: &str, f0: &EdgeStream) {
     let dir = finished_run(name, f0);
     let e = compare_epochs(&dir, "all");
@@ -995,11 +1077,20 @@ fn own_amounts_reach_the_model(name: &str, f0: &EdgeStream) {
 // @spec NC-GYM-CARD-PROOF-1234
 #[test]
 fn a_run_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest() {
-    let mut f0 = worked_case("F0").with_hold_days(9);
+    its_own_term_reaches_the_model("own-term", worked_case("F0").with_hold_days(9));
+}
+
+// @spec NC-GYM-CARD-PROOF-1234
+#[test]
+fn a_run_of_version_5_with_a_term_of_its_own_agrees_with_the_model_compare_makes_from_the_manifest() {
+    its_own_term_reaches_the_model("own-term-at-5", worked_case("F0").with_hold_days(9).at_version(5));
+}
+
+fn its_own_term_reaches_the_model(name: &str, mut f0: EdgeStream) {
     let legs = f0.records.len();
     f0.records.retain(|r| r.category_code != 4);
     assert_eq!(f0.records.len(), legs - 1, "F0 has one purchase");
-    let dir = finished_run("own-term", &f0);
+    let dir = finished_run(name, &f0);
     let e = compare_epochs(&dir, "all");
     assert!(e.code == 0 && e.text.contains("epochs compared: 92 "), "{}", e.text);
     // Two accounts and three statements each: the first approval is slot 11.
@@ -1111,4 +1202,124 @@ fn a_case_of_version_3_has_its_images_checked_and_its_statements_printed_by_the_
     let dir = scratch("report-fails");
     let program = CardYear { binary: logging(&dir, "", "[ \"$1\" = report ] && code=1"), scratch: dir.join("runs") };
     assert!(program.pipeline("F0", &worked_case("F0")).is_err());
+}
+
+// ---- rules version 5 ----
+
+// @spec NC-GYM-CARD-PROOF-1290
+#[test]
+fn the_program_a_user_runs_takes_the_limit_of_k1_at_version_5_and_so_fails_the_comparison_of_the_versions() {
+    let program = CardYear { binary: EXE.into(), scratch: scratch("limited") };
+    let five = limit_stream("K1").expect("a worked example");
+    let four = five.at_version(4);
+    let ran = [("k1-4", &four), ("k1-5", &five)].map(|(name, stream)| program.pipeline(name, stream).unwrap());
+    assert!(ran.iter().all(|ran| ran.comparison.passed()));
+    let found = neighbouring_versions("pipeline", &five, &ran[0].outputs, &ran[1].outputs).unwrap().expect("a difference");
+    assert!(found.starts_with("pipeline: rules version 4 against 5: epoch 13, slot 1, AUTH, "), "{found}");
+    let [four, of_5] = [&four, &five].map(|stream| program.oracle(stream).unwrap());
+    let found = neighbouring_versions("oracle", &five, &four, &of_5).unwrap().expect("a difference");
+    assert!(found.starts_with("oracle: rules version 4 against 5: epoch 13, slot 1, AUTH, "), "{found}");
+}
+
+/// The checker is asked where it can judge the version: asked about another, it judges nothing and the run ends with 2.
+// @spec NC-GYM-CARD-PROOF-1282
+#[test]
+fn a_case_of_version_5_runs_the_commands_a_user_runs_and_asks_for_the_invariants_where_the_checker_follows_them() {
+    let k1 = limit_stream("K1").unwrap();
+    let asked = scratch("k1-asked");
+    k1.write(&asked, "k1").unwrap();
+    let follows = card_year(&["run", "--dir", asked.to_str().unwrap(), "--check-invariants"]).code == 0;
+    let dir = scratch("commands-of-version-5");
+    let program = CardYear { binary: logging(&dir, "", ""), scratch: dir.join("runs") };
+    let ran = program.pipeline("K1", &k1).unwrap();
+    assert!(ran.comparison.passed(), "{:?}", ran.comparison);
+    assert_eq!((ran.checked, ran.outputs.tables.len(), ran.violations.len()), (if follows { 61 } else { 0 }, 61, 0));
+    assert!(ran.statements.starts_with("statement account 0 cycle 0 "), "{:?}", ran.statements);
+    let log = logged(&dir);
+    assert!(log.len() == 2 && log[0][..2] == ["0", "run"] && log[1][..3] == ["0", "report", "statements"], "{log:?}");
+    assert_eq!(log[0].iter().any(|w| w == "--check-invariants"), follows, "{log:?}");
+}
+
+/// What `card-year run` prints on the lines `payments`, `minimums` and `fees`.
+fn counts_of(name: &str, stream: &EdgeStream) -> [String; 3] {
+    let dir = scratch(name);
+    stream.write(&dir, name).unwrap();
+    let e = card_year(&["run", "--dir", dir.to_str().unwrap()]);
+    assert_eq!(e.code, 0, "{}", e.text);
+    ["payments ", "minimums ", "fees "].map(|label| {
+        let lines: Vec<&str> = e.text.lines().filter_map(|line| line.strip_prefix(label)).collect();
+        assert_eq!(lines.len(), 1, "{label}: {}", e.text);
+        lines[0].trim().to_owned()
+    })
+}
+
+/// By the tables of Y1: its second statement has 3,000 of payments, its two statements ask for 6,000 and 9,500, the first
+/// was missed, and the fee of 3,000 stands on the second.
+// @spec NC-GYM-CARD-PROOF-583, NC-GYM-CARD-PROOF-584, NC-GYM-CARD-PROOF-1055
+#[test]
+fn a_run_of_version_5_prints_the_payments_minimums_and_fees_of_y1() {
+    let found = counts_of("counts-of-y1", &limit_stream("Y1").unwrap());
+    assert_eq!(found, ["3000 credited, 0 waiting", "15500 due, 1 missed", "3000 charged, 0 not on a statement"]);
+}
+
+/// The first 38 days of Y1, by hand. The statement of 11 January asks for 6,000 and has no payment. Payment 1 of 1,000 is
+/// credited to the cycle that is open, and number 0 stays owed, which is no amount that waits. The 5th of February finds
+/// 1,000: one missed minimum, still on the ledger, with a fee of 3,000 that no statement has. Payment 2 of 500 comes
+/// between the last TICK and the last CHECKPOINT and waits.
+// @spec NC-GYM-CARD-PROOF-583, NC-GYM-CARD-PROOF-584, NC-GYM-CARD-PROOF-1055
+#[test]
+fn a_run_of_version_5_prints_what_is_still_on_the_ledger_at_its_end() {
+    use nc_gym_card::wire::record::{account_open, checkpoint, end_of_stream, limit_set, payment, tick};
+    use nc_gym_card::wire::{Leg, DAY_NS};
+    let hour = DAY_NS / 24;
+    let mut stream = EdgeStream { days: 38, records: vec![], ..limit_stream("Y1").unwrap() };
+    let constants = stream.constants(1).unwrap();
+    let (auth, ledger) = (constants.auth(0), constants.ledger(0));
+    // 1 January is day 1, 1 February day 32.
+    let at = |day: u64, hours: u64| (u64::from(stream.start_day) + day - 1) * DAY_NS + hours * hour;
+    let bought = Leg { sequence_id: 0, timestamp_ns: at(5, 9) + hour / 2, amount: 600_000, account_slot: auth, approval_slot: constants.approval(0, 0), merchant: 77, mcc: 5_411, issuer: 1 };
+    let cleared = Leg { timestamp_ns: at(5, 15) + hour / 2, ..bought };
+    let mut data = vec![
+        (at(1, 0) - hour, account_open(0, at(1, 0) - hour, auth, 1_000_000, 10)),
+        (bought.timestamp_ns, bought.auth_decide()),
+        (bought.timestamp_ns, bought.auth_record()),
+        (cleared.timestamp_ns, cleared.clearing()),
+        (at(34, 12), payment(0, at(34, 12), ledger, auth, 1, 1_000)),
+        (at(38, 9), limit_set(0, at(38, 9), auth, 2)),
+    ]
+    .into_iter()
+    .peekable();
+    let mut records = vec![];
+    for n in 0..=38 * 24 {
+        let now = at(1, n);
+        while let Some((_, record)) = data.next_if(|(place, _)| *place < now) {
+            records.push(record);
+        }
+        records.push(tick(n + 1, now));
+        if n == 38 * 24 {
+            records.push(payment(0, now - hour / 2, ledger, auth, 2, 500));
+        }
+        if n % 24 == 0 {
+            records.push(checkpoint(n / 24 + 1, now));
+        }
+    }
+    records.push(end_of_stream(at(39, 0)));
+    stream.records = records;
+    assert_eq!(counts_of("counts-on-the-ledger", &stream), ["1000 credited, 500 waiting", "6000 due, 1 missed", "3000 charged, 3000 not on a statement"]);
+}
+
+/// At version 5, with a term that outlasts every run and no limit, the statements are those of version 3.
+// @spec NC-GYM-CARD-PROOF-1052, NC-GYM-CARD-PROOF-1053
+#[test]
+fn the_statements_of_the_fee_cases_at_version_5_print_the_late_fees_and_the_totals_of_the_year_the_rules_state() {
+    let (mut totals, mut lines) = (0, 0);
+    for mut case in fee_cases().into_iter().filter(|case| !case.totals.is_empty() || !case.lines.is_empty()) {
+        case.stream = case.stream.with_hold_days(3_660).at_version(5);
+        let name = format!("{}-at-5", case.id.to_ascii_lowercase());
+        let ran = CardYear { binary: EXE.into(), scratch: scratch(&name) }.pipeline(&name, &case.stream).unwrap();
+        assert_eq!((total_failures(&case, &ran.statements), line_failures(&case, &ran.statements)), (vec![], vec![]), "{}", ran.statements);
+        totals += case.totals.len();
+        lines += case.lines.len();
+    }
+    assert!(totals >= 7 && lines >= 3, "{totals} totals and {lines} lines");
 }

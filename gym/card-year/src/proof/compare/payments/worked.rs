@@ -78,6 +78,9 @@ impl WorkedCase {
     }
 }
 
+/// The highest rules version, which has every field of a slot.
+const LAST_VERSION: u32 = 5;
+
 /// The accounts, approvals and issuers of every worked example.
 const ACCOUNTS: u32 = 2;
 const APPROVALS: u32 = 4;
@@ -150,12 +153,13 @@ fn stream(example: &Example) -> EdgeStream {
 
 /// Where the outputs of one program are not what the rules state of the example, one line each: the program, the example,
 /// the barrier, the slot, the field, the value required and the one found.
-// @spec NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1072, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1182, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210, NC-GYM-CARD-PROOF-1211
+// @spec NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1072, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1182, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210, NC-GYM-CARD-PROOF-1211, NC-GYM-CARD-PROOF-1284, NC-GYM-CARD-PROOF-1285
 pub fn value_failures(case: &WorkedCase, program: &str, outputs: &Outputs) -> Vec<String> {
     let constants = case.stream.constants(1).expect("the parameters of a worked example");
     let read = |epoch: u64, (slot, name): (u32, &str)| {
         let kind = constants.locate(slot).expect("a slot of the example").kind();
-        let field = wire::field(kind, name, constants.rules_version()).expect("a field of the slot");
+        // An example may state the bytes of a field that only a later version has.
+        let field = wire::field(kind, name, constants.rules_version()).or_else(|| wire::field(kind, name, LAST_VERSION)).expect("a field of the slot");
         outputs.tables.get(&epoch).and_then(|table| slot_of(table, slot)).map(|bytes| field.read(bytes))
     };
     let judge = |epoch: u64, of: (u32, &str), required: Option<i128>| {

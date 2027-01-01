@@ -2,10 +2,12 @@
 //! Payments at their edges (`proof-design.md` §9.3): streams written by hand, each with the values that must hold.
 //! The pipeline and the oracle are each held to these values by themselves, and to each other.
 
+use self::limit::LimitCase;
 use self::worked::WorkedCase;
 use super::{dead_letter_form, differing_field, egress_form, failure, first_difference, list, Comparison, PaymentModel, AGREES};
 use crate::proof::args::EpochSelection;
 use crate::proof::barriers::stopping_life;
+use crate::proof::check::not_followed;
 use crate::proof::compare_cmd::compare_dir;
 use crate::proof::determinism::empty_dir;
 use crate::proof::epochs::Epochs;
@@ -14,7 +16,7 @@ use crate::proof::pool::{guarded, run_cases};
 use crate::proof::rundir::{image_path, life_time_limit, DIGEST};
 use crate::proof::{fixtures, predict, ProofError, Suite, SuiteContext, SuiteReport};
 use crate::run::files;
-use crate::wire::record::{account_open, checkpoint, end_of_stream, payment, reseal, tick, to_bytes};
+use crate::wire::record::{account_open, checkpoint, end_of_stream, limit_set, payment, reseal, tick, to_bytes};
 use crate::wire::{self, response, Leg, PaymentPayload, RunConstants, RunParams, SlotKind, DAY_NS, SECOND_NS};
 use crate::world::{manifest_for_edited, Derivation, HoldParams, LateFeeParams, Manifest, RecordCountChoice, RecordCounts, Rules, WorldCounts, WorldParams, GENERATOR_VERSION};
 use nanocrick::abi::status;
@@ -26,10 +28,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 
 pub mod calendar;
 pub mod expiries;
 pub mod expiry;
+pub mod limit;
+pub mod limits;
 pub mod stated;
 pub mod worked;
 #[cfg(test)]
@@ -69,9 +74,9 @@ impl EdgeStream {
     pub fn with_late_fees(&self, late_fees: [u32; 2]) -> EdgeStream {
         EdgeStream { rules_version: self.rules_version.max(3), late_fees, ..self.clone() }
     }
-    /// The same records in a run of rules version 4 with this term of a hold, in days.
+    /// The same records with this term of a hold, in days, in a run of rules version 4 where the version is lower.
     pub fn with_hold_days(&self, hold_days: u32) -> EdgeStream {
-        EdgeStream { rules_version: 4, hold_days, ..self.clone() }
+        EdgeStream { rules_version: self.rules_version.max(4), hold_days, ..self.clone() }
     }
     /// The run constants with this run tag.
     pub fn constants(&self, run_tag: u64) -> Result<RunConstants, ProofError> {
@@ -80,17 +85,23 @@ impl EdgeStream {
             .map_err(|e| ProofError::new(1, format!("the parameters of a stream of the attack: {e:?}")))
     }
     /// Writes the stream into `dir` and has the world leaf write its manifest, of kind `edited` with the counts of the file.
+    // @spec NC-GYM-CARD-PROOF-1208, NC-GYM-CARD-PROOF-1281
     pub fn write(&self, dir: &Path, label: &str) -> Result<Manifest, ProofError> {
         let failed = |e: std::io::Error| ProofError::new(74, format!("{}: {e}", dir.display()));
         std::fs::create_dir_all(dir).map_err(failed)?;
         let bytes: Vec<u8> = self.records.iter().flat_map(to_bytes).copied().collect();
         std::fs::write(dir.join(files::INGRESS), bytes).map_err(failed)?;
         let late_fees = LateFeeParams { late_fee_first: self.late_fees[0], late_fee_repeat: self.late_fees[1] };
+        // The share belongs to a generator, and none made this stream.
+        let holds = HoldParams { hold_days: self.hold_days, uncleared_permille: 0 };
+        // One arm for each version and none for the rest: a version with parameters of its own must not get the default ones.
         let rules = match Rules::of(self.rules_version) {
+            Rules::V1 => Rules::V1,
+            Rules::V2(payments) => Rules::V2(payments),
             Rules::V3(payments, _) => Rules::V3(payments, late_fees),
-            // The share belongs to a generator, and none made this stream.
-            Rules::V4(payments, ..) => Rules::V4(payments, late_fees, HoldParams { hold_days: self.hold_days, uncleared_permille: 0 }),
-            other => other,
+            Rules::V4(payments, ..) => Rules::V4(payments, late_fees, holds),
+            Rules::V5(payments, _, _, limits) => Rules::V5(payments, late_fees, holds, limits),
+            Rules::Unknown(version) => Rules::Unknown(version),
         };
         let mut params = WorldParams {
             rules,
@@ -605,7 +616,7 @@ pub struct Ran {
     pub comparison: Comparison,
     /// What the invariant checker reported at the barriers.
     pub violations: Vec<String>,
-    /// At how many barriers the invariant checker judged the image.
+    /// At how many barriers the invariant checker judged the image; 0 where it does not follow the rules version.
     pub checked: usize,
     /// What `card-year report statements` prints over the run, from rules version 3 on: no line of an earlier version is stated.
     pub statements: String,
@@ -627,8 +638,8 @@ pub struct Resumed {
 /// The name of a run is the id of its case. A case of two runs adds to it the rules version, as in
 /// `P0-versions-2`, or the payment case, as in `P1-and-P2-P2`.
 pub trait Programs: Sync {
-    /// `card-year run` over the stream, every image kept and the invariants checked at every barrier; from rules version 3
-    /// on then `card-year report statements`.
+    /// `card-year run` over the stream, every image kept and the invariants checked at every barrier where the checker
+    /// follows the rules version; from rules version 3 on then `card-year report statements`.
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError>;
     /// `card-year life --stop-at-epoch`, then `card-year run`: the sinks and the slots of the last barrier.
     fn stopped(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Outputs, ProofError>;
@@ -636,6 +647,8 @@ pub trait Programs: Sync {
     fn resumed(&self, name: &str, stream: &EdgeStream, epoch_id: u64) -> Result<Resumed, ProofError>;
     /// The oracle, with the run tag 1.
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError>;
+    /// The oracle, with this run tag.
+    fn oracle_with_tag(&self, stream: &EdgeStream, run_tag: u64) -> Result<Outputs, ProofError>;
     /// A fresh model of the oracle for the stream, with the run tag 1.
     fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError>;
 }
@@ -754,7 +767,9 @@ impl Programs for CardYear {
     // @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1179, NC-GYM-CARD-PROOF-1183
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
         let dir = self.prepared(name, name, stream)?;
-        let ended = self.run(&dir, &["--keep-images", "all", "--check-invariants"])?;
+        // Asked for invariants it does not follow, the checker evaluates none and the run ends with 2.
+        let checks: &[&str] = if not_followed(stream.rules_version).is_none() { &["--check-invariants"] } else { &[] };
+        let ended = self.run(&dir, &[&["--keep-images", "all"], checks].concat())?;
         let violations: Vec<String> = ended.stderr.lines().filter_map(violation).map(str::to_owned).collect();
         // A violated invariant is a finding of the case; any other failure is no run.
         let failed = ended.stderr.lines().filter(|line| line.starts_with("failed: ")).count();
@@ -783,13 +798,20 @@ impl Programs for CardYear {
         Ok(Resumed { outputs, digest: digest_of(&dir)? })
     }
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
-        Ok(outputs_of(&mut *self.model(stream)?, &stream.records))
+        self.oracle_with_tag(stream, 1)
+    }
+    fn oracle_with_tag(&self, stream: &EdgeStream, run_tag: u64) -> Result<Outputs, ProofError> {
+        Ok(outputs_of(&mut model_with_tag(stream, run_tag)?, &stream.records))
     }
     fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
-        let params = predict::oracle_params(stream.constants(1)?.params());
-        let model = nc_gym_card_oracle::Model::new(&params).map_err(|e| ProofError::new(1, format!("the oracle refuses the parameters: {e}")))?;
-        Ok(Box::new(model))
+        Ok(Box::new(model_with_tag(stream, 1)?))
     }
+}
+
+/// A fresh model of the oracle for the stream.
+fn model_with_tag(stream: &EdgeStream, run_tag: u64) -> Result<nc_gym_card_oracle::Model, ProofError> {
+    let params = predict::oracle_params(stream.constants(run_tag)?.params());
+    nc_gym_card_oracle::Model::new(&params).map_err(|e| ProofError::new(1, format!("the oracle refuses the parameters: {e}")))
 }
 
 /// The epoch of 2028-01-25T00:00Z, at which each payment case is stopped once.
@@ -863,6 +885,18 @@ pub mod assertion {
     pub const EXPIRY_RESUMED: &str = "a run stopped before the expiry goes on as the uninterrupted one";
     /// PROOF-1214.
     pub const VERSIONS_3_AND_4: &str = "a stream in which nothing expires runs alike under the rules versions 3 and 4";
+    /// PROOF-1281.
+    pub const LIMIT_STREAMS: &str = "42 limit streams ran through the pipeline and through the oracle";
+    /// PROOF-1284.
+    pub const LIMIT_PIPELINE: &str = "the pipeline gives the values and the numbers of records stated for the limit case";
+    /// PROOF-1285.
+    pub const LIMIT_ORACLE: &str = "the oracle gives the values and the numbers of records stated for the limit case";
+    /// PROOF-1286, the pipeline.
+    pub const TABLES_PIPELINE: &str = "the tables of the pipeline have the SHA-256 stated for the limit case";
+    /// PROOF-1286, the oracle.
+    pub const TABLES_ORACLE: &str = "the tables of the oracle have the SHA-256 stated for the limit case";
+    /// PROOF-1289.
+    pub const VERSIONS_4_AND_5: &str = "a stream without a limit runs alike under the rules versions 4 and 5";
 }
 
 /// A case of this module.
@@ -886,12 +920,17 @@ enum EdgeCase {
     Expiry(WorkedCase),
     /// The records of L1 or of F0 at the rules versions 3 and 4, with a term that outlasts the run.
     WithoutExpiry(&'static str),
+    /// An example of `mid-year-rule-examples.md`.
+    Limit(LimitCase),
+    /// The records of `expiry` or of L1 at the rules versions 4 and 5, with the same term.
+    WithoutLimit(&'static str),
 }
 
-/// The fee streams the suite has to run, the streams of overtaken payments and the expiry streams.
+/// The fee streams the suite has to run, the streams of overtaken payments, the expiry streams and the limit streams.
 const FEE_STREAMS: usize = 28;
 const OVERTAKEN_STREAMS: usize = 17;
 const EXPIRY_STREAMS: usize = 33;
+const LIMIT_STREAMS: usize = 42;
 
 /// `LATE_FEE_FIRST` and `LATE_FEE_REPEAT` by default.
 const DEFAULT_LATE_FEES: [u32; 2] = [3_000, 4_100];
@@ -902,14 +941,20 @@ const F8_WITHOUT_CHARGE: &str = "F8-versions-2-3";
 const P0_WITHOUT_CHARGE: &str = "P0-versions-2-3";
 const L1_WITHOUT_EXPIRY: &str = "L1-versions-3-4";
 const F0_WITHOUT_EXPIRY: &str = "F0-versions-3-4";
+const EXPIRY_WITHOUT_LIMIT: &str = "expiry-versions-4-5";
+const L1_WITHOUT_LIMIT: &str = "L1-versions-4-5";
 /// The longest term, in days.
 const LONGEST_TERM: u32 = 3_660;
 /// The case of the bytes that `rules-design.md` §10.4 states.
 const T8: &str = "T8";
 
 impl EdgeCase {
-    /// Every case, in the order they are reported.
-    fn all() -> Vec<EdgeCase> {
+    /// Every case, in the order they are reported. They are made once.
+    fn all() -> &'static [EdgeCase] {
+        static ALL: OnceLock<Vec<EdgeCase>> = OnceLock::new();
+        ALL.get_or_init(EdgeCase::make)
+    }
+    fn make() -> Vec<EdgeCase> {
         let payments = payment_cases().into_iter().map(EdgeCase::Payment);
         let further = [EdgeCase::Calendar, EdgeCase::Versions(GOLDEN_VERSIONS), EdgeCase::Versions(P0_VERSIONS), EdgeCase::Sides];
         let of_version_3 = worked::fee_cases().into_iter().map(EdgeCase::Fee);
@@ -917,17 +962,21 @@ impl EdgeCase {
         let of_version_3 = of_version_3.chain(worked::overtaken_cases().into_iter().map(EdgeCase::Overtaken));
         let of_version_4 = expiry::expiry_cases().into_iter().map(EdgeCase::Expiry);
         let of_version_4 = of_version_4.chain([EdgeCase::WithoutExpiry(L1_WITHOUT_EXPIRY), EdgeCase::WithoutExpiry(F0_WITHOUT_EXPIRY)]);
-        payments.chain(rejected_cases().into_iter().map(EdgeCase::Rejected)).chain(further).chain(of_version_3).chain(of_version_4).collect()
+        let of_version_5 = limit::limit_cases().into_iter().map(EdgeCase::Limit);
+        let of_version_5 = of_version_5.chain([EdgeCase::WithoutLimit(EXPIRY_WITHOUT_LIMIT), EdgeCase::WithoutLimit(L1_WITHOUT_LIMIT)]);
+        let rejected = rejected_cases().into_iter().map(EdgeCase::Rejected);
+        payments.chain(rejected).chain(further).chain(of_version_3).chain(of_version_4).chain(of_version_5).collect()
     }
     fn id(&self) -> &'static str {
         match self {
             EdgeCase::Payment(case) => case.id,
             EdgeCase::Rejected(case) => case.id,
             EdgeCase::Calendar => "calendar",
-            EdgeCase::Versions(id) | EdgeCase::WithoutCharge(id) | EdgeCase::WithoutExpiry(id) => id,
+            EdgeCase::Versions(id) | EdgeCase::WithoutCharge(id) | EdgeCase::WithoutExpiry(id) | EdgeCase::WithoutLimit(id) => id,
             EdgeCase::Sides => "P1-and-P2",
             EdgeCase::Fee(case) | EdgeCase::Overtaken(case) | EdgeCase::Expiry(case) => case.id,
             EdgeCase::CalendarFees => "calendar-fees",
+            EdgeCase::Limit(case) => case.worked.id,
         }
     }
     /// The assertions the case has to reach: its share of their floors.
@@ -952,6 +1001,9 @@ impl EdgeCase {
             EdgeCase::Overtaken(_) => &[AGREES, assertion::OVERTAKEN_PIPELINE, assertion::OVERTAKEN_ORACLE, assertion::OVERTAKEN_INVARIANTS, assertion::RESUMED],
             EdgeCase::Expiry(_) => &[AGREES, assertion::EXPIRY_PIPELINE, assertion::EXPIRY_ORACLE, assertion::EXPIRY_INVARIANTS, assertion::EXPIRY_RESUMED],
             EdgeCase::WithoutExpiry(_) => &[AGREES, assertion::VERSIONS_3_AND_4],
+            EdgeCase::Limit(case) if case.digests.is_empty() => &[AGREES, assertion::LIMIT_PIPELINE, assertion::LIMIT_ORACLE],
+            EdgeCase::Limit(_) => &[AGREES, assertion::LIMIT_PIPELINE, assertion::LIMIT_ORACLE, assertion::TABLES_PIPELINE, assertion::TABLES_ORACLE],
+            EdgeCase::WithoutLimit(_) => &[AGREES, assertion::VERSIONS_4_AND_5],
         };
         owed.to_vec()
     }
@@ -962,7 +1014,9 @@ impl EdgeCase {
         let mut count = |ran: &Ran| compared.push(ran.comparison.compared.len());
         let mut pipeline = |name: &str, stream: &EdgeStream| -> Result<Ran, ProofError> {
             let ran = programs.pipeline(name, stream)?;
-            violated.extend(unsound(&ran));
+            if not_followed(stream.rules_version).is_none() {
+                violated.extend(unsound(&ran));
+            }
             Ok(ran)
         };
         // The same records at two neighbouring rules versions, each against the oracle, then each program against itself.
@@ -1013,7 +1067,7 @@ impl EdgeCase {
                 vec![disagreement(&ran, &oracle), marks]
             }
             EdgeCase::Versions(_) => {
-                let stream = if id == GOLDEN_VERSIONS { golden(&context.scratch)? } else { stream_of("P0") };
+                let stream = if id == GOLDEN_VERSIONS { of_fixture("golden", &context.scratch)? } else { stream_of("P0") };
                 let [one, two] = [1, 2].map(|version| stream.at_version(version));
                 let constants = one.constants(1)?;
                 let (a, b) = (pipeline(&format!("{id}-1"), &one)?, pipeline(&format!("{id}-2"), &two)?);
@@ -1067,6 +1121,23 @@ impl EdgeCase {
             EdgeCase::WithoutExpiry(_) => {
                 let three = if id == L1_WITHOUT_EXPIRY { expiry::expiry_stream("L1").expect("a worked example").at_version(3) } else { worked::f0() };
                 both_versions(&three, &three.with_hold_days(LONGEST_TERM))?
+            }
+            EdgeCase::WithoutLimit(_) => {
+                let four = if id == L1_WITHOUT_LIMIT { expiry::expiry_stream("L1").expect("a worked example") } else { of_fixture("expiry", &context.scratch)? };
+                both_versions(&four, &four.at_version(5))?
+            }
+            EdgeCase::Limit(case) => {
+                let stream = &case.worked.stream;
+                let (ran, oracle) = (pipeline(id, stream)?, programs.oracle(stream)?);
+                count(&ran);
+                let stated = |program: &str, outputs: &Outputs| [worked::value_failures(&case.worked, program, outputs), limit::count_failures(case, program, outputs)].concat();
+                let mut judged = vec![disagreement(&ran, &oracle), stated("pipeline", &ran.outputs), stated("oracle", &oracle)];
+                if !case.digests.is_empty() {
+                    let tagged = programs.oracle_with_tag(stream, limits::RUN_TAG)?;
+                    judged.push(limit::digest_failures(case, "pipeline", &limit::with_the_tag_of_the_page(&ran.outputs)));
+                    judged.push(limit::digest_failures(case, "oracle", &tagged));
+                }
+                judged
             }
             EdgeCase::Overtaken(case) => {
                 let (ran, oracle) = (programs.pipeline(id, &case.stream)?, programs.oracle(&case.stream)?);
@@ -1145,7 +1216,7 @@ fn resumed_failures(constants: &RunConstants, epoch_id: u64, ran: &Ran, resumed:
 
 /// Enters whether as many streams of a kind ran as the suite has: a case that is missing from the list has no assertion
 /// of its own that could be below its floor.
-// @spec NC-GYM-CARD-PROOF-1069, NC-GYM-CARD-PROOF-1180, NC-GYM-CARD-PROOF-1207
+// @spec NC-GYM-CARD-PROOF-1069, NC-GYM-CARD-PROOF-1180, NC-GYM-CARD-PROOF-1207, NC-GYM-CARD-PROOF-1281
 fn streams_ran(report: &mut SuiteReport, assertion: &str, required: usize, ran: usize) {
     report.floor(assertion, 1);
     let scale = report.scale.name();
@@ -1155,7 +1226,7 @@ fn streams_ran(report: &mut SuiteReport, assertion: &str, required: usize, ran: 
 /// The first difference between a run at the rules version before that of `later` and one of the same records at that of
 /// `later`, by one program. The tables of the pipeline differ in the run tag, which comes from the manifest; the oracle has
 /// one tag for both.
-// @spec NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1082, NC-GYM-CARD-PROOF-1214, NC-GYM-CARD-PROOF-1215
+// @spec NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1082, NC-GYM-CARD-PROOF-1214, NC-GYM-CARD-PROOF-1215, NC-GYM-CARD-PROOF-1289, NC-GYM-CARD-PROOF-1290
 pub fn neighbouring_versions(program: &str, later: &EdgeStream, a: &Outputs, b: &Outputs) -> Result<Option<String>, ProofError> {
     let but: &[(SlotKind, &str)] = if program == "oracle" { &[] } else { &[RUN_TAG] };
     let difference = difference_but_for(&later.constants(1)?, a, b, 0, but);
@@ -1163,9 +1234,9 @@ pub fn neighbouring_versions(program: &str, later: &EdgeStream, a: &Outputs, b: 
     Ok(difference.map(|d| format!("{program}: rules version {} against {version}: {d}", version - 1)))
 }
 
-/// The records and parameters of `golden`.
-fn golden(scratch: &Path) -> Result<EdgeStream, ProofError> {
-    let stream = fixtures::Stream::load("golden", &empty_dir(scratch, "edge-golden")?)?;
+/// The records and parameters of a fixture.
+fn of_fixture(name: &str, scratch: &Path) -> Result<EdgeStream, ProofError> {
+    let stream = fixtures::Stream::load(name, &empty_dir(scratch, &format!("edge-{name}"))?)?;
     let p = &stream.manifest.params;
     Ok(EdgeStream {
         accounts: p.accounts,
@@ -1174,8 +1245,8 @@ fn golden(scratch: &Path) -> Result<EdgeStream, ProofError> {
         approvals: p.approvals_per_account,
         issuers: p.issuers,
         rules_version: stream.manifest.rules_version(),
-        late_fees: [0, 0],
-        hold_days: 0,
+        late_fees: p.rules.late_fees().map_or([0, 0], |fees| [fees.late_fee_first, fees.late_fee_repeat]),
+        hold_days: p.rules.holds().map_or(0, |holds| holds.hold_days),
         period_s: p.settlement_period_s,
         records: stream.records.to_vec(),
     })
@@ -1202,9 +1273,9 @@ fn counted(runs: &[usize]) -> Option<String> {
 const FINDINGS_PRINTED: usize = 8;
 
 /// Runs the cases, or the one `context` names, and reports them.
-// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650, NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1069, NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1077, NC-GYM-CARD-PROOF-1078, NC-GYM-CARD-PROOF-1079, NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1179, NC-GYM-CARD-PROOF-1180, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1183, NC-GYM-CARD-PROOF-1184, NC-GYM-CARD-PROOF-1185, NC-GYM-CARD-PROOF-1204, NC-GYM-CARD-PROOF-1207, NC-GYM-CARD-PROOF-1208, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210, NC-GYM-CARD-PROOF-1213, NC-GYM-CARD-PROOF-1214, NC-GYM-CARD-PROOF-1236
+// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650, NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1069, NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1077, NC-GYM-CARD-PROOF-1078, NC-GYM-CARD-PROOF-1079, NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1179, NC-GYM-CARD-PROOF-1180, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1183, NC-GYM-CARD-PROOF-1184, NC-GYM-CARD-PROOF-1185, NC-GYM-CARD-PROOF-1204, NC-GYM-CARD-PROOF-1207, NC-GYM-CARD-PROOF-1208, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210, NC-GYM-CARD-PROOF-1213, NC-GYM-CARD-PROOF-1214, NC-GYM-CARD-PROOF-1236, NC-GYM-CARD-PROOF-1281, NC-GYM-CARD-PROOF-1282, NC-GYM-CARD-PROOF-1284, NC-GYM-CARD-PROOF-1285, NC-GYM-CARD-PROOF-1286, NC-GYM-CARD-PROOF-1289
 pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteReport, ProofError> {
-    let mut cases = EdgeCase::all();
+    let mut cases: Vec<&EdgeCase> = EdgeCase::all().iter().collect();
     if let Some(id) = &context.case {
         cases.retain(|case| case.id() == id);
         if cases.is_empty() {
@@ -1213,7 +1284,7 @@ pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteRe
     }
     let mut report = SuiteReport::new(Suite::Oracle, context.scale);
     report.single_case = context.case.is_some();
-    let (mut fee_streams, mut overtaken_streams, mut expiry_streams) = (0, 0, 0);
+    let (mut fee_streams, mut overtaken_streams, mut expiry_streams, mut limit_streams) = (0, 0, 0, 0);
     for (case, judged, violated, compared) in run_cases(cases, |case| {
         let (mut violated, mut compared) = (vec![], vec![]);
         let judged = guarded(|| case.judge(context, programs, &mut violated, &mut compared));
@@ -1223,6 +1294,7 @@ pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteRe
             EdgeCase::Fee(_) if judged.is_ok() => fee_streams += 1,
             EdgeCase::Overtaken(_) if judged.is_ok() => overtaken_streams += 1,
             EdgeCase::Expiry(_) if judged.is_ok() => expiry_streams += 1,
+            EdgeCase::Limit(_) if judged.is_ok() => limit_streams += 1,
             _ => {}
         }
         // What the case owes counts also when it ends with an error, so an assertion it never reached stays below its floor.
@@ -1254,6 +1326,7 @@ pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteRe
         streams_ran(&mut report, assertion::FEE_STREAMS, FEE_STREAMS, fee_streams);
         streams_ran(&mut report, assertion::OVERTAKEN_STREAMS, OVERTAKEN_STREAMS, overtaken_streams);
         streams_ran(&mut report, assertion::EXPIRY_STREAMS, EXPIRY_STREAMS, expiry_streams);
+        streams_ran(&mut report, assertion::LIMIT_STREAMS, LIMIT_STREAMS, limit_streams);
     }
     Ok(report)
 }

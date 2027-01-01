@@ -584,7 +584,7 @@ fn a_program_that_runs_a_stream_without_an_expiry_otherwise_at_version_4_fails_t
 }
 
 /// The streams the two cases run, as the programs are given them.
-struct Seen(Mutex<Vec<(String, EdgeStream)>>);
+pub(super) struct Seen(pub(super) Mutex<Vec<(String, EdgeStream)>>);
 
 impl Programs for Seen {
     fn pipeline(&self, name: &str, stream: &EdgeStream) -> Result<Ran, ProofError> {
@@ -600,6 +600,9 @@ impl Programs for Seen {
     fn oracle(&self, stream: &EdgeStream) -> Result<Outputs, ProofError> {
         self.0.lock().unwrap().push(("oracle".to_owned(), stream.clone()));
         SOUND.oracle(stream)
+    }
+    fn oracle_with_tag(&self, stream: &EdgeStream, run_tag: u64) -> Result<Outputs, ProofError> {
+        SOUND.oracle_with_tag(stream, run_tag)
     }
     fn model(&self, stream: &EdgeStream) -> Result<Box<dyn PaymentModel>, ProofError> {
         SOUND.model(stream)
