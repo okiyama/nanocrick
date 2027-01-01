@@ -10,3 +10,11 @@ end greenA 2027-01-01T07:49:38-05:00 head 067ea2fa dirty 17 suspends 18 load 23.
 start suite-fast 2027-01-01T07:49:41-05:00 head 067ea2fa dirty 17 suspends 18 load 21.96
 suite-fast exit 0 4 s:  passed,  failed,  ignored
 end suite-fast 2027-01-01T07:49:46-05:00 head 067ea2fa dirty 17 suspends 18 load 20.84
+start green2 2027-01-01T08:29:14-05:00 head 067ea2fa dirty 16 suspends 18 load 10.36
+green2 exit 101 117 s: 1407 passed, 1 failed, 7 ignored
+end green2 2027-01-01T08:31:11-05:00 head 067ea2fa dirty 16 suspends 18 load 10.19
+start plants-off 2027-01-01T08:31:12-05:00 head 067ea2fa dirty 20 suspends 18 load 9.45
+plants-off exit 0 246 s:  passed,  failed,  ignored
+end plants-off 2027-01-01T08:35:19-05:00 head 067ea2fa dirty 20 suspends 18 load 8.87
+plants-on not started: the lock came at 2027-01-01T08:35:20-05:00
+suite-release not started: the lock came at 2027-01-01T08:35:20-05:00

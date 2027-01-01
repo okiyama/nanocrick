@@ -1,6 +1,6 @@
 # P5d: the suite `change` of rules version 5. State for the successor
 
-Branch `cc/v5-change`, from `0076ca87`. Nothing is pushed by this lane. No line is marked `[x]`.
+Branch `cc/v5-change`, from `0076ca87`. Nothing is pushed by this lane. 27 lines are marked `[x]`, 30 are open.
 The plan is `../P5.md` (§3 the open lines, §7 the decisions). The rules for the machine are `RULES-28-dec.md`; `AGENTS.md` wins over both.
 
 ## Results of runs
@@ -11,18 +11,34 @@ All in `logs/`, with start, end, load and suspends in `logs/turn.txt`. The clone
 |---|---|---|
 | `redA.log` | `067ea2fa` | 1 passed, 7 failed. Six are red for the reason of the test. Y15 was red because one expectation was wrong; it is no evidence for PROOF-1311. The operator count (1303) is green without new code. Both need their plants |
 | `redB.log` | `0bcd2586` | all 21 tests of the suite red: no run is made, no plan, no report. Of `tiers::` 2 red, 10 green |
-| `greenA.log` | `49c2c437` | 27 passed, 2 failed in 52 s (debug). The two: the Y15 row, and an end check that the test expected and that does not exist. Both expectations put right in `the commit after `eb908381`` |
+| `greenA.log` | `49c2c437` | 27 passed, 2 failed in 52 s (debug). The two: the Y15 row, and an end check that the test expected and that does not exist. Both expectations put right in `e527bbb7`, the second one again in `c5651dd1` |
 | `suite-fast.log` | `49c2c437` | `attack change --scale fast`, release build: passed, 113 cases, 10 of 10 planned kills landed, 4 s |
-MORE-RUNS
+| `green2.log` | `e527bbb7` | library, `proof-change`, `proof-core`, `proof-evidence`: 1,407 passed, 1 failed, 7 ignored in 117 s. The one is the end-check test again. It was put right in `c5651dd1`, and **that correction has not been run** |
+| `plants-off.log` | `e527bbb7` with `plants.py apply` | 35 plants, each switches one line of the judge off: all red, every test green without them, 246 s |
+
+The other plants (`plants-on`), the suite at `release` and the run of the corrected test came 20 seconds too late for the lock and were not started.
 
 ## Open lines
 
-The plan's §3 and the spec files agree: 54 lines, and none of them is closed.
+The plan's §3 and the spec files agreed on 54 lines: 16 in `proof/proof-specs.md` (PROOF-1298 to 1311, 1316, 1317) and 38 in `rules/mid-year-rule-specs.md` (SWITCH-007, 012 to 036, 040 to 042, 044 to 052). Three are new: PROOF-692, 693, 694. That makes 57. PROOF-695 is free. The next break number is B-112. No break has been found.
 
-- `proof/proof-specs.md`, 16: PROOF-1298 to 1311, 1316, 1317.
-- `rules/mid-year-rule-specs.md`, 38: SWITCH-007, 012 to 036, 040 to 042, 044 to 052.
+**Closed, 27.** Evidence: green in `green2.log`, red in `plants-off.log`; that log names the test and the plant of each. For PROOF-1309 the evidence is all the plants of `judged::` together.
+SWITCH-012 to 017, 019 to 029, 035, 040, 041, 044, 046, 048, 051, 052; PROOF-1309, 1317.
 
-Three lines are new and also open: PROOF-692 (a kill run refuses `--unchecked-change`, 64), 693 (a planned kill that did not land makes the comparison failed), 694 (`--raw` beside `--life-record`, 64). PROOF-695 is free. The next break number is B-112. No break has been found.
+**Open, 30.** Each has a test, and a plant in `plants.py` that has not been run.
+
+| Lines | Plant (the name in `plants.py`) |
+|---|---|
+| SWITCH-007 | `COUNT-IN-MEMORY` |
+| SWITCH-018, 045, PROOF-1304 | `SAYS-5`, `TABLE-EMPTY`, `NO-COMMIT-PHASE`, `NO-REACHED`, `SILENT-WRITE` |
+| SWITCH-030 to 034 | the judge's half is red in `plants-off.log`; the half about how the run is made: `N1-IS-5`, `COUNTS-STAY`, `NOT-BLANK`, `N4-IS-5`, `N5-IS-5` |
+| SWITCH-036, PROOF-1305 | `NO-INCOMPLETE` |
+| SWITCH-042, 049, 050, PROOF-1307 | `NO-PARAMETERS`, `SENTENCE-LEFT-OUT`, `CLAIMS-UNPASSED`, `CLAIMS-SHORT` |
+| SWITCH-047, PROOF-1298 | the judge's half of 047 is red; `NO-HASH` for the SHA-256 |
+| PROOF-692, 694, 1303, 1311 | `KILL-RUN-UNCHECKED`, `RAW-RECORD`, `ALWAYS-FOUR`, `PAST-THE-LIMIT` and `TOUCHES` |
+| PROOF-693, 1308 | the judge's half is red; `ALWAYS-LANDED`, `ALWAYS-5` |
+| PROOF-1299 to 1302, 1306, 1310 | `NO-UNCHECKED`, `FIRST-LEFT-OUT`, `ANY-JULY`, `NO-LIMITS`, `LONG-IS-SHORT`, `NOT-UNAVAILABLE`, `KNOWS-FORGERY` |
+| PROOF-1316 | `STILL-EXPECTS`; run the corrected test first |
 
 ## Commits
 
@@ -33,6 +49,8 @@ Three lines are new and also open: PROOF-692 (a kill run refuses `--unchecked-ch
 | `98e6d416` | The life record, the refusals | see *Results of runs* |
 | `0bcd2586` | Tests of the suite, the judge and Y17, with stubs | `logs/redB.log`, see *Results of runs* |
 | `49c2c437` | WIP: the suite | see *Results of runs* |
+| `e527bbb7`, `c5651dd1` | The Y15 row and the end-check test put right | `green2.log` for the first, nothing for the second |
+| `64b8be45` | 27 lines marked | `plants-off.log` |
 | `eb908381` | `README.md` put back, because `cc/v5-m3` changes it | the text for it is in `readme.patch`; apply it after that merge |
 
 The code of `49c2c437` was drafted before the tests of `0bcd2586` were run. The commits are in LID order; the writing was not strictly so. Say this to the inspector.
@@ -66,12 +84,11 @@ Not touched: `matrix.rs`, `determinism.rs`, `kills.rs`, `mutants.rs`, `mutants/m
 
 **Lives**: `card-year life`, one stage, batch 1, ring 1, `--unchecked-change`, `--life-record`, `--keep-images all`. Version 5 lives omit `--apply-rules`.
 
-**Processes planned**: Y1 105, Z 133, `limits` 33 at `release` and 455 at `long`. Cases planned: 113 at `fast`, 127 at `release`, 338 at `long`. Kills planned: 10 at `fast`, 15 at `release` and `long`. These are counted by hand from the table; the floors in `scale.rs` rest on them.
+**Processes planned**: Y1 105, Z 133, `limits` 33 at `release` and 455 at `long`. Cases planned: 113 at `fast`, 127 at `release`, 338 at `long`. The run at `fast` confirms 113. Kills planned: 10 at `fast`, where all landed, 15 at `release` and `long`. These are counted by hand from the table; the floors in `scale.rs` rest on them.
 
 ## Not begun
 
-- The plants. `plants.py` is written and covers all 57 lines; its edits apply to and compile at `49c2c437`. None has been run.
-- The marks `[x]`. `@spec` notes are in the code and the tests already.
+- The plants that are not `off:`. `plants.py` covers all 57 lines. Its edits apply and compile at the head. Run without a prefix it does everything.
 - `limits` at `release` and `long`, as a run.
 - The whole leg, its names against `../m2/logs/leg2.log` (3,651 passed, 0 failed, 19 ignored; settle 208), with `names.py`.
 - `FOR-INSPECTOR.md`.
@@ -79,7 +96,7 @@ Not touched: `matrix.rs`, `determinism.rs`, `kills.rs`, `mutants.rs`, `mutants/m
 ## To look at first
 
 - `tests/proof-evidence/tiers.rs` still has the test name `attack_all_runs_all_ten_suites_…`. There are eleven suites now. The name stays because no test name may be lost.
-- `a_mistyped_case_removes_nothing_of_any_suite` in `tests/proof-core/checks.rs` now also runs `change` with an unknown case. It has not been run since.
+- `a_mistyped_case_removes_nothing_of_any_suite` in `tests/proof-core/checks.rs` now also runs `change` with an unknown case. It passed in `green2.log`.
 - Decision 3 of the plan: if the suite adds more than two minutes at `fast`, propose a text change and take Z from `release` on.
 - `a_limit_rule_that_is_wrong…` runs the simulated pipeline once for each barrier, four times over; `judged::` and `year::` make about 130 processes for each comparison. All of `proof-change` took 52 s in a debug build.
 
@@ -101,6 +118,7 @@ The tests start `target/debug/card-year`. A build in the same tree changes a que
 
 - `held2.sh` is `held.sh`, but it starts nothing after the time in `BEFORE` (hhmm, 0810).
 - `commit.sh` takes the message on standard input and adds the trailers.
+- `sync.sh CLONE…` copies the worktree into clones. Use it, or touch the sources: cargo goes by file times, and a plain `rsync -a` leaves old builds in place.
 - `mkred.sh`, `stub.py`, `strip.py`, `fix.py` made the stubs of `0bcd2586`. They are not needed again. `turnB.sh` was never run.
 
 ## Paths of this laptop
