@@ -3,8 +3,9 @@
 
 use super::args::KillChoice;
 use super::compare::payments::expiry::expiry_stream;
+use super::compare::payments::limit::limit_stream;
 use super::compare::payments::worked::fee_cases;
-use super::compare::payments::{payment_cases, STOPPED_AT};
+use super::compare::payments::{payment_cases, EdgeStream, STOPPED_AT};
 use super::fixtures::{fixture, make, Fixture};
 use super::life::{Evidence, Phase};
 use super::parent::{assertion, barrier_list, equals_oracle, kill_run_with, Checked, Demands, KillRun, KillRunSpec, LifeRecord};
@@ -14,8 +15,11 @@ use super::predict::Barrier;
 use super::scale::constants;
 use super::schedule::CommitKind;
 use super::{image, rundir, CommandEnd, ProofError, Scale, Suite, SuiteContext, SuiteReport};
-use crate::wire::{self, state, SlotKind};
+use crate::ops::chain::chain_len;
+use crate::wire::{self, state, SlotKind, DAY_NS};
 use crate::world::WorldParams;
+use nanocrick::abi::status;
+use nanocrick::WireRecord;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
@@ -41,6 +45,8 @@ pub(crate) enum Schedule {
     Fees,
     /// The explicit plans of [`expiry_plans`].
     Expiries,
+    /// The explicit plans of [`limit_plans`].
+    Limits,
 }
 
 /// One kill run of the suite.
@@ -59,7 +65,7 @@ impl KillCase {
             Schedule::Seeded { seed, .. } => format!("{}-seed-{seed}", self.stream),
             Schedule::Survivor0 => format!("{}-survivor-0", self.stream),
             Schedule::Uncredited => format!("{}-uncredited", self.stream),
-            Schedule::Fees | Schedule::Expiries => format!("{}-aimed", self.stream),
+            Schedule::Fees | Schedule::Expiries | Schedule::Limits => format!("{}-aimed", self.stream),
         }
     }
 }
@@ -69,10 +75,10 @@ impl KillCase {
 /// that the scale `fast` reaches every sum that [`judge`] demands four times or more (`proof-design.md` §5.5, *Counted
 /// by the suite*): seeds 1 to 3 over `short` land no kill past the end of a restore, and 115 to 117 over
 /// `hostile-short` only three `dlq` kills.
-/// The last is the one stream of rules version 4 with seeds, and the three before it are those of version 2. [`FEES`], the
-/// stream of version 3, and [`EXPIRIES`] run under explicit plans alone.
+/// The last is the one stream of rules version 5 with seeds, the one before it that of version 4, and the three before these are
+/// those of version 2. [`FEES`], the stream of version 3, [`EXPIRIES`] and [`LIMITS`] run under explicit plans alone.
 // @spec NC-GYM-CARD-PROOF-701
-const FIRST_SEEDS: [(&str, u64); 9] = [
+const FIRST_SEEDS: [(&str, u64); 10] = [
     ("short", 15),
     ("hostile-short", 116),
     ("golden", 216),
@@ -82,6 +88,7 @@ const FIRST_SEEDS: [(&str, u64); 9] = [
     ("hostile-payments", 616),
     (YEAR, 716),
     ("expiry", 816),
+    ("limits", 916),
 ];
 
 /// The world parameter set that runs once, under one schedule and alone on the machine, and is compared with the oracle
@@ -120,13 +127,23 @@ const LAST_OF_L26: [LastValue; 5] = [
     (SlotKind::Ledger, 3, "confirmed_holds", 0),
 ];
 
+/// The limit case with kills around a count and around its reset (`proof-design.md` §9.6, `Y1-aimed`).
+const LIMITS: &str = "Y1";
+/// The barriers that commit the two aimed TICKs of Y1: of 9 February 2028, behind the request counted on the 8th, and of
+/// 11 February, whose step closes the cycle.
+const COUNTED: u64 = 40;
+const CLOSED: u64 = 42;
+/// What AUTH slot 1 holds at the last barrier of Y1: the limit, the one request counted after the close, and the number after
+/// the last one tested (PROOF-1295).
+const LAST_OF_Y1: [LastValue; 3] = [(SlotKind::Auth, 1, "request_limit", 2), (SlotKind::Auth, 1, "cycle_requests", 1), (SlotKind::Auth, 1, "limit_next", 7)];
+
 /// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622, PROOF-725,
-/// PROOF-1086, PROOF-1223, PROOF-1227).
+/// PROOF-1086, PROOF-1223, PROOF-1227, PROOF-1267, PROOF-1291).
 // @spec NC-GYM-CARD-PROOF-150, NC-GYM-CARD-PROOF-151, NC-GYM-CARD-PROOF-152, NC-GYM-CARD-PROOF-457, NC-GYM-CARD-PROOF-461, NC-GYM-CARD-PROOF-701
-// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622, NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1086, NC-GYM-CARD-PROOF-1223, NC-GYM-CARD-PROOF-1227
+// @spec NC-GYM-CARD-PROOF-620, NC-GYM-CARD-PROOF-621, NC-GYM-CARD-PROOF-622, NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1086, NC-GYM-CARD-PROOF-1223, NC-GYM-CARD-PROOF-1227, NC-GYM-CARD-PROOF-1267, NC-GYM-CARD-PROOF-1291
 pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
     let n = constants(scale);
-    let [short, hostile_short, golden, hostile, slice, payments, hostile_payments, year, expiry] = FIRST_SEEDS;
+    let [short, hostile_short, golden, hostile, slice, payments, hostile_payments, year, expiry, limits] = FIRST_SEEDS;
     let larger = if scale == Scale::Fast { 0 } else { n.kill_seeds };
     let table = [
         (short, n.kill_seeds, n.kills_per_run),
@@ -138,6 +155,7 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
         (hostile_payments, n.hostile_payments_kill_seeds, n.kills_per_run),
         (year, u32::from(n.year_kills > 0), n.year_kills),
         (expiry, n.expiry_kill_seeds, n.kills_per_run),
+        (limits, n.limits_kill_seeds, n.kills_per_run),
     ];
     let mut cases = Vec::new();
     for ((stream, first), seeds, kills) in table {
@@ -147,7 +165,7 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
         }
         cases.extend((first..).take(seeds as usize).map(|seed| KillCase { stream, schedule: Schedule::Seeded { seed, kills } }));
     }
-    for (stream, aimed) in [(UNCREDITED, Schedule::Uncredited), (FEES, Schedule::Fees), (EXPIRIES, Schedule::Expiries)] {
+    for (stream, aimed) in [(UNCREDITED, Schedule::Uncredited), (FEES, Schedule::Fees), (EXPIRIES, Schedule::Expiries), (LIMITS, Schedule::Limits)] {
         cases.extend([Schedule::Survivor0, aimed].map(|schedule| KillCase { stream, schedule }));
     }
     cases
@@ -156,7 +174,7 @@ pub(crate) fn cases(scale: Scale) -> Vec<KillCase> {
 /// The explicit plans that leave survivor 0 twice: a pull halfway to the first CHECKPOINT, then the first storage
 /// call of the first commit (PROOF-459), over a stream of this rules version. `None` when nothing lies before the first CHECKPOINT.
 // @spec NC-GYM-CARD-PROOF-459
-pub(crate) fn survivor_0_plans(first: &Barrier, _rules_version: u32) -> Option<Vec<Plan>> {
+pub(crate) fn survivor_0_plans(first: &Barrier, rules_version: u32) -> Option<Vec<Plan>> {
     if first.position == 0 {
         return None;
     }
@@ -165,21 +183,24 @@ pub(crate) fn survivor_0_plans(first: &Barrier, _rules_version: u32) -> Option<V
         topology: PlanTopology { partition, ..PlanTopology::default() },
         tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
     };
+    // One stage of all operators, and a stage for each.
+    let operators = chain_len(rules_version);
     // Calls 0 and 1 of a commit are the syncs of the two sinks.
-    Some(vec![plan(KillClass::Source, first.position / 2, vec![3]), plan(KillClass::Commit, 2, vec![1, 1, 1])])
+    Some(vec![plan(KillClass::Source, first.position / 2, vec![operators as u64]), plan(KillClass::Commit, 2, vec![1; operators])])
 }
 
 /// The explicit plan that kills right after a commit whose image holds a payment that has arrived and is not credited.
 // @spec NC-GYM-CARD-PROOF-725
 pub(crate) fn uncredited_plans() -> Vec<Plan> {
-    vec![one_at_a_time(Kill { class: KillClass::Commit, epoch_id: STOPPED_AT, index: KillIndex::After, cut: Cut::Whole })]
+    vec![one_at_a_time(Kill { class: KillClass::Commit, epoch_id: STOPPED_AT, index: KillIndex::After, cut: Cut::Whole }, 2)]
 }
 
-/// A plan under which records are pulled one at a time, so the pull after a CHECKPOINT is the first thing after its commit.
-fn one_at_a_time(kill: Kill) -> Plan {
+/// A plan under which records are pulled one at a time, so the pull after a CHECKPOINT is the first thing after its commit. The
+/// last operator of the rules version has a stage of its own.
+fn one_at_a_time(kill: Kill, rules_version: u32) -> Plan {
     Plan {
         kill: Some(kill),
-        topology: PlanTopology { partition: vec![2, 1], batch: 1, ring: 1, ..PlanTopology::default() },
+        topology: PlanTopology { partition: vec![chain_len(rules_version) as u64 - 1, 1], batch: 1, ring: 1, ..PlanTopology::default() },
         tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
     }
 }
@@ -189,7 +210,7 @@ fn one_at_a_time(kill: Kill) -> Plan {
 /// second charge has returned. `None` for a list without those barriers.
 // @spec NC-GYM-CARD-PROOF-1086
 pub(crate) fn fee_plans(barriers: &[Barrier]) -> Option<Vec<Plan>> {
-    plans_around(barriers, FIRST_FEE - 1, FIRST_FEE, REPEAT_FEE)
+    plans_around(barriers, FIRST_FEE - 1, FIRST_FEE, REPEAT_FEE, 3)
 }
 
 /// The explicit plans that kill L26 between an approval and its expiry and on both sides of an expiry: right after the last
@@ -197,19 +218,45 @@ pub(crate) fn fee_plans(barriers: &[Barrier]) -> Option<Vec<Plan>> {
 /// the TICK that ends the second has returned. `None` for a list without those barriers.
 // @spec NC-GYM-CARD-PROOF-1223
 pub(crate) fn expiry_plans(barriers: &[Barrier]) -> Option<Vec<Plan>> {
-    plans_around(barriers, ONE_HOLD, FIRST_END, SECOND_END)
+    plans_around(barriers, ONE_HOLD, FIRST_END, SECOND_END, 4)
 }
 
 /// Kills right after the commit of epoch `before`, when the TICK of epoch `first` has returned, right after that epoch's
 /// commit, and when the TICK of epoch `second` has returned.
-fn plans_around(barriers: &[Barrier], before: u64, first: u64, second: u64) -> Option<Vec<Plan>> {
-    let after = |epoch_id| Some(Kill { class: KillClass::Commit, epoch_id, index: KillIndex::After, cut: Cut::Whole });
+fn plans_around(barriers: &[Barrier], before: u64, first: u64, second: u64, rules_version: u32) -> Option<Vec<Plan>> {
     // The TICK of midnight is the record before the CHECKPOINT.
     let tick = |epoch_id| {
         let position = barriers.iter().find(|b| b.epoch_id == epoch_id)?.position.checked_sub(1)?;
-        Some(Kill { class: KillClass::Tick, epoch_id, index: KillIndex::At(position), cut: Cut::Whole })
+        Some(tick_returned(epoch_id, position))
     };
-    [after(before), tick(first), after(first), tick(second)].into_iter().map(|kill| kill.map(one_at_a_time)).collect()
+    let kills = [Some(after_commit(before)), tick(first), Some(after_commit(first)), tick(second)];
+    kills.into_iter().map(|kill| kill.map(|kill| one_at_a_time(kill, rules_version))).collect()
+}
+
+/// A kill at the first pull after the commit of an epoch.
+fn after_commit(epoch_id: u64) -> Kill {
+    Kill { class: KillClass::Commit, epoch_id, index: KillIndex::After, cut: Cut::Whole }
+}
+
+/// A kill when the handler has returned from the TICK at this place of the stream, before the barrier of this epoch.
+fn tick_returned(epoch_id: u64, position: u64) -> Kill {
+    Kill { class: KillClass::Tick, epoch_id, index: KillIndex::At(position), cut: Cut::Whole }
+}
+
+/// The explicit plans that kill Y1 on both sides of the barrier that commits a count, and on both sides of the one that
+/// commits its reset: when the TICK of 8 February at 11:00, which settles the window of the counted request, has returned,
+/// right after the commit of 9 February, when the TICK of 11 February at 00:00 has returned, and right after its commit.
+/// `None` for a stream without those TICKs.
+// @spec NC-GYM-CARD-PROOF-1291
+pub(crate) fn limit_plans(records: &[WireRecord]) -> Option<Vec<Plan>> {
+    // 8 and 11 February 2028, in days from the epoch.
+    const EIGHTH: u64 = 21_222;
+    let tick = |epoch_id, timestamp_ns| {
+        let position = records.iter().position(|r| r.status_flag == status::TICK && r.timestamp_ns == timestamp_ns)?;
+        Some(tick_returned(epoch_id, position as u64))
+    };
+    let kills = [tick(COUNTED, EIGHTH * DAY_NS + DAY_NS / 24 * 11), Some(after_commit(COUNTED)), tick(CLOSED, (EIGHTH + 3) * DAY_NS), Some(after_commit(CLOSED))];
+    kills.into_iter().map(|kill| kill.map(|kill| one_at_a_time(kill, 5))).collect()
 }
 
 /// The stream of a name: the fixture, or for `year` that world parameter set, which is no fixture.
@@ -227,6 +274,7 @@ fn rules_version(stream: &str) -> u32 {
         UNCREDITED => 2,
         FEES => 3,
         EXPIRIES => 4,
+        LIMITS => 5,
         _ => stream_of(stream).map_or(1, |s| s.params.rules.version()),
     }
 }
@@ -245,18 +293,26 @@ fn make_stream(name: &str, dir: &Path) -> Result<(), ProofError> {
         let stream = expiry_stream(name).ok_or_else(|| ProofError::new(70, format!("no expiry case is named {name}")))?;
         return stream.write(dir, &name.to_ascii_lowercase()).map(|_| ());
     }
+    if name == LIMITS {
+        return stream_of_limits()?.write(dir, &name.to_ascii_lowercase()).map(|_| ());
+    }
     let fixture = stream_of(name).ok_or_else(|| ProofError::new(70, format!("no stream is named {name}")))?;
     make(&fixture, dir)?;
     Ok(())
 }
 
+/// The stream of [`LIMITS`].
+fn stream_of_limits() -> Result<EdgeStream, ProofError> {
+    limit_stream(LIMITS).ok_or_else(|| ProofError::new(70, format!("no limit case is named {LIMITS}")))
+}
+
 /// Whether the kills are aimed at one place of their stream. Such a run is compared through its `killed/`.
 fn is_aimed(schedule: Schedule) -> bool {
-    matches!(schedule, Schedule::Uncredited | Schedule::Fees | Schedule::Expiries)
+    matches!(schedule, Schedule::Uncredited | Schedule::Fees | Schedule::Expiries | Schedule::Limits)
 }
 
 /// What a case asks of its kill run.
-// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-700, NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1235
+// @spec NC-GYM-CARD-PROOF-623, NC-GYM-CARD-PROOF-665, NC-GYM-CARD-PROOF-700, NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1235, NC-GYM-CARD-PROOF-1293
 pub(crate) fn demands(case: &KillCase) -> Demands {
     let year = case.stream == YEAR;
     Demands {
@@ -324,10 +380,11 @@ pub(crate) fn tally(report: &mut SuiteReport, id: &str, run: &KillRun) {
     let mut failures: Vec<String> = run.end.failed.iter().chain(&run.end.unavailable).cloned().collect();
     let kills = u64::from(run.planned);
     let mut owed = vec![(assertion::LANDED, kills), (assertion::SURVIVOR, kills), (assertion::FINISHED, 1), (assertion::DIGEST, 1), (assertion::EPOCHS, 1)];
-    // The year and the aimed cases are compared through their killed runs (PROOF-623, PROOF-725, PROOF-1087, PROOF-1235).
+    // The year and the aimed cases are compared through their killed runs (PROOF-623, PROOF-725, PROOF-1087, PROOF-1235, PROOF-1293).
     let uncredited = id == KillCase { stream: UNCREDITED, schedule: Schedule::Uncredited }.id();
     let fees = id == KillCase { stream: FEES, schedule: Schedule::Fees }.id();
     let expiries = id == KillCase { stream: EXPIRIES, schedule: Schedule::Expiries }.id();
+    let limits = id == KillCase { stream: LIMITS, schedule: Schedule::Limits }.id();
     if uncredited {
         owed.push((assertion::AT_REST, 1));
     }
@@ -337,7 +394,10 @@ pub(crate) fn tally(report: &mut SuiteReport, id: &str, run: &KillRun) {
     if expiries {
         owed.extend([(assertion::AT_REST, 2), (assertion::EXPIRIES, 1)]);
     }
-    if uncredited || fees || expiries || id.strip_prefix(YEAR).is_some_and(|rest| rest.starts_with('-')) {
+    if limits {
+        owed.extend([(assertion::AT_REST, 2), (assertion::LIMITS, 1)]);
+    }
+    if uncredited || fees || expiries || limits || id.strip_prefix(YEAR).is_some_and(|rest| rest.starts_with('-')) {
         owed.push((assertion::KILLED_ORACLE, 1));
     }
     for (name, wanted) in owed {
@@ -411,10 +471,11 @@ pub(crate) fn judge<'a>(report: &mut SuiteReport, runs: impl IntoIterator<Item =
     }
 }
 
-/// Notes where the kills over the streams of rules version 2 alone landed, and the same for versions 3 and 4. The sums of [`judge`] are over all streams, and those of version 1 reach them by themselves.
-// @spec NC-GYM-CARD-PROOF-724, NC-GYM-CARD-PROOF-1099, NC-GYM-CARD-PROOF-1225
+/// Notes where the kills over the streams of rules version 2 alone landed, and the same for
+/// each later version. The sums of [`judge`] are over all streams, and those of version 1 reach them by themselves.
+// @spec NC-GYM-CARD-PROOF-724, NC-GYM-CARD-PROOF-1099, NC-GYM-CARD-PROOF-1225, NC-GYM-CARD-PROOF-1292
 pub(crate) fn note_versions(report: &mut SuiteReport, runs: &[(&'static str, KillRun)]) {
-    for noted in [2, 3, 4] {
+    for noted in [2, 3, 4, 5] {
         let of_it: Vec<&KillRun> = runs.iter().filter(|(stream, _)| rules_version(stream) == noted).map(|(_, run)| run).collect();
         if of_it.is_empty() {
             continue;
@@ -426,8 +487,9 @@ pub(crate) fn note_versions(report: &mut SuiteReport, runs: &[(&'static str, Kil
 }
 
 /// Enters for each kill right after a commit whether it landed on the pull that follows the commit. Any later the life
-/// has taken records, and at the return of the next TICK it may have credited a payment, charged a fee or ended a hold in memory.
-// @spec NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1086, NC-GYM-CARD-PROOF-1223
+/// has taken records, and at the return of the next TICK it may have credited a payment, charged a fee, ended a hold or set a
+/// count back in memory.
+// @spec NC-GYM-CARD-PROOF-725, NC-GYM-CARD-PROOF-1086, NC-GYM-CARD-PROOF-1223, NC-GYM-CARD-PROOF-1291
 fn killed_at_rest(run: &mut KillRun) {
     let at_rest = run.lives.iter().filter_map(landed).filter(|(kill, _)| kill.class == KillClass::Commit && kill.index == KillIndex::After);
     let failures: Vec<Option<String>> = at_rest
@@ -442,19 +504,20 @@ fn killed_at_rest(run: &mut KillRun) {
     run.end.failed.extend(failures.into_iter().flatten());
 }
 
-/// Judges the kept `killed/` of a run that finished: over F0 and L26 the values of its last barrier, then the whole run against
+/// Judges the kept `killed/` of a run that finished: over F0, L26 and Y1 the values of its last barrier, then the whole run against
 /// the oracle, after which a run that passes loses the directory. An error is a failure of the case, and what the kills
 /// showed is still reported.
-// @spec NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1088, NC-GYM-CARD-PROOF-1224, NC-GYM-CARD-PROOF-1235
+// @spec NC-GYM-CARD-PROOF-1087, NC-GYM-CARD-PROOF-1088, NC-GYM-CARD-PROOF-1224, NC-GYM-CARD-PROOF-1235, NC-GYM-CARD-PROOF-1293, NC-GYM-CARD-PROOF-1295
 pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
     let last: Option<(_, &[LastValue])> = match case.schedule {
         Schedule::Fees => Some((assertion::FEES, &LAST_OF_F0)),
         Schedule::Expiries => Some((assertion::EXPIRIES, &LAST_OF_L26)),
+        Schedule::Limits => Some((assertion::LIMITS, &LAST_OF_Y1)),
         _ => None,
     };
     // Only a finishing life leaves a summary.
     if let (Some((assertion, required)), false) = (last, run.summary.is_empty()) {
-        let wrong = wrong_at_the_end(killed, required).unwrap_or_else(|e| Some(e.to_string()));
+        let wrong = wrong_at_the_end(killed, required, rules_version(case.stream)).unwrap_or_else(|e| Some(e.to_string()));
         run.assertions.push((assertion, 1, u64::from(wrong.is_some())));
         run.end.failed.extend(wrong.map(|why| format!("{assertion}: {why}")));
     }
@@ -464,12 +527,12 @@ pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
 }
 
 /// Where the newest image of a run holds other values than its last barrier has to. Of F0, an image of an earlier barrier
-/// than the last has another balance or another fee; of L26, one of an earlier barrier than that of the second expiry has a hold.
-fn wrong_at_the_end(dir: &Path, required: &[LastValue]) -> Result<Option<String>, ProofError> {
+/// than the last has another balance or another fee; of L26, one of an earlier barrier than that of the second expiry has a hold; of
+/// Y1, one of an earlier barrier than that of its last request has another count or another next number.
+fn wrong_at_the_end(dir: &Path, required: &[LastValue], version: u32) -> Result<Option<String>, ProofError> {
     let Some((_, newest)) = image::newest(dir)? else { return Ok(Some("no valid image".into())) };
     let wrong = required.iter().filter_map(|&(kind, slot, name, required)| {
-        // No later version than 4 moves these fields.
-        let found = wire::field(kind, name, 4)?.read(newest.slot(slot));
+        let found = wire::field(kind, name, version)?.read(newest.slot(slot));
         (found != required).then(|| format!("epoch {}, slot {slot}: {name} {found}, not {required}", newest.header.epoch_id))
     });
     Ok(wrong.reduce(|a, b| format!("{a}; {b}")))
@@ -528,6 +591,10 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
         Schedule::Expiries => {
             let plans = expiry_plans(&barrier_list(&stream)?);
             KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "the stream lacks a barrier of an expiry"))?)
+        }
+        Schedule::Limits => {
+            let plans = limit_plans(&stream_of_limits()?.records);
+            KillChoice::Plans(plans.ok_or_else(|| ProofError::new(1, "the stream lacks a TICK at which it is killed"))?)
         }
         Schedule::Survivor0 => {
             let plans = barrier_list(&stream)?.first().and_then(|first| survivor_0_plans(first, version));

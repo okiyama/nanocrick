@@ -88,8 +88,10 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static COUNTING: Counting = Counting;
 
-/// The operators in chain order, in the cases of §11.4, whose streams are of versions 1 to 3.
+/// The operators of `short` and `hostile` in chain order, over which the 48 cases and most of their defects are.
 const OPERATORS: [&str; 3] = ["card.edge", "card.network", "card.issuer"];
+/// Those of rules version 5.
+const OPERATORS_OF_VERSION_5: [&str; 4] = ["card.edge", "card.network", "card.limit", "card.issuer"];
 /// The name of the handler in a finding.
 const HANDLER: &str = "Settlement";
 
@@ -113,6 +115,13 @@ struct Stream {
     manifest: Manifest,
     records: Arc<[WireRecord]>,
     required: &'static [Way],
+}
+
+impl Stream {
+    /// The names of its operators in chain order.
+    fn operators(&self) -> &'static [&'static str] {
+        if self.manifest.rules_version() >= 5 { &OPERATORS_OF_VERSION_5 } else { &OPERATORS }
+    }
 }
 
 /// The topology of a case; batch and ring are the engine's defaults.
@@ -547,11 +556,16 @@ impl Reached {
     }
 }
 
-/// The logs of a case.
-#[derive(Default)]
+/// The logs of a case, one for each operator of its stream.
 struct Logs {
-    operators: [Arc<Mutex<OperatorLog>>; 3],
+    operators: Vec<Arc<Mutex<OperatorLog>>>,
     handler: Arc<Mutex<HandlerLog>>,
+}
+
+impl Logs {
+    fn of(stream: &Stream) -> Logs {
+        Logs { operators: stream.operators().iter().map(|_| Arc::default()).collect(), handler: Arc::default() }
+    }
 }
 
 /// The builder calls of `engine-design.md` §2 around the measured operators and the measured handler. Batch size and ring
@@ -597,28 +611,29 @@ fn pipeline(stream: &Stream, shape: Shape, defect: Defect, world: &SimWorld, log
 }
 
 /// Runs one case and judges it. The second value says in one line what was measured.
-// @spec NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-1040, NC-GYM-CARD-PROOF-1041, NC-GYM-CARD-PROOF-1042, NC-GYM-CARD-PROOF-1044
+// @spec NC-GYM-CARD-PROOF-955, NC-GYM-CARD-PROOF-959, NC-GYM-CARD-PROOF-960, NC-GYM-CARD-PROOF-961, NC-GYM-CARD-PROOF-962, NC-GYM-CARD-PROOF-1040, NC-GYM-CARD-PROOF-1041, NC-GYM-CARD-PROOF-1042, NC-GYM-CARD-PROOF-1044, NC-GYM-CARD-PROOF-1315
 fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(String, String)>, String), ProofError> {
     let topology = Topology { partition: Some(shape.partition.to_vec()), verify_ownership: shape.verify, ..Topology::default() };
     let reference = run_in_memory(&stream.manifest, stream.records.clone(), &topology, false)?;
     let reached = Reached::of(&stream.records, &reference.dlq);
-    let (world, logs) = (SimWorld::new(), Logs::default());
+    let (world, logs) = (SimWorld::new(), Logs::of(stream));
     let ended = pipeline(stream, shape, defect, &world, &logs)?.run();
 
     let mut findings: Vec<(String, String)> = vec![];
     let allocations = |n: u64| format!("{n} allocation{}", if n == 1 { "" } else { "s" });
-    let operators = logs.operators.each_ref().map(|log| log.lock().unwrap());
+    let names = stream.operators();
+    let operators: Vec<_> = logs.operators.iter().map(|log| log.lock().unwrap()).collect();
     let handler = logs.handler.lock().unwrap();
     for (index, log) in operators.iter().enumerate() {
         if let Some(first) = log.first {
             let position = reached.of_operator(index).get(first as usize).map_or("unknown".to_owned(), |p| p.to_string());
-            findings.push((format!("{} made {}, the first at ingress position {position}", OPERATORS[index], allocations(log.allocations)), String::new()));
+            findings.push((format!("{} made {}, the first at ingress position {position}", names[index], allocations(log.allocations)), String::new()));
         }
     }
     if let Some(first) = handler.first {
         findings.push((format!("{HANDLER} made {}, the first at TICK {first}", allocations(handler.allocations)), String::new()));
     }
-    let each = |f: &dyn Fn(&OperatorLog) -> u64| operators.each_ref().map(|log| f(log));
+    let each = |f: &dyn Fn(&OperatorLog) -> u64| operators.iter().map(|log| f(log)).collect::<Vec<u64>>();
     let measured = format!(
         "calls {:?} records {:?} longest call {:?} allocations {:?}; TICKs {} allocations {}; threads {}",
         each(&|l| l.calls),
@@ -669,7 +684,7 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
     for (index, log) in operators.iter().enumerate() {
         let expected = reached.of_operator(index).len() as u64;
         if log.handled != expected {
-            findings.push((format!("records handled by {}", OPERATORS[index]), format!("expected {expected}, found {}", log.handled)));
+            findings.push((format!("records handled by {}", names[index]), format!("expected {expected}, found {}", log.handled)));
         }
     }
     if handler.calls != reached.ticks {
@@ -682,10 +697,10 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
     // An operator without a measured call has its finding already.
     for (index, log) in operators.iter().enumerate().filter(|(_, log)| log.calls > 0) {
         if shape.verify && log.longest > 1 {
-            findings.push((format!("more than one record in a call of {}", OPERATORS[index]), format!("{} records", log.longest)));
+            findings.push((format!("more than one record in a call of {}", names[index]), format!("{} records", log.longest)));
         }
         if !shape.verify && log.longest <= 1 {
-            findings.push((format!("never more than one record in a call of {}", OPERATORS[index]), format!("{} calls", log.calls)));
+            findings.push((format!("never more than one record in a call of {}", names[index]), format!("{} calls", log.calls)));
         }
     }
     for way in stream.required {
@@ -697,7 +712,7 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
 }
 
 /// On how many threads the operators ran.
-fn thread_count(operators: &[MutexGuard<'_, OperatorLog>; 3]) -> usize {
+fn thread_count(operators: &[MutexGuard<'_, OperatorLog>]) -> usize {
     let mut threads: Vec<ThreadId> = vec![];
     for thread in operators.iter().flat_map(|log| &log.threads) {
         if !threads.contains(thread) {

@@ -54,19 +54,38 @@ impl Cell {
     }
 }
 
-/// Every composition of the three operators.
-const PARTITIONS: [&[usize]; 4] = [&[3], &[2, 1], &[1, 2], &[1, 1, 1]];
-
-/// The partitions that also run as processes over real files, for a stream of this rules version (PROOF-173).
-// @spec NC-GYM-CARD-PROOF-173
-pub fn process_partitions(_rules_version: u32) -> Vec<&'static [usize]> {
-    vec![&[3], &[2, 1], &[1, 1, 1]]
+/// The partitions of the matrix over the streams of one number of operators.
+struct Partitions {
+    /// Every composition of the operators. The first is one stage of them all.
+    all: &'static [&'static [usize]],
+    /// Those of the product at `fast`: two stages, and a stage for each operator.
+    corners: [&'static [usize]; 2],
 }
 
-/// The cells of one stream of this rules version at a scale (PROOF-165, PROOF-166). At `fast` two of the four default cells equal
-/// a cell of the product under the engine's present defaults, and run all the same.
-// @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166
-pub fn cells(scale: Scale, _rules_version: u32) -> Vec<Cell> {
+/// Below rules version 5 a chain has three operators.
+const OF_THREE: Partitions = Partitions { all: &[&[3], &[2, 1], &[1, 2], &[1, 1, 1]], corners: [&[2, 1], &[1, 1, 1]] };
+/// From rules version 5 on it has four.
+const OF_FOUR: Partitions = Partitions {
+    all: &[&[4], &[3, 1], &[2, 2], &[1, 3], &[2, 1, 1], &[1, 2, 1], &[1, 1, 2], &[1, 1, 1, 1]],
+    corners: [&[3, 1], &[1, 1, 1, 1]],
+};
+
+const fn partitions(rules_version: u32) -> Partitions {
+    if rules_version >= 5 { OF_FOUR } else { OF_THREE }
+}
+
+/// The partitions that also run as processes over real files, for a stream of this rules version (PROOF-173, PROOF-1258).
+// @spec NC-GYM-CARD-PROOF-173, NC-GYM-CARD-PROOF-1258
+pub fn process_partitions(rules_version: u32) -> Vec<&'static [usize]> {
+    let Partitions { all, corners } = partitions(rules_version);
+    [&all[..1], &corners].concat()
+}
+
+/// The cells of one stream of this rules version at a scale (PROOF-165, PROOF-166, PROOF-1254, PROOF-1255). At `fast` two of the
+/// default cells equal a cell of the product under the engine's present defaults, and run all the same.
+// @spec NC-GYM-CARD-PROOF-165, NC-GYM-CARD-PROOF-166, NC-GYM-CARD-PROOF-1254, NC-GYM-CARD-PROOF-1255
+pub fn cells(scale: Scale, rules_version: u32) -> Vec<Cell> {
+    let Partitions { all, corners } = partitions(rules_version);
     let mut cells = Vec::new();
     let mut product = |partitions: &[&'static [usize]], batches: &[usize], rings: &[usize]| {
         for &partition in partitions {
@@ -82,25 +101,25 @@ pub fn cells(scale: Scale, _rules_version: u32) -> Vec<Cell> {
         }
     };
     if scale == Scale::Fast {
-        product(&[&[2, 1], &[1, 1, 1]], &[1, 4096], &[1, 1024]);
-        cells.extend(PARTITIONS.map(|partition| Cell { partition, batch_size: None, ring_capacity: None, verify_ownership: false }));
+        product(&corners, &[1, 4096], &[1, 1024]);
+        cells.extend(all.iter().map(|&partition| Cell { partition, batch_size: None, ring_capacity: None, verify_ownership: false }));
         // The one verified cell in which every operator is compared with every other: between stages the engine
         // leaves out the bytes that operators of other stages own.
-        cells.push(Cell { partition: &[3], batch_size: None, ring_capacity: None, verify_ownership: true });
+        cells.push(Cell { partition: all[0], batch_size: None, ring_capacity: None, verify_ownership: true });
     } else {
-        product(&PARTITIONS, &[1, 7, 4096], &[1, 2, 1024]);
+        product(all, &[1, 7, 4096], &[1, 2, 1024]);
     }
     cells
 }
 
-/// The streams of a scale (PROOF-170 to PROOF-172, PROOF-618, PROOF-619, PROOF-1090, PROOF-1228).
-// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090, NC-GYM-CARD-PROOF-1228
+/// The streams of a scale (PROOF-170 to PROOF-172, PROOF-618, PROOF-619, PROOF-1090, PROOF-1228, PROOF-1268).
+// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090, NC-GYM-CARD-PROOF-1228, NC-GYM-CARD-PROOF-1268
 pub fn streams(scale: Scale) -> Vec<&'static str> {
     let mut streams = vec!["golden", "hostile", "dense"];
     if scale >= Scale::Release {
         streams.extend(["dense-hostile", "payments", "fees", "expiry"]);
     }
-    streams.push("hostile-payments");
+    streams.extend(["hostile-payments", "limits"]);
     if scale >= Scale::Long {
         streams.push("slice");
     }
@@ -112,11 +131,16 @@ fn rules_version(stream: &str) -> u32 {
     fixture(stream).map_or(1, |f| f.params.rules.version())
 }
 
-/// The failure of a stream over which another number of cells ran than its matrix has (PROOF-167).
-// @spec NC-GYM-CARD-PROOF-167
+/// The failure of a stream over which another number of cells ran than its matrix has (PROOF-167, PROOF-1256).
+// @spec NC-GYM-CARD-PROOF-167, NC-GYM-CARD-PROOF-1256
 pub fn wrong_cell_count(stream: &str, scale: Scale, ran: usize) -> Option<String> {
     // Written down here, not taken from `cells`: the count guards that list.
-    let required = if scale == Scale::Fast { 21 } else { 60 };
+    let required = match (scale, rules_version(stream)) {
+        (Scale::Fast, ..=4) => 21,
+        (_, ..=4) => 60,
+        (Scale::Fast, _) => 25,
+        _ => 132,
+    };
     (ran != required).then(|| format!("{stream}: {ran} cells ran, {required} required at scale {}", scale.name()))
 }
 
@@ -125,7 +149,7 @@ pub fn wrong_cell_count(stream: &str, scale: Scale, ran: usize) -> Option<String
 pub enum Expectation {
     /// The committed goldens (PROOF-168).
     Committed,
-    /// A separate run with the partition `3` and default settings, which is no cell (PROOF-169).
+    /// A separate run with all operators in one stage and default settings, which is no cell (PROOF-169, PROOF-1257).
     SeparateRun,
 }
 
@@ -291,8 +315,9 @@ struct Expected {
 }
 
 /// The topology of the separate run over a stream of this rules version: every operator in one stage, and the engine's defaults.
-fn separate_topology(_rules_version: u32) -> Topology {
-    Topology { partition: Some(vec![3]), ..Topology::default() }
+// @spec NC-GYM-CARD-PROOF-169, NC-GYM-CARD-PROOF-1257
+fn separate_topology(rules_version: u32) -> Topology {
+    Topology { partition: Some(partitions(rules_version).all[0].to_vec()), ..Topology::default() }
 }
 
 /// A stream and what its cases have to equal.

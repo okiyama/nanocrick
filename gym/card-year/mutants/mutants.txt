@@ -1573,6 +1573,596 @@ replace
 |                    }
 |                }
 
+# A leg below `window_base` is not tested.
+mutant M-LIMIT-BELOW-WINDOW
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k14_holds_of_the_program_a_user_runs
+find
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+replace
+|        if n < u64::from(AuthSlot(slot.with_owned(u64::MAX)).window_base()) {
+|            return WITHIN_LIMIT;
+|        }
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+
+# A leg beyond the sixteen entries of the decision log is not tested.
+mutant M-LIMIT-BEYOND-LOG
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k11_holds_of_the_program_a_user_runs
+find
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+replace
+|        if n >= u64::from(AuthSlot(slot.with_owned(u64::MAX)).window_base()) + 16 {
+|            return WITHIN_LIMIT;
+|        }
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+
+# A leg whose log entry is taken is not tested. `card.issuer` can be a batch behind, so the operator notes the legs of each
+# window of an hour itself.
+mutant M-LIMIT-TAKEN-ENTRY
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k10_holds_of_the_program_a_user_runs
+find
+|        let mut auth = AuthSlot(slot);
+|        if auth.request_limit() == 0 {
+|            return WITHIN_LIMIT;
+|        }
+replace
+|        static TAKEN: std::sync::Mutex<std::collections::BTreeSet<(u32, u64)>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+|        let taken = !TAKEN.lock().unwrap().insert((LegPayload(&rec.payload).approval_slot(), rec.timestamp_ns / 3_600_000_000_000));
+|        let mut auth = AuthSlot(slot);
+|        if auth.request_limit() == 0 || taken {
+|            return WITHIN_LIMIT;
+|        }
+
+# A leg of an account that is not open is not tested.
+mutant M-LIMIT-NOT-OPEN
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k6_holds_of_the_program_a_user_runs
+find
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+replace
+|        if AuthSlot(slot.with_owned(u64::MAX)).status() != 1 {
+|            return WITHIN_LIMIT;
+|        }
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+
+# A leg that carries another issuer is not tested.
+mutant M-LIMIT-WRONG-ISSUER
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k3_holds_of_the_program_a_user_runs
+find
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+replace
+|        if rec.op_scratch[1] != 1 {
+|            return WITHIN_LIMIT;
+|        }
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+
+# A request for more than the open-to-buy, which is declined for its amount, is not counted.
+mutant M-LIMIT-AMOUNT
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k3_holds_of_the_program_a_user_runs
+find
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+replace
+|        if rec.primary_value > AuthSlot(slot.with_owned(u64::MAX)).open_to_buy() {
+|            return WITHIN_LIMIT;
+|        }
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+
+# `limit_next` stays when the limit is used up.
+mutant M-LIMIT-NEXT-STAYS
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k1_holds_of_the_program_a_user_runs
+find
+|        auth.set_limit_next((n as u16).wrapping_add(1));
+|        if auth.cycle_requests() >= auth.request_limit() {
+|            return REFUSED_BY_LIMIT;
+|        }
+replace
+|        if auth.cycle_requests() >= auth.request_limit() {
+|            return REFUSED_BY_LIMIT;
+|        }
+|        auth.set_limit_next((n as u16).wrapping_add(1));
+
+# `limit_next` becomes the number itself.
+mutant M-LIMIT-NEXT-IS-NUMBER
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k1_holds_of_the_program_a_user_runs
+find
+|        auth.set_limit_next((n as u16).wrapping_add(1));
+replace
+|        auth.set_limit_next(n as u16);
+
+# An overtaken request is counted like one in turn, and not refused.
+mutant M-LIMIT-OVERTAKEN-COUNTED
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k8_holds_of_the_program_a_user_runs
+find
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+|            return REFUSED_BY_LIMIT;
+|        }
+|        // An accepted leg has `n < N <= 65,535`; of the numbers that fit the field only 65,535 itself wraps.
+|        auth.set_limit_next((n as u16).wrapping_add(1));
+replace
+|        if n > u64::from(u16::MAX) {
+|            return REFUSED_BY_LIMIT;
+|        }
+|        auth.set_limit_next(auth.limit_next().max((n as u16).wrapping_add(1)));
+
+# An overtaken request is within the limit and not counted.
+mutant M-LIMIT-OVERTAKEN-FREE
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k8_holds_of_the_program_a_user_runs
+find
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+replace
+|        if n < u64::from(auth.limit_next()) {
+|            return WITHIN_LIMIT;
+|        }
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+
+# An overtaken or repeated request is refused and uses up one of the limit all the same.
+mutant M-LIMIT-OVERTAKEN-USES-ONE
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k7_holds_of_the_program_a_user_runs
+find
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+replace
+|        if n < u64::from(auth.limit_next()) && auth.cycle_requests() < auth.request_limit() {
+|            auth.set_cycle_requests(auth.cycle_requests() + 1);
+|        }
+|        if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {
+
+# The numbers that a request passes over are counted with it.
+mutant M-LIMIT-LEFT-OUT-COUNTED
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k9_holds_of_the_program_a_user_runs
+find
+|        auth.set_limit_next((n as u16).wrapping_add(1));
+|        if auth.cycle_requests() >= auth.request_limit() {
+|            return REFUSED_BY_LIMIT;
+|        }
+|        auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1));
+replace
+|        let passed_over = n as u16 - auth.limit_next();
+|        auth.set_limit_next((n as u16).wrapping_add(1));
+|        if auth.cycle_requests() >= auth.request_limit() {
+|            return REFUSED_BY_LIMIT;
+|        }
+|        auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1 + passed_over));
+
+# One request more than the limit is within it.
+mutant M-LIMIT-ONE-MORE
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k1_holds_of_the_program_a_user_runs
+find
+|auth.cycle_requests() >= auth.request_limit()
+replace
+|auth.cycle_requests() > auth.request_limit()
+
+# The cycle close clears `limit_next` too.
+mutant M-LIMIT-CLOSE-CLEARS-NEXT
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare limit_case_k21_holds_of_the_program_a_user_runs
+find
+|            self.auth(account).set_cycle_requests(0);
+replace
+|            self.auth(account).set_cycle_requests(0);
+|            self.auth(account).set_limit_next(0);
+
+# The cycle close takes the limit away.
+mutant M-LIMIT-CLOSE-CLEARS-LIMIT
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare limit_case_k21_holds_of_the_program_a_user_runs
+find
+|            self.auth(account).set_cycle_requests(0);
+replace
+|            self.auth(account).set_cycle_requests(0);
+|            self.auth(account).set_request_limit(0);
+
+# The count is never set back.
+mutant M-LIMIT-NEVER-RESET
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare limit_case_k21_holds_of_the_program_a_user_runs
+find
+|        if self.k.rules_version() >= 5 {
+|            self.auth(account).set_cycle_requests(0);
+|        }
+replace
+
+# The count is set back with the first day of a month and not with the cycle.
+mutant M-LIMIT-FIRST-OF-MONTH
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare limit_case_k22_holds_of_the_program_a_user_runs
+find
+|            let auth = self.auth(account);
+|            let closes = auth.status() == ACCOUNT_IS_OPEN && auth.cycle_day() == day_of_month;
+|            if closes && u32::from(self.ledger(account).cycles_closed()) < self.k.statements() {
+|                self.cut_statement(account, day, due_day(day_of(self.now), day_of_month));
+|            }
+replace
+|            let mut auth = self.auth(account);
+|            let closes = auth.status() == ACCOUNT_IS_OPEN && auth.cycle_day() == day_of_month;
+|            let count = auth.cycle_requests();
+|            if closes && u32::from(self.ledger(account).cycles_closed()) < self.k.statements() {
+|                self.cut_statement(account, day, due_day(day_of(self.now), day_of_month));
+|                auth.set_cycle_requests(count);
+|            }
+|            if self.k.rules_version() >= 5 && dom(day + 1) == 1 {
+|                auth.set_cycle_requests(0);
+|            }
+
+# The count is set back by every step that closes a day.
+mutant M-LIMIT-EVERY-DAY
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare limit_case_k18_holds_of_the_program_a_user_runs
+find
+|            self.derive_open_to_buy(account);
+replace
+|            if !closed.is_empty() && self.k.rules_version() >= 5 {
+|                self.auth(account).set_cycle_requests(0);
+|            }
+|            self.derive_open_to_buy(account);
+
+# The close of one account sets the count of every account back.
+mutant M-LIMIT-EVERY-ACCOUNT
+covers rules-6.4
+file gym/card-year/src/settle/settlement.rs
+test nc-gym-card proof-compare limit_case_k25_holds_of_the_program_a_user_runs
+find
+|            self.auth(account).set_cycle_requests(0);
+replace
+|            for other in 0..self.k.accounts() {
+|                self.auth(other).set_cycle_requests(0);
+|            }
+
+# A later `LIMIT_SET` replaces the first.
+mutant M-LIMIT-SET-AGAIN
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k19_holds_of_the_program_a_user_runs
+find
+|    if auth.request_limit() == 0 {
+|        auth.set_request_limit(rec.primary_value as u16);
+|    }
+replace
+|    auth.set_request_limit(rec.primary_value as u16);
+
+# A later `LIMIT_SET` leaves the limit and sets the count back.
+mutant M-LIMIT-SET-AGAIN-CLEARS-COUNT
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k19_holds_of_the_program_a_user_runs
+find
+|    if auth.request_limit() == 0 {
+|        auth.set_request_limit(rec.primary_value as u16);
+|    }
+replace
+|    if auth.request_limit() == 0 {
+|        auth.set_request_limit(rec.primary_value as u16);
+|    } else {
+|        auth.set_cycle_requests(0);
+|    }
+
+# A `LIMIT_SET` for an account that is not open changes nothing.
+mutant M-LIMIT-SET-NEEDS-OPEN
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k6_holds_of_the_program_a_user_runs
+find
+|    if auth.request_limit() == 0 {
+|        auth.set_request_limit(rec.primary_value as u16);
+|    }
+replace
+|    if auth.request_limit() == 0 && AuthSlot(slot.with_owned(u64::MAX)).status() == 1 {
+|        auth.set_request_limit(rec.primary_value as u16);
+|    }
+
+# A second `LIMIT_SET` of an account is dead-lettered.
+mutant M-LIMIT-SET-AGAIN-REJECTED
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k19_holds_of_the_program_a_user_runs
+find
+|            (Some(RecordKind::LimitSet), Some(_)) => set_limit(rec, slot),
+replace
+|            (Some(RecordKind::LimitSet), Some(_)) if AuthSlot(slot).request_limit() != 0 => return nanocrick::REJECT,
+|            (Some(RecordKind::LimitSet), Some(_)) => set_limit(rec, slot),
+
+# The limit starts with the requests its window had before it. `card.issuer` can be a batch behind, so the operator notes the
+# legs of each window of an hour itself.
+mutant M-LIMIT-COUNTS-THE-WINDOW
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k5_holds_of_the_program_a_user_runs
+find
+|        match (RecordKind::from_code(rec.category_code, self.constants.rules_version()), account) {
+replace
+|        static LEGS: std::sync::Mutex<std::collections::BTreeMap<(u32, u64), u16>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+|        let (mut legs, window) = (LEGS.lock().unwrap(), (rec.domain_id, rec.timestamp_ns / 3_600_000_000_000));
+|        if rec.category_code == RecordKind::AuthDecide.code() {
+|            *legs.entry(window).or_insert(0) += 1;
+|        } else if rec.category_code == RecordKind::LimitSet.code() && account.is_some() && AuthSlot(slot).request_limit() == 0 {
+|            let before = legs.get(&window).copied().unwrap_or(0);
+|            AuthSlot(slot).set_cycle_requests(before.min(rec.primary_value as u16));
+|        }
+|        match (RecordKind::from_code(rec.category_code, self.constants.rules_version()), account) {
+
+# `limit_next` starts from `window_next` when the limit is set.
+mutant M-LIMIT-NEXT-FROM-WINDOW
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-compare limit_case_k14_holds_of_the_program_a_user_runs
+find
+|    if auth.request_limit() == 0 {
+|        auth.set_request_limit(rec.primary_value as u16);
+|    }
+replace
+|    if auth.request_limit() == 0 {
+|        auth.set_request_limit(rec.primary_value as u16);
+|        auth.set_limit_next(AuthSlot(slot.with_owned(u64::MAX)).window_next());
+|    }
+
+# The limit is tested before the route.
+mutant M-LIMIT-BEFORE-ROUTE
+covers card.issuer
+file gym/card-year/src/ops/issuer.rs
+test nc-gym-card proof-compare limit_case_k4_holds_of_the_program_a_user_runs
+find
+|    if rec.op_scratch[ROUTE_SCRATCH] != ROUTE_AGREES {
+|        return response::DECLINED_NO_ROUTE;
+|    }
+|    if auth.status() != ACCOUNT_IS_OPEN {
+|        return response::DECLINED_NOT_OPEN;
+|    }
+|    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+|        return response::DECLINED_LIMIT;
+|    }
+replace
+|    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+|        return response::DECLINED_LIMIT;
+|    }
+|    if rec.op_scratch[ROUTE_SCRATCH] != ROUTE_AGREES {
+|        return response::DECLINED_NO_ROUTE;
+|    }
+|    if auth.status() != ACCOUNT_IS_OPEN {
+|        return response::DECLINED_NOT_OPEN;
+|    }
+
+# The limit is tested before the status of the account.
+mutant M-LIMIT-BEFORE-OPEN
+covers card.issuer
+file gym/card-year/src/ops/issuer.rs
+test nc-gym-card proof-compare limit_case_k6_holds_of_the_program_a_user_runs
+find
+|    if auth.status() != ACCOUNT_IS_OPEN {
+|        return response::DECLINED_NOT_OPEN;
+|    }
+|    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+|        return response::DECLINED_LIMIT;
+|    }
+replace
+|    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+|        return response::DECLINED_LIMIT;
+|    }
+|    if auth.status() != ACCOUNT_IS_OPEN {
+|        return response::DECLINED_NOT_OPEN;
+|    }
+
+# The funds are tested before the limit.
+mutant M-LIMIT-AFTER-FUNDS
+covers card.issuer
+file gym/card-year/src/ops/issuer.rs
+test nc-gym-card proof-compare limit_case_k4_holds_of_the_program_a_user_runs
+find
+|    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+|        return response::DECLINED_LIMIT;
+|    }
+|    // In 128 bits, where the difference is exact for any slot.
+|    let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));
+|    if i128::from(rec.primary_value) > left {
+|        return response::DECLINED_FUNDS;
+|    }
+replace
+|    // In 128 bits, where the difference is exact for any slot.
+|    let left = i128::from(auth.open_to_buy()).wrapping_sub(i128::from(auth.holds_window()));
+|    if i128::from(rec.primary_value) > left {
+|        return response::DECLINED_FUNDS;
+|    }
+|    if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+|        return response::DECLINED_LIMIT;
+|    }
+
+# A request refused by the limit leaves no entry in the decision log.
+mutant M-LIMIT-REFUSED-NOT-LOGGED
+covers card.issuer
+file gym/card-year/src/ops/issuer.rs
+test nc-gym-card proof-compare limit_case_k1_holds_of_the_program_a_user_runs
+find
+|        auth.set_decision_log(with_log_entry(log, entry, code));
+replace
+|        if code == response::DECLINED_LIMIT {
+|            return DROP;
+|        }
+|        auth.set_decision_log(with_log_entry(log, entry, code));
+
+# A request refused by the limit does not raise `window_next`.
+mutant M-LIMIT-REFUSED-KEEPS-WINDOW
+covers card.issuer
+file gym/card-year/src/ops/issuer.rs
+test nc-gym-card proof-compare limit_case_k1_holds_of_the_program_a_user_runs
+find
+|        auth.set_window_next(auth.window_next().max(n.wrapping_add(1) as u16));
+replace
+|        if self.constants.rules_version() < 5 || rec.op_scratch[LIMIT_SCRATCH] == WITHIN_LIMIT {
+|            auth.set_window_next(auth.window_next().max(n.wrapping_add(1) as u16));
+|        }
+
+# A request refused by the limit gets the code of a lack of funds.
+mutant M-LIMIT-REFUSED-AS-FUNDS
+covers card.issuer
+file gym/card-year/src/ops/issuer.rs
+test nc-gym-card proof-compare limit_case_k1_holds_of_the_program_a_user_runs
+find
+|return response::DECLINED_LIMIT;
+replace
+|return response::DECLINED_FUNDS;
+
+# A limit of 65,536 is accepted, and the field of 16 bits holds 0.
+mutant M-LIMIT-SIXTEEN-BITS
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare limit_case_k28_holds_of_the_program_a_user_runs
+find
+|REQUEST_LIMITS.contains(&rec.primary_value)
+replace
+|(*REQUEST_LIMITS.start()..=65_536).contains(&rec.primary_value)
+
+# A limit of 0 is accepted.
+mutant M-LIMIT-ZERO
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare limit_case_k28_holds_of_the_program_a_user_runs
+find
+|            || !(1..=MAX_AMOUNT).contains(&rec.primary_value)
+|            || rec.secondary_value != 0
+|        {
+|            return false;
+|        }
+|        let Some(kind) = RecordKind::from_code(rec.category_code, c.rules_version()) else {
+|            return false;
+|        };
+|        if kind == RecordKind::AccountOpen {
+|            let opening = AccountOpenPayload(&rec.payload);
+|            return c.account_of_auth(rec.domain_id).is_some()
+|                && (1..=MAX_CYCLE_DAY).contains(&opening.cycle_day())
+|                && opening.reserved_is_zero();
+|        }
+|        if kind == RecordKind::Payment {
+|            return self.accepts_payment(rec);
+|        }
+|        if kind == RecordKind::LimitSet {
+|            // Every limit is also an amount, so the test above refuses none.
+|            return c.account_of_auth(rec.domain_id).is_some() && REQUEST_LIMITS.contains(&rec.primary_value)
+replace
+|            || !(1..=MAX_AMOUNT).contains(&rec.primary_value) && !(rec.category_code == RecordKind::LimitSet.code() && rec.primary_value == 0)
+|            || rec.secondary_value != 0
+|        {
+|            return false;
+|        }
+|        let Some(kind) = RecordKind::from_code(rec.category_code, c.rules_version()) else {
+|            return false;
+|        };
+|        if kind == RecordKind::AccountOpen {
+|            let opening = AccountOpenPayload(&rec.payload);
+|            return c.account_of_auth(rec.domain_id).is_some()
+|                && (1..=MAX_CYCLE_DAY).contains(&opening.cycle_day())
+|                && opening.reserved_is_zero();
+|        }
+|        if kind == RecordKind::Payment {
+|            return self.accepts_payment(rec);
+|        }
+|        if kind == RecordKind::LimitSet {
+|            // Every limit is also an amount, so the test above refuses none.
+|            return c.account_of_auth(rec.domain_id).is_some() && (0..=*REQUEST_LIMITS.end()).contains(&rec.primary_value)
+
+# The payload of a `LIMIT_SET` is not looked at.
+mutant M-LIMIT-PAYLOAD
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare limit_case_k28_holds_of_the_program_a_user_runs
+find
+|REQUEST_LIMITS.contains(&rec.primary_value) && rec.payload == [0; 64]
+replace
+|REQUEST_LIMITS.contains(&rec.primary_value)
+
+# The kind of a `LIMIT_SET` is known at rules version 4.
+mutant M-LIMIT-KIND-AT-VERSION-4
+covers card.edge
+file gym/card-year/src/ops/edge.rs
+test nc-gym-card proof-compare limit_case_k29_holds_of_the_program_a_user_runs
+find
+|RecordKind::from_code(rec.category_code, c.rules_version())
+replace
+|RecordKind::from_code(rec.category_code, if c.rules_version() == 4 { 5 } else { c.rules_version() })
+
+# The operator counts in its own memory and writes the count into the slot. A count of 0 there tells it of a closed cycle. A run
+# without a stop is right; a process that resumes begins at 0 whatever the table holds.
+mutant M-LIMIT-MEMORY
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle
+silent nc-gym-card proof-compare the_limit_case_y1_without_a_stop_holds_of_the_program_a_user_runs
+find
+|        if auth.cycle_requests() >= auth.request_limit() {
+|            return REFUSED_BY_LIMIT;
+|        }
+|        auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1));
+replace
+|        static COUNTS: std::sync::Mutex<std::collections::BTreeMap<u32, u16>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+|        let mut counts = COUNTS.lock().unwrap();
+|        let count = counts.entry(account).or_insert(0);
+|        if auth.cycle_requests() == 0 {
+|            *count = 0;
+|        }
+|        if *count >= auth.request_limit() {
+|            return REFUSED_BY_LIMIT;
+|        }
+|        *count += 1;
+|        auth.set_cycle_requests(*count);
+
+# The count goes into the LEDGER slot of the account as well, at a byte that version 5 reserves nothing for.
+mutant M-LIMIT-LEDGER-TOO
+covers card.limit
+file gym/card-year/src/ops/limit.rs
+test nc-gym-card lib proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other
+find
+|        auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1));
+replace
+|        auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1));
+|        // SAFETY: as many slots behind the AUTH slot as there are accounts stands the LEDGER slot, aligned like it.
+|        unsafe { slot.as_ptr().add(self.constants.accounts() as usize).cast::<u16>().add(20).write(auth.cycle_requests()) };
+
+# `card.issuer` reads the scratch byte of `card.limit` at version 4 too, where no operator writes it.
+mutant M-LIMIT-ISSUER-AT-VERSION-4
+covers card.issuer
+file gym/card-year/src/ops/issuer.rs
+test nc-gym-card proof-compare limit_case_k29_holds_of_the_program_a_user_runs
+find
+|if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+replace
+|if rules_version >= 4 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {
+
+# The chain is built for the version the manifest names, whatever version the life was told to apply.
+mutant M-LIMIT-CHAIN-OF-THE-MANIFEST
+covers applied-version
+file gym/card-year/src/run/assemble.rs
+test nc-gym-card change the_assembled_chain_has_three_operators_for_version_4_and_four_for_version_5
+find
+|chain(&constants), options, base
+replace
+|chain(&super::run_constants(manifest)?), options, base
+
 # A stream is generated before the memory and the threads of the run are known to be there.
 mutant M-RUN-LIMITS
 covers run-memory-and-threads

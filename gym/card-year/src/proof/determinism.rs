@@ -32,11 +32,11 @@ pub struct ProcessRun {
 }
 
 /// The streams run in two processes at a scale (PROOF-239 to PROOF-241, PROOF-617, PROOF-1092, PROOF-1229).
-// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617, NC-GYM-CARD-PROOF-1092, NC-GYM-CARD-PROOF-1229
+// @spec NC-GYM-CARD-PROOF-239, NC-GYM-CARD-PROOF-240, NC-GYM-CARD-PROOF-241, NC-GYM-CARD-PROOF-617, NC-GYM-CARD-PROOF-1092, NC-GYM-CARD-PROOF-1229, NC-GYM-CARD-PROOF-1269
 pub fn streams(scale: Scale) -> Vec<&'static str> {
     let mut streams = vec!["short", "hostile-short", "payments"];
     if scale >= Scale::Release {
-        streams.extend(["golden", "fees", "expiry"]);
+        streams.extend(["golden", "fees", "expiry", "limits"]);
     }
     if scale >= Scale::Long {
         streams.push("slice");

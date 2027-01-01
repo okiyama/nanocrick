@@ -46,6 +46,8 @@ pub struct ScaleConstants {
     pub year_kills: u32,
     /// Seeded schedules over `expiry` (PROOF-1227).
     pub expiry_kill_seeds: u32,
+    /// Seeded schedules over `limits` (PROOF-1267).
+    pub limits_kill_seeds: u32,
     /// Step between the lengths at which a header write is torn (§3; PROOF-155, PROOF-156).
     pub header_tear_step: u32,
     /// Subsets of unsynced writes per power cut (§3).
@@ -62,6 +64,7 @@ pub const fn constants(scale: Scale) -> ScaleConstants {
         hostile_payments_kill_seeds: 1,
         year_kills: 0,
         expiry_kill_seeds: 0,
+        limits_kill_seeds: 0,
         header_tear_step: 8,
         power_subsets: 3,
     };
@@ -70,6 +73,7 @@ pub const fn constants(scale: Scale) -> ScaleConstants {
         payments_kill_seeds: 5,
         hostile_payments_kill_seeds: 5,
         expiry_kill_seeds: 3,
+        limits_kill_seeds: 3,
         header_tear_step: 1,
         power_subsets: 8,
         ..fast
