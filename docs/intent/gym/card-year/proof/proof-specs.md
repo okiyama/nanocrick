@@ -1218,11 +1218,11 @@ A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are 
 ### Topology
 
 - [x] **NC-GYM-CARD-PROOF-1253** — Where the rules version of the manifest is 5 or higher, when a life of a kill schedule is planned, its partition shall be entry `d4 mod 8`, counted from 0, of `4`, `3,1`, `2,2`, `1,3`, `2,1,1`, `1,2,1`, `1,1,2`, `1,1,1,1`.
-- [ ] **NC-GYM-CARD-PROOF-1254** — Where the rules version of the manifest is 5 or higher, the full topology matrix shall run every combination of the eight partitions of NC-GYM-CARD-PROOF-1253, batch size 1, 7, 4096, ring capacity 1, 2, 1024 and ownership verification on and off, with the explicit ring capacity 1024 alone for the partition `4`: 132 cells per stream.
-- [ ] **NC-GYM-CARD-PROOF-1255** — Where the scale is `fast` and the rules version of the manifest is 5 or higher, `card-year attack matrix` shall run 25 cells per stream: the eight partitions of NC-GYM-CARD-PROOF-1253 at the default batch size and ring capacity without verification, the partition `4` at those defaults with verification, and for each of the partitions `3,1` and `1,1,1,1` every combination of batch size 1 or 4096, ring capacity 1 or 1024 and verification on or off.
-- [ ] **NC-GYM-CARD-PROOF-1256** — If `card-year attack matrix` ran, for a stream of rules version 5 or higher, other than 132 cells in the full matrix or other than 25 in the `fast` one, then the suite shall fail.
-- [ ] **NC-GYM-CARD-PROOF-1257** — When a matrix cell or a process of the matrix over a stream of rules version 5 or higher completes, `card-year attack matrix` shall fail unless its outputs and, apart from the life number, its `epoch` lines equal those of a separate run with the partition `4` and default settings, which does not count as a cell.
-- [ ] **NC-GYM-CARD-PROOF-1258** — When `card-year attack matrix` runs over a stream of rules version 5 or higher, it shall also run the partitions `4`, `3,1` and `1,1,1,1` as `card-year run` processes over real files and compare them with the same expected outputs.
+- [x] **NC-GYM-CARD-PROOF-1254** — Where the rules version of the manifest is 5 or higher, the full topology matrix shall run every combination of the eight partitions of NC-GYM-CARD-PROOF-1253, batch size 1, 7, 4096, ring capacity 1, 2, 1024 and ownership verification on and off, with the explicit ring capacity 1024 alone for the partition `4`: 132 cells per stream.
+- [x] **NC-GYM-CARD-PROOF-1255** — Where the scale is `fast` and the rules version of the manifest is 5 or higher, `card-year attack matrix` shall run 25 cells per stream: the eight partitions of NC-GYM-CARD-PROOF-1253 at the default batch size and ring capacity without verification, the partition `4` at those defaults with verification, and for each of the partitions `3,1` and `1,1,1,1` every combination of batch size 1 or 4096, ring capacity 1 or 1024 and verification on or off.
+- [x] **NC-GYM-CARD-PROOF-1256** — If `card-year attack matrix` ran, for a stream of rules version 5 or higher, other than 132 cells in the full matrix or other than 25 in the `fast` one, then the suite shall fail.
+- [x] **NC-GYM-CARD-PROOF-1257** — When a matrix cell or a process of the matrix over a stream of rules version 5 or higher completes, `card-year attack matrix` shall fail unless its outputs and, apart from the life number, its `epoch` lines equal those of a separate run with the partition `4` and default settings, which does not count as a cell.
+- [x] **NC-GYM-CARD-PROOF-1258** — When `card-year attack matrix` runs over a stream of rules version 5 or higher, it shall also run the partitions `4`, `3,1` and `1,1,1,1` as `card-year run` processes over real files and compare them with the same expected outputs.
 
 ### Fixtures and suites
 
@@ -1235,8 +1235,8 @@ A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are 
 - [x] **NC-GYM-CARD-PROOF-1265** — Where the scale is `release` or `long`, `card-year attack oracle` shall also compare every barrier of each fixture of NC-GYM-CARD-PROOF-1261.
 - [x] **NC-GYM-CARD-PROOF-1266** — When `card-year attack invariants` runs, it shall evaluate the invariants at every barrier of `limits` and `hostile-limits`, at every scale, and where the scale is `release` or `long` also at every barrier of each fixture of NC-GYM-CARD-PROOF-1261.
 - [ ] **NC-GYM-CARD-PROOF-1267** — Where the scale is `release` or `long`, `card-year attack kills` shall also run `limits` under 3 seeds with 25 kills each.
-- [ ] **NC-GYM-CARD-PROOF-1268** — `card-year attack matrix` shall run over `limits` at every scale, and where the scale is `release` or `long` as the full matrix.
-- [ ] **NC-GYM-CARD-PROOF-1269** — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `limits`.
+- [x] **NC-GYM-CARD-PROOF-1268** — `card-year attack matrix` shall run over `limits` at every scale, and where the scale is `release` or `long` as the full matrix.
+- [x] **NC-GYM-CARD-PROOF-1269** — Where the scale is `release` or `long`, `card-year attack determinism` shall require equal digests and equal epoch lines, apart from the life number, from two processes that run `limits`.
 
 ### The invariants
 
@@ -1276,7 +1276,7 @@ A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are 
 - [ ] **NC-GYM-CARD-PROOF-1292** — When `card-year attack kills` has run a case over a stream of rules version 5, it shall print the counts that NC-GYM-CARD-PROOF-724 names for rules version 5 on lines of their own, marked `rules version 5:`, and count no kill over that stream on the lines of another rules version.
 - [ ] **NC-GYM-CARD-PROOF-1293** — When the kill run of NC-GYM-CARD-PROOF-1291 has finished, the suite shall fail unless the sinks and the last barrier of the killed run equal those of the oracle and AUTH slot 1 holds there `request_limit` 2, `cycle_requests` 1 and `limit_next` 7.
 - [ ] **NC-GYM-CARD-PROOF-1295** — When the checks of NC-GYM-CARD-PROOF-1293 are given, one at a time, a last table with `cycle_requests` 2, one with `limit_next` 6, and a killed run whose egress differs in one byte from the oracle's, a test shall require that they fail for each.
-- [ ] **NC-GYM-CARD-PROOF-1297** — When a run of `limits` that `card-year attack matrix` or `card-year attack determinism` compares ends with an export in which one AUTH slot has another `cycle_requests`, a test shall require, for each of the two suites, that the comparison fails.
+- [x] **NC-GYM-CARD-PROOF-1297** — When a run of `limits` that `card-year attack matrix` or `card-year attack determinism` compares ends with an export in which one AUTH slot has another `cycle_requests`, a test shall require, for each of the two suites, that the comparison fails.
 
 ### The comparison of changed runs
 
