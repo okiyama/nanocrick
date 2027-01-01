@@ -2,8 +2,8 @@
 """Lines of other versions held against the right tables of the worked examples of version 13, with version 13 on the joined model A
 (approval-kinds/kinds_joined.py, which gives every stated value).  The predicates are those of old_lines_v12.py, old_lines_v17.py and
 old_lines_v20.py beside this file: each speaks of a line that was there before the version of its script and that the text keeps for 13 and
-later, or ends.  They are tried here at versions 13, 17 and 20 on every record and every step of the 82 examples of version 13, J1 to J3 with
-them where they run at that version.  Lines of versions 1 to 7 have their own test at version 13, approval-kinds/kinds_lines.py.
+later, or ends.  They are tried here at versions 13, 17 and 20 on every record and every step of the 82 examples of version 13.
+Lines of versions 1 to 7 have their own test at version 13, approval-kinds/kinds_lines.py.
 
 python3 old_lines_v13.py TREE    (TREE: a checkout of the line)
 
