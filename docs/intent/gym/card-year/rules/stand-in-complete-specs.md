@@ -152,7 +152,7 @@ Design: `stand-in-complete-design.md`. Worked examples: `stand-in-complete-examp
 | `LIFE-152` | `STANDIN-116` |
 | `STANDIN-003` | `STANDIN-092`, `STANDIN-094` |
 | `STANDIN-004` | `STANDIN-093`, `STANDIN-095` |
-| `PAYOUT-021` | `STANDIN-105` |
+| `OFFER-020` | `STANDIN-105` |
 | `TOKEN-023` | `STANDIN-113` |
 | `TOKEN-060` | `STANDIN-117` |
 | `TOKEN-043` | `STANDIN-118` |

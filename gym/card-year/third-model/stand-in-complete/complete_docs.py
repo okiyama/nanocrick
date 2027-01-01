@@ -21,6 +21,7 @@ from standin_docs import ROOT, documents, planted, told
 OWN = {'RULES-STANDIN': (92, 179), 'ENGINE-OPS': (351, 367), 'ENGINE-TICK': (221, 224), 'ENGINE-SETTLE': (261, 266), 'ENGINE-RUN': (441, 449),
        'WORLD': (1421, 1485), 'PROOF': (2191, 2233)}
 TO_16 = r'(?:`R`|rules version(?: of the manifest)?) is (?:\d+ to 16|16 or lower)\b'      # how an older line ends below version 17
+AT_16 = TO_16 + r'|`R` is 16(?:,| and `OFFERS`)'                                       # or holds at 16 and at no later one
 TABLES = ((None, 'NC-GYM-CARD-RULES-', '| Line | Its counterpart where `R` is 17 or higher |'), ('engine/engine-specs.md', '', '| Line | Its counterpart where `R` is 17 or higher |'),
           ('world/world-specs.md', '', '| Line | Its counterpart at rules version 17 |'))
 LINE = r'^- \[(.)\] \*\*NC-GYM-CARD-([A-Z]+(?:-[A-Z]+)?-\d+)\*\* — (.*)$'
@@ -50,7 +51,7 @@ def lines(docs):
         if i in new and (len(re.findall(r'\bshall\b', text)) != 1 or re.search(r'\b(should|may|might)\b', text) or mark != ' '):
             err.append(('form', i))
     for f in (S_, R_, X_):
-        err += [('version', f, m) for m in re.findall(r'`R` is 17(?! or higher| to 19)[^.;]{0,30}', docs[f]) if 'every run parameter that' not in m]   # STANDIN-096
+        err += [('version', f, m) for m in re.findall(r'`R` is 17(?! or higher| to 19| and `LEDGER.opening_day`)[^.;]{0,30}', docs[f]) if 'every run parameter that' not in m]   # STANDIN-096
     err += [('a network is named', f, m) for f, t in specs.items() for m in re.findall(r'(?i)mastercard|\bvisa\b|discover card|american express', t)]
     err += [('left open', f, m) for f, t in docs.items() if '-complete' in f or f.count('/') == 1 and 'stand-in' not in f for m in re.findall(r'@\w+@', t)]
     text = {i: t for _, _, i, t in every}
@@ -63,11 +64,11 @@ def lines(docs):
             err += [('no such older line', i) for i in left if i not in text or i in new]
             err += [('no counterpart', row)] * (not right) + [('counterpart not of version 17', i) for i in right if i not in new]
             if f != 'world/world-specs.md':                 # the lines of the world leaf name versions one by one
-                err += [('replaced and does not end below 17', i) for i in left if not re.search(TO_16, text.get(i, ''))]
+                err += [('replaced and does not end below 17', i) for i in left if not re.search(AT_16, text.get(i, ''))]
     head = re.search(r'`NC-GYM-CARD-PROOF-(\d+)` to `NC-GYM-CARD-PROOF-(\d+)` and `NC-GYM-CARD-PROOF-(\d+)` end at version 16', docs['proof/proof-specs.md'])
     ended |= {'PROOF-%d' % n for n in (*range(int(head[1]), int(head[2]) + 1), int(head[3]))}
     bounded = {i for i, t in text.items() if i not in new and re.search(TO_16, t)}
-    err += [('bounded and in no table', i) for i in sorted(bounded - ended)] + [('in a table and not bounded', i) for i in sorted(ended - bounded) if not i.startswith('WORLD')]
+    err += [('bounded and in no table', i) for i in sorted(bounded - ended)] + [('in a table and not bounded', i) for i in sorted(ended - bounded) if not i.startswith('WORLD') and not re.search(AT_16, text.get(i, ''))]
     print(len(every), 'lines,', len(new), 'of version 17;', len(ended), 'older lines end below it')
     return err
 
