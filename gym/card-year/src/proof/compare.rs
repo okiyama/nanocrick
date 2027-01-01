@@ -777,7 +777,7 @@ pub fn cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
 pub fn payment_fixture_cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
     let case = |id: String, fixture: &str, seed| OracleCase { id, fixture: fixture.to_owned(), seed, epochs: EpochSelection::All };
     let whole = |name: &str| case(name.to_owned(), name, None);
-    let of_every_scale = ["payments", "hostile-payments", "fees", "hostile-fees", "expiry", "hostile-expiry"];
+    let of_every_scale = ["payments", "hostile-payments", "fees", "hostile-fees", "expiry", "hostile-expiry", "limits", "hostile-limits"];
     let mut cases: Vec<OracleCase> = of_every_scale.map(whole).into();
     if scale != Scale::Fast {
         cases.extend(hostile_kinds.iter().map(|name| whole(name)));

@@ -76,7 +76,7 @@ impl EdgeStream {
     }
     /// The same records with this term of a hold, in days, in a run of rules version 4 where the version is lower.
     pub fn with_hold_days(&self, hold_days: u32) -> EdgeStream {
-        EdgeStream { rules_version: 4, hold_days, ..self.clone() }
+        EdgeStream { rules_version: self.rules_version.max(4), hold_days, ..self.clone() }
     }
     /// The run constants with this run tag.
     pub fn constants(&self, run_tag: u64) -> Result<RunConstants, ProofError> {
@@ -94,10 +94,14 @@ impl EdgeStream {
         let late_fees = LateFeeParams { late_fee_first: self.late_fees[0], late_fee_repeat: self.late_fees[1] };
         // The share belongs to a generator, and none made this stream.
         let holds = HoldParams { hold_days: self.hold_days, uncleared_permille: 0 };
+        // One arm for each version and none for the rest: a version with parameters of its own must not get the default ones.
         let rules = match Rules::of(self.rules_version) {
+            Rules::V1 => Rules::V1,
+            Rules::V2(payments) => Rules::V2(payments),
             Rules::V3(payments, _) => Rules::V3(payments, late_fees),
             Rules::V4(payments, ..) => Rules::V4(payments, late_fees, holds),
-            other => other,
+            Rules::V5(payments, _, _, limits) => Rules::V5(payments, late_fees, holds, limits),
+            Rules::Unknown(version) => Rules::Unknown(version),
         };
         let mut params = WorldParams {
             rules,
@@ -959,6 +963,7 @@ impl EdgeCase {
         let of_version_4 = expiry::expiry_cases().into_iter().map(EdgeCase::Expiry);
         let of_version_4 = of_version_4.chain([EdgeCase::WithoutExpiry(L1_WITHOUT_EXPIRY), EdgeCase::WithoutExpiry(F0_WITHOUT_EXPIRY)]);
         let of_version_5 = limit::limit_cases().into_iter().map(EdgeCase::Limit);
+        let of_version_5 = of_version_5.chain([EdgeCase::WithoutLimit(EXPIRY_WITHOUT_LIMIT), EdgeCase::WithoutLimit(L1_WITHOUT_LIMIT)]);
         let rejected = rejected_cases().into_iter().map(EdgeCase::Rejected);
         payments.chain(rejected).chain(further).chain(of_version_3).chain(of_version_4).chain(of_version_5).collect()
     }

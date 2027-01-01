@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 /// The streams of §3 that have a name of their own. `hostile-<kind>` and
 /// `hostile-payments-<kind>` and `hostile-limits-<kind>` are one name per mutation kind.
-pub const NAMES: [&str; 14] = [
+pub const NAMES: [&str; 16] = [
     "golden",
     "hostile",
     "short",
@@ -28,6 +28,8 @@ pub const NAMES: [&str; 14] = [
     "expiry",
     "hostile-expiry",
     LATE_CLEARINGS,
+    "limits",
+    "hostile-limits",
 ];
 
 /// The fixture of the one mutation kind that only rules version 4 has.
@@ -153,18 +155,31 @@ pub fn expiry_over(expiry: &WorldParams, name: &str) -> Option<Fixture> {
     Some(Fixture { name: name.to_owned(), params: expiry.clone(), mutations })
 }
 
+/// The mutation kinds that only rules version 5 has, in table order.
+fn kinds_of_five_alone() -> impl Iterator<Item = &'static str> {
+    mutation_kinds(5).iter().copied().filter(|k| !mutation_kinds(4).contains(k))
+}
+
 /// The fixture of a rules version 5 name over the given set in the place of `WorldParams::limits()`; `None` for any other
 /// name.
 // @spec NC-GYM-CARD-PROOF-1259, NC-GYM-CARD-PROOF-1260, NC-GYM-CARD-PROOF-1261
 pub fn limits_over(limits: &WorldParams, name: &str) -> Option<Fixture> {
-    let _ = (limits, name);
-    None
+    let kinds = match name {
+        "limits" => vec![],
+        "hostile-limits" => mutation_kinds(5).iter().map(|k| (k.to_string(), 1)).collect(),
+        _ => {
+            let kind = name.strip_prefix("hostile-limits-")?;
+            vec![(kinds_of_five_alone().find(|k| *k == kind)?.to_owned(), 3)]
+        }
+    };
+    let mutations = (!kinds.is_empty()).then_some(MutationRequest { seed: 1, kinds });
+    Some(Fixture { name: name.to_owned(), params: limits.clone(), mutations })
 }
 
 /// The names `hostile-limits-<kind>`, one for each kind that exists only for rules version 5, in table order.
 // @spec NC-GYM-CARD-PROOF-1261
 pub fn hostile_limits_kinds() -> Vec<String> {
-    vec![]
+    kinds_of_five_alone().map(|k| format!("hostile-limits-{k}")).collect()
 }
 
 /// The names `hostile-payments-<kind>`, one for each kind that exists only for rules version 2, in table order.
