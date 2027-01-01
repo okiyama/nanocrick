@@ -939,6 +939,7 @@ fn life_args(dir: &Path, life: Option<u64>, plan: &Plan) -> LifeArgs {
         check_invariants: false,
         keep_images: None,
         raw: false,
+        life_record: None,
     }
 }
 

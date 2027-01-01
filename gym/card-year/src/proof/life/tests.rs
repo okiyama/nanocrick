@@ -22,6 +22,7 @@ fn args(dir: &Path) -> LifeArgs {
         check_invariants: false,
         keep_images: None,
         raw: false,
+        life_record: None,
     }
 }
 
@@ -112,6 +113,7 @@ fn the_arguments_of_a_life_are_read_back_as_they_were_written() {
         check_invariants: true,
         keep_images: Some(EpochSelection::Ids(vec![1, 15])),
         raw: true,
+        life_record: Some("k/life-3.txt".into()),
         ..args(Path::new("k/killed"))
     };
     for life in [args(Path::new("d")), full] {

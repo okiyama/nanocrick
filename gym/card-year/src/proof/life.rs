@@ -44,6 +44,8 @@ pub struct LifeArgs {
     pub keep_images: Option<EpochSelection>,
     /// `--raw`: `assemble` with the probe and nothing else (§2, §10).
     pub raw: bool,
+    /// `--life-record`: the file in which the life writes down what it applied and read (§9.7).
+    pub life_record: Option<PathBuf>,
 }
 
 impl LifeArgs {
@@ -61,6 +63,7 @@ impl LifeArgs {
         flag("--stop-at-epoch", self.stop_at_epoch.map(|n| n.to_string()));
         flag("--apply-rules", self.apply_rules.map(|n| n.to_string()));
         flag("--keep-images", self.keep_images.as_ref().map(selection_text));
+        flag("--life-record", self.life_record.as_ref().map(|p| p.to_string_lossy().into_owned()));
         args.extend([(self.unchecked_change, "--unchecked-change"), (self.check_invariants, "--check-invariants"), (self.raw, "--raw")].iter().filter(|f| f.0).map(|f| f.1.to_owned()));
         args
     }
@@ -72,7 +75,7 @@ impl LifeArgs {
         while let Some(name) = args.next() {
             let value = match name.as_str() {
                 "--check-invariants" | "--raw" | "--unchecked-change" => "",
-                "--plan" | "--life" | "--evidence" | "--pause-at" | "--stop-at-epoch" | "--apply-rules" | "--keep-images" => {
+                "--plan" | "--life" | "--evidence" | "--pause-at" | "--stop-at-epoch" | "--apply-rules" | "--keep-images" | "--life-record" => {
                     args.next().ok_or_else(|| ProofError::usage(format!("life: {name} needs a value")))?
                 }
                 _ => return Err(ProofError::usage(format!("life: unknown argument {name:?}"))),
@@ -96,6 +99,7 @@ impl LifeArgs {
             check_invariants: given.contains_key("--check-invariants"),
             keep_images: given.get("--keep-images").map(|v| selection(v)).transpose()?,
             raw: given.contains_key("--raw"),
+            life_record: given.get("--life-record").map(PathBuf::from),
         })
     }
     /// The process to start.

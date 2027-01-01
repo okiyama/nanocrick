@@ -628,6 +628,7 @@ impl Parent<'_> {
             check_invariants: false,
             keep_images: None,
             raw: false,
+            life_record: None,
         };
         let (ended, stderr) = run_life(&mut self.subject.command(&life), &life.dir, self.limit)?;
         if ended != Ended::Exit(0) {
@@ -678,6 +679,7 @@ impl Parent<'_> {
             check_invariants: self.spec.check_invariants,
             keep_images: None,
             raw: false,
+            life_record: None,
         };
         let (ended, stderr) = run_life(&mut self.subject.command(&life), &life.dir, self.limit)?;
         add_checks(&mut self.checked, &stderr);

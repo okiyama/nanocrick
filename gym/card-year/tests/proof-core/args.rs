@@ -440,6 +440,7 @@ fn the_flags_of_attack_and_life_are_read_into_their_fields() {
         check_invariants: true,
         keep_images: None,
         raw: false,
+        life_record: None,
     };
     assert_parses(&format!("life {}", life.to_args().join(" ")), Command::Life(life));
 }

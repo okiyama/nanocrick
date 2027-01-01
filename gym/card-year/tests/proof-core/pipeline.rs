@@ -343,6 +343,7 @@ fn a_life_runs_while_another_process_holds_the_command_lock() {
         check_invariants: false,
         keep_images: None,
         raw: false,
+        life_record: None,
     };
     let e = finish(Command::new(EXE).arg("life").args(life.to_args()));
     assert_eq!(e.code, Some(0), "{e:?}");

@@ -1288,6 +1288,7 @@ fn a_directory_is_prepared_by_a_life_that_stops_at_the_epoch_and_kills_nothing()
         check_invariants: false,
         keep_images: None,
         raw: false,
+        life_record: None,
     };
     assert_eq!(args, want);
 }

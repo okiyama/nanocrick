@@ -279,6 +279,7 @@ pub fn life_args(dir: &Path, raw: bool, pause_at: Option<u64>, kill: Option<Kill
         check_invariants: false,
         keep_images: None,
         raw,
+        life_record: None,
     }
 }
 

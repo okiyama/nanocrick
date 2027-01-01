@@ -279,6 +279,7 @@ impl Native {
             check_invariants: false,
             keep_images: None,
             raw: false,
+            life_record: None,
         };
         let output = life.command(&self.binary).output().map_err(|e| io(&self.binary, e))?;
         let survivor = newest(&dir)?.map(|(_, image)| image.header.epoch_id);

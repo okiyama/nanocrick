@@ -77,6 +77,7 @@ fn life(dir: &Path, apply_rules: Option<u32>, stop_at_epoch: Option<u64>) -> Lif
         check_invariants: false,
         keep_images: None,
         raw: false,
+        life_record: None,
     }
 }
 
