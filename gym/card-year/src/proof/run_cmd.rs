@@ -287,7 +287,7 @@ pub fn run_directory(dir: &Path, options: &Options, probe: ProbeOptions) -> Resu
 
 /// Steps 2 to 4 of §2.2 with the manifest that `check_inputs` returned: the guard, `start` with the probe, the checks.
 /// `card-year run` and [`run_directory`] share it.
-// @spec NC-GYM-CARD-PROOF-015, NC-GYM-CARD-PROOF-049, NC-GYM-CARD-PROOF-054, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-425, NC-GYM-CARD-PROOF-426
+// @spec NC-GYM-CARD-PROOF-015, NC-GYM-CARD-PROOF-049, NC-GYM-CARD-PROOF-054, NC-GYM-CARD-PROOF-193, NC-GYM-CARD-PROOF-194, NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-425, NC-GYM-CARD-PROOF-426, NC-GYM-CARD-PROOF-684
 fn run_stream(dir: &Path, manifest: &Manifest, begun: &Begun, options: &Options, probe: ProbeOptions) -> Result<Finished, ProofError> {
     guard_images(dir)?;
     let (barriers, prediction) = barriers(dir, manifest)?;
@@ -326,7 +326,13 @@ fn run_stream(dir: &Path, manifest: &Manifest, begun: &Begun, options: &Options,
     let all = barriers.len() as u64;
     let checked = check_invariants.then_some(observed.checked.len() as u64);
     if let Some(n) = checked.filter(|n| *n < all) {
-        let why = not_followed(manifest.rules_version()).unwrap_or_else(|| "an earlier run committed the others".into());
+        let applied = change::applied_version(manifest.rules_version(), options)?;
+        let last = barriers.last().map_or(0, |barrier| barrier.epoch_id);
+        let why = not_followed(applied).unwrap_or_else(|| match options.stop_at_epoch.filter(|stop| *stop < last) {
+            Some(stop) if resume.resumed => format!("the run was told to stop at epoch {stop}, and an earlier run committed the epochs up to {}", resume.epoch),
+            Some(stop) => format!("the run was told to stop at epoch {stop}"),
+            None => "an earlier run committed the others".into(),
+        });
         unavailable.push(format!("invariants were asked for at {all} epochs and checked at {n}; {why}"));
     }
     let kept = selected.map(|ids| (kept_images(dir, &ids), ids.len() as u64));

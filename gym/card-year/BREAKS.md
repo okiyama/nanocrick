@@ -2346,6 +2346,23 @@ that command and a line it printed; where none does, the reproduction says so.
   the checker follows the versions 3 and 4
 - Guard: none at version 5
 
+## B-110 A first part told to stop at an epoch says that the checker does not know its rules version
+
+- Class: harness
+- Status: fixed in `gym/card-year/src/proof/run_cmd.rs`
+- Claim: `run` names what it could not do of what it was asked, and why (NC-GYM-CARD-PROOF-195, NC-GYM-CARD-PROOF-684)
+- Found by: an inspector's run of the set `limits` by hand, seed `4341524459454152`
+- Reproduce: `card-year generate --world limits --dir l`;
+  `card-year run --dir l --apply-rules 4 --stop-at-epoch 200 --check-invariants`
+- What happened: expected, the line `not done` gives the stop as the reason why 200 of 367 epochs were checked. Observed at
+  `262e81e3`, it said that the checker follows the rules versions 1 to 4 alone, after the checker had judged all 200 epochs
+  at version 4
+- Root cause: `run` asked whether the checker follows the version of the manifest, while the life judged by the version it
+  applies. Under `--stop-at-epoch` alone the reason was wrong as well: an earlier run that there was not
+- Fix: the reason is asked for by the applied version, and names the stop and what an earlier run had committed
+- Guard: `a_first_part_that_checks_the_invariants_gives_the_stop_as_the_reason_for_the_epochs_it_left` of
+  `gym/card-year/tests/proof-core/change.rs`
+
 ## Surviving mutants
 
 None of the suite's mutants survives. The run of `card-year attack mutants` at `8bbba11`, over the mutants of both rules
