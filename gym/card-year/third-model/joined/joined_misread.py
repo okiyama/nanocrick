@@ -22,7 +22,7 @@ import joined_streams
 HERE = os.path.dirname(os.path.abspath(__file__))
 ACCOUNT = 'self.auth(led.o // 64 - self.L0)'
 SURPLUS = 'min(in_cycle - T_new, x - max(0, q.posted - in_cycle - (T - T_new)))'
-U_OF_A_DAY = '            u = 0 if self.S == (d + 1) * DAY_NS else self.fresh_money[a]\n            owed = led.posted_balance if'
+U_OF_A_DAY = '            u = 0 if self.S == (d + 1) * DAY_NS else self.fresh_money[a]\n            late = []'
 REST = 'rest = 0 if s.legs & FINAL else'
 GIVES_BACK = 'for s in every:\n                if s.presentation & MARK:'
 LIMITED = 'f.limited = asked and not f.late and claimed'
@@ -55,27 +55,28 @@ A = [  # name, version, sentence, (old, new) ...
     ('a repeat in time after the change is not seen by the network', 6, 'SWITCH-063', ('                s.network_next = max(s.network_next, n + 1)\n            return', '                s.network_next = max(s.network_next, n + 1) if f.late else s.network_next\n            return')),
     ('only an effective TICK levels the changed year', 6, 'SWITCH-064', ('if first_after_change: ', 'if first_after_change and w.last_settle_ns == S: ')),
     ('only open accounts are levelled', 6, 'SWITCH-064', ('                self.auth(a).network_next = self.auth(a).window_next', '                self.auth(a).network_next = self.auth(a).window_next if self.auth(a).status else self.auth(a).network_next')),
-    ('money of a late step is owed from the first day it closes', 8, 'INTEREST-020', (U_OF_A_DAY, '            u = 0\n            owed = led.posted_balance if')),
-    ('money of a step at midnight is owed from the next day', 8, 'INTEREST-020', (U_OF_A_DAY, '            u = self.fresh_money[a]\n            owed = led.posted_balance if')),
+    ('money of a late step is owed from the first day it closes', 8, 'INTEREST-020', (U_OF_A_DAY, '            u = 0\n            late = []')),
+    ('money of a step at midnight is owed from the next day', 8, 'INTEREST-020', (U_OF_A_DAY, '            u = self.fresh_money[a]\n            late = []')),
     ('what refunds gave back of the step stays out twice', 9, 'REFUND-086', ('min(x, s.last_cycle_posted - h) if self.R >= 9 else x', 'x')),
     ('the refund comes off the money of the step first', 9, 'REFUND-086', ('min(x, s.last_cycle_posted - h) if self.R >= 9 else x', 'max(0, x - h) if self.R >= 9 else x')),
-    ('a free cycle does not see refunds', 9, 'REFUND-085', ('led.cycle_purchases - sum(r.new_part for r in self.credited(a, led.cycles_closed))', 'led.cycle_purchases')),
-    ('a free cycle sees the whole of each refund', 9, 'REFUND-085', ('else led.cycle_purchases - sum(r.new_part', 'else led.cycle_purchases - sum(r.refund_amount')),
+    ('a free cycle does not see refunds', 9, 'REFUND-085', 
+     ('led.cycle_purchases - sum(r.new_part for r in self.credited(a, led.cycles_closed) + [r for r in late if r.credited_cycle == led.cycles_closed])', 'led.cycle_purchases')),
+    ('a free cycle sees the whole of each refund', 9, 'REFUND-085', ('sum(r.new_part for r in self.credited(a, led.cycles_closed) +', 'sum(r.refund_amount for r in self.credited(a, led.cycles_closed) +')),
     ('a refund takes the money of the running cycle first', 9, 'REFUND-039', (SURPLUS, 'min(in_cycle - T_new, x)')),
     ('the older money of a purchase can be refunded twice', 9, 'REFUND-039', (SURPLUS, 'min(in_cycle - T_new, x - (q.posted - in_cycle))')),
     ('no-approval counts as not posted', 9, 'REFUND-041', ('NOT_POSTED if q.posted == 0', 'NOT_POSTED if q.posted == 0 or q.flags & NO_APPROVAL')),
     ('a refund of all that was posted is too much', 9, 'REFUND-042', ('if q.posted < T + x', 'if q.posted <= T + x')),
     ('after-test looks at the day of the step', 9, 'REFUND-044', ('.due_day < self.first', '.due_day < self.last')),
-    ('a refund does not lower what must be paid', 9, 'REFUND-046', ('min(z.minimum_due, max(0, z.new_balance - self.old_parts(a, c))) if self.R >= 9 else z.minimum_due', 'z.minimum_due')),
-    ('the late fee is bounded by the minimum of the statement', 9, 'REFUND-048', ('min(asked, self.LATE_FEE_REPEAT', 'min(z.minimum_due, self.LATE_FEE_REPEAT')),
-    ('the full balance is that of the statement', 9, 'REFUND-088', ('left = max(0, z.new_balance - self.old_parts(a, c))', 'left = z.new_balance')),
-    ('interest from the cut on is on the whole statement', 9, 'REFUND-089', ('(left - led.cycle_payments) *', '(z.new_balance - led.cycle_payments) *')),
+    ('a refund does not lower what must be paid', 9, 'REFUND-046', ('min(z.minimum_due, max(0, z.new_balance - self.old_parts(a, c, True))) if self.R >= 9 else z.minimum_due', 'z.minimum_due')),
+    ('the late fee is bounded by the minimum of the statement', 9, 'REFUND-048', ('self.late_fee(a, c, asked)', 'self.late_fee(a, c, z.minimum_due)')),
+    ('the full balance is that of the statement', 9, 'REFUND-088', ('max(0, z.new_balance - self.old_parts(a, c)) - led.cycle_payments', 'z.new_balance - led.cycle_payments')),
+    ('interest from the cut on is on the whole statement', 9, 'REFUND-089', ('led.interest_sum += unpaid * (', 'led.interest_sum += (z.new_balance - led.cycle_payments) * (')),
     ('a refund comes off the purchases of the cycle', 9, 'REFUND-037', ('        r.state, r.credited_cycle, r.credited_day = 1', '        led.cycle_purchases -= r.new_part\n        r.state, r.credited_cycle, r.credited_day = 1')),
-    ('the day of a refund is the day of the step', 9, 'REFUND-036', ('(self.S - 1) // DAY_NS\n\n    def kept', 'self.S // DAY_NS\n\n    def kept')),
+    ('the day of a refund is the day of the step', 9, 'REFUND-036', ('1, c, (self.S - 1) // DAY_NS', '1, c, self.S // DAY_NS')),
     ('what was posted in an older cycle counts as of this one', 9, 'REFUND-031', ('(s.last_cycle_posted if s.last_cycle == c else 0)', 's.last_cycle_posted')),
     ('a charged cycle does not follow a missed one', 8, 'INTEREST-051', ('led.interest_sum, led.grace = 0, led.grace >> 1', 'led.interest_sum, led.grace = 0, 0')),
     ('the late fee is in the balance of its own day', 8, 'INTEREST-026', ("(8, TOP, 'day_addition'), (2, TOP, 'due_test')", "(2, TOP, 'due_test'), (8, TOP, 'day_addition')")),
-    ('the due day is not among the days from the cut', 8, 'INTEREST-032', ('(z.due_day + 1 - z.cut_day)', '(z.due_day - z.cut_day)')),
+    ('the due day is not among the days from the cut', 8, 'INTEREST-032', ('led.interest_sum += unpaid * (z.due_day + 1 - z.cut_day)', 'led.interest_sum += unpaid * (z.due_day - z.cut_day)')),
     ('the interest is not in the minimum payment', 8, 'INTEREST-054', ('if kept is None else kept) + i', 'if kept is None else kept)')),
     ('a purchase charged before its advice bears no interest', 8, 'INTEREST-031', ('            led.interest_sum += max(0, owed - u)',
      '            owed -= sum(q.posted for q in map(self.approval, [a] * self.N, range(self.N)) if q.flags & NO_APPROVAL and q.response == 6 and not q.legs & ADVISED)\n            led.interest_sum += max(0, owed - u)')),
@@ -121,15 +122,21 @@ A = [  # name, version, sentence, (old, new) ...
     ('an end settles nothing', 21, 'NUMBER-012', ('self.settles(r, r[64] == 1)', 'r[64] == 1 and self.settles(r, True)')),
     ('a number goes to its last account', 21, 'NUMBER-014', ('binds = binds and v not in self.bound', 'binds = bool(binds)')),
     ('a leg that names a slot is taken when its number is known', 21, 'NUMBER-019', ('if account is None or any(r[16:20]) or any(r[64:68])', 'if account is None or any(r[64:68])')),
+    ('a payout takes no account of held money', 15, 'PAY-192', ('led.confirmed_holds - self.held(a, d + 1))', 'led.confirmed_holds)')),
+    ('held money leaves room for a take-back', 15, 'PAY-192', ('led.confirmed_holds - self.held(a, self.first)', 'led.confirmed_holds')),
+    ('a refund leaves what is missing on the statement', 15, 'PAY-190', ('elif c and self.R >= 15:', 'elif False:')),
+    ('a take-back leaves what is missing on the statement', 15, 'PAY-191', ('if self.R >= 15 and c and c == led.cycles_closed and not r.marks', 'if False and not r.marks')),
+    ('a fee found by a return belongs to the statement before its own cycle', 15, 'PAY-188', ('sum(y.fee_charged for y in self.bounced if y.credited_cycle == i + 1) + (0 if late else super().fee(i))', 'super().fee(i)')),
+    ('a payment that came back earns a fee back', 15, 'PAY-189', ('return super().paid(i) - sum(y.amount for y in self.bounced if y.credited_cycle == i + 1)', 'return super().paid(i)')),
 ]
 B = [
     ('the first part ends every approval by the network', 7, 'LIFE-086', ('left = 0 if last_part else', 'left = 0 if last_part or answer == 6 and claimed else')),
     ('a reversal that waited for the advice ends the approval', 7, 'LIFE-119', ('left = 0 if last_part else', 'left = 0 if last_part or answer == 6 and undone and self.g(q, 48, 1) == 0 else')),
     ('the term of an approval by the network runs from the request', 6, 'STANDIN-061', ('since = self.now if state else since', 'since = self.g(q, 8, 4) if state == 1 and answer == 6 else self.now if state else since')),
     ('over-cleared is marked beside no-approval too', 7, 'LIFE-091', ('and over and not flags & 1', 'and over')),
-    ('a refund takes the money of the running cycle first', 9, 'REFUND-039', ('min(young, x - max(0, old))', 'min(young, x)')),
+    ('a refund takes the money of the running cycle first', 9, 'REFUND-039', ('min(young, max(0, min(x - calm, bold)) + max(0, x - old - bold))', 'min(young, x)')),
     ('what refunds gave back of the step stays out twice', 9, 'REFUND-086', ('min(x, self.g(q, 32, 4) - took[q]) if self.R >= 9 else x', 'x')),
-    ('a refund does not lower what must be paid', 9, 'REFUND-046', ('            least = min(least, balance)\n', '')),
+    ('a refund does not lower what must be paid', 9, 'REFUND-046', ('            least = min(least, max(0, balance - book.returned(c, None, True)))\n', '')),
     ('after-test looks at the day of the step', 9, 'REFUND-044', ('32, 4) < self.first', '32, 4) < self.end')),
     ('the network answers for a virtual card', 12, 'TOKEN-040', ('return 7 if cls == 3 else self.instead', 'return self.instead')),
     ('a late yes is not known to the issuer', 17, 'STANDIN-151', ('if answer == 12 or answer == 6 and', 'if answer == 6 and')),
@@ -158,7 +165,7 @@ def mark(m):
 
 
 SLOW = ['%s-examples.md' % p for p in ('disputes-refunds', 'front-of-path', 'card-numbers', 'stand-in-complete', 'tokens', 'year-change', 'entry-limits', 'stand-in',
-                                       'refunds-interest', 'approval-parts', 'approval-life', 'refunds', 'interest', 'mid-year-rule', 'approval-kinds', 'disputes')]
+                                       'refunds-interest', 'approval-parts', 'approval-life', 'refunds', 'interest', 'mid-year-rule', 'payments', 'credit-balance', 'approval-kinds', 'disputes')]
 
 
 class Streams:
@@ -170,7 +177,7 @@ class Streams:
             for seed in range(folders):
                 par, recs = generate(seed)
                 par = check.parameters(par)
-                recs = [ex.chip(r) if name == 'stand-in-complete' and par['R'] >= 10 else bytes(r) for r in map(bytes, recs)]
+                recs = [ex.chip(r) if name in ('stand-in-complete', 'payments') and par['R'] >= 10 else bytes(r) for r in map(bytes, recs)]
                 self.add('folder', '%s %d' % (name, seed), par, recs, module)
         for kind, n in ('make', make), ('regular', regular):
             for seed in range(n):
@@ -178,6 +185,7 @@ class Streams:
 
     def add(self, group, name, par, recs, module):
         m, marks = module.Model(**par), []
+        recs = [ex.at_its_place(m, bytes(r)) for r in recs] if par['R'] >= 15 else recs
         for r in recs:
             m.push(r)
             marks.append(mark(m))
@@ -203,7 +211,7 @@ def examples(make, version):
     pages = [page for page, (at, *_) in ex.PAGES.items() if (version <= 6 if isinstance(at, str) else at >= version)]
     for page in sorted(pages, key=SLOW.index):
         _, sections, example = ex.PAGES[page]
-        named, short = ex.named_by_the_page(page, make), page.replace('-examples.md', '')
+        named, short = ex.named_by_the_page(page, make if page.startswith('payments') else ex.placed(make)), page.replace('-examples.md', '')
         for sec in sections():
             try:
                 if example(sec, named)[1]:

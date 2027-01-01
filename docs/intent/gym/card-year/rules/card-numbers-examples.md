@@ -4,7 +4,7 @@ Rules: `card-numbers-design.md`. Requirement lines: `card-numbers-specs.md`. Eve
 
 **Common to all examples**, unless one says otherwise:
 
-- The parameters are those of `entry-limits-examples.md` with `R = 21` and without limits by entry method: `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `N = 20`, `I = 4`, `RUN_TAG = 1`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100`, `HOLD_DAYS = 7`, `STANDIN_TIMER_MS = 2,000`, `STANDIN_MAX_AMOUNT = 20,000`, `STANDIN_DAY_SUM = 50,000`, `STANDIN_DAY_COUNT = 5`; `STANDIN_DAY2_SUM` to `STANDIN_DAY4_SUM` are 75,000 and `STANDIN_DAY2_COUNT` to `STANDIN_DAY4_COUNT` 8; and `ENTRY_MAX_SWIPED`, `ENTRY_MAX_KEYED`, `ENTRY_MAX_ON_FILE`, `ENTRY_MAX_ONLINE`, `ENTRY_POINTS`, `F` and `D` are 0, `PAYOUT_DAYS = 5` and `PAYOUT_CYCLES = 6`, so that the table has 63 slots. AUTH has the slots 1 and 2, and request `n` of account `a` the APPROVAL slot `7 + 20a + n`.
+- The parameters are those of `entry-limits-examples.md` with `R = 21` and without limits by entry method: `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `N = 20`, `I = 4`, `RUN_TAG = 1`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100`, `HOLD_DAYS = 7`, `STANDIN_TIMER_MS = 2,000`, `STANDIN_MAX_AMOUNT = 20,000`, `STANDIN_DAY_SUM = 50,000`, `STANDIN_DAY_COUNT = 5`; `STANDIN_DAY2_SUM` to `STANDIN_DAY4_SUM` are 75,000 and `STANDIN_DAY2_COUNT` to `STANDIN_DAY4_COUNT` 8; and `ENTRY_MAX_SWIPED`, `ENTRY_MAX_KEYED`, `ENTRY_MAX_ON_FILE`, `ENTRY_MAX_ONLINE`, `ENTRY_POINTS`, `F` and `D` are 0, `PAYOUT_DAYS = 5`, `PAYOUT_CYCLES = 6` and `PLACES = 53`, so that the table has 219 slots. AUTH has the slots 1 and 2, and request `n` of account `a` the APPROVAL slot `7 + 20a + n`.
 - The rows are read as in `tokens-examples.md`. "account 0" on a request says whose card it is and for whom its value is made. The record itself names no account: it carries a number, `domain_id` 0, `account_slot` 0 and the request number.
 - These are the numbers that were drawn. A request without another word carries the account's own number, an `ACCOUNT_OPEN` carries it too, and the words "first token", "second token" and "virtual card" stand for the others. "number …" on a row puts another one in the place.
 
@@ -327,7 +327,7 @@ The good request is that of account 0, request 3, 100 cents, contactless, its ow
 | `secondary_value` 9000048726779333 | dead letter, reason 11, as it came |
 | `domain_id` 1 | dead letter, reason 11, with `domain_id` 0 |
 | `domain_id` 10 | dead letter, reason 11, with `domain_id` 0 |
-| `domain_id` 63 | dead letter, reason 8, as it came |
+| `domain_id` 219 | dead letter, reason 8, as it came |
 | `account_slot` 1 | dead letter, reason 11, as it came |
 | `approval_slot` 19 | dead letter, reason 11, with its account |
 | `approval_slot` 19, with the value that is right there | accepted |

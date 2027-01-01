@@ -190,7 +190,7 @@ def older(make, with_table=True):
         name = sec.split('.')[0]
         if name in LEFT:
             continue
-        sec = sec.replace('47, which is `slot_count`', '63, which is `slot_count`')        # version 17 has the places for payouts
+        sec = sec.replace('47, which is `slot_count`', '219, which is `slot_count`')       # version 17 has the places of payouts and payments
         c, e = example(sec, make, BASE, t.get(name))
         n, total, err = n + 1, total + c, err + [(name, *x) for x in e]
     return n, total, err

@@ -1,7 +1,7 @@
 """Checks of the two joined models, joined_a.py and joined_b.py.  Standard library only.
 
 python3 joined_check.py examples [PAGE]     every example of every version on both models, by page (PAGE: the beginning of its name)
-python3 joined_check.py later               the examples of versions 11 and 13 at every later version up to 20, on both models
+python3 joined_check.py later               the examples of versions 11, 13 and 14 at every later version up to 20, on both models
 python3 joined_check.py cases               the cases of joined_cases.py, in which rules of several versions meet
 python3 joined_check.py raised              raises each number in the results of P24 and B19 by one, one at a time: each is noticed
 python3 joined_check.py beside [N [FIRST [R]]]   N runs of refunds beside disputes, at version R (11): the table after every day, at 11 also
@@ -10,7 +10,8 @@ python3 joined_check.py compare [N [FIRST [FOLDER]]]   N streams of each folder'
                                             after every record; at the end also against model A of that folder, which was written for
                                             its version: only the fields of versions that it does not have may differ.  A
                                             stream is left to A and B from a record on that only the line knows (`newer`),
-                                            or from the second day of a block on where the folder has no blocks
+                                            or from the second day of a block on where the folder has no blocks.
+                                            From version 15 on held money is taken as 0 against a folder that has none
 
 A stream of a folder has only what its version was written with.  No generator here puts late issuers beside parts and reversals."""
 import collections
@@ -26,12 +27,16 @@ import interest_a, interest_streams, parts_a, parts_streams
 import front_a, front_streams, refunds_a, refunds_streams
 import complete_a, complete_streams, tokens_a, tokens_streams
 import entry_a, entry_streams, numbers_a, numbers_streams
+import pay_a, pay_streams
 
 MODELS = {'A': lambda par: joined_a.Model(**par), 'B': lambda par: joined_b.Model(**par)}
+# the two with held money taken as 0
+FREE = {'A': type('Free', (joined_a.Model,), {'held': lambda m, a, day: 0}), 'B': type('Free', (joined_b.Model,), {'stuck': lambda m, a, day: 0})}
 COUNTED = ['AUTH.network_next']                             # by a network that answers for the issuer
 PARTS = ['APPROVAL.legs', 'APPROVAL.parts']
 REFUNDS = ['APPROVAL.last_cycle_posted', 'APPROVAL.last_cycle']
 INTEREST = ['LEDGER.interest_sum', 'LEDGER.grace', 'STATEMENT.flags', 'STATEMENT.interest_sum']
+PLACES = ['LEDGER.payment_next', 'LEDGER.payments_u48', 'LEDGER.returned_interest', *('%s.%s' % (k, f) for k in ('PAYMENT', 'HISTORY') for f in joined_a.F[k])]
 BLOCKS = ['WORLD.standin_breaks', 'AUTH.byte38', 'AUTH.standin_sum', 'LEDGER.block_first', 'APPROVAL.flags']
 # folder: (generator, model A, what that model lacks)
 FOLDERS = {
@@ -41,8 +46,9 @@ FOLDERS = {
     'refunds': (refunds_streams.make, refunds_a, COUNTED + INTEREST),
     'front-of-path': (front_streams.make, front_a, PARTS + REFUNDS + INTEREST),
     'tokens': (tokens_streams.make, tokens_a, PARTS + REFUNDS + INTEREST),
-    'stand-in-complete': (complete_streams.make, complete_a, PARTS + REFUNDS + INTEREST + ['APPROVAL.presentation']),
-    'entry-limits': (entry_streams.make, entry_a, PARTS + REFUNDS + INTEREST + BLOCKS),
+    'stand-in-complete': (complete_streams.make, complete_a, PARTS + REFUNDS + INTEREST + PLACES + ['APPROVAL.presentation']),
+    'entry-limits': (entry_streams.make, entry_a, PARTS + REFUNDS + INTEREST + BLOCKS + PLACES),
+    'payments': (pay_streams.make, pay_a, COUNTED + REFUNDS + ['APPROVAL.presentation']),
     'card-numbers': (numbers_streams.make, numbers_a, None)}          # nor has it the give-back and the reach of version 20: dead letters and file alone
 
 
@@ -61,17 +67,21 @@ def examples(page=''):
 
 def later():
     """What versions 11, 13 and 14 say beside the versions that came after them.  From version 14 on an account has places for payouts
-    after those for disputes: a claim of E58 that names a slot past the last one then names a payout's, and the table of E61 is longer."""
+    after those for disputes: a claim of E58 that names a slot past the last one then names a payout's, and the table of E61 is longer.  From version 15 on a payment stands in a place,
+    the table is longer again (CX1, CX4, CX5), and what it brings beyond what was owed gives no room: the examples of versions 13 and
+    14 are played with held money taken as 0, and then hold as printed."""
     ok = True
-    for name, versions in (('disputes-examples.md', (12, 13, 14, 17, 20)), ('disputes-refunds-examples.md', (12, 13, 14, 17, 20)),
-                           ('approval-kinds-examples.md', (14, 17, 20)), ('credit-balance-examples.md', (17, 20))):
+    for name, versions in (('disputes-examples.md', (12, 13, 14, 15, 17, 20)), ('disputes-refunds-examples.md', (12, 13, 14, 15, 17, 20)),
+                           ('approval-kinds-examples.md', (14, 15, 17, 20)), ('credit-balance-examples.md', (15, 17, 20))):
         own = ex.PAGES[name][0]
         for R in versions:
             for model, make in MODELS.items():
+                if R >= 15 and own >= 13:
+                    make = lambda par, model=model: FREE[model](**par)
                 got = ex.play(name, lambda par: make({**par, 'R': R if par['R'] == own else par['R']}))
                 bad = [g for g in got if g[2]]
-                longer = name == 'disputes-examples.md' and R >= 14
-                ok &= [g[0].split(':')[0] for g in bad] == ['E58', 'E61'] * longer and all(len(g[2]) == 1 for g in bad)
+                longer = {'disputes-examples.md': ['E58', 'E61'] * (R >= 14), 'credit-balance-examples.md': ['CX1', 'CX4', 'CX5']}
+                ok &= [g[0].split(':')[0] for g in bad] == longer.get(name, [])
                 print('%-30s at version %d, model %s: %d of %d, %d values' % (name, R, model, len(got) - len(bad), len(got), sum(g[1] for g in got)), *bad[:2], flush=True)
     return ok
 
@@ -149,9 +159,12 @@ def differs(a, b):
     return out
 
 
+def table(m): return bytes(m.t) if hasattr(m, 't') else m.table()
+
+
 def as_sent(records, name):
     """Output records; those of version 17's own streams without the presentation that was added to them, and its checksum."""
-    return [r[:40] + r[44:84] + r[96:] if name == 'stand-in-complete' else r for r in map(bytes, records)]
+    return [r[:40] + r[44:84] + r[96:] if name in ('stand-in-complete', 'payments') else r for r in map(bytes, records)]
 
 
 def newer(r):
@@ -170,15 +183,24 @@ def compare(n=20, first=0, folder=''):
             par, recs = generate(seed)
             c, par = lane.Model(**par), parameters(par)
             a, b, beside = joined_a.Model(**par), joined_b.Model(**par), True
+            alike = FREE['A'](**par) if par['R'] >= 15 and name != 'payments' else a         # those folders hold no money
             for i, own in enumerate(map(bytes, recs)):
-                r = ex.chip(own) if name == 'stand-in-complete' and par['R'] >= 10 else own
+                r = ex.chip(own) if name in ('stand-in-complete', 'payments') and par['R'] >= 10 else own
+                r = ex.at_its_place(a, r) if par['R'] >= 15 and name != 'payments' else r
+                had = alike is not a and own[20:22] == b'\5\0' and table(a)
                 a.push(r)
                 b.push(r)
+                if alike is not a:
+                    alike.push(r)
                 if a.t != b.t or a.egress[-1:] != b.egress[-1:] or a.dlq[-1:] != b.dlq[-1:]:
                     wrong.append((seed, i, sorted(differs(a, bytes(b.t))), len(a.egress), len(b.egress), len(a.dlq), len(b.dlq)))
                     break
                 if beside:
+                    payment = alike is not a and own[20:22] == b'\5\0' and table(c)
                     c.push(own)
+                    if payment == table(c) and table(a) != had:       # behind the window of numbers, which version 15 does not have
+                        beside = False
+                        continue
                     beside = len(a.dlq) == len(c.dlq) or not newer(r)
                     if name == 'entry-limits' and par['R'] >= 17:
                         beside &= all(a.slot(h)[38] >> 5 in (0, 1, 5) for h in range(1, 1 + a.A))
@@ -186,13 +208,15 @@ def compare(n=20, first=0, folder=''):
                 wrong.append((seed, 'the outputs at the end'))
             records += len(recs)
             dead.update(e[46] for e in a.dlq)
+            if alike is not a:                              # a payment whose place is taken is refused from version 15 on
+                beside &= not any(joined_a.Slot(a.t, h, 'PAYMENT').refused_count for h in range(a.M0, a.H0))
             alone += not beside
             if beside:
-                found = {w for w in (('dlq',) if lacks is None else ('egress', 'dlq')) if as_sent(getattr(a, w), name) != as_sent(getattr(c, w), name)}
+                found = {w for w in (('dlq',) if lacks is None else ('egress', 'dlq')) if as_sent(getattr(alike, w), name) != as_sent(getattr(c, w), name)}
                 if lacks is None:
-                    found |= {w for w in ('disk', 'committed') if hasattr(c, w) and getattr(a, w) != getattr(c, w)}
+                    found |= {w for w in ('disk', 'committed') if hasattr(c, w) and getattr(alike, w) != getattr(c, w)}
                 else:
-                    found |= differs(a, bytes(c.t) if hasattr(c, 't') else c.table()) - set(lacks)
+                    found |= differs(alike, table(c)) - set(lacks)
                 against.update(found)
         ok &= not wrong and not against
         print('%-18s %d streams, %d records (%d dead letters): %d where A and B differ; against its own model, %d streams: %s'

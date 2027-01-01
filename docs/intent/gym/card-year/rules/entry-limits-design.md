@@ -302,7 +302,7 @@ Nothing is added to `stand-in-complete-design.md` §15. A request that gets 11 h
 
 ## 11. The Version of a Run
 
-A manifest names 20 like any other version, and a run with `R = 20` takes the parameters of version 17 and the five of §2.1. No version has one of the numbers 15, 16, 18 and 19, and a manifest that names one is refused.
+A manifest names 20 like any other version, and a run with `R = 20` takes the parameters of version 17 and the five of §2.1. No version has one of the numbers 16, 18 and 19, and a manifest that names one is refused.
 
 **No year changes into version 20, or out of it.** `--apply-rules` with 20 for the image of a run at another version is refused, and so is any other version for an image of version 20. No slot kind is new, and every byte of the one version has a meaning in the other, so a program could take the step. The outcome would be wrong, for three reasons:
 

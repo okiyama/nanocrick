@@ -292,7 +292,7 @@ A version 8 stream is well formed when it has the properties of `approval-parts-
 
 A closed cycle is not opened again: a refund gives back no interest that was charged earlier. The recount takes the refunds from the ingress, as it takes the payments (`refunds-design.md` §8.1).
 
-**Returned payments.** That area treats a payment that comes back as one that has repaid nothing, from its credit on, and applies the rules of this version unchanged to the amounts that then result. The table of version 8 is not enough for it: a running sum has no days in it, and `STATEMENT.payments` is the total of a whole cycle. To judge and sum a closed cycle again, a version has to keep, or be able to work out:
+**Returned payments.** That area treats a payment that comes back as one that has repaid nothing, from its credit on, and applies the rules of this version unchanged to the amounts that then result. Version 15 does so (`payments-design.md` §8). The table of version 8 is not enough for it: a running sum has no days in it, and `STATEMENT.payments` is the total of a whole cycle. To judge and sum a closed cycle again, version 15 keeps:
 
 | For each | Figures | Read by |
 |---|---|---|
@@ -358,7 +358,7 @@ The regulation's own example of a cycle in which grace is lost (comment 54(a)(1)
 | 1026.7(b)(5), (9), (12), (13) | Left out of a shown statement (§7) |
 | 1026.7(b)(5): a balance in dollars | The sum of the daily balances is shown in cent-days |
 | 1026.53: order of rates | Not exercised (§3) |
-| 1026.54(b): adjustments after a dispute or a returned payment | In versions 8 to 10 no dispute exists, and in none a returned payment, so nothing is adjusted. What a dispute brings back from version 11 on is in `disputes-design.md` §7 |
+| 1026.54(b): adjustments after a dispute or a returned payment | In versions 8 to 10 no dispute exists, and up to version 14 no returned payment, so nothing is adjusted. What a dispute brings back from version 11 on is in `disputes-design.md` §7, what a returned payment adds from version 15 on in `payments-design.md` §8 |
 | 1026.55(b)(2) and (3): a rate may vary with an index, or rise for new purchases after a notice | A rate never changes |
 | 1026.11(a): a credit balance is refunded within seven business days of a written request, and in good faith when it stands for more than six months | It stays on the account and earns nothing |
 

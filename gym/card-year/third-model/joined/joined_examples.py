@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 UP = os.path.join(HERE, '..')
 sys.path[:0] = [HERE] + [os.path.join(UP, d) for d in ('approval-life', 'mid-year-rule', 'stand-in', 'year-change', 'approval-parts', 'interest',
                                                        'refunds', 'disputes', 'approval-kinds', 'front-of-path', 'tokens', 'stand-in-complete', 'entry-limits', 'card-numbers',
-                                                       'credit-balance')]
+                                                       'credit-balance', 'payments')]
 import limit_examples as limit
 import standin_examples as standin
 import change_examples as year
@@ -39,6 +39,7 @@ import tokens_examples as tokens
 import entry_examples as entry
 import numbers_examples as numbers
 import disputes_refunds as beside
+import pay_examples as payments
 
 
 class Refused(Exception):
@@ -119,13 +120,25 @@ def of_seventeen():
 def table():
     """What the examples of version 6 say at version 17, that of version 8 with it."""
     out = plain_table()
-    for name, at, cell, *_ in complete.rows(complete.text().split('**What version 8 adds.**')[1]):
+    for name, at, cell, *_ in complete.rows(complete.text().split('**What version 8 adds.**')[1].split('**What version 15')[0]):
         for _, h, f, v in complete.six.slots(cell)[0]:
             out.setdefault(name, {})[at, h, f] = v
+    for sec in complete.six.sections():                     # "What version 15 adds": the window of numbers is no more
+        for at, cell in re.findall(r'^\| \*\*(.*?)\*\* \| \*\*state\*\* \| (.*) \|$', sec, re.M) if sec[:3] in PLACES_AT_15 else ():
+            for _, h, f, v in complete.six.slots(cell)[0]:
+                if f.startswith('payment'):
+                    out.setdefault(sec[:3], {})[at, h, f] = 0
     return out
 
 
-ADDS, SECTIONS_AT_17 = of_seventeen()
+def places_at_15():
+    """{example: [(slot, field, value)]} of the table "What version 15 adds"."""
+    rows = re.findall(r'^\| (S\d+) \| (.*) \|$', complete.text().split('**What version 15 adds.**')[1], re.M)
+    return {name: [(int(h), f, int(v.replace(',', ''))) for h, fields in re.findall(r'PAYMENT (\d+): ([^;]*)', cell) for f, v in re.findall(r'`(\w+)` ([\d,]*\d)', fields)]
+            for name, cell in rows}
+
+
+ADDS, SECTIONS_AT_17, PLACES_AT_15 = *of_seventeen(), places_at_15()
 plain_table, complete.table = complete.table, table
 
 
@@ -209,7 +222,7 @@ class Beside:
         self.A, self.P0, self.P1, self.Q0, self.L0, self.START_DAY, self.START_NS, self.dlq = g.A, g.P0, g.Q0, g.D0, g.L0, g.START_DAY, g.START_NS, m.dlq
 
     def push(self, r):
-        self.m.push(chip(r))
+        self.m.push(at_its_place(self.m, chip(r)) if self.m.R >= 15 else chip(r))
         return 'tick' if r[22] == 0xFC else 'applied'
 
     def slot(self, h): return joined_a.Slot(self.m.t, h, 'REFUND')
@@ -271,6 +284,7 @@ PAGES = {
     'approval-kinds-examples.md': (13, kinds.sections, lambda s, make: kinds.example(s, kinds_joined.with_chip(make))),
     'tokens-examples.md': (12, tokens.sections, tokens.example),
     'credit-balance-examples.md': (14, credit.sections, lambda s, make: credit.example(s, chipped(make))),
+    'payments-examples.md': (15, payments.sections, lambda s, make: payments.example(s, chipped(make))),
     'stand-in-complete-examples.md': (17, complete.sections, lambda s, make: complete.example(s, chipped(make))),
     'entry-limits-examples.md': (20, entry.sections, entry.example),
     'card-numbers-examples.md': (21, numbers.sections, numbers.example)}
@@ -278,7 +292,7 @@ PAGES = {
 
 def play(page, make):
     _, sections, example = PAGES[page]
-    out, make = [], named_by_the_page(page, make)
+    out, make = [], named_by_the_page(page, placed(make) if not page.startswith('payments') else make)
     for sec in sections():
         try:
             out.append((name(sec), *example(sec, make)))
@@ -295,13 +309,47 @@ def play(page, make):
             complete.six.sections = six
         if complete.ADDED != ADDS:
             err = err + [('legs', complete.ADDED ^ ADDS)]
+        for (sec, want), m in zip(PLACES_AT_15.items(), at_the_end(make)):
+            for h, f, v in want:
+                got = getattr(joined_a.Slot(m.t, h, 'PAYMENT'), f)
+                values, err = values + 1, err + [(sec, h, f, got, v)] * (got != v)
         out.append(('%d examples of version 6 at version 17' % n, values, err))
     return out
+
+
+def at_the_end(make):
+    """The model at the end of each example of version 6 that has payments, played at version 17."""
+    for name in PLACES_AT_15:
+        seen = []
+        complete.example(next(s for s in complete.six.sections() if s.startswith(name + '.')), lambda par: (seen.append(chipped(make)(par)), seen[-1])[1], complete.BASE)
+        yield seen[-1]
+
+
+def placed(make):
+    """A model that takes the payments of readers and streams written before version 15: from that version on each goes to its place."""
+    def made(par):
+        m = make(par)
+        if m.R >= 15:
+            push = m.push
+            m.push = lambda rec: push(at_its_place(m, bytes(rec)))
+        return m
+    return made
+
+
+def at_its_place(m, rec):
+    account, number = int.from_bytes(rec[64:68], 'little'), int.from_bytes(rec[68:70], 'little')
+    if rec[22] == 1 and rec[20:22] == b'\5\0' and rec[44] == 1 and 1 <= account <= m.A and rec[16:20] == (account + m.A).to_bytes(4, 'little') \
+            and joined_a.crc(rec) == int.from_bytes(rec[40:44], 'little'):
+        places = (m.PLACES if hasattr(m, 'PLACES') else m.M - 1)
+        rec = joined_a.seal(rec[:16] + (m.M0 + (account - 1) * (places + 1) + min(number, places)).to_bytes(4, 'little') + rec[20:])
+    return rec
 
 
 def named_by_the_page(page, make):
     """The model with what the page says of itself beside its list of parameters, and with one kind of refusal."""
     more = {'F': 0, 'D': 0} if page.startswith(('front', 'tokens', 'stand-in-complete', 'entry', 'card', 'approval-kinds', 'credit')) else {'F': 0} if page == 'disputes-examples.md' else {}
+    if page.startswith('payments'):
+        more = {'F': 0, 'D': 0, 'PAYOUT_DAYS': 5, 'PAYOUT_CYCLES': 0}
     if page.startswith('card'):
         more.update({n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_')})
 

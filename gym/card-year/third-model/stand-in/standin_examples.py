@@ -38,7 +38,7 @@ def named(n):
 
 def when(s):
     d, mo, h, mi, sec = re.match(r'(\d+) (\w+) (\d+):(\d+)(?::(\d+))?$', s.strip('* ')).groups()
-    return A.ts('%d-%02d-%02dT%s:%s:%s' % (2027 if mo == 'Dec' else 2028, dict(Dec=12, Jan=1, Feb=2)[mo], int(d), h, mi, sec or '00'))
+    return A.ts('%d-%02d-%02dT%s:%s:%s' % (2027 if mo == 'Dec' else 2028, dict(Dec=12, Jan=1, Feb=2, Mar=3)[mo], int(d), h, mi, sec or '00'))
 
 
 def parameters(sec):

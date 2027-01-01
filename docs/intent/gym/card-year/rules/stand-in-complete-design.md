@@ -322,7 +322,7 @@ A block that is still open when the range ends is never compared.
 
 **The examples of version 6.** The 68 examples of `stand-in-examples.md` that play a stream give at version 17 the outcomes printed there, but for 15 of them. In thirteen the count goes on after a midnight, or a mark appears when a block ends (S11, S12, S13, S25, S40, S46, S47, S59, S60, S62, S67, S68, S71). In two a report names another amount than the record (S35, S39). The table at the end of `stand-in-complete-examples.md` gives each changed value. The other 53 hold as printed. Among them is every example with a late request that stays inside one day, but for the two whose report names another amount. The scripts play all of them on both models, which have the rules of versions 1 to 6 and 17. What version 7 adds to the printed values is in a table of its own there: bit 3 of `legs` after a clearing, and two records of S42. A third record of S42 is accepted from version 13 on.
 
-**A stream in which every answer is in time** gives the same egress, dead letters and slots at versions 14 and 17, byte for byte, when no report and no late answer stands in it (`STANDIN-100`).
+**A stream in which every answer is in time** gives the same egress, dead letters and slots at versions 15 and 17, byte for byte, when no report and no late answer stands in it (`STANDIN-100`).
 
 ## 12. The Cases That Hide a Mistake
 
@@ -515,7 +515,7 @@ The options, with their cases, are in `../decisions/stand-in-complete.md`. This 
 
 | Section | Lines of `STANDIN` |
 |---|---|
-| §2, §16, parameters and versions | 092 sums, 093 numbers, 094 and 095 never falling, 096 accepted values, 097 defaults, 098 a manifest without one, 099 values below version 17, 100 versions 14 and 17, 101 no late request |
+| §2, §16, parameters and versions | 092 sums, 093 numbers, 094 and 095 never falling, 096 accepted values, 097 defaults, 098 a manifest without one, 099 values below version 17, 100 versions 15 and 17, 101 no late request |
 | §3 | 102 kind, 103 payload, 104 bytes that must be zero, 105 unknown kinds, 106 a slot of the wrong kind, 107 another account slot, 108 a wrong approval slot, 109 what is accepted, 110 request number, 111 what is not read, 112 known bytes |
 | §4 | 113 AUTH, 114 LEDGER, 115 WORLD, 116 flags, 117 codes |
 | §5.1, §5.2 | 118 what the network reads, 119 sum, 120 number, 121 approved, 122 a block opens, 123 no other approval or refusal changes it, 124 the mark, 125 no mark, 126 beyond the log |
@@ -523,7 +523,7 @@ The options, with their cases, are in `../decisions/stand-in-complete.md`. This 
 | §5.5 | 135 a report, 136 another amount, 137 one bit, 138 bytes of each kind |
 | §6.1, §6.2 | 139 and 140 the block's first request, 141 `recon_breaks`, 142 to 145 the hold of a late yes, 146 clearing and expiry, 147 refusals |
 | §6.3, §9, §10 | 148 the next day, 149 the end, 150 no day closed, 151 and 152 the comparison, 153 and 154 the mark, 155 it stays, 156 nothing else, 157 bytes of a step |
-| §13 | 158 VS7, 159 VS8, 160 VS9, 161 VS10, 162 VS11, 163 VS5, 164 V8, 165 V10, 166 V11, 167 V17, 168 V28, 169 the flags of a stream without irregular clearings, 175 VS12, 176 VS13, 14, 177 VS14, 178 VS15, 179 VP2 |
+| §13 | 158 VS7, 159 VS8, 160 VS9, 161 VS10, 162 VS11, 163 VS5, 164 V8, 165 V10, 166 V11, 167 V17, 168 V28, 169 the flags of a stream without irregular clearings, 175 VS12, 176 VS13, 14, 177 VS14, 15, 178 VS15, 179 VP2 |
 | §13, the checker | 170 one table, 171 what is no longer judged, 172 requests beyond the log, 173 below version 17, 174 the slot reported |
 
 ## 22. Open Questions

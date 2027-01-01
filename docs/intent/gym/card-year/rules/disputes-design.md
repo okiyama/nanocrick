@@ -518,7 +518,7 @@ Nothing of it is written here.
   Bits 1 to 7 of `marks` are free for it, and no whole byte: the day of a credit is in `credited_on`.
 - **A statement that is corrected** could count as met after a credit. The past-due mark is where it would show (§6.3).
 - **A second rate** needs the rate of the disputed amount in the kept book and the order of comment 53-3 written out: undisputed amounts first, then by rate.
-- **Returned payments.** A payment that comes back after a credit was in the total that judged the statements again. The cycle total it is taken from has to be the one it was in, and the kept book has to be worked out anew.
+- **Returned payments** (rules version 15). A dispute that ends after the return is judged without the payment (`PAY-188`, `PAY-189`). A payment that comes back after a credit was in the total that judged the statements again. The cycle total it is taken from has to be the one it was in, and the kept book has to be worked out anew; what that changes is open (`payments-design.md` §19).
 
 ## 14. House Rules
 

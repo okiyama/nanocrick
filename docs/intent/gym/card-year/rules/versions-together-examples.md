@@ -9,11 +9,12 @@ Each example here needs the rules of two or more rules versions at once, so that
 | T1 to T14 | reversals beside an issuer that answers late or never | 17 |
 | U1 | a request with a wrong proof while the issuer is silent | 17 |
 | X1 to X5 | extending requests beside the issuer's late answer, a virtual card, a refund and a dispute | 13, 17 and 20 |
-| CD1 to CD8 | payouts and take-backs beside interest, disputes and estimates | 14 |
+| CD1 to CD9 | payouts and take-backs beside interest, disputes and estimates | 14 |
+| PB1 to PB8 | payments that come back beside payouts, refunds and disputes | 15 |
 
 **Common to all examples**, unless one says otherwise:
 
-- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. M1 to M8, X1 to X5 and CD1 to CD8 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. M1 to M8, X1 to X5, CD1 to CD9 and PB1 to PB8 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
 - The slots of account 0 are AUTH 1, LEDGER 3, `statement(0, 0)` 5 and APPROVAL `7 + n` for request `n`. With `N = 4` and `F = 1` the REFUND slot of account 0 is 15, and with `D = 1` beside it the DISPUTE slot is 17.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant, and a CHECKPOINT after each one at 00:00. They are not listed.
 - "Request:" stands for the two authorization legs, which go to issuer 1. They read the chip and carry the correct value for it, unless the row names another entry; `answer_ms` is 0 where the row names none, and "never" is 4,294,967,295. From version 20 on "virtual card" is the number of class 3 of the account.
@@ -791,3 +792,159 @@ The statement of 1 February is not paid by its due day, so February charges 50,0
 | 5 Mar 10:20 | `CLEARING` account 0, request 1, 90,000, part 0, `more` 0 | dropped |
 | 15 Mar 10:10 | `PAYMENT` account 0, payment 1, 90,000 | dropped |
 | **2 Apr 00:00** | **state** | STATEMENT 8: `new_balance` 0, `interest_sum` 809,200; PAYOUT 39: `state` 1, `amount` 8,548, `day` 21,275, `cycle` 3, `marks` 0; LEDGER 3: `posted_balance` 0 |
+
+### CD9. The day on which a refund stood is not given back a second time
+
+Run: `R = 14`, `F = 1`, `D = 1`, `DAYS = 60`.
+
+5,000 are bought on 5 January, refunded on the 13th and the refund is taken back on the 14th. Up to the 20th the purchase counts on fifteen days, the 13th left out: 75,000 cent-days. From the day of the claim on it is set aside. When the cardholder wins, those fifteen days go back and nothing is left. The 13th brought nothing and gives nothing back (`PAYOUT-138`). A program that takes the refund off that day twice leaves 5,000.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 1, rate 3,650 | dropped |
+| 5 Jan 10:10 | request: account 0, request 0, 5,000 | **emitted** |
+| 5 Jan 10:20 | `CLEARING` account 0, request 0, 5,000, part 0, `more` 0 | dropped |
+| 13 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 5,000 | dropped |
+| 14 Jan 10:10 | `REFUND_TAKE_BACK` account 0, refund 0, 5,000, reason 1 | dropped |
+| 21 Jan 10:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 0, 5,000, posted on 5 January, statement 1 | dropped |
+| **24 Jan 00:00** | **state** | LEDGER 3: `interest_sum` 75,000, `posted_balance` 5,000 |
+| 24 Jan 10:10 | `DISPUTE_VERDICT` account 0, dispute 0, for the cardholder, 5,000 | dropped |
+| **25 Jan 00:00** | **state** | LEDGER 3: `interest_sum` 0, `posted_balance` 0 |
+
+## Payments that come back beside payouts, refunds and disputes
+
+`PAYMENT_RETURN` names the payment by its number, its amount and its time. The place of payment `m` of account 0 is the PAYMENT slot that each example names. `PLACES` is the least that is allowed.
+
+### PB1. A payment is paid out and comes back
+
+Run: `R = 15`.
+
+99,999,999 are paid to an account that owes nothing and has a limit of 50,000. All of it is held (`PAY-075`), so the room on the pay day is `50,000 + 99,999,999 − 99,999,999 = 50,000` (`PAY-192`), and 50,000 go out with the mark `HELD_BACK`. The payment comes back two days later. The payout stands, and 50,000 are owed. A program that pays out the whole credit has lost 99,999,999.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 3 Jan 10:10 | `PAYMENT` account 0, payment 0, 99,999,999 | dropped |
+| 3 Jan 11:10 | `PAYOUT_REQUEST` account 0 | dropped |
+| **9 Jan 00:00** | **state** | PAYOUT 17: `state` 1, `amount` 50,000, `day` 21,191, `marks` 1; LEDGER 3: `posted_balance` −99,949,999; AUTH 1: `open_to_buy` 0; PAYMENT 31: `state` 1, `held` 99,999,999 |
+| 10 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 99,999,999 of 3 Jan 10:10 | dropped |
+| **10 Jan 11:00** | **state** | PAYMENT 31: `state` 2, `returned_day` 21,193; LEDGER 3: `posted_balance` 50,000; AUTH 1: `open_to_buy` 0 |
+
+### PB2. Held money leaves no room for a take-back
+
+Run: `R = 15`, `F = 1`.
+
+A purchase of 50,000 is refunded, and 30,000 are paid that nobody owes. With a hold of 10,000 the take-back of the refund needs `−30,000 + 10,000 + 50,000 = 30,000` of the limit of 50,000. But the 30,000 can still come back, and then 60,000 would be owed: the take-back is refused (`PAY-192`, `PAYOUT-038`). A program that leaves held money out of the room accepts it.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 50,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 50,000, part 0, `more` 0 | dropped |
+| 2 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 50,000 | dropped |
+| 2 Jan 12:10 | `PAYMENT` account 0, payment 0, 30,000 | dropped |
+| 3 Jan 08:10 | request: account 0, request 1, 10,000 | **emitted** |
+| 3 Jan 10:10 | `REFUND_TAKE_BACK` account 0, refund 0, 50,000, reason 1 | dropped |
+| **3 Jan 11:00** | **state** | REFUND 15: `state` 1, `legs` 1, `marks` 8; LEDGER 3: `posted_balance` −30,000; PAYMENT 33: `held` 30,000; AUTH 1: `open_to_buy` 40,000 |
+
+### PB3. A refund and a payment settle a statement, and the payment comes back
+
+Run: `R = 15`, `F = 1`, `DAYS = 60`, `LATE_FEE_FIRST = 3,000`.
+
+Statement 0 closes on 1 January with 100,000, due on 24 January. 40,000 are refunded and 60,000 paid. On 28 January the 60,000 come back, and they alone are missing, since the refund has lowered what is kept as missing (`PAY-190`): `60,000 × 23 + 60,000 × 3 = 1,560,000` for the days from the cut to 24 January and the three since. The minimum of 2,500 is missed and its fee charged. A program that keeps the statement's whole balance as missing counts `100,000 × 23`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 200,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 100,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 100,000, part 0, `more` 0 | dropped |
+| 10 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 40,000 | dropped |
+| 20 Jan 10:10 | `PAYMENT` account 0, payment 0, 60,000 | dropped |
+| **25 Jan 00:00** | **state** | LEDGER 3: `posted_balance` 0, `interest_sum` 0, `grace` 0, `past_due` 0 |
+| 28 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 60,000 of 20 Jan 10:10 | dropped |
+| **28 Jan 11:00** | **state** | LEDGER 3: `posted_balance` 62,500, `interest_sum` 1,560,000, `grace` 2, `past_due` 1, `cycle_late_fee` 2,500; PAYMENT 43: `state` 2, `marks` 2, `fee_charged` 2,500 |
+
+### PB4. The same with a refund that was taken back
+
+Run: `R = 15`, `F = 1`, `DAYS = 60`.
+
+The refund of 40,000 stands on 10 January only, and the whole 100,000 are paid on the 20th. When they come back, 100,000 are missing again (`PAY-191`). The day on which the refund stood is taken off (`PAY-142`, `PAYOUT-136`): `100,000 × 23 − 40,000 × 1 + 100,000 × 3 = 2,560,000`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 200,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 100,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 100,000, part 0, `more` 0 | dropped |
+| 10 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 40,000 | dropped |
+| 11 Jan 10:10 | `REFUND_TAKE_BACK` account 0, refund 0, 40,000, reason 1 | dropped |
+| 20 Jan 10:10 | `PAYMENT` account 0, payment 0, 100,000 | dropped |
+| 28 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 100,000 of 20 Jan 10:10 | dropped |
+| **28 Jan 11:00** | **state** | LEDGER 3: `posted_balance` 100,000, `interest_sum` 2,560,000, `grace` 2, `past_due` 1, `cycle_late_fee` 0 |
+
+### PB5. The fee after a refund that left less than the minimum
+
+Run: `R = 15`, `F = 1`, `LATE_FEE_FIRST = 3,000`.
+
+10,000 stand on statement 0, with a minimum of 2,500. A refund of 9,000 leaves 1,000 to pay, so 1,000 is what the payment of 2,500 had to cover. When it comes back, the fee is no more than that (`PAY-063`): 1,000. A program that reads `minimum_due` charges 2,500.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 1 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 10,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 10,000, part 0, `more` 0 | dropped |
+| 10 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 9,000 | dropped |
+| 20 Jan 10:10 | `PAYMENT` account 0, payment 0, 2,500 | dropped |
+| 28 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 2,500 of 20 Jan 10:10 | dropped |
+| **28 Jan 11:00** | **state** | LEDGER 3: `posted_balance` 2,000, `past_due` 1, `cycle_late_fee` 1,000; PAYMENT 33: `held` 1,500, `fee_charged` 1,000 |
+
+### PB6. A dispute that is won after the payment came back
+
+Run: `R = 15`, `D = 1`, `LATE_FEE_FIRST = 3,000`.
+
+The payment of the whole statement comes back, and the minimum of 2,500 is charged as a fee. Then 28,000 of the 30,000 turn out to be wrong. The statement should have asked for 2,000, and nothing that stands was paid on it (`PAY-189`). So the fee is not undone; it may be 2,000 at most, and 500 go back (`DISP-089`). A program that counts the 30,000 that came back as paid gives the whole fee back.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 1 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 30,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 30,000, part 0, `more` 0 | dropped |
+| 20 Jan 10:10 | `PAYMENT` account 0, payment 0, 30,000 | dropped |
+| 28 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 30,000 of 20 Jan 10:10 | dropped |
+| **28 Jan 11:00** | **state** | LEDGER 3: `posted_balance` 32,500, `cycle_late_fee` 2,500; PAYMENT 33: `state` 2, `fee_charged` 2,500 |
+| 29 Jan 10:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 0, 28,000, posted on 1 January, statement 0 | dropped |
+| 30 Jan 10:10 | `DISPUTE_VERDICT` account 0, dispute 0, for the cardholder, 28,000 | dropped |
+| **30 Jan 11:00** | **state** | DISPUTE 15: `state` 2, `credited` 28,000, `fee_credited` 500; LEDGER 3: `posted_balance` 4,000 |
+
+### PB7. The same after the next statement
+
+Run: `R = 15`, `D = 1`, `DAYS = 40`, `LATE_FEE_FIRST = 3,000`.
+
+The payment comes back on 5 February, when statement 1 is cut with a balance of 0. The fee is charged in the cycle of statement 2, but it is the fee for missing statement 0, and the place of the payment says so (`PAY-188`). So the dispute gives 500 of it back here too. A program that takes it for the fee of statement 1, which asked for nothing, gives back nothing.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 1 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 30,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 30,000, part 0, `more` 0 | dropped |
+| 20 Jan 10:10 | `PAYMENT` account 0, payment 0, 30,000 | dropped |
+| 5 Feb 10:10 | `PAYMENT_RETURN` account 0, payment 0, 30,000 of 20 Jan 10:10 | dropped |
+| **5 Feb 11:00** | **state** | STATEMENT 6: `new_balance` 0, `payments` 30,000, `late_fee` 0; LEDGER 3: `posted_balance` 32,500, `past_due` 0, `cycle_late_fee` 2,500; PAYMENT 37: `state` 2, `marks` 2, `credited_cycle` 1, `returned_cycle` 2, `fee_charged` 2,500 |
+| 6 Feb 10:10 | `DISPUTE_CLAIM` account 0, dispute 0 about request 0, 28,000, posted on 1 January, statement 0 | dropped |
+| 7 Feb 10:10 | `DISPUTE_VERDICT` account 0, dispute 0, for the cardholder, 28,000 | dropped |
+| **7 Feb 11:00** | **state** | DISPUTE 17: `state` 2, `credited` 28,000, `fee_credited` 500; LEDGER 3: `posted_balance` 4,000 |
+
+### PB8. A refund after the due day does not help the payment that came back
+
+Run: `R = 15`, `F = 1`, `LATE_FEE_FIRST = 3,000`.
+
+As PB5, but the refund of 9,000 comes on 26 January, two days after the due day. The test had passed with the payment alone, and it is made again as it stood on that day (`DISP-161`, `AFTER_TEST`): 2,500 were missing and 2,500 are charged. A program that counts the refund charges 1,000.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 100,000, cycle day 1 | dropped |
+| 1 Jan 10:10 | request: account 0, request 0, 10,000 | **emitted** |
+| 1 Jan 10:20 | `CLEARING` account 0, request 0, 10,000, part 0, `more` 0 | dropped |
+| 20 Jan 10:10 | `PAYMENT` account 0, payment 0, 2,500 | dropped |
+| 26 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 9,000 | dropped |
+| 28 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 2,500 of 20 Jan 10:10 | dropped |
+| **28 Jan 11:00** | **state** | REFUND 15: `marks` 4; LEDGER 3: `posted_balance` 3,500, `past_due` 1, `cycle_late_fee` 2,500; PAYMENT 33: `held` 0, `fee_charged` 2,500 |

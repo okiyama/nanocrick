@@ -299,7 +299,7 @@ No line, example or invariant depends on any of this.
 
 ## 11. The Version of a Run
 
-A manifest names 21 like any other version. A run with `R = 21` takes the parameters of version 20. No version has one of the numbers 15, 16, 18 and 19, and a manifest that names one is refused, as is one that names 22.
+A manifest names 21 like any other version. A run with `R = 21` takes the parameters of version 20. No version has one of the numbers 16, 18 and 19, and a manifest that names one is refused, as is one that names 22.
 
 **No year changes into version 21, or out of it,** though `slot_count` would allow it. `--apply-rules` with 21 for the image of a run at another version is refused with `CARD-E-VERSION`, and so is any other version for an image of version 21.
 

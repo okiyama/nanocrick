@@ -203,7 +203,7 @@ def facts():
                           (r'by rule: (E\d+), and one charge above', 'A hold that ends'), (r'for as long as he goes on \((E\d+)\)', 'What a stranger still')):
         says(P, pattern, *named(word))
     # ---- lists
-    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, (\d+), 21\]', 17, 20)
+    says(G, r'(?s)### 24\.4.*?RULES_VERSIONS: \[u32; (\d+)\] = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, (\d+), 21\]', 18, 20)
     says(G, r'PRESENTATION_VIRTUAL_CARD: u8 = (\w+);', '0x%x' % A.MARK)
     says(G, r'pub fn entry_points\(&self\) -> u8;\s+// (\d+)', 39)
     house = [int(x) for x in re.findall(r'^\| HR-E(\d+) \|', documents()[D], re.M)]

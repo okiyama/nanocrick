@@ -84,7 +84,9 @@ class Records:
         return self.rec(9, self.g.D0 + a * self.g.D + k, x, self.body(a, n)[:8] + bytes((3, part, shown, 0)) + (self.g.START_DAY + day - 1).to_bytes(4, 'little'))
 
     def verdict(self, a, k, x, which=1): return self.rec(10, self.g.D0 + a * self.g.D + k, x, (1 + a).to_bytes(4, 'little') + bytes(4) + bytes((which,)))
-    def pay(self, a, n, x): return self.rec(5, self.g.L0 + a, x, (1 + a).to_bytes(4, 'little') + n.to_bytes(2, 'little'))
+    def place(self, a, n): return self.g.M0 + a * (self.g.PLACES + 1) + min(n, self.g.PLACES) if self.R >= 15 else self.g.L0 + a
+    def pay(self, a, n, x): return self.rec(5, self.place(a, n), x, (1 + a).to_bytes(4, 'little') + n.to_bytes(2, 'little'))
+    def bounce(self, a, n, x, paid): return self.rec(20, self.place(a, n), x, (1 + a).to_bytes(4, 'little') + n.to_bytes(4, 'little') + (paid if isinstance(paid, int) else ns(paid)).to_bytes(8, 'little'))
     def ask_payout(self, a): return self.rec(14, self.g.Y0 + a * self.g.Y, 1, (1 + a).to_bytes(4, 'little'))
     def take_back(self, a, k, x, why): return self.rec(15, self.g.Q0 + a * self.g.F + k, x, (1 + a).to_bytes(4, 'little') + bytes((why,)))
     def buy(self, a, n, x): return [*self.ask(a, n, x), self.clear(a, n, x)]
@@ -110,7 +112,8 @@ def play(make, case):
 
     def value(kind, a, name, n=0):
         h = {'WORLD': 0, 'AUTH': 1 + a, 'LEDGER': g.L0 + a, 'STATEMENT': g.S0 + a * g.C + n, 'APPROVAL': g.P0 + a * g.N + n, 'REFUND': g.Q0 + a * g.F + n,
-             'DISPUTE': g.D0 + a * g.D + n, 'PAYOUT': g.Y0 + a * g.Y + n}[kind]
+             'DISPUTE': g.D0 + a * g.D + n, 'PAYOUT': g.Y0 + a * g.Y + n,
+             'PAYMENT': g.M0 + a * (g.PLACES + 1) + n}[kind]
         if name in ('standin_block', 'standin_count'):
             b = m.slot(h)[38]
             return b >> 5 if name == 'standin_block' else b & 31

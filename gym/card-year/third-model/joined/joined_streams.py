@@ -2,7 +2,8 @@
 
 make      two accounts, 25 to 65 days, versions 6 to 21 in turn: late issuers with advices (soon, days later, never, with another amount)
           and late answers; purchases cleared in parts and taken back before the advice, after it and after the end; refunds, named and
-          not, before and after the charge; payments, late fees and a rate, over due days and cycle closes; every entry mode, tokens
+          not, before and after the charge; payments, and from version 15 on some that come back, late fees and a
+          rate, over due days and cycle closes; every entry mode, tokens
           and virtual cards issued, ended and never issued, wrong values; request numbers left out up to and past the reach; request
           limits; hours to days without a TICK; repeated and overtaken records.  Every ninth stream is a year changed from 5 to 6.
 regular   every purchase as a well-formed stream has it, at version 7 and higher: parts and reversals follow both legs of an approved
@@ -87,7 +88,7 @@ def make(seed):
     if seed % 10 == 0:
         p.update(PRIOR_R=5, PRIOR_TAG=99, CHANGE_EPOCH=rng.randrange(1, p['DAYS']))
     k = Records(p)
-    g, events = k.g, []
+    g, events, back = k.g, [], random.Random(seed)
 
     def put(t, r, stamp=None):
         if g.OPEN_NS <= t < g.END_NS:
@@ -124,8 +125,10 @@ def make(seed):
             put(t + rng.randrange(30 * DAY), r)
         for no in range(rng.randrange(7)):
             y = rng.choice((1, 2_500, 5_000, 20_000))
-            put(g.START_NS + rng.randrange(p['DAYS'] * DAY),
-                k.rec(5, 1 + g.A + a, y, (1 + a).to_bytes(4, 'little') + no.to_bytes(2, 'little')))
+            paid = g.START_NS + rng.randrange(p['DAYS'] * DAY)
+            put(paid, k.pay(a, no, y))
+            if R >= 15 and back.random() < .4:              # it comes back, some before the payment itself and some with another amount
+                put(paid + back.choice((-1, 1, 3, 20, 61)) * DAY, k.bounce(a, no, y if back.random() < .9 else y + 1, paid))
     return p, [e[2] for e in sorted(events + ticks(rng, k, seed % 3 != 0), key=lambda e: e[:2])]
 
 
@@ -173,5 +176,5 @@ def regular(seed):
         for j in range(p.get('F', 0)):
             put(g.START_NS + rng.randrange(p['DAYS'] * DAY), k.refund(a, j, rng.randrange(max(n, 1)), rng.choice((500, 3_000, 15_000))))
         for no in range(rng.randrange(5)):
-            put(g.START_NS + (no * 9 + rng.randrange(9)) * DAY, k.rec(5, 1 + g.A + a, rng.choice((2_500, 20_000)), (1 + a).to_bytes(4, 'little') + no.to_bytes(2, 'little')))
+            put(g.START_NS + (no * 9 + rng.randrange(9)) * DAY, k.pay(a, no, rng.choice((2_500, 20_000))))
     return p, [e[2] for e in sorted(events + ticks(rng, k, False), key=lambda e: e[:2])]

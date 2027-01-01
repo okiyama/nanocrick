@@ -359,7 +359,7 @@ In such a stream no refund has `NOT_POSTED`, and none has `OVER_REFUNDED` but th
 
 **A payout of credit balances, and a merchant's request to take a refund back,** are version 14 (`credit-balance-design.md`). They take bytes of the REFUND slot that are free here (§5.1), a slot kind of their own, and a term in V2 to V4. A refund that is taken back leaves `T` and `T_new` for the refunds credited after that and is no longer in what is left after refunds. The new parts of the refunds credited before it are not worked out again: a credited slot does not change, and due tests have been made with them.
 
-**A payment that is returned after a refund.** No version up to this one can return a payment. The credit of a refund does not read the payments, so nothing in a REFUND slot would change if one were returned. What the due test makes of it is for the version that brings it.
+**A payment that is returned after a refund.** Version 15 can return one (`payments-design.md`). The credit of a refund does not read the payments, so nothing in a REFUND slot changes when one is returned. What the due test makes of it is in `payments-design.md` §7 and §14.
 
 **Money that the issuer gives back by itself,** a late fee or interest waived, is no refund. It comes from no merchant, no `REFUND` record stands for it, and the card year has no message for it. **An acquirer's number on a `REFUND`** has room in the payload bytes that are zero here.
 

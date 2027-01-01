@@ -92,7 +92,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 |---|---|---|---|
 | `0` | WORLD | run | at settlement |
 | `1 .. A` | AUTH | account: limit, open-to-buy, provisional figures of the window | at intake and settlement |
-| next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2) |
+| next `A` | LEDGER | account: posted balance, confirmed holds, current cycle, payments on their way to the balance | at settlement; at intake by a payment, in eight bytes of its own (rules version 2, up to version 14) |
 | next `A × C` | STATEMENT | account and cycle | at settlement, once |
 | next `A × N` | APPROVAL | authorization request | at intake and settlement |
 | next `A × F` | REFUND | refund, for `F` refunds per account (rules version 9) | at intake and settlement |
@@ -102,7 +102,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 20 or 21 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20 or 21 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -121,7 +121,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Payout of a credit balance | simplified (version 14) | on the cardholder's request after five days, or after six statements in credit; decided and booked, not sent; a part can be kept back for open purchases |
 | Refund by a merchant | simplified (version 9) | one leg, credited at the next settlement step, also when it fits no purchase or exceeds it; no authorization of the refund |
 | Take-back of a refund by a merchant | simplified (version 14) | the whole amount, until the day after the credit, for one of three stated reasons, and not after a payout; the issuer is not asked |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it; no second rate and no other fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it, and in version 15 payments that came back and the interest added for them; no second rate and no other fees |
 | Disputes | simplified (version 11) | a cardholder's billing error claim, what need not be paid while it is open, and the issuer's credit or denial; nobody recovers the money from the merchant, and irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -145,7 +145,7 @@ Acquirers are no part of area 10. They land with clearing and settlement positio
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 and stand on version 6 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Estimates, their longer term and the requests that extend them are rules version 13 (`rules/approval-kinds-design.md`, `decisions/authorization-kinds.md`). None of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own and rules version 9 (`rules/refunds-design.md`, `decisions/refunds.md`). It lands before area 8. The payout of the credit balance that a refund can leave, and the take-back of a refund sent by mistake, are rules version 14 (`rules/credit-balance-design.md`, `decisions/credit-balance.md`).
 
-Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`).
+Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`). Payments are completed by rules version 15: each has a slot of its own, and one that the bank does not honour can come back (`rules/payments-design.md`, `decisions/payments.md`).
 
 Area 8 lands in parts too: the issuer's side, between the cardholder and the issuer, is rules version 11 (`rules/disputes-design.md`, `decisions/disputes.md`). The other side, in which the issuer recovers the amount from the merchant's bank, needs two parties with an account each and stands with acquirers.
 
@@ -242,7 +242,7 @@ The text of 1026.52(b) in this issue still carries the amendments of a 2024 rule
 
 ## 9. Tensions with the Project's Tenets and Goals
 
-Seven choices strain the project design (`docs/high-level-design.md`). Each is taken knowingly.
+Eight choices strain the project design (`docs/high-level-design.md`). Each is taken knowingly.
 
 | Choice | Tenet or goal it strains | What the card year does about it |
 |---|---|---|
@@ -252,6 +252,7 @@ Seven choices strain the project design (`docs/high-level-design.md`). Each is t
 | From rules version 21 on a list of card numbers stands beside the slot table, in memory and in a file `numbers.bin` | *State identity*, state indexed by the entity: until then everything that a run knows is in the slots, and one image is all that a restart needs beside the input. And *Bounded memory*: the file grows during the run | The list cannot be a slot, since the number is what leads to the account. It takes the way that the engine has for a slab: entries are only appended, they are synced before the barrier they belong to, the image holds the length that counts, and a restart cuts the file there. It has at most four entries for each account. The image and the file belong together: an image whose entries are not all in the file is refused (`rules/card-numbers-design.md` §6, `engine/engine-design.md` §25). |
 | From rules version 11 on a credit after a dispute gives back the fees and the interest that an amount caused, worked out from the sums that the slots keep and not from the records | *Bounded memory*, from its other side: what a slot does not keep cannot be judged again exactly. A cycle keeps one sum of its payments and one of its daily balances, an approval what its last cycle posted | Where the table does not say enough, the difference goes to the cardholder. The cases are listed (`rules/disputes-design.md` §7.4 and §13.1), each with its example or the reason why no invariant judges it, and a comparison with a year without the purchase bounds the first of them. |
 | From rules version 13 on a purchase can have several approval slots, one for each request, and no slot is the purchase. What is held for it is moved between them at settlement | *State identity*, state indexed by the entity: here the entity is spread over slots that only a number in each ties together, and what one of them says is true only beside the others | No operator reaches from one slot into another. Settlement alone does, in one step and in ascending number, so that a barrier never shows half a join. Two invariants add up the slots of a purchase at every clean barrier, and a settlement that visits every slot is compared with the one that visits the noted ones (`rules/approval-kinds-design.md` §10, `proof/proof-design.md` §23.3). |
+| Rules version 15 allocates in advance a slot for each payment number, `PLACES + 1` for each account, and 24 slots of history | The same tenet, for bounded memory | State stays bounded by the run parameters, and what a payment that comes back needs survives a kill because it is in the table. In exchange each account of a full-size year has about 100 slots more, used or not, and every commit hashes them (`rules/payments-design.md` §4.2, §8.3). |
 | The attack suite has a long tier that runs for more than minutes | *Proof on a laptop*: every reliability claim is a `cargo test` that runs in minutes | The fast tier runs under `cargo test`, attacks every claim the card year makes at reduced scale, and is the proof the goal asks for. The release and long tiers are additional evidence, on the same laptop (`proof/proof-design.md` §15). |
 
 ## 10. Decisions & Alternatives

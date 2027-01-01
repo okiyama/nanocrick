@@ -1,6 +1,7 @@
 """Version 13 beside every other version, on the two joined models (../joined/joined_a.py and joined_b.py).  Standard library only.
 
-python3 kinds_joined.py     plays the 82 examples of approval-kinds-examples.md at versions 13, 17 and 20, each request with a chip,
+python3 kinds_joined.py     plays the 82 examples of approval-kinds-examples.md at versions 13, 17 and 20, each request with a chip, and from
+                            version 15 on each payment at its place and no money held,
                             J1 to J3 at their own version, and the examples of versions 12, 17, 20 and 21 with version 13 below them"""
 import os
 import re
@@ -108,12 +109,14 @@ def beside(sec, make):
 def main():
     import kinds_examples as own
     import joined_examples as pages
+    from joined_check import FREE
     bad = 0
     for which, module in ('A', J), ('B', joined_b):
         make = lambda par: module.Model(**par)
         own.REFUSED.append(module.Refused)
         for at in 13, 17, 20:
-            played = [(s.split(':')[0], *own.example(s, with_chip(make, at))) for s in own.sections()]
+            there = pages.placed(lambda par: FREE[which](**par)) if at >= 15 else make
+            played = [(s.split(':')[0], *own.example(s, with_chip(there, at))) for s in own.sections()]
             bad += sum(bool(e) for *_, e in played)
             print('model %s, version %d: %d examples, %d values' % (which, at, len(played), sum(n for _, n, _ in played)), *[(s, e[:2]) for s, _, e in played if e])
         text = open(own.EXAMPLES, encoding='utf-8').read()

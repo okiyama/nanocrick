@@ -1,4 +1,5 @@
-"""Payouts and take-backs beside interest, disputes and estimates: seeded runs on both joined models at version 14 and later.
+"""Payouts and take-backs beside interest, disputes and estimates, and from version 15 on payments that come back:
+seeded runs on both joined models.  A run has either disputes or payments that come back: what both at once do is open (payments-design.md section 19).
 
 python3 joined_payouts.py [N [FIRST [R]]]   N runs: equal tables after every record, a run that is stopped and goes on from its table,
                                             and the invariants of credit-balance-design.md section 10 with the kept book of disputes"""
@@ -29,6 +30,7 @@ def drawn(seed, R=14):
         par.update(cases.ENTRY_OFF)
     k, rows = cases.Records(par), []
     g = k.g
+    returns = R >= 15 and seed % 2                          # payments that come back, in runs without a dispute
     cycle_day, limit = r.choice((1, 1, 15)), r.choice((100_000, 300_000, 99_999_999))
     shown = lambda d: sum(1 for c in range(g.C) if joined_a.date(g.START_DAY + d - 1).toordinal() > joined_a.date(closes(c)).toordinal())
 
@@ -38,7 +40,7 @@ def drawn(seed, R=14):
         return (first.replace(year=first.year + month // 12, month=month % 12 + 1, day=cycle_day) - joined_a.date(0)).days
     add = lambda d, x, h=None: rows.append((g.START_NS + (d - 1) * DAY_NS + (r.choice((2, 11, 11, 12, 23)) if h is None else h) * HOUR + HOUR // 2 + len(rows), x))
     add(0, k.open(0, limit, cycle_day, r.choice((0, 2_400, 3_650, 9_999))), 20)
-    n = refunds = claims = 0
+    n, refunds, claims = 0, 0, 7 * returns
     for _ in range(r.randint(1, 4)):
         x, d = r.choice((3, 10, 30, 50, 60)) * 1_000 * r.randint(1, 2), r.choice((1, 1, 5, 20, 28, 32, 40))
         kind = r.choice(('buy', 'buy', 'parts', 'estimate', 'hold'))
@@ -69,17 +71,22 @@ def drawn(seed, R=14):
         n += 1
     if limit < 10**7 and r.random() < .5:                   # a credit that a hold claims beyond the limit
         d = r.randint(3, 60)
-        add(d, k.rec(5, g.L0, 150_000, (1).to_bytes(4, 'little') + (9).to_bytes(2, 'little')))
+        add(d, k.pay(0, 9, 150_000))
         for q in k.ask(0, n, limit + r.choice((20_000, 100_000)), mark=(r.choice((0, 1)), 0)):
             add(d + 1, q, 11)
         add(d + 1, k.rec(14, g.Y0, 1, (1).to_bytes(4, 'little')))
         if r.random() < .5:
             add(d + r.randint(2, 40), k.clear(0, n, limit))
     for p in range(r.randint(0, 5)):
-        add(r.randint(2, 95), k.rec(5, g.L0, r.choice((2_500, 10_000, 40_000, 100_000, 150_000)), (1).to_bytes(4, 'little') + p.to_bytes(2, 'little')))
+        d, x = r.randint(2, 95), r.choice((2_500, 10_000, 40_000, 100_000, 150_000))
+        add(d, k.pay(0, p, x))
+        if returns and r.random() < .7:
+            paid = rows[-1][0]
+            add(d + r.choice((0, 1, 3, 8, 25, 40, 60, 62)), None)
+            rows[-1] = rows[-1][0], k.bounce(0, p, x if r.random() < .95 else x + 1, paid)
     for _ in range(r.randint(0, 6)):
         add(r.randint(1, 95), k.rec(14, g.Y0, 1, (1).to_bytes(4, 'little')))
-    rows = [(t, seal(x[:8] + t.to_bytes(8, 'little') + x[16:])) for t, x in rows if t < g.END_NS]
+    rows = [(t, seal(x[:8] + t.to_bytes(8, 'little') + x[16:])) for t, x in rows if g.OPEN_NS <= t < g.END_NS]
     hours, t = [], g.START_NS
     sparse = r.random() < .5                                # a stream with long steps
     while t <= g.END_NS:
@@ -99,8 +106,10 @@ def broken(m, day_ends):
     backs, ds = [q for q in m.refunds(a) if q.state], m.disputes(a)
     paid = [m.payout(a, y) for y in range(1, m.Y)]
     paid = [q for q in paid if q.state]
+    gone = [y for _, y in m.places(a) if y.state == 2]
     i = lambda c: m.statement(a, c).interest_sum * s.rate // 3_650_000
     x = lambda c: (sum(off(q) for q in backs if q.credited_cycle == c) - sum(off(q) for q in backs if q.state == 2 and q.taken_back_cycle == c)
+                   - sum(y.amount + y.interest_added for y in gone if y.returned_cycle == c)
                    + sum(d.credited + d.fee_credited + d.interest_credited for d in ds if d.state > 1 and d.closed_cycle == c) - sum(q.amount for q in paid if q.cycle == c))
     prior = 0
     for c in range(min(v, m.C)):
@@ -111,7 +120,7 @@ def broken(m, day_ends):
     if led.posted_balance != prior + led.cycle_purchases + led.cycle_late_fee - led.cycle_payments - (x(v) if v <= m.C else 0):
         out.append('V2')
     book = m.book(a)
-    for t in range(min(v, m.C) + 1):
+    for t in range(min(v, m.C) + 1) if not gone else ():     # DISP-127 and -128 speak of no account with a payment that came back
         for name, field, lost in (('DV4', 'fee_credited', lambda i: book.fee(i) - book.K(i, t)), ('DV5', 'interest_credited', lambda i: book.J(i, i) - book.J(i, t))):
             if sum(getattr(d, field) for d in ds if d.state > 1 and d.closed_cycle <= t) != sum(lost(i) for i in range(min(t, v, m.C))):
                 out.append(name)
@@ -130,7 +139,8 @@ def broken(m, day_ends):
             if day_ends == q.day:
                 late = i(v - 1) if last and last.closing_day == q.day else 0
                 aged = any(p.day == q.day for p in (m.payout(a, z) for z in range(m.asked + 1, m.Y)) if p.state)
-                if led.posted_balance != min(0, s.credit_limit - led.confirmed_holds) + late or aged or q.marks != (led.confirmed_holds > s.credit_limit):
+                room = s.credit_limit - led.confirmed_holds - m.held(a, q.day + 1)
+                if led.posted_balance != min(0, room) + late or aged or q.marks != (room < 0):
                     out.append('VC5')
             if y != 1 + (q.day - m.START_DAY) // (m.PAYOUT_DAYS + 1):
                 out.append('VC2')
@@ -142,7 +152,8 @@ def broken(m, day_ends):
             out.append('VC8')
     free = [m.approval(a, n) for n in range(m.N)]
     if not any(q.response in (6, 12) for q in free) and led.posted_balance + led.confirmed_holds - s.credit_limit > \
-            sum(q.posted for q in free if q.flags or q.state == 6) + sum(i(c) + m.statement(a, c).late_fee for c in range(min(v, m.C))) + led.cycle_late_fee:
+            sum(q.posted for q in free if q.flags or q.state == 6) + sum(i(c) + m.statement(a, c).late_fee for c in range(min(v, m.C))) + led.cycle_late_fee \
+            + sum(y.amount + y.interest_added for y in gone):
         out.append('VC9')
     came = sum(m.statement(a, c).payments for c in range(min(v, m.C))) + led.cycle_payments + sum(off(q) for q in backs if q.state == 1) \
         + sum(d.credited + d.fee_credited + d.interest_credited for d in ds if d.state > 1)
@@ -178,6 +189,13 @@ def one(seed, R, seen, make=(joined_a.Model, joined_b.Model), judge=True):
         seen['taken back beside a dispute'] += q.state == 2 and any(d.approval_slot == q.approval_slot for d in a.disputes(0))
         seen['taken back with a debit'] += q.state == 2 and q.debit > 0
         seen['refused'] += q.marks >> 3 & 1
+    for _, y in a.places(0):
+        seen['came back'] += y.state == 2
+        seen['came back after a payout'] += y.state == 2 and any(a.payout(0, z).state and y.credited_day <= a.payout(0, z).day < y.returned_day for z in range(1, a.Y))
+        seen['came back beside a refund in force'] += y.state == 2 and any(q.state == 1 and off(q) and q.credited_day <= y.returned_day for q in a.refunds(0))
+        seen['came back with interest'] += y.interest_added > 0
+        seen['came back with a fee'] += y.fee_charged > 0
+        seen['too late'] += y.marks & 1
     for y in range(1, a.Y):
         q = a.payout(0, y)
         seen['aged' if y > a.asked else 'asked'] += q.state

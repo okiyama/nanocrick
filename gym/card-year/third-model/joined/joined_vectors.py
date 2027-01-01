@@ -1,4 +1,4 @@
-"""The vectors.json of the five folders whose own models lack what later versions bring, made with the joined models.
+"""The vectors.json of the six folders whose own models lack what other versions bring, made with the joined models.
 
 python3 joined_vectors.py write [FOLDER]     the streams that each folder's own script names, played on both joined models, which must agree
 python3 joined_vectors.py check [FOLDER]     every vector again on both, from the bytes and parameters of the file alone, after every record that
@@ -7,7 +7,8 @@ python3 joined_vectors.py against REVISION   what differs from the files of that
 
 Parameters: every one that the joined models take at the version of the stream, but for those of a year that changes its rules.  A worked example
 has what its page says (joined_examples.py), a seeded stream what its generator was written for (joined_check.py): no place for refunds or disputes,
-four equal days of a block, and in the folder card-numbers no entry limits.  Every purchase of stand-in-complete reads the chip."""
+four equal days of a block, and in the folder card-numbers no entry limits.  Every purchase of stand-in-complete and of payments reads the
+chip.  From version 15 on a payment stands at the place of its number."""
 import collections
 import importlib.util
 import json
@@ -24,7 +25,7 @@ import joined_examples as ex
 
 UP = os.path.join(HERE, '..')
 FOLDERS = {'front-of-path': ('front_check', 40), 'tokens': ('tokens_check', 40), 'stand-in-complete': ('complete_check', 100),
-           'entry-limits': ('entry_check', 100), 'card-numbers': ('numbers_check', 40)}
+           'entry-limits': ('entry_check', 100), 'card-numbers': ('numbers_check', 40), 'payments': ('pay_check', 133)}
 MODELS = joined_a, joined_b
 MADE = ('Made with the two joined models of gym/card-year/third-model/joined/, which hold every rules version up to 21, by joined_vectors.py: '
         'the tables, egress records and dead letters are those of a program with every version up to that of the stream. params names every parameter. ')
@@ -36,7 +37,27 @@ def folder_script(folder):
 
 
 def pool(folder):
+    for name, par, recs in streams_of(folder):
+        if par['R'] >= 15:
+            m = joined_a.Model(**complete(folder, name, par))
+            recs = [ex.chip(bytes(r)) if folder == 'payments' else ex.at_its_place(m, bytes(r)) for r in recs]
+        yield name, par, recs
+
+
+def payments(c):
+    """The examples of the page that are short, and streams of the folder's generator."""
+    for s in c.ex.sections():
+        if 'Run: ' in s and len(c.ex.records(s)[1]) < 300:
+            yield s.split(':')[0], *c.ex.records(s)[:2]
+    for name, par, recs in c.pool(10**4):
+        if par['R'] == 15 and len(recs) <= 500:
+            yield name, par, recs
+
+
+def streams_of(folder):
     c = folder_script(folder)
+    if folder == 'payments':
+        return payments(c)
     if folder != 'stand-in-complete':
         return c.pool()
     named = ((k, *c.ex.stream(c.ex.named(k))) for k in c.IN_VECTORS)
@@ -49,9 +70,12 @@ def complete(folder, name, par):
     """Every parameter of the stream, by name."""
     if folder == 'card-numbers':
         par = {**{n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_')}, **par}
-    p = check.parameters(par) if name.startswith('seed') else {'F': 0, 'D': 0, **par}
+    p = check.parameters(par) if name.startswith('seed') or folder == 'payments' else {'F': 0, 'D': 0, **par}
     here = {n: v for n, v, _, _, first, last in joined_a.PARAMETERS if first <= p['R'] <= last}
-    return {'R': p['R'], **{n: p.get(n, v) for n, v in here.items()}, **{k: p[k] for k in ('PRIOR_R', 'PRIOR_TAG', 'CHANGE_EPOCH') if k in p}}
+    here = {'R': p['R'], **{n: p.get(n, v) for n, v in here.items()}}
+    if p['R'] >= 15:
+        here['PLACES'] = joined_a.Model(**here).PLACES      # the least that is allowed
+    return {**here, **{k: p[k] for k in ('PRIOR_R', 'PRIOR_TAG', 'CHANGE_EPOCH') if k in p}}
 
 
 def played(module, par, recs):
@@ -100,6 +124,8 @@ def write(only=''):
         whole = json.load(open(path(folder), encoding='utf-8'))
         whole['about'] = re.sub(r'Made (before the versions were joined|with the two joined models).*?(?=The (values|numbers) under|Synthetic data)', MADE, whole['about'])
         whole['about'] = re.sub(r' hold as they are\.', ' come from the folder\'s own script.', whole['about'])
+        if MADE not in whole['about']:
+            whole['about'] = whole['about'].replace('Synthetic data.', MADE + 'Synthetic data.')
         assert MADE in whole['about']
         whole['vectors'] = [packed(folder, name, complete(folder, name, par), [bytes(r) for r in recs]) for name, par, recs in first(pool(folder), n)]
         with open(path(folder), 'w', encoding='utf-8') as f:
@@ -139,6 +165,8 @@ def recheck(only=''):
 
 def against(revision):
     for folder in FOLDERS:
+        if subprocess.run(['git', '-C', HERE, 'cat-file', '-e', '%s:./../%s/vectors.json' % (revision, folder)], capture_output=True).returncode:
+            continue
         old = json.loads(subprocess.run(['git', '-C', HERE, 'show', '%s:./../%s/vectors.json' % (revision, folder)], capture_output=True, check=True).stdout)
         new, seen, fields = json.load(open(path(folder), encoding='utf-8')), collections.Counter(), collections.Counter()
         assert [v['name'] for v in old['vectors']] == [v['name'] for v in new['vectors']]

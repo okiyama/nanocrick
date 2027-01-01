@@ -20,7 +20,7 @@ part = lambda at, n, x, no=0, more=1: (at, lambda k: k.clear(0, n, x, no, more),
 advice = lambda at, n, x: (at, lambda k: k.advice(0, n, x), DROPPED)
 reversal = lambda at, n, x: (at, lambda k: k.reversal(0, n, x), DROPPED)
 refund = lambda at, j, n, x: (at, lambda k: k.refund(0, j, n, x), DROPPED)
-pay = lambda at, no, x: (at, lambda k: k.rec(5, 1 + k.g.A, x, (1).to_bytes(4, 'little') + no.to_bytes(2, 'little')), DROPPED)
+pay = lambda at, no, x: (at, lambda k: k.pay(0, no, x), DROPPED)
 SWIPE_CARD = ('31 Dec 23:10', lambda k: k.issue(0, CARD, 4, 11, 25_000), DROPPED)
 
 

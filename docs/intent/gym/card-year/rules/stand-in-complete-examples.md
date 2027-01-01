@@ -4,9 +4,9 @@ Rules: `stand-in-complete-design.md`. Requirement lines: `stand-in-complete-spec
 
 **Common to all examples**, unless one says otherwise:
 
-- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `N = 20`, `I = 4`, `R = 17`, `RUN_TAG = 1`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100`, `HOLD_DAYS = 7`, `STANDIN_TIMER_MS = 2,000`, `STANDIN_MAX_AMOUNT = 20,000`, `STANDIN_DAY_SUM = 50,000`, `STANDIN_DAY2_SUM = 75,000`, `STANDIN_DAY3_SUM = 75,000`, `STANDIN_DAY4_SUM = 75,000`, `STANDIN_DAY_COUNT = 5`, `STANDIN_DAY2_COUNT = 8`, `STANDIN_DAY3_COUNT = 8`, `STANDIN_DAY4_COUNT = 8`, `F = 0`, `D = 0`, `PAYOUT_DAYS = 5` and `PAYOUT_CYCLES = 6`.
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `N = 20`, `I = 4`, `R = 17`, `RUN_TAG = 1`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100`, `HOLD_DAYS = 7`, `STANDIN_TIMER_MS = 2,000`, `STANDIN_MAX_AMOUNT = 20,000`, `STANDIN_DAY_SUM = 50,000`, `STANDIN_DAY2_SUM = 75,000`, `STANDIN_DAY3_SUM = 75,000`, `STANDIN_DAY4_SUM = 75,000`, `STANDIN_DAY_COUNT = 5`, `STANDIN_DAY2_COUNT = 8`, `STANDIN_DAY3_COUNT = 8`, `STANDIN_DAY4_COUNT = 8`, `F = 0`, `D = 0`, `PAYOUT_DAYS = 5`, `PAYOUT_CYCLES = 6` and `PLACES = 53`.
 - Every account opens with a rate of 0. No example has a clearing in more than one part, a reversal, a refund or a `CREDENTIAL`, no request carries a number, and a clearing has `part` 0 and `more` 0. Every request at version 17 reads the chip and carries the correct value for it (`front-of-path-examples.md`), without which version 10 and later ones refuse it. The fields of versions 7 to 12 are not stated, but for `legs`, where 8 is the final part that such a clearing is.
-- The slots are WORLD 0; AUTH 1, 2; LEDGER 3, 4; STATEMENT 5, 6; APPROVAL 7 to 26 for account 0 and 27 to 46 for account 1; PAYOUT 47 to 62, which stay zero, so that `slot_count = 63`. Request `n` of account 0 has slot `7 + n`, of account 1 slot `27 + n`.
+- The slots are WORLD 0; AUTH 1, 2; LEDGER 3, 4; STATEMENT 5, 6; APPROVAL 7 to 26 for account 0 and 27 to 46 for account 1; PAYOUT 47 to 62, which stay zero; PAYMENT 63 to 116 and 117 to 170, the place of payment number `m` of account 0 being `63 + m`; HISTORY 171 to 218, whose bytes are not stated; so that `slot_count = 219`. Request `n` of account 0 has slot `7 + n`, of account 1 slot `27 + n`.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant. The TICKs are not listed.
 - A `LATE_ANSWER` carries the payload of its request, with `answer_ms` 9,000 where the row names no other. "`answer_ms` 9,000" on a request means that the issuer takes nine seconds, seven more than the timer allows; "never" is 4,294,967,295.
 - `standin_block` is 0 without a block, 1 to 4 for its day, and 5, 6, 7 for day 1, 2, 3 with the mark of an answer in time. `block_first` is 0, or one more than a request number. In `flags`, 32 is `UNREPORTED`.
@@ -136,20 +136,22 @@ On account 0 the first copy is a yes and the second finds the entry changed: 20,
 
 ### S81. A late no that a second copy turns into a yes
 
-The network approves for two accounts that are not open. The first late answer for account 0 finds it closed. Then it opens, and the second finds 50,000. Account 1 is never opened, but 50,000 was paid to it, so `0 − (−50,000) = 50,000` is left there. The late answer is still a no: an account that is not open has no late yes, whatever is left on it.
+The network approves for two accounts that are not open. The first late answer for account 0 finds it closed. Then it opens, and the second finds 50,000. Account 1 is never opened, but 50,000 was paid to it on 1 January, 69 days before. That money is no longer held (`payments-design.md` §9.2), so `0 − (−50,000) = 50,000` is left there. The late answer is still a no: an account that is not open has no late yes, whatever is left on it.
+
+Parameters that differ: `DAYS = 80`. So there are three statements for each account, and the APPROVAL slots begin with 11 and 31.
 
 | When | Record | Outcome |
 |---|---|---|
 | 1 Jan 08:10 | `PAYMENT` account 1, number 0, 50,000 | dropped |
-| 1 Jan 09:30 | request: account 0, request 0, 20,000, `answer_ms` 9,000 | **emitted** |
-| 1 Jan 09:30 | request: account 1, request 0, 20,000, `answer_ms` 9,000 | **emitted** |
-| 1 Jan 09:30:09 | `LATE_ANSWER` account 0, request 0, 20,000 | dropped |
-| 1 Jan 09:30:09 | `LATE_ANSWER` account 1, request 0, 20,000 | dropped |
-| **1 Jan 09:30:09** | **state** | AUTH 1: `status` 0, `decision_log` `0x6`, `holds_window` 0; AUTH 2: `status` 0, `open_to_buy` 50,000, `decision_log` `0x6`, `holds_window` 0 |
-| 1 Jan 09:35 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
-| 1 Jan 09:36 | `LATE_ANSWER` account 0, request 0, 20,000 | dropped |
-| **1 Jan 09:36** | **state** | AUTH 1: `status` 1, `decision_log` `0xc`, `holds_window` 20,000 |
-| **1 Jan 10:00** | **state** | APPROVAL 7: `state` 1, `response` 12, `hold` 20,000; AUTH 1: `open_to_buy` 30,000; APPROVAL 27: `state` 0, `response` 6, `hold` 0; AUTH 2: `open_to_buy` 50,000 |
+| 10 Mar 09:30 | request: account 0, request 0, 20,000, `answer_ms` 9,000 | **emitted** |
+| 10 Mar 09:30 | request: account 1, request 0, 20,000, `answer_ms` 9,000 | **emitted** |
+| 10 Mar 09:30:09 | `LATE_ANSWER` account 0, request 0, 20,000 | dropped |
+| 10 Mar 09:30:09 | `LATE_ANSWER` account 1, request 0, 20,000 | dropped |
+| **10 Mar 09:30:09** | **state** | AUTH 1: `status` 0, `decision_log` `0x6`, `holds_window` 0; AUTH 2: `status` 0, `open_to_buy` 50,000, `decision_log` `0x6`, `holds_window` 0 |
+| 10 Mar 09:35 | `ACCOUNT_OPEN` account 0, limit 50,000, cycle day 15 | dropped |
+| 10 Mar 09:36 | `LATE_ANSWER` account 0, request 0, 20,000 | dropped |
+| **10 Mar 09:36** | **state** | AUTH 1: `status` 1, `decision_log` `0xc`, `holds_window` 20,000 |
+| **10 Mar 10:00** | **state** | APPROVAL 11: `state` 1, `response` 12, `hold` 20,000; AUTH 1: `open_to_buy` 30,000; APPROVAL 31: `state` 0, `response` 6, `hold` 0; AUTH 2: `open_to_buy` 50,000 |
 
 ### S82. A late answer that has nothing to answer
 
@@ -831,7 +833,7 @@ Merchant, category and issuer are 0 in this example. Each row after the first ch
 | 1 Jan 09:30 | record byte 127 is 1 | dead letter, reason 11 |
 | 1 Jan 09:30 | without `CRC_PRESENT` | dead letter, reason 11 |
 | 1 Jan 09:30 | stamped `END_NS` | dead letter, reason 11 |
-| 1 Jan 09:30 | `domain_id` 63, which is `slot_count` | dead letter, reason 8 |
+| 1 Jan 09:30 | `domain_id` 219, which is `slot_count` | dead letter, reason 8 |
 | 1 Jan 09:30 | `category_code` 8 | dead letter, reason 11 |
 | 1 Jan 09:30 | `category_code` 16 | dead letter, reason 11 |
 | 1 Jan 09:30 | `category_code` 18 | dead letter, reason 11 |
@@ -1024,7 +1026,7 @@ The report reaches the issuer, the record leg does not. The answer in time at 12
 
 ## The examples of version 6 at version 17
 
-The streams of `stand-in-examples.md` that name no version, S01 to S42, S46 to S65 and S67 to S72, played with `R = 17` and the parameters of this file, their own differing parameters kept. Where S42 names slot 47 as `slot_count`, the slot is 63 here. Every record has the outcome printed there and every state row holds as printed, except for what this table and the one after it name. Fields that a row there does not list, among them `standin_block`, are not compared.
+The streams of `stand-in-examples.md` that name no version, S01 to S42, S46 to S65 and S67 to S72, played with `R = 17` and the parameters of this file, their own differing parameters kept. Where S42 names slot 47 as `slot_count`, the slot is 219 here. A `PAYMENT` is addressed to the place of its number. Every record has the outcome printed there and every state row holds as printed, except for what this table and the one after it name. Fields that a row there does not list, among them `standin_block`, are not compared.
 
 | Example | When | Outcome or state at version 17 | Why |
 |---|---|---|---|
@@ -1070,5 +1072,12 @@ The streams of `stand-in-examples.md` that name no version, S01 to S42, S46 to S
 | Example | When | State at version 17 |
 |---|---|---|
 | S62 | 2 Feb 00:00 | STATEMENT 6: `flags` 3 |
+
+**What version 15 adds.** A payment stands in the place of its number, and bytes 32 to 39 of LEDGER hold interest that returned payments added, 0 here. So `payments_window`, `payments_owed` and `payment_next` of S63 and S64 are not there, and what was paid is read at its places:
+
+| Example | At the end |
+|---|---|
+| S63 | PAYMENT 63: `legs` 1, `amount` 3,000, `held` 0, `state` 1, `credited_day` 21,184; PAYMENT 64: `legs` 1, `amount` 4,000, `held` 0, `state` 1, `credited_day` 21,184 |
+| S64 | PAYMENT 63: `legs` 1, `amount` 3,000, `held` 0, `state` 1, `credited_day` 21,184; PAYMENT 64: `legs` 1, `amount` 4,000, `held` 0, `state` 1, `credited_day` 21,184 |
 
 S43 to S45 and S66 are about version 5, parameters, bytes and manifest lines; S118 to S121 are their counterparts here.
