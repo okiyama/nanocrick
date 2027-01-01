@@ -1,8 +1,12 @@
 # For the inspector: the third and last merge of version 4 into version 5 (M3)
 
-Branch `cc/v5-m3`, head `1ba7e81d`, one merge commit: `0076ca87` (`cc/v5`) with `cc/v4` at `0aee7e50`. Worktree `/home/julian/Projects/nanocrick-v5m3`, clean. Not pushed. `cc/v5` has not been moved. Nothing under `crates/` or `conformance/`.
+Branch `cc/v5-m3`, head `e09a6038`, from `0076ca87` (`cc/v5`). Two merge commits: `1ba7e81d` takes `cc/v4` at `0aee7e50`; `e09a6038` takes version 4's last commit, `791b015f` (`cc/v4-close`), which came while the leg ran. Worktree `/home/julian/Projects/nanocrick-v5m3`, clean. Not pushed. `cc/v5` has not been moved. Nothing under `crates/` or `conformance/`.
 
-**State of the runs: STATE**
+**State of the runs:** the whole leg passed at `1ba7e81d`. `e09a6038` changes two text files and nothing else; no test has run at it.
+
+## The second merge
+
+No conflict. It brings one sentence of the README (`expiry` has 70 days) and the paragraph *Models.* in §8 of `rules/approval-life-design.md`. No "71 days" is left under `gym` or `docs`. The directory the paragraph names is in the tree; I did not run its models. Everything below speaks of the first merge.
 
 ## What conflicted
 
@@ -31,36 +35,43 @@ Branch `cc/v5-m3`, head `1ba7e81d`, one merge commit: `0076ca87` (`cc/v5`) with 
 - `RESULTS.md` came over as it is. Its section and its five rows name version 4 and the revisions `6420bf18` and `08e22978`; it says nothing of version 5.
 - `BREAKS.md`: B-001 to B-111, no gap, none twice, by script. 2,521 requirement ids under `docs/intent/gym/card-year`, none twice. No marker changed: PROOF-642 and PROOF-757 were `[x]` and stay.
 - "114 mutants": the merged `mutants.txt` has 114 ids, none of version 5, so the sentences in the README and `BREAKS.md` hold.
-- The ignored timing test names the versions 3 and 4 itself. It compiles; it was not run at version 5.
+- The ignored timing test names the versions 3 and 4 itself. It compiles; it was not run in the merged tree.
 - `== 2` to `>= 2` in `section.rs` covers version 5 as it stands.
 
-## Test names, from the source
+## Test names
 
-`srcnames.py`, output in `srcnames.txt`; it reads the three revisions and runs nothing.
+From the logs (`names.py`) and, apart from them, from the source (`srcnames.py`, `srcnames.txt`). Both give the same. No test has another result than in either older leg.
 
-- Against `0076ca87`: 2 gone, both renamed: the README test (above) and the test of PROOF-642, `…_at_version_2_…`, now `…_from_version_2_on_…`. One more in all, the ignored timing test. So the leg should give **3,651 passed, 0 failed, 20 ignored**, and release settle 208. That is an expectation, not a result.
+- Against `0076ca87`: 2 gone, both renamed: the README test (above) and the test of PROOF-642, `…_at_version_2_…`, now `…_from_version_2_on_…`. Three new: those two names and the ignored timing test.
 - Against `0aee7e50`: 52 gone. 51 were gone in the last merge already, by the same script over `21c5b716` and `0076ca87`, and `out/v5/m2` accounts for them. The 52nd is the README test under its new name.
 
 ## Runs
 
-RUNS
+18 suspends before and after each. Debug build but where said.
 
-`turn.sh` takes the lock once and runs, in this order: the tests the merge touched, settle at release, the console commands of the README's section on version 4 (`demo.sh`), the whole leg. It writes `logs/turn.txt` with load and suspends. To finish on another machine:
+| Run | Head | Result | Time |
+|---|---|---|---|
+| `--lib proof::measure proof::kills` | `1ba7e81d` | 99 passed | 14 s |
+| `proof-measure`, `proof-matrix` (the README test), `proof-evidence` | `1ba7e81d` | 246 passed, 6 ignored | 213 s |
+| settle, release | `1ba7e81d` | 208 passed | 3 s |
+| the README's commands on version 4 | `1ba7e81d` | every value the README shows is what the program prints; `--hold-days` at version 3 ends with 64 | 7 s |
+| **whole leg** | `1ba7e81d` | **3,651 passed, 0 failed, 20 ignored** | 1,199 s |
+| `proof-matrix` | `e09a6038` | **not run**: the lock did not come before 08:36. It is built; `turn2.sh` runs it (give `BEFORE=2359`) | |
+
+Scripts: `turn.sh`, `demo.sh`, `turn2.sh`; record with load in `logs/turn.txt`. To repeat elsewhere:
 
 ```
-git checkout cc/v5-m3        # 1ba7e81d
-cargo test -p nc-gym-card --lib -- proof::measure proof::kills
-cargo test -p nc-gym-card --test proof-measure --test proof-matrix --test proof-evidence
-cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast      # 3,651 passed, 20 ignored expected
-cargo test --release -p nc-gym-card --test settle                   # 208 expected
-names.py ../m2/logs/leg2.log NEWLEG                                 # only the names above may differ
+cargo test -p nc-gym-card --test proof-matrix
+cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast      # 3,651 passed, 20 ignored
+cargo test --release -p nc-gym-card --test settle                   # 208 passed
 ```
 
-Then move `cc/v5` to this head (fast-forward).
+What is left: an inspection, then move `cc/v5` to this head (a fast-forward).
 
 ## Not verified
 
 - Any suite at `release` or `long`, the mutants and the plants of either version, in the merged tree.
 - The ignored tests, the timing test among them.
 - The anchors of the README's links, which I read and did not follow by a tool.
-NOTVER
+- Anything at `e09a6038`: no test ran there, `proof-matrix`, which reads the README, included.
+- The two Python models that the new paragraph names.

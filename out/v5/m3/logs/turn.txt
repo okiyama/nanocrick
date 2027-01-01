@@ -11,3 +11,5 @@ start demo 2027-01-01T08:03:42-05:00 head 1ba7e81d dirty 0 suspends 18 load 12.3
 demo exit 0 7 s: 0 passed, 0 failed, 0 ignored
 end demo 2027-01-01T08:03:49-05:00 head 1ba7e81d dirty 0 suspends 18 load 11.71
 start leg 2027-01-01T08:03:49-05:00 head 1ba7e81d dirty 0 suspends 18 load 11.71
+leg exit 0 1199 s: 3651 passed, 0 failed, 20 ignored
+end leg 2027-01-01T08:23:48-05:00 head 1ba7e81d dirty 0 suspends 18 load 4.12
