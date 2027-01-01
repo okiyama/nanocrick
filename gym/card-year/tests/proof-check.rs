@@ -340,7 +340,7 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     let report = invariants(&context).unwrap();
     assert!(report.passed(), "{}", report.render());
     // Three of rules version 1, and a well-formed and a hostile stream of each later version.
-    assert_eq!((report.cases_passed, report.cases_failed), (9, 0));
+    assert_eq!((report.cases_passed, report.cases_failed), (11, 0));
     assert!(report.lives_resumed > 0, "the kill run never resumed");
     // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
     // each day of January, all clean.
@@ -553,7 +553,7 @@ fn a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_r
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("case-error"), case: None };
     std::fs::write(context.scratch.join("golden"), b"in the way").unwrap();
     let report = invariants(&context).unwrap();
-    assert_eq!((report.cases_passed, report.cases_failed), (8, 1), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (10, 1), "{}", report.render());
     assert!(!report.passed());
     let [failure] = &report.failures[..] else { panic!("{}", report.render()) };
     assert!(failure.starts_with("golden: "), "{failure}");

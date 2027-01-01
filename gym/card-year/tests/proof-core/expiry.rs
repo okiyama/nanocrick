@@ -176,7 +176,7 @@ fn the_usage_text_names_version_4_the_set_expiry_and_both_settings_of_a_hold() {
         assert!(words.contains(&word), "{word} is missing from:\n{usage}");
     }
     let text = usage.split_whitespace().collect::<Vec<_>>().join(" ");
-    assert!(text.contains("the term of a hold and the share of purchases never cleared, which need version 4 or higher:"), "{usage}");
+    assert!(text.contains("the term of a hold and the share of purchases never cleared, which need version 4 or higher,"), "{usage}");
 }
 
 // ---- the default directory ----
