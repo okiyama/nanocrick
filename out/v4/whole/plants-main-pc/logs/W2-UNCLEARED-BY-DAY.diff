@@ -1,0 +1,15 @@
+ gym/card-year/src/world/generate.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/world/generate.rs b/gym/card-year/src/world/generate.rs
+index b97b5b56..957133c1 100644
+--- a/gym/card-year/src/world/generate.rs
++++ b/gym/card-year/src/world/generate.rs
+@@ -274,7 +274,7 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) ->
+ /// Whether nobody ever submits a clearing for this attempt, should it be approved (§4.4).
+ // @spec NC-GYM-CARD-WORLD-378, NC-GYM-CARD-WORLD-380
+ fn is_never_cleared(params: &WorldParams, attempt: &Attempt) -> bool {
+-    let key = [u64::from(attempt.account), u64::from(attempt.key_day), u64::from(attempt.candidate)];
++    let key = [u64::from(attempt.account), u64::from(attempt.key_day), 0];
+     params.rules.holds().is_some_and(|holds| Draws::new(params.seed, Concern::Uncleared, &key).chance(holds.uncleared_permille))
+ }
+ 

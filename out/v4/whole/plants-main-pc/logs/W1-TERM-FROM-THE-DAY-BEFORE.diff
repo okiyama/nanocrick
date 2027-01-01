@@ -1,0 +1,15 @@
+ gym/card-year/src/world/params.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/world/params.rs b/gym/card-year/src/world/params.rs
+index 0d90999c..6142b6cd 100644
+--- a/gym/card-year/src/world/params.rs
++++ b/gym/card-year/src/world/params.rs
+@@ -768,7 +768,7 @@ impl WorldParams {
+     /// It can lie beyond the range. `None` at a version whose holds have no term.
+     pub(super) fn term_boundary(&self, confirmed: u64) -> Option<u64> {
+         let a_day = u64::from(DAY_S / self.settlement_period_s);
+-        Some((confirmed.div_ceil(a_day) + u64::from(self.rules.holds()?.hold_days)) * a_day)
++        Some(((confirmed / a_day) + u64::from(self.rules.holds()?.hold_days)) * a_day)
+     }
+     /// `C` (WORLD-099).
+     // @spec NC-GYM-CARD-WORLD-099

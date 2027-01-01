@@ -1,0 +1,15 @@
+ gym/card-year/src/proof/compare/payments/expiry.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/proof/compare/payments/expiry.rs b/gym/card-year/src/proof/compare/payments/expiry.rs
+index 049d3628..9b988604 100644
+--- a/gym/card-year/src/proof/compare/payments/expiry.rs
++++ b/gym/card-year/src/proof/compare/payments/expiry.rs
+@@ -95,7 +95,7 @@ fn stream(example: &Expiry) -> EdgeStream {
+ fn stated(example: &Expiry, stream: &EdgeStream) -> Vec<Stated> {
+     let barriers: Vec<(u64, u64)> = stream.records.iter().filter(|r| r.status_flag == status::CHECKPOINT).map(|r| (r.sequence_id, r.timestamp_ns)).collect();
+     let mut held: BTreeMap<(u64, u32, &'static str), i64> = BTreeMap::new();
+-    for &(at, slot, approval, ledger, open_to_buy) in example.rows {
++    for &(at, slot, approval, ledger, open_to_buy) in example.rows.iter().filter(|row| row.2[4] & 4 == 0) {
+         let (epoch, _) = *barriers.iter().find(|(_, stamp)| *stamp >= ns(at)).expect("a barrier behind every row");
+         held.extend(FIELDS.0.into_iter().zip(approval).map(|(field, value)| ((epoch, slot, field), value)));
+         held.extend(FIELDS.1.into_iter().zip(ledger).map(|(field, value)| ((epoch, LEDGER, field), value)));

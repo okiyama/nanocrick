@@ -1,6 +1,6 @@
 #!/bin/bash
-# turn-main.sh mutants|leg : one turn under the machine lock on the main PC; logs under target/ of the lane's worktree.
-# Run as: flock ~/projects/machine.lock timeout 3h turn-main.sh WHAT
+# turn-main.sh mutants|plants|leg : one turn under the machine lock on the main PC; logs under target/ of the lane's worktree.
+# Run as: flock ~/projects/turnstile.lock flock ~/projects/machine.lock timeout 3h turn-main.sh WHAT (every turn here needs the machine alone)
 N=/home/julian/projects/nanocrick-notes/out/v5/P5c; R=/home/julian/projects/nanocrick-v5-suites; S=$(cat $N/scratch-dir.txt)
 export PATH="$HOME/.cargo/bin:$HOME/micromamba/envs/nc-tools/bin:$PATH" CARGO_BUILD_JOBS=4
 L=$R/target; cd $R || exit 1
@@ -17,6 +17,8 @@ mutants)
   run pre python3 $N/pre.py $S/w $S/t run
   run mutants cargo test -p nc-gym-card --test proof-evidence -- --ignored --exact mutants::the_mutants_of_rules_version_5_are_killed --nocapture
   suites ;;
+plants)
+  export CARGO_TARGET_DIR=$S/pt; cd $S/p; run plants python3 $N/plants.py $S/p run ;;
 leg)
   run leg cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast
   run settle cargo test --release -p nc-gym-card --test settle

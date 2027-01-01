@@ -1,0 +1,15 @@
+ gym/card-year/src/proof/report_cmd.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/proof/report_cmd.rs b/gym/card-year/src/proof/report_cmd.rs
+index 83ef419a..9af8e2ca 100644
+--- a/gym/card-year/src/proof/report_cmd.rs
++++ b/gym/card-year/src/proof/report_cmd.rs
+@@ -135,7 +135,7 @@ fn decisions(image: &Image, constants: &RunConstants, account: u32, text: &mut S
+             continue;
+         }
+         let a = ApprovalSlot(slot);
+-        let flags: String = flags_of(constants.rules_version()).iter().filter(|(bit, _)| a.flags() & bit != 0).map(|(_, name)| format!(" {name}")).collect();
++        let flags: String = flags_of(constants.rules_version().min(3)).iter().filter(|(bit, _)| a.flags() & bit != 0).map(|(_, name)| format!(" {name}")).collect();
+         *text += &format!(
+             "request account {account} number {number} {} {} requested {} held {} posted {}{flags}\n",
+             response::name(a.response()),

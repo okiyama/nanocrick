@@ -1,0 +1,15 @@
+ gym/card-year/src/proof/compare.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/proof/compare.rs b/gym/card-year/src/proof/compare.rs
+index 7c2d21fa..9c995741 100644
+--- a/gym/card-year/src/proof/compare.rs
++++ b/gym/card-year/src/proof/compare.rs
+@@ -777,7 +777,7 @@ pub fn cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
+ pub fn payment_fixture_cases(scale: Scale, hostile_kinds: &[String]) -> Vec<OracleCase> {
+     let case = |id: String, fixture: &str, seed| OracleCase { id, fixture: fixture.to_owned(), seed, epochs: EpochSelection::All };
+     let whole = |name: &str| case(name.to_owned(), name, None);
+-    let mut cases: Vec<OracleCase> = ["payments", "hostile-payments", "fees", "hostile-fees", "expiry", "hostile-expiry"].map(whole).into();
++    let mut cases: Vec<OracleCase> = ["payments", "hostile-payments", "fees", "hostile-fees", "expiry"].map(whole).into();
+     if scale != Scale::Fast {
+         cases.extend(hostile_kinds.iter().map(|name| whole(name)));
+         cases.push(whole(fixtures::LATE_CLEARINGS));

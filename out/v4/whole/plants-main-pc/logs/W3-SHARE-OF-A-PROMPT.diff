@@ -1,0 +1,15 @@
+ gym/card-year/src/world/generate.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+diff --git a/gym/card-year/src/world/generate.rs b/gym/card-year/src/world/generate.rs
+index b97b5b56..c0658e1e 100644
+--- a/gym/card-year/src/world/generate.rs
++++ b/gym/card-year/src/world/generate.rs
+@@ -360,7 +360,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+                     }
+                     counts.requests_expected_approved += 1;
+                     if is_never_cleared(params, &attempt) {
+-                        counts.approvals_never_cleared += 1;
++                        counts.approvals_never_cleared += u64::from(n > 0);
+                         continue;
+                     }
+                     let at_ms = clearing_ms(params, &attempt, shop);
