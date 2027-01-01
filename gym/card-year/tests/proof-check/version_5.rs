@@ -158,22 +158,24 @@ fn check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_o
 // @spec NC-GYM-CARD-PROOF-687
 #[test]
 fn a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it() {
-    let line = "version    5, that of the manifest: epochs.tsv does not say which version committed epoch 38\n";
-    for (n, recorded, more, said) in [(0, false, &["--check-invariants"][..], true), (1, false, &["--check-invariants", "--stop-at-epoch", "40", "--apply-rules", "4"], true), (2, true, &["--check-invariants"], false), (3, false, &[], false)] {
+    let whole = &["--check-invariants"][..];
+    let a_part = &["--check-invariants", "--apply-rules", "4", "--stop-at-epoch", "38"];
+    for (n, at, recorded, more, said) in [(0, 38, false, whole, true), (1, 30, false, a_part, true), (2, 38, true, whole, false), (3, 38, false, &[], false)] {
+        let line = format!("version    5, that of the manifest: epochs.tsv does not say which version committed epoch {at}\n");
         let d = scratch(&format!("restored-without-record-{n}")).join("run");
         y1().write(&d);
-        ends(&card(&["run", "--dir", s(&d), "--apply-rules", "4", "--stop-at-epoch", "38"]), 0);
+        ends(&card(&["run", "--dir", s(&d), "--apply-rules", "4", "--stop-at-epoch", &at.to_string()]), 0);
         let path = d.join("epochs.tsv");
         if recorded {
-            // A kill before the line of epoch 38: the life that committed it is known.
+            // A kill before the line of the epoch: the life that committed it is known.
             let lines = std::fs::read_to_string(&path).unwrap();
-            std::fs::write(&path, lines.split_inclusive('\n').filter(|l| !l.starts_with("epoch\tclosed\t0\t38\t")).collect::<String>()).unwrap();
+            std::fs::write(&path, lines.split_inclusive('\n').filter(|l| !l.starts_with(&format!("epoch\tclosed\t0\t{at}\t"))).collect::<String>()).unwrap();
         } else {
             std::fs::remove_file(&path).unwrap();
         }
         let o = card(&[&["run", "--dir", s(&d)][..], more].concat());
         assert_eq!(failed(&o), [""; 0], "{}", text(&o));
-        assert_eq!(stdout(&o).matches(line).count(), usize::from(said), "{more:?}: {}", text(&o));
+        assert_eq!(stdout(&o).matches(&line).count(), usize::from(said), "{more:?}: {}", text(&o));
         assert!(!std::fs::read_to_string(d.join("digest.txt")).unwrap_or_default().contains("version  "));
     }
 }

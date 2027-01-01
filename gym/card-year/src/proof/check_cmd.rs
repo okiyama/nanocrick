@@ -5,7 +5,7 @@ use super::report_cmd::manifest_file;
 use super::args::{CheckArgs, ImageSource};
 use super::check::{at_version, check_image, io_error, kept_epochs, stream_notes_of, transitions, Barrier, CheckInput, Invariant, StreamNotes, NOT_FOLLOWED};
 use super::image::{check_belongs, choose, Choice, Image, RunTag, Standing, Wanted, UNTAGGED};
-use super::epochs::version_that_committed;
+use super::epochs::{unrecorded_line, version_that_committed};
 use super::rundir::EPOCHS;
 use super::{rundir, CommandEnd, ProofError};
 use crate::run::{check_inputs, files, run_constants, Options};
@@ -233,7 +233,7 @@ fn check_dir(dir: &Path, epoch: Option<u64>, previous: Option<&Path>, out: &mut 
         Err(e) if epoch.is_none() => return Err(e),
         _ => {
             let version = manifest.rules_version();
-            print(out, &format!("version    {version}, that of the manifest: {EPOCHS} does not say which version committed the epoch\n"))?;
+            print(out, &unrecorded_line(version, checked.header.epoch_id))?;
             version
         }
     };

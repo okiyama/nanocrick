@@ -855,6 +855,7 @@ fn a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk() {
         notes: None,
         previous: None,
         resumed: 0,
+        unrecorded: None,
         dir: dir.clone(),
     };
     let path = ["sp.a", "sp.b"].map(|f| dir.join(f)).into_iter().max_by_key(|p| Image::read(p).unwrap().unwrap().unwrap().header.epoch_id).unwrap();

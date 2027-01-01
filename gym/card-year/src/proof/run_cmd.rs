@@ -6,7 +6,7 @@ use super::args::{EpochSelection, KillChoice, RunArgs, WorldChoice};
 use super::check::{io_error, not_followed};
 use super::common::{code, hex, print};
 use super::digest::{self, SummaryInput};
-use super::epochs::{EpochLine, Epochs};
+use super::epochs::{unrecorded_line, EpochLine, Epochs};
 use super::predict::{self, Barrier, Prediction};
 use super::probe::{evaluated_less, Probe, ProbeOptions};
 use super::rundir::{self, DirOps, OsDir};
@@ -76,8 +76,8 @@ pub fn run_with(args: &RunArgs, out: &mut dyn Write, ops: &mut dyn DirOps) -> Re
         ..ProbeOptions::default()
     };
     if let (Some(applied), Some(epoch)) = (args.apply_rules, args.stop_at_epoch) {
-        let (resume, end) = first_part(dir, &manifest, &options, probe, ops)?;
-        print(out, &digest::first_part(&manifest, resume.as_ref(), epoch, applied))?;
+        let (resume, version_line, end) = first_part(dir, &manifest, &options, probe, ops)?;
+        print(out, &(version_line.unwrap_or_default() + &digest::first_part(&manifest, resume.as_ref(), epoch, applied)))?;
         return Ok(end);
     }
     let begun = Begun::note(dir, &manifest)?;
@@ -108,16 +108,16 @@ pub(super) fn check_change(args: &RunArgs) -> Result<(), ProofError> {
 /// resume point. A part has no result, so neither `export.bin` nor `digest.txt` is written; its files are compared with
 /// what it wrote as those of a whole run are.
 // @spec NC-GYM-CARD-PROOF-1247, NC-GYM-CARD-PROOF-1248, NC-GYM-CARD-PROOF-1249, NC-GYM-CARD-PROOF-677, NC-GYM-CARD-RULES-SWITCH-053
-fn first_part(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOptions, ops: &mut dyn DirOps) -> Result<(Option<ResumePoint>, CommandEnd), ProofError> {
+fn first_part(dir: &Path, manifest: &Manifest, options: &Options, probe: ProbeOptions, ops: &mut dyn DirOps) -> Result<(Option<ResumePoint>, Option<String>, CommandEnd), ProofError> {
     guard_images(dir)?;
     if stands_at_stop(dir, options).map_err(explain)? {
-        return Ok((None, CommandEnd::default()));
+        return Ok((None, None, CommandEnd::default()));
     }
     let begun = Begun::note(dir, manifest)?;
     let finished = run_stream(dir, manifest, &begun, options, probe)?;
     ops.stream_run(dir);
     vouch(dir, &begun, options, &finished, || Ok(image::newest(dir)?.map(|(_, image)| image.header)))?;
-    Ok((Some(finished.outcome.resume), finished.end))
+    Ok((Some(finished.outcome.resume), finished.version_line, finished.end))
 }
 
 fn directory(args: &RunArgs) -> Result<PathBuf, ProofError> {
@@ -207,7 +207,8 @@ fn write_results(dir: &Path, begun: &Begun, options: &Options, finished: Finishe
         let (path, tmp) = (dir.join(rundir::DIGEST), dir.join(rundir::DIGEST_TMP));
         ops.write(&tmp, text.as_bytes()).map_err(|e| NcError::io(tmp.display(), e))?;
         ops.rename(&tmp, &path).map_err(|e| NcError::io(path.display(), e))?;
-        print(out, &(topology_line(&finished.outcome.topology).unwrap_or_default() + &text))?;
+        // What describes this process alone is no part of `digest.txt`.
+        print(out, &[topology_line(&finished.outcome.topology), finished.version_line].into_iter().flatten().chain([text]).collect::<String>())?;
     }
     Ok(finished.end)
 }
@@ -268,6 +269,8 @@ pub struct Finished {
     pub last_commit: Option<EpochLine>,
     /// Epoch ids whose invariants were checked.
     pub checked: Vec<u64>,
+    /// The line `version`, where the restored epoch was judged by the version of the manifest for want of a record.
+    pub version_line: Option<String>,
     /// Every failed check of §2.2, steps 3 and 4, and every violated invariant.
     pub end: CommandEnd,
     /// What the text of §4 needs beside the files; `None` when no image is valid.
@@ -346,6 +349,7 @@ fn run_stream(dir: &Path, manifest: &Manifest, begun: &Begun, options: &Options,
         last_commit: observed.committed.last().or_else(|| epochs.epochs.iter().rfind(|line| line.epoch_id == resume.epoch)).cloned(),
         committed: observed.committed,
         checked: observed.checked,
+        version_line: observed.unrecorded.map(|epoch| unrecorded_line(manifest.rules_version(), epoch)),
         end: CommandEnd { failed, unavailable },
     })
 }

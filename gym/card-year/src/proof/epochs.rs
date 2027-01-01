@@ -185,6 +185,12 @@ pub(crate) fn version_that_committed(dir: &Path, header: &SavepointHeader, manif
     Ok(Epochs::read(dir)?.version_that_committed(header, version))
 }
 
+/// The line for an epoch that is judged by the version of the manifest because its record tells no other.
+// @spec NC-GYM-CARD-PROOF-685, NC-GYM-CARD-PROOF-687
+pub(crate) fn unrecorded_line(version: u32, epoch_id: u64) -> String {
+    format!("version    {version}, that of the manifest: {EPOCHS} does not say which version committed epoch {epoch_id}\n")
+}
+
 /// Whether a life over the stream of this directory can have applied this version without its being the manifest's: the
 /// version before, to a stream of the version after it (`engine-design.md` §5.7). What is wrong with a manifest that cannot
 /// be read is for the reader of the manifest to say.

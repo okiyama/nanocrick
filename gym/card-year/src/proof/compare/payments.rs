@@ -721,8 +721,9 @@ fn ended_wrong(what: &str, dir: &Path, ended: &Finished) -> ProofError {
     ProofError::new(1, format!("{what} of {} ended with {:?}: {}", dir.display(), ended.status.code(), one_line(&ended.stderr)))
 }
 
-/// The violation in a line of stderr. `card-year` writes `failed: ` before every failed check, and a violated
-/// invariant is `V`, its number and the place.
+/// The violation in a line of stderr. `card-year` writes `failed: ` before every failed check, and a violated one of V1 to
+/// V30 is `V`, its number and the place, one of VL1 to VL5 `VL`, its number and the place. `INV-029` is not read: a run that
+/// breaks it ended wrong, and the error holds the line.
 fn violation(line: &str) -> Option<&str> {
     let text = line.strip_prefix("failed: ")?;
     let (name, _) = text.split_once(':')?;

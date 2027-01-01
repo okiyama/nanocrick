@@ -108,6 +108,8 @@ pub struct Observed {
     pub checked: Vec<u64>,
     /// The same epochs with the invariants skipped at each.
     pub checks: Checks,
+    /// The restored epoch, where it was judged by the version of the manifest for want of a record (PROOF-687).
+    pub unrecorded: Option<u64>,
     /// Violations found, in order (PROOF-192, PROOF-193).
     pub violations: Vec<Violation>,
     /// Instants, with [`ProbeOptions::timed`].
@@ -134,6 +136,10 @@ pub(crate) trait Records: Send {
     fn keep(&mut self, image: &Path, epoch_id: u64) -> Result<(), ProofError>;
     /// Checks the invariants of the image file `image`.
     fn check(&mut self, image: &Path, header: &SavepointHeader) -> Result<CheckReport, ProofError>;
+    /// The epoch that `check` judged by the version of the manifest because nothing records which version committed it.
+    fn unrecorded(&self) -> Option<u64> {
+        None
+    }
 }
 
 /// One seam call as the probe placed it, for the tests that hold the tables of §5.3 against the engine.
@@ -495,6 +501,7 @@ impl Shared {
                 cannot(format!("stderr: {e}"));
             }
         }
+        self.observed.unrecorded = self.records.unrecorded();
         self.observed.checked.push(header.epoch_id);
         self.observed.checks.insert(header.epoch_id, skipped);
         self.observed.violations.extend(violations);
@@ -592,6 +599,8 @@ struct RunRecords {
     previous: Option<(u64, Vec<u8>)>,
     /// The epoch this life resumed at, 0 on a fresh start.
     resumed: u64,
+    /// The restored epoch, judged without a record of who committed it.
+    unrecorded: Option<u64>,
 }
 
 fn unreadable(path: &Path, why: impl std::fmt::Display) -> ProofError {
@@ -685,6 +694,7 @@ impl Records for RunRecords {
         // The life that restored an image did not commit it.
         let constants = if header.epoch_id == self.resumed {
             let committed = version_that_committed(&self.dir, &read.header, &self.manifest)?;
+            self.unrecorded = committed.is_none().then_some(header.epoch_id);
             at_version(&self.constants, committed.unwrap_or(self.manifest.rules_version()))?
         } else {
             self.constants
@@ -701,6 +711,9 @@ impl Records for RunRecords {
         });
         self.previous = Some((header.epoch_id, read.slots));
         Ok(report)
+    }
+    fn unrecorded(&self) -> Option<u64> {
+        self.unrecorded
     }
 }
 
@@ -723,6 +736,7 @@ impl Probe {
             notes: None,
             previous: None,
             resumed: 0,
+            unrecorded: None,
         };
         Ok(Probe::with_records(dir, options, Box::new(records)))
     }
