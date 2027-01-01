@@ -26,3 +26,7 @@ Coordinator's placement, 30 December 2026. Item numbers are those of `BACKLOG-NO
 ## To fetch by hand
 
 The table at the end of `BACKLOG-NOTES.md` is the list for Julian. Only two rows hold work up: the current Chargeback Guide (chargebacks, version 19) and the ISO 20022 schemas (the wire mapping's element names). The rest is stated as not opened.
+
+## Added to `HARDEN` after the owners were set
+
+- 1 January 2027, from the inspection of version 4's step 3 (`out/v4/step3/INSPECT.md`, finding 2): the floors of the suite `kills` are half of what is counted, so the suite still passes with L26, `expiry` or any other single stream taken out; only unit tests hold the list of cases. Wanted: a floor on the number of cases per stream, as `cell-count` has in `matrix`. A design change, so not done in the closing step of version 4. Planner's call, not seen by Julian.

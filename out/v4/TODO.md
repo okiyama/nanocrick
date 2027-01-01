@@ -37,7 +37,7 @@ From the closure check of the text (`text-inspect/INSPECT-2.md`), fit to build o
 - Markers: LIFE-027 to 033 are `[x]` on the pipeline's tables while the v3 lines of that kind (INV-030 and others) wait for the checker. The whole-diff inspection of v4 decides one rule for both.
 - TICK-031 speaks of a `Settlement` made by `assemble`; until a manifest states the term the tests use the constructor directly. The joining step (run constants take the term from the manifest) adds the test through `assemble`.
 - Joining step after both lanes merge: `run_constants` takes `HOLD_DAYS` from the manifest; the world names version 4 to `wire`; lines LIFE-003, 004, RUN-144, 147, 201, 205, 206, WIRE-013; first end-to-end run of `expiry` (run, compare where it exists).
-- An unobserved plant: a flush of standard error in `end_holds` (once per account) turns no test red; `tests/sync-calls.rs` does not see it.
+- ~~An unobserved plant: a flush of standard error in `end_holds` (once per account) turns no test red.~~ Struck 1 January 2027: the inspection of step 3 found ENGINE-TICK-009 forbids it and `the_source_of_the_handler_names_no_clock_and_no_io` in `tests/settle.rs` goes red on it (`step3/INSPECT.md`, finding 1).
 
 ## Joining step of the two v4 lanes (from `out/v4/world/INSPECT.md` finding 1), 29 Dec
 

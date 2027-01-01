@@ -164,3 +164,7 @@ Of the 19 ignored tests 13 were run, in release but for the mutants: the two ove
 - `measure` and `external`, by their ignored tests.
 - The other attack suites, and the rest of the gate.
 - The plants ran against the tests named here and one at a time.
+
+## Merged
+
+1 January 2027, 02:46. Inspection (`INSPECT.md`): MERGE, no blocking finding. `cc/v4` fast-forwarded to `21c5b716` and pushed; the remote shows it. The inspection's findings 3 and 5 go to the closing step; finding 1 strikes the flush item of `out/v4/TODO.md`; finding 2 (floors of `kills` do not notice a missing stream) is recorded for the hardening work after the last version.
