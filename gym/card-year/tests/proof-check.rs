@@ -21,6 +21,8 @@ mod late_fees;
 mod overtaken;
 #[path = "version-4/mod.rs"]
 mod streams_of_4;
+#[path = "proof-check/unnoticed.rs"]
+mod unnoticed;
 #[path = "version-3/mod.rs"]
 mod version_3;
 #[path = "proof-check/version_4.rs"]
