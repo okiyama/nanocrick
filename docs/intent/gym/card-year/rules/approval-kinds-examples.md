@@ -1620,7 +1620,7 @@ Every parameter that a row does not name has the value above.
 | 13 | 4 | 40 | 30 | 90 | accepted |
 | 13 | 4 | 0 | 30 | 90 | refused |
 | 7 | 4 | 7 | 0 | 0 | accepted |
-| 16 | 4 | 7 | 30 | 90 | refused |
+| 18 | 4 | 7 | 30 | 90 | refused |
 
 In version 7 the two new values are no parameters, and a program that is handed them reads neither.
 

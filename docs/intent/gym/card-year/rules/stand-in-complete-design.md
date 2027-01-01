@@ -322,7 +322,7 @@ A block that is still open when the range ends is never compared.
 
 **The examples of version 6.** The 68 examples of `stand-in-examples.md` that play a stream give at version 17 the outcomes printed there, but for 15 of them. In thirteen the count goes on after a midnight, or a mark appears when a block ends (S11, S12, S13, S25, S40, S46, S47, S59, S60, S62, S67, S68, S71). In two a report names another amount than the record (S35, S39). The table at the end of `stand-in-complete-examples.md` gives each changed value. The other 53 hold as printed. Among them is every example with a late request that stays inside one day, but for the two whose report names another amount. The scripts play all of them on both models, which have the rules of versions 1 to 6 and 17. What version 7 adds to the printed values is in a table of its own there: bit 3 of `legs` after a clearing, and two records of S42. A third record of S42 is accepted from version 13 on.
 
-**A stream in which every answer is in time** gives the same egress, dead letters and slots at versions 15 and 17, byte for byte, when no report and no late answer stands in it (`STANDIN-100`).
+**A stream in which every answer is in time** gives the same egress, dead letters and slots at versions 16 and 17, byte for byte, when no report and no late answer stands in it (`STANDIN-100`), and with `OFFERS = 0` at version 15 too (`OFFER-003`).
 
 ## 12. The Cases That Hide a Mistake
 
@@ -515,7 +515,7 @@ The options, with their cases, are in `../decisions/stand-in-complete.md`. This 
 
 | Section | Lines of `STANDIN` |
 |---|---|
-| §2, §16, parameters and versions | 092 sums, 093 numbers, 094 and 095 never falling, 096 accepted values, 097 defaults, 098 a manifest without one, 099 values below version 17, 100 versions 15 and 17, 101 no late request |
+| §2, §16, parameters and versions | 092 sums, 093 numbers, 094 and 095 never falling, 096 accepted values, 097 defaults, 098 a manifest without one, 099 values below version 17, 100 versions 16 and 17, 101 no late request |
 | §3 | 102 kind, 103 payload, 104 bytes that must be zero, 105 unknown kinds, 106 a slot of the wrong kind, 107 another account slot, 108 a wrong approval slot, 109 what is accepted, 110 request number, 111 what is not read, 112 known bytes |
 | §4 | 113 AUTH, 114 LEDGER, 115 WORLD, 116 flags, 117 codes |
 | §5.1, §5.2 | 118 what the network reads, 119 sum, 120 number, 121 approved, 122 a block opens, 123 no other approval or refusal changes it, 124 the mark, 125 no mark, 126 beyond the log |

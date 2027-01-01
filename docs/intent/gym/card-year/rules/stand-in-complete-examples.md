@@ -4,7 +4,7 @@ Rules: `stand-in-complete-design.md`. Requirement lines: `stand-in-complete-spec
 
 **Common to all examples**, unless one says otherwise:
 
-- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `N = 20`, `I = 4`, `R = 17`, `RUN_TAG = 1`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100`, `HOLD_DAYS = 7`, `STANDIN_TIMER_MS = 2,000`, `STANDIN_MAX_AMOUNT = 20,000`, `STANDIN_DAY_SUM = 50,000`, `STANDIN_DAY2_SUM = 75,000`, `STANDIN_DAY3_SUM = 75,000`, `STANDIN_DAY4_SUM = 75,000`, `STANDIN_DAY_COUNT = 5`, `STANDIN_DAY2_COUNT = 8`, `STANDIN_DAY3_COUNT = 8`, `STANDIN_DAY4_COUNT = 8`, `F = 0`, `D = 0`, `PAYOUT_DAYS = 5`, `PAYOUT_CYCLES = 6` and `PLACES = 53`.
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `N = 20`, `I = 4`, `R = 17`, `RUN_TAG = 1`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100`, `HOLD_DAYS = 7`, `STANDIN_TIMER_MS = 2,000`, `STANDIN_MAX_AMOUNT = 20,000`, `STANDIN_DAY_SUM = 50,000`, `STANDIN_DAY2_SUM = 75,000`, `STANDIN_DAY3_SUM = 75,000`, `STANDIN_DAY4_SUM = 75,000`, `STANDIN_DAY_COUNT = 5`, `STANDIN_DAY2_COUNT = 8`, `STANDIN_DAY3_COUNT = 8`, `STANDIN_DAY4_COUNT = 8`, `F = 0`, `D = 0`, `PAYOUT_DAYS = 5`, `PAYOUT_CYCLES = 6`, `PLACES = 53` and `OFFERS = 0`.
 - Every account opens with a rate of 0. No example has a clearing in more than one part, a reversal, a refund or a `CREDENTIAL`, no request carries a number, and a clearing has `part` 0 and `more` 0. Every request at version 17 reads the chip and carries the correct value for it (`front-of-path-examples.md`), without which version 10 and later ones refuse it. The fields of versions 7 to 12 are not stated, but for `legs`, where 8 is the final part that such a clearing is.
 - The slots are WORLD 0; AUTH 1, 2; LEDGER 3, 4; STATEMENT 5, 6; APPROVAL 7 to 26 for account 0 and 27 to 46 for account 1; PAYOUT 47 to 62, which stay zero; PAYMENT 63 to 116 and 117 to 170, the place of payment number `m` of account 0 being `63 + m`; HISTORY 171 to 218, whose bytes are not stated; so that `slot_count = 219`. Request `n` of account 0 has slot `7 + n`, of account 1 slot `27 + n`.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant. The TICKs are not listed.
@@ -874,8 +874,8 @@ With the other parameters of this file:
 | `STANDIN_DAY4_SUM = 74,999` | refused |
 | `STANDIN_DAY4_SUM = 99,999,999` | accepted |
 | `STANDIN_DAY4_SUM = 100,000,000` | refused |
-| `R = 16` | refused |
 | `R = 18` | refused |
+| `R = 19` | refused |
 | `R = 6`, `STANDIN_DAY_COUNT = 255`, `STANDIN_DAY2_COUNT = 1`, `STANDIN_DAY4_SUM = 0`, the last two handed over other than by a manifest | accepted; the values of days 2 to 4 are not read |
 
 ### S120. Known bytes

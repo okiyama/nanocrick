@@ -4,7 +4,7 @@ python3 joined_misread.py [A|B [FIRST [LAST]]]     each plant of joined_a.py (or
     example   the worked examples of every page
     case      joined_cases.py, joined_hand.py and the examples of versions-together-examples.md
     folder    20 streams of each version folder's own generator, table and outputs after every record, against the unplanted other model
-    joined    the streams of joined_streams.py: 60 of make, 24 of regular
+    joined    the streams of joined_streams.py: 60 of make, 24 of regular; and 40 of joined_rate.py
 A line of the result: the plant, the sentence, what noticed it in each of the four, "-" where nothing did."""
 import os
 import sys
@@ -16,6 +16,7 @@ import joined_cases
 import joined_check as check
 import joined_examples as ex
 import joined_hand
+import joined_rate
 import joined_rows
 import joined_streams
 
@@ -128,6 +129,16 @@ A = [  # name, version, sentence, (old, new) ...
     ('a take-back leaves what is missing on the statement', 15, 'PAY-191', ('if self.R >= 15 and c and c == led.cycles_closed and not r.marks', 'if False and not r.marks')),
     ('a fee found by a return belongs to the statement before its own cycle', 15, 'PAY-188', ('sum(y.fee_charged for y in self.bounced if y.credited_cycle == i + 1) + (0 if late else super().fee(i))', 'super().fee(i)')),
     ('a payment that came back earns a fee back', 15, 'PAY-189', ('return super().paid(i) - sum(y.amount for y in self.bounced if y.credited_cycle == i + 1)', 'return super().paid(i)')),
+    ('a refund of the offer comes off the standard part', 16, 'OFFER-122', ("            if self.of_offer(a, r):\n                O -= old", "            if False:\n                O -= old")),
+    ('the minimum stays what was printed', 16, 'OFFER-122', ('return S, O, min(z.minimum_due, S + O)', 'return S, O, z.minimum_due')),
+    ('payments stay where they went when a refund comes', 16, 'OFFER-123', ('return whole[1] - left[1] + to_offer, whole[0] - left[0] + to_standard', 'to_offer, to_standard = split(led.cycle_payments, *whole, self.turned(a, self.first))\n        return whole[1] - left[1] + to_offer, whole[0] - left[0] + to_standard')),
+    ('the new part comes off the standard balance first', 16, 'OFFER-124', ("(new, ('offer', 'standard') if of_offer else ('standard', 'offer'))", "(new, ('standard', 'offer'))")),
+    ('a take-back is a debit of the standard balance', 16, 'OFFER-127', ('*((0, rest) if self.of_offer(a, r) else (rest, 0))', '*(rest, 0)')),
+    ('a take-back puts nothing back on the offer part', 16, 'OFFER-127', ('o.offer_balance += taken[0] - now[0]', 'pass')),
+    ('a late step counts its take-backs on every day', 16, 'OFFER-125', ('self.late2[a] = s_ + off - (o.offer_balance - had), o_ + o.offer_balance - had', 'self.late2[a] = s_, o_')),
+    ('a refund of a posted purchase is one of the offer whatever it names', 16, '*Words*', ('and not r.marks & NOT_POSTED and self.at(r.approval_slot).flags & IN_OFFER', 'and self.at(r.approval_slot).flags & IN_OFFER')),
+    ('an approval by the network decides before its report', 16, 'OFFER-041', ('and (s.response != 6 or s.legs & ADVISED)', '')),
+    ('only the issuer confirms', 16, 'OFFER-040', ("s.legs & RECORDED and self.R >= CODE_OPENS.get(s.response, TOP) and (s.response != 6 or s.legs & ADVISED)", 's.legs & RECORDED and s.response == 1')),
 ]
 B = [
     ('the first part ends every approval by the network', 7, 'LIFE-086', ('left = 0 if last_part else', 'left = 0 if last_part or answer == 6 and claimed else')),
@@ -165,7 +176,7 @@ def mark(m):
 
 
 SLOW = ['%s-examples.md' % p for p in ('disputes-refunds', 'front-of-path', 'card-numbers', 'stand-in-complete', 'tokens', 'year-change', 'entry-limits', 'stand-in',
-                                       'refunds-interest', 'approval-parts', 'approval-life', 'refunds', 'interest', 'mid-year-rule', 'payments', 'credit-balance', 'approval-kinds', 'disputes')]
+                                       'refunds-interest', 'approval-parts', 'approval-life', 'refunds', 'interest', 'mid-year-rule', 'payments', 'second-rate', 'credit-balance', 'approval-kinds', 'disputes')]
 
 
 class Streams:
@@ -182,6 +193,8 @@ class Streams:
         for kind, n in ('make', make), ('regular', regular):
             for seed in range(n):
                 self.add('joined', '%s %d' % (kind, seed), *getattr(joined_streams, kind)(seed), module)
+        for seed in range(40):
+            self.add('joined', 'offers %d' % seed, *joined_rate.drawn(seed), module)
 
     def add(self, group, name, par, recs, module):
         m, marks = module.Model(**par), []
@@ -211,7 +224,7 @@ def examples(make, version):
     pages = [page for page, (at, *_) in ex.PAGES.items() if (version <= 6 if isinstance(at, str) else at >= version)]
     for page in sorted(pages, key=SLOW.index):
         _, sections, example = ex.PAGES[page]
-        named, short = ex.named_by_the_page(page, make if page.startswith('payments') else ex.placed(make)), page.replace('-examples.md', '')
+        named, short = ex.named_by_the_page(page, make if page.startswith(('payments', 'second-rate')) else ex.placed(make)), page.replace('-examples.md', '')
         for sec in sections():
             try:
                 if example(sec, named)[1]:

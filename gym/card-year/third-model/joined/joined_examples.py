@@ -13,6 +13,7 @@ each place has to stand there once.
   disputes            E61 has version 10 itself beside version 11
   disputes-refunds    its runs are those of ../disputes/disputes_refunds.py, and the joined model takes the place of the one there
   entry-limits        `standin_count` is five bits of its byte
+  second-rate         the lane's models have no slot of versions 9 to 15; the page's slots are theirs through joined_rate.Lane
 The parameters that a page does not name are those that it says of itself: no place for a refund or a dispute from version 10 on, no limit by entry
 method at version 21."""
 import os
@@ -23,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 UP = os.path.join(HERE, '..')
 sys.path[:0] = [HERE] + [os.path.join(UP, d) for d in ('approval-life', 'mid-year-rule', 'stand-in', 'year-change', 'approval-parts', 'interest',
                                                        'refunds', 'disputes', 'approval-kinds', 'front-of-path', 'tokens', 'stand-in-complete', 'entry-limits', 'card-numbers',
-                                                       'credit-balance', 'payments')]
+                                                       'credit-balance', 'payments', 'second-rate')]
 import limit_examples as limit
 import standin_examples as standin
 import change_examples as year
@@ -40,6 +41,7 @@ import entry_examples as entry
 import numbers_examples as numbers
 import disputes_refunds as beside
 import pay_examples as payments
+import rate_examples as rate
 
 
 class Refused(Exception):
@@ -269,6 +271,11 @@ entry.old.field = lambda m, g, h, name: plain_field(m, g, h, name) & (31 if name
 
 
 # page: (version, sections, play)
+def with_an_offer(sec, make):
+    import joined_rate                                      # it reads this file
+    return rate.example(sec, lambda par: joined_rate.Lane(make, par))
+
+
 PAGES = {
     'approval-life-examples.md': (4, life.sections, life.example),
     'mid-year-rule-examples.md': (5, limit.sections, limit.example),
@@ -285,6 +292,7 @@ PAGES = {
     'tokens-examples.md': (12, tokens.sections, tokens.example),
     'credit-balance-examples.md': (14, credit.sections, lambda s, make: credit.example(s, chipped(make))),
     'payments-examples.md': (15, payments.sections, lambda s, make: payments.example(s, chipped(make))),
+    'second-rate-examples.md': (16, rate.sections, with_an_offer),
     'stand-in-complete-examples.md': (17, complete.sections, lambda s, make: complete.example(s, chipped(make))),
     'entry-limits-examples.md': (20, entry.sections, entry.example),
     'card-numbers-examples.md': (21, numbers.sections, numbers.example)}
@@ -292,7 +300,7 @@ PAGES = {
 
 def play(page, make):
     _, sections, example = PAGES[page]
-    out, make = [], named_by_the_page(page, placed(make) if not page.startswith('payments') else make)
+    out, make = [], named_by_the_page(page, placed(make) if not page.startswith(('payments', 'second-rate')) else make)
     for sec in sections():
         try:
             out.append((name(sec), *example(sec, make)))
@@ -348,7 +356,7 @@ def at_its_place(m, rec):
 def named_by_the_page(page, make):
     """The model with what the page says of itself beside its list of parameters, and with one kind of refusal."""
     more = {'F': 0, 'D': 0} if page.startswith(('front', 'tokens', 'stand-in-complete', 'entry', 'card', 'approval-kinds', 'credit')) else {'F': 0} if page == 'disputes-examples.md' else {}
-    if page.startswith('payments'):
+    if page.startswith(('payments', 'second-rate')):
         more = {'F': 0, 'D': 0, 'PAYOUT_DAYS': 5, 'PAYOUT_CYCLES': 0}
     if page.startswith('card'):
         more.update({n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_')})

@@ -11,6 +11,7 @@ four equal days of a block, and in the folder card-numbers no entry limits.  Eve
 chip.  From version 15 on a payment stands at the place of its number."""
 import collections
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -25,7 +26,8 @@ import joined_examples as ex
 
 UP = os.path.join(HERE, '..')
 FOLDERS = {'front-of-path': ('front_check', 40), 'tokens': ('tokens_check', 40), 'stand-in-complete': ('complete_check', 100),
-           'entry-limits': ('entry_check', 100), 'card-numbers': ('numbers_check', 40), 'payments': ('pay_check', 133)}
+           'entry-limits': ('entry_check', 100), 'card-numbers': ('numbers_check', 40), 'payments': ('pay_check', 133),
+           'second-rate': ('rate_check', 80)}
 MODELS = joined_a, joined_b
 MADE = ('Made with the two joined models of gym/card-year/third-model/joined/, which hold every rules version up to 21, by joined_vectors.py: '
         'the tables, egress records and dead letters are those of a program with every version up to that of the stream. params names every parameter. ')
@@ -38,7 +40,7 @@ def folder_script(folder):
 
 def pool(folder):
     for name, par, recs in streams_of(folder):
-        if par['R'] >= 15:
+        if par['R'] >= 15 and folder != 'second-rate':
             m = joined_a.Model(**complete(folder, name, par))
             recs = [ex.chip(bytes(r)) if folder == 'payments' else ex.at_its_place(m, bytes(r)) for r in recs]
         yield name, par, recs
@@ -54,10 +56,28 @@ def payments(c):
             yield name, par, recs
 
 
+def offers(c):
+    """The examples of the page that are streams, streams of joined_rate.py with refunds, and streams of the folder's generator, at the slots of version 16 and with their places."""
+    import joined_rate
+    own = ((s.split(':')[0], *c.ex.records(s)[:2]) for s in c.ex.sections() if c.ex.is_run(s))
+    beside = ((f'refunds {seed}', *joined_rate.drawn(seed)) for seed in range(40))
+    for name, par, recs in itertools.islice((s for s in beside if len(s[2]) <= 500), 14):
+        yield name, whole(joined_a.Model(**par)), recs
+    for name, par, recs in (*own, *((f'credit {k}', *c.rate_streams.credit(k)) for k in range(6)), *c.pool(60)):
+        lane = joined_rate.Lane(lambda p: None, par)
+        if lane.g.R == 16 and len(recs) <= 500:
+            yield name, whole(lane.g), [lane.there(r) for r in recs]
+
+
+def whole(g): return {**{n: getattr(g, n) for n, _, _, _, first, last in joined_a.PARAMETERS if first <= g.R <= last}, 'R': g.R}
+
+
 def streams_of(folder):
     c = folder_script(folder)
     if folder == 'payments':
         return payments(c)
+    if folder == 'second-rate':
+        return offers(c)
     if folder != 'stand-in-complete':
         return c.pool()
     named = ((k, *c.ex.stream(c.ex.named(k))) for k in c.IN_VECTORS)
@@ -70,6 +90,8 @@ def complete(folder, name, par):
     """Every parameter of the stream, by name."""
     if folder == 'card-numbers':
         par = {**{n: 0 for n, *_ in joined_a.PARAMETERS if n.startswith('ENTRY_')}, **par}
+    if folder == 'second-rate':
+        return par
     p = check.parameters(par) if name.startswith('seed') or folder == 'payments' else {'F': 0, 'D': 0, **par}
     here = {n: v for n, v, _, _, first, last in joined_a.PARAMETERS if first <= p['R'] <= last}
     here = {'R': p['R'], **{n: p.get(n, v) for n, v in here.items()}}

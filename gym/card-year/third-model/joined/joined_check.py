@@ -66,17 +66,18 @@ def examples(page=''):
 
 
 def later():
-    """What versions 11, 13 and 14 say beside the versions that came after them.  From version 14 on an account has places for payouts
+    """What versions 11 and 13 to 16 say beside the versions that came after them.  From version 14 on an account has places for payouts
     after those for disputes: a claim of E58 that names a slot past the last one then names a payout's, and the table of E61 is longer.  From version 15 on a payment stands in a place,
     the table is longer again (CX1, CX4, CX5), and what it brings beyond what was owed gives no room: the examples of versions 13 and
     14 are played with held money taken as 0, and then hold as printed."""
     ok = True
-    for name, versions in (('disputes-examples.md', (12, 13, 14, 15, 17, 20)), ('disputes-refunds-examples.md', (12, 13, 14, 15, 17, 20)),
-                           ('approval-kinds-examples.md', (14, 15, 17, 20)), ('credit-balance-examples.md', (15, 17, 20))):
+    for name, versions in (('disputes-examples.md', (12, 13, 14, 15, 16, 17, 20)), ('disputes-refunds-examples.md', (12, 13, 14, 15, 16, 17, 20)),
+                           ('approval-kinds-examples.md', (14, 15, 16, 17, 20)), ('credit-balance-examples.md', (15, 16, 17, 20)),
+                           ('payments-examples.md', (16, 17, 20)), ('second-rate-examples.md', (17, 20))):
         own = ex.PAGES[name][0]
         for R in versions:
             for model, make in MODELS.items():
-                if R >= 15 and own >= 13:
+                if R >= 15 and own in (13, 14):
                     make = lambda par, model=model: FREE[model](**par)
                 got = ex.play(name, lambda par: make({**par, 'R': R if par['R'] == own else par['R']}))
                 bad = [g for g in got if g[2]]

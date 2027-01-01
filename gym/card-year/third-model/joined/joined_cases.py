@@ -79,7 +79,13 @@ class Records:
     def advice(self, a, n, x): return self.on_approval(7, a, n, x)
     def reversal(self, a, n, x): return self.on_approval(8, a, n, x)
     def late(self, a, n, x): return self.rec(17, 1 + a, x, self.body(a, n) + (9_000).to_bytes(4, 'little'))
-    def refund(self, a, k, n, x): return self.rec(11, self.g.Q0 + a * self.g.F + k, x, self.body(a, n))
+    def refund(self, a, k, n, x):                           # n None: it names no purchase
+        body = self.body(a, n or 0)
+        return self.rec(11, self.g.Q0 + a * self.g.F + k, x, body if n is not None else body[:4] + bytes(4) + body[8:])
+
+    def offer(self, a, kind, rate, least, window, further):
+        return self.rec(16, self.g.O0 + a, least, (1 + a).to_bytes(4, 'little') + bytes((kind, window)) + rate.to_bytes(2, 'little') + bytes((further,)))
+
     def claim(self, a, k, n, x, day, shown, part=0):        # of reason 3; day 1 is the first day of the run
         return self.rec(9, self.g.D0 + a * self.g.D + k, x, self.body(a, n)[:8] + bytes((3, part, shown, 0)) + (self.g.START_DAY + day - 1).to_bytes(4, 'little'))
 
@@ -112,6 +118,7 @@ def play(make, case):
 
     def value(kind, a, name, n=0):
         h = {'WORLD': 0, 'AUTH': 1 + a, 'LEDGER': g.L0 + a, 'STATEMENT': g.S0 + a * g.C + n, 'APPROVAL': g.P0 + a * g.N + n, 'REFUND': g.Q0 + a * g.F + n,
+         'OFFER': g.O0 + a, 'OFFER_STATEMENT': g.Z0 + a * g.C + n,
              'DISPUTE': g.D0 + a * g.D + n, 'PAYOUT': g.Y0 + a * g.Y + n,
              'PAYMENT': g.M0 + a * (g.PLACES + 1) + n}[kind]
         if name in ('standin_block', 'standin_count'):

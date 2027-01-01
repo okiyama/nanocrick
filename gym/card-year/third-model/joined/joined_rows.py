@@ -31,6 +31,10 @@ def reader(cell):
         return lambda k: getattr(k, act)(0, num(m[2]), num(m[3]), *more)
     if m := re.fullmatch(f'`REFUND` account 0, refund {n} of request {n}, {n}', cell):
         return lambda k: k.refund(0, num(m[1]), num(m[2]), num(m[3]))
+    if m := re.fullmatch(f'`REFUND` account 0, refund {n} of no request, {n}', cell):
+        return lambda k: k.refund(0, num(m[1]), None, num(m[2]))
+    if m := re.fullmatch(f'`RATE_OFFER` account 0, (?:promotional at {n}|deferred), least {n}, window {n}, further {n}', cell):
+        return lambda k: k.offer(0, 1 if m[1] else 2, num(m[1] or '0'), *(num(m[i]) for i in (2, 3, 4)))
     if m := re.fullmatch(f'`DISPUTE_CLAIM` account 0, dispute {n} about request {n}, {n}, posted on (1|2|5) January, statement ([01])', cell):
         return lambda k: k.claim(0, num(m[1]), num(m[2]), num(m[3]), num(m[4]), num(m[5]))
     if m := re.fullmatch(f'`DISPUTE_VERDICT` account 0, dispute {n}, for the cardholder, {n}', cell):
@@ -61,7 +65,7 @@ def state(cell, g):
     for part in cell.split('; '):
         head, rest = part.split(': ', 1)
         kind, h = head.split()
-        n = int(h) - {'STATEMENT': g.S0, 'APPROVAL': g.P0, 'REFUND': g.Q0, 'DISPUTE': g.D0, 'PAYOUT': g.Y0, 'PAYMENT': g.M0}.get(kind, int(h))
+        n = int(h) - {'STATEMENT': g.S0, 'APPROVAL': g.P0, 'REFUND': g.Q0, 'DISPUTE': g.D0, 'PAYOUT': g.Y0, 'PAYMENT': g.M0, 'OFFER': g.O0, 'OFFER_STATEMENT': g.Z0}.get(kind, int(h))
         pairs = re.findall(r'`(\w+)` (?:`(0x[0-9a-f]+)`|(−?[\d,]*\d))', rest)
         assert ', '.join('`%s` %s' % (f, '`%s`' % x if x else v) for f, x, v in pairs) == rest and kind == g.kind(int(h)), cell
         out.update({(kind, 0, f, n): int(x, 16) if x else num(v) for f, x, v in pairs})
@@ -74,7 +78,7 @@ def cases(R=0):
     for sec in re.split(r'^## ', text, flags=re.M)[1:]:
         for ex in re.split(r'^### ', sec, flags=re.M)[1:]:
             name = ex.split('. ')[0]
-            if not re.fullmatch(r'[MWTUX]\d+|(CD|PB)\d', name):
+            if not re.fullmatch(r'[MWTUX]\d+|(CD|PB|RO)\d', name):
                 continue
             run = re.search(r'^Run: (.*)$', ex, re.M)
             par = {} if run else dict(COMMON)
@@ -91,7 +95,7 @@ def cases(R=0):
                     asks = what.startswith('request')
                     rows.append((when, reader(what), OUTCOMES[outcome], *[DEAD if outcome == 'refused' else DROPPED] * asks))
             out[name] = (par, gap and gap.groups(), rows)
-    assert len(out) == 56, sorted(out)
+    assert len(out) == 64, sorted(out)
     return out
 
 

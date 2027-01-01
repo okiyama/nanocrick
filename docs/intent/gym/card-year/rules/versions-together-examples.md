@@ -11,10 +11,11 @@ Each example here needs the rules of two or more rules versions at once, so that
 | X1 to X5 | extending requests beside the issuer's late answer, a virtual card, a refund and a dispute | 13, 17 and 20 |
 | CD1 to CD9 | payouts and take-backs beside interest, disputes and estimates | 14 |
 | PB1 to PB8 | payments that come back beside payouts, refunds and disputes | 15 |
+| RO1 to RO8 | an offer beside refunds, take-backs, estimates and a silent issuer | 16 and 17 |
 
 **Common to all examples**, unless one says otherwise:
 
-- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. M1 to M8, X1 to X5, CD1 to CD9 and PB1 to PB8 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
+- `A = 2`, `START_DAY = 21,184` (1 January 2028), `DAYS = 31`, `I = 4`, `RUN_TAG = 1`, `HOLD_DAYS = 7`, `D = 0`, and the parameters of stand-in and of entry limits that `stand-in-complete-examples.md` and `entry-limits-examples.md` name. `OFFERS` is 0 but in RO1 to RO8. M1 to M8, X1 to X5, CD1 to CD9, PB1 to PB8 and RO1 to RO8 have `N = 4`, `LATE_FEE_FIRST = 0`, `LATE_FEE_REPEAT = 0` and `F = 0`; the others `N = 20`, `LATE_FEE_FIRST = 3,000`, `LATE_FEE_REPEAT = 4,100` and `F = 4`. The line "Run" names `R` and what else differs.
 - The slots of account 0 are AUTH 1, LEDGER 3, `statement(0, 0)` 5 and APPROVAL `7 + n` for request `n`. With `N = 4` and `F = 1` the REFUND slot of account 0 is 15, and with `D = 1` beside it the DISPUTE slot is 17.
 - A TICK stands at 1 January 00:00 and at every full hour after it, before any other record of that instant, and a CHECKPOINT after each one at 00:00. They are not listed.
 - "Request:" stands for the two authorization legs, which go to issuer 1. They read the chip and carry the correct value for it, unless the row names another entry; `answer_ms` is 0 where the row names none, and "never" is 4,294,967,295. From version 20 on "virtual card" is the number of class 3 of the account.
@@ -948,3 +949,155 @@ As PB5, but the refund of 9,000 comes on 26 January, two days after the due day.
 | 26 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 9,000 | dropped |
 | 28 Jan 10:10 | `PAYMENT_RETURN` account 0, payment 0, 2,500 of 20 Jan 10:10 | dropped |
 | **28 Jan 11:00** | **state** | REFUND 15: `marks` 4; LEDGER 3: `posted_balance` 3,500, `past_due` 1, `cycle_late_fee` 2,500; PAYMENT 33: `held` 0, `fee_charged` 2,500 |
+
+## An offer beside refunds, estimates and a silent issuer
+
+Account 0 has the standard rate 3,650 and one offer, whose window is 2 January to 1 February and whose last day is 1 August. A purchase of 9,000 is below its least amount and standard, one of 60,000 belongs to it. So the statement of 1 February has the parts 9,000 and 60,000, and a minimum of 2,500, which goes to the offer first. The OFFER slot and the OFFER_STATEMENT slots of account 0 stand behind its PAYMENT and HISTORY slots.
+
+### RO1. The goods of the offer go back, and the minimum pays the other debt
+
+Run: `R = 16`, `OFFERS = 1`, `F = 1`, `DAYS = 61`.
+
+The refund takes the whole offer part off the statement. The 2,500 that had paid for it now pay for the standard part (`OFFER-122`, `OFFER-123`), of which 6,500 are left on the due day: `6,500 × 23 + 6,500 × 6 = 188,500` cent-days, 188 cents. `offer_paid` has the refund in it. A program that takes the refund off the offer balance alone is left with a credit of 2,500 beside a debt of 9,000.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | `RATE_OFFER` account 0, promotional at 730, least 10,000, window 1, further 6 | dropped |
+| 10 Jan 10:10 | request: account 0, request 0, 9,000 | **emitted** |
+| 10 Jan 10:20 | `CLEARING` account 0, request 0, 9,000, part 0, `more` 0 | dropped |
+| 12 Jan 10:10 | request: account 0, request 1, 60,000 | **emitted** |
+| 12 Jan 10:20 | `CLEARING` account 0, request 1, 60,000, part 0, `more` 0 | dropped |
+| 10 Feb 10:10 | `PAYMENT` account 0, payment 0, 2,500 | dropped |
+| **10 Feb 11:00** | **state** | LEDGER 3: `posted_balance` 66,500; OFFER 211: `offer_balance` 57,500 |
+| 12 Feb 10:10 | `REFUND` account 0, refund 0 of request 1, 60,000 | dropped |
+| **12 Feb 11:00** | **state** | LEDGER 3: `posted_balance` 6,500; OFFER 211: `offer_balance` 0 |
+| **2 Mar 00:00** | **state** | STATEMENT 7: `interest_sum` 188,500, `new_balance` 6,688; OFFER_STATEMENT 215: `offer_paid` 60,000, `offer_balance` 0, `offer_interest_sum` 0 |
+
+### RO2. The same refund, taken back the next day
+
+Run: `R = 16`, `OFFERS = 1`, `F = 1`, `DAYS = 61`.
+
+Both balances are again what they were (`OFFER-127`). On the due day 57,500 of the offer part and 9,000 of the standard part are open. The refund stood on one day, 12 February, and for it the offer part costs nothing (`OFFER-129`): `57,500 × 23 + 57,500 × 6 − 57,500 = 1,610,000`, which at 730 are 322 cents. The standard part was no lower on that day: `9,000 × 23 + 9,000 × 6 = 261,000`. A program that forgets the day shows 1,667,500.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | `RATE_OFFER` account 0, promotional at 730, least 10,000, window 1, further 6 | dropped |
+| 10 Jan 10:10 | request: account 0, request 0, 9,000 | **emitted** |
+| 10 Jan 10:20 | `CLEARING` account 0, request 0, 9,000, part 0, `more` 0 | dropped |
+| 12 Jan 10:10 | request: account 0, request 1, 60,000 | **emitted** |
+| 12 Jan 10:20 | `CLEARING` account 0, request 1, 60,000, part 0, `more` 0 | dropped |
+| 10 Feb 10:10 | `PAYMENT` account 0, payment 0, 2,500 | dropped |
+| 12 Feb 10:10 | `REFUND` account 0, refund 0 of request 1, 60,000 | dropped |
+| 13 Feb 10:10 | `REFUND_TAKE_BACK` account 0, refund 0, 60,000, reason 1 | dropped |
+| **13 Feb 11:00** | **state** | REFUND 19: `state` 2; LEDGER 3: `posted_balance` 66,500; OFFER 211: `offer_balance` 57,500 |
+| **2 Mar 00:00** | **state** | STATEMENT 7: `interest_sum` 261,000, `new_balance` 67,083; OFFER_STATEMENT 215: `offer_paid` 2,500, `offer_balance` 57,822, `offer_interest_sum` 1,610,000 |
+
+### RO3. A take-back after the next statement
+
+Run: `R = 16`, `OFFERS = 1`, `F = 1`, `DAYS = 62`.
+
+The refund of 1 March comes after the test of 24 February and before the cut. The offer keeps the 322 cents that its days until then have cost. The take-back of 2 March falls into the next cycle, so all of the 60,000 is a new debit of the offer (`OFFER-128`), and the 2,500 stay with the standard balance. `offer_purchases` stays 0: nothing was bought.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | `RATE_OFFER` account 0, promotional at 730, least 10,000, window 1, further 6 | dropped |
+| 10 Jan 10:10 | request: account 0, request 0, 9,000 | **emitted** |
+| 10 Jan 10:20 | `CLEARING` account 0, request 0, 9,000, part 0, `more` 0 | dropped |
+| 12 Jan 10:10 | request: account 0, request 1, 60,000 | **emitted** |
+| 12 Jan 10:20 | `CLEARING` account 0, request 1, 60,000, part 0, `more` 0 | dropped |
+| 10 Feb 10:10 | `PAYMENT` account 0, payment 0, 2,500 | dropped |
+| 1 Mar 10:10 | `REFUND` account 0, refund 0 of request 1, 60,000 | dropped |
+| **2 Mar 00:00** | **state** | LEDGER 3: `posted_balance` 7,080; OFFER 211: `offer_balance` 322; OFFER_STATEMENT 215: `offer_paid` 60,000, `offer_interest_sum` 1,610,000 |
+| 2 Mar 10:10 | `REFUND_TAKE_BACK` account 0, refund 0, 60,000, reason 1 | dropped |
+| **2 Mar 11:00** | **state** | LEDGER 3: `posted_balance` 67,080; OFFER 211: `offer_balance` 60,322, `offer_purchases` 0 |
+
+### RO4. A refund in the cycle of its purchase
+
+Run: `R = 16`, `OFFERS = 1`, `F = 1`, `DAYS = 61`.
+
+All of the refund is a new part, and it comes off the offer (`OFFER-124`). `offer_purchases` stays what was posted, and the statement shows the refund in `offer_paid`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | `RATE_OFFER` account 0, promotional at 730, least 10,000, window 1, further 6 | dropped |
+| 12 Jan 10:10 | request: account 0, request 0, 60,000 | **emitted** |
+| 12 Jan 10:20 | `CLEARING` account 0, request 0, 60,000, part 0, `more` 0 | dropped |
+| 15 Jan 10:10 | `REFUND` account 0, refund 0 of request 0, 20,000 | dropped |
+| **15 Jan 11:00** | **state** | REFUND 19: `new_part` 20,000; LEDGER 3: `posted_balance` 40,000; OFFER 211: `offer_balance` 40,000, `offer_purchases` 60,000 |
+| **2 Feb 00:00** | **state** | OFFER_STATEMENT 214: `offer_balance` 40,000, `offer_purchases` 60,000, `offer_paid` 20,000 |
+
+### RO5. A refund that names no purchase
+
+Run: `R = 16`, `OFFERS = 1`, `F = 1`, `DAYS = 61`.
+
+It is one of the standard balance, although the purchase of the offer is the larger one.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | `RATE_OFFER` account 0, promotional at 730, least 10,000, window 1, further 6 | dropped |
+| 10 Jan 10:10 | request: account 0, request 0, 9,000 | **emitted** |
+| 10 Jan 10:20 | `CLEARING` account 0, request 0, 9,000, part 0, `more` 0 | dropped |
+| 12 Jan 10:10 | request: account 0, request 1, 60,000 | **emitted** |
+| 12 Jan 10:20 | `CLEARING` account 0, request 1, 60,000, part 0, `more` 0 | dropped |
+| 10 Feb 10:10 | `PAYMENT` account 0, payment 0, 2,500 | dropped |
+| 12 Feb 10:10 | `REFUND` account 0, refund 0 of no request, 4,000 | dropped |
+| **12 Feb 11:00** | **state** | LEDGER 3: `posted_balance` 62,500; OFFER 211: `offer_balance` 57,500 |
+
+### RO6. Interest accrued on goods that went back
+
+Run: `R = 16`, `OFFERS = 1`, `F = 1`, `DAYS = 215`.
+
+Interest is deferred. The 60,000 accrue on 30 days until they are refunded, the 20,000 on 38 days until 19,999 of them are paid, and one cent on 164 days to the last: `60,000 × 30 + 20,000 × 38 + 1 × 164 = 2,560,164`. The refund leaves the sum (`OFFER-133`), so the one cent brings 2,560 of interest. The other reading of `second-rate-design.md` §17 takes `60,000 × 30` off and charges 760.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | `RATE_OFFER` account 0, deferred, least 10,000, window 1, further 6 | dropped |
+| 12 Jan 10:10 | request: account 0, request 0, 60,000 | **emitted** |
+| 12 Jan 10:20 | `CLEARING` account 0, request 0, 60,000, part 0, `more` 0 | dropped |
+| 13 Jan 10:10 | request: account 0, request 1, 20,000 | **emitted** |
+| 13 Jan 10:20 | `CLEARING` account 0, request 1, 20,000, part 0, `more` 0 | dropped |
+| 11 Feb 10:10 | `REFUND` account 0, refund 0 of request 0, 60,000 | dropped |
+| **11 Feb 11:00** | **state** | LEDGER 3: `posted_balance` 20,000; OFFER 293: `offer_balance` 20,000, `accrued_sum` 2,380,000 |
+| 20 Feb 10:10 | `PAYMENT` account 0, payment 0, 19,999 | dropped |
+| **2 Aug 00:00** | **state** | STATEMENT 12: `new_balance` 2,561; OFFER 293: `state` 2; OFFER_STATEMENT 302: `accrued_sum` 2,560,164 |
+
+### RO7. An estimate that an extending request lifts over the least amount
+
+Run: `R = 16`, `OFFERS = 1`, `DAYS = 61`.
+
+The first approval asked for 5,000, and with the 8,000 that extend it for 13,000 when its clearing is posted. The purchase belongs to the offer (`OFFER-040`). A program that holds the first request against the least amount of 10,000 leaves it on the standard balance. `flags` is `IN_OFFER`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | `RATE_OFFER` account 0, promotional at 730, least 10,000, window 1, further 6 | dropped |
+| 10 Jan 10:10 | request: account 0, request 0, 5,000, estimate | **emitted** |
+| 11 Jan 10:10 | request: account 0, request 1, 8,000, extends request 0 | **emitted** |
+| 12 Jan 10:20 | `CLEARING` account 0, request 0, 13,000, part 0, `more` 0 | dropped |
+| **12 Jan 11:00** | **state** | APPROVAL 11: `request_amount` 13,000, `flags` 16, `posted` 13,000; OFFER 209: `offer_balance` 13,000 |
+
+### RO8. The network approves in the window, and the clearing comes after it
+
+Run: `R = 17`, `OFFERS = 1`, `DAYS = 61`.
+
+The issuer is silent for three requests of 10 January that are cleared on 3 February, after the window. The first is reported and the third gets the issuer's late yes, response 12: both are confirmed, and their requests decide. The second is not reported, so its clearing decides, and it is standard (`OFFER-041`). In `flags`, 4 is `AFTER_END`, 16 `IN_OFFER` and 32 `UNREPORTED`.
+
+| When | Record | Outcome |
+|---|---|---|
+| 31 Dec 23:00 | `ACCOUNT_OPEN` account 0, limit 1,000,000, cycle day 1, rate 3,650 | dropped |
+| 1 Jan 10:10 | `RATE_OFFER` account 0, promotional at 730, least 10,000, window 1, further 6 | dropped |
+| 10 Jan 10:10 | request: account 0, request 0, 12,000, `answer_ms` never | **emitted** |
+| 10 Jan 10:11 | request: account 0, request 1, 12,000, `answer_ms` never | **emitted** |
+| 10 Jan 10:12 | request: account 0, request 2, 12,000, `answer_ms` never | **emitted** |
+| 10 Jan 10:20 | `ADVICE` account 0, request 0, 12,000 | dropped |
+| 10 Jan 10:21 | `LATE_ANSWER` account 0, request 2, 12,000 | dropped |
+| 3 Feb 10:20 | `CLEARING` account 0, request 0, 12,000, part 0, `more` 0 | dropped |
+| 3 Feb 10:21 | `CLEARING` account 0, request 1, 12,000, part 0, `more` 0 | dropped |
+| 3 Feb 10:22 | `CLEARING` account 0, request 2, 12,000, part 0, `more` 0 | dropped |
+| **3 Feb 11:00** | **state** | APPROVAL 11: `response` 6, `flags` 20; APPROVAL 12: `response` 6, `flags` 33; APPROVAL 13: `response` 12, `flags` 20; LEDGER 3: `posted_balance` 36,000; OFFER 209: `offer_balance` 24,000 |

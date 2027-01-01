@@ -56,7 +56,7 @@ The sections are those of 12 CFR Part 1026 (§13).
 
 The regulation prescribes no method of computing interest, and it does not require a grace period (comment 54(a)(1)-1). The method is a house rule inside these limits.
 
-**1026.53 is not exercised.** It orders the part of a payment above the minimum by annual percentage rate. Purchases, late fees and unpaid interest of an account all bear the one rate, so there is nothing to order, and a payment lowers one balance. No requirement line states an order of rates, no run of version 8 can show that 1026.53 is kept or broken, and nothing may claim that it is met. The minimum part of a payment is outside the section in any case (comment 53-1).
+**1026.53 is not exercised** in a run without offers (`second-rate-design.md` has those with them, at the version that its §1 numbers). It orders the part of a payment above the minimum by annual percentage rate. Purchases, late fees and unpaid interest of an account all bear the one rate, so there is nothing to order, and a payment lowers one balance. No requirement line states an order of rates, no such run can show that 1026.53 is kept or broken, and nothing may claim that it is met. The minimum part of a payment is outside the section in any case (comment 53-1).
 
 ## 4. Records and Bytes
 
@@ -307,7 +307,7 @@ A closed cycle is not opened again: a refund gives back no interest that was cha
 
 1026.54(b)(2) takes an adjustment after a returned payment out of both limits of 1026.54(a). It permits the adjustment and does not demand it.
 
-**A second rate** needs for each rate a balance, the new purchases of the cycle, a sum and, where its grace is its own, the two marks; on a statement a balance, a sum and a rate for each (1026.7(b)(4) to (6)); and a type on the request that says which rate a purchase has. D1 is then made once for each rate and statement, so less than a cent is dropped for each. The minimum payment contains the interest of all. 1026.53(a) orders the part of a payment above the minimum; that part is known when the payment is credited, from `minimum_due` of the last statement and `cycle_payments`. On an account that has a balance at another rate, balances that share a rate may be treated as one (comment 53-4). STATEMENT is full, so the further sums need a slot of their own. The place at which the order matters even with one rate is the cycle in which grace is lost: payments since the cut are applied to the old balance before new purchases (comment 54(a)(1)-5).
+**A second rate** has a balance, a sum and a grace period of its own, and divides each payment in the order of 1026.53(a): `second-rate-design.md`. The place at which the order matters even with one rate is the cycle in which grace is lost: payments since the cut are applied to the old balance before new purchases (comment 54(a)(1)-5).
 
 **Disputes** are version 11 (`disputes-design.md`). They take two things from here:
 

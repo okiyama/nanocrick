@@ -102,7 +102,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 
 ## 5. The Path, Hop by Hop
 
-*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 20 or 21 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
+*Built*: specified. *Simplified*: present under a house rule. *Absent*: not specified; the area that brings it is named (§6). What belongs to rules version 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 20 or 21 (`rules/rules-design.md` §1) is marked; the rest is in the slice.
 
 | Hop | State | What there is |
 |---|---|---|
@@ -121,7 +121,7 @@ One table holds every entity. For `A` accounts, `C` statements and `N` approvals
 | Payout of a credit balance | simplified (version 14) | on the cardholder's request after five days, or after six statements in credit; decided and booked, not sent; a part can be kept back for open purchases |
 | Refund by a merchant | simplified (version 9) | one leg, credited at the next settlement step, also when it fits no purchase or exceeds it; no authorization of the refund |
 | Take-back of a refund by a merchant | simplified (version 14) | the whole amount, until the day after the credit, for one of three stated reasons, and not after a payout; the issuer is not asked |
-| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it, and in version 15 payments that came back and the interest added for them; no second rate and no other fees |
+| Statement | simplified | balances, purchases, closing and due dates; in version 2 also the payments received, a minimum payment and a past-due mark, in version 3 the late fee and the most a late fee can be, and in version 8 interest at one rate, the balance it is charged on and the date by which to pay to avoid it, and in version 15 payments that came back and the interest added for them, and in version 16 a second balance at the rate of an offer, or with deferred interest and its last day; no other fees |
 | Disputes | simplified (version 11) | a cardholder's billing error claim, what need not be paid while it is open, and the issuer's credit or denial; nobody recovers the money from the merchant, and irregular clearings are posted and flagged |
 
 ## 6. Landing Order
@@ -145,7 +145,7 @@ Acquirers are no part of area 10. They land with clearing and settlement positio
 
 Area 5 lands in two parts. Expiry is rules version 4 and comes first; reversal and clearing in parts are rules version 7 and stand on version 6 (`rules/approval-parts-design.md`, `decisions/approval-life.md`). Estimates, their longer term and the requests that extend them are rules version 13 (`rules/approval-kinds-design.md`, `decisions/authorization-kinds.md`). None of them gives money back for a purchase that was cleared: a merchant's refund is an entry of its own and rules version 9 (`rules/refunds-design.md`, `decisions/refunds.md`). It lands before area 8. The payout of the credit balance that a refund can leave, and the take-back of a refund sent by mistake, are rules version 14 (`rules/credit-balance-design.md`, `decisions/credit-balance.md`).
 
-Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`). Payments are completed by rules version 15: each has a slot of its own, and one that the bank does not honour can come back (`rules/payments-design.md`, `decisions/payments.md`).
+Area 6 lands in parts as well: the late fee is rules version 3, interest at one rate for each account is rules version 8 (`rules/interest-design.md`, `decisions/interest.md`), and a second rate with the order of payments between the balances is rules version 16 (`rules/second-rate-design.md`, `decisions/second-rate.md`). Payments are completed by rules version 15: each has a slot of its own, and one that the bank does not honour can come back (`rules/payments-design.md`, `decisions/payments.md`).
 
 Area 8 lands in parts too: the issuer's side, between the cardholder and the issuer, is rules version 11 (`rules/disputes-design.md`, `decisions/disputes.md`). The other side, in which the issuer recovers the amount from the merchant's bank, needs two parties with an account each and stands with acquirers.
 
@@ -279,7 +279,7 @@ Eight choices strain the project design (`docs/high-level-design.md`). Each is t
 **Later decisions**
 
 1. Whether the approval blocks keep one size at full-year scale (`rules/rules-design.md` §16).
-2. Whether a second rate, with a balance for each, takes a slot kind of its own (`rules/rules-design.md` §16).
+2. Whether an account that changes its rate by notice keeps the old balance in the slots of an offer (`rules/second-rate-design.md` §12).
 3. Whether clearing positions need more than the WORLD slot when there are several acquirers.
 4. Whether an approval that the issuer confirms late uses points of the entry limits (`decisions/entry-limits.md`, element 3). Version 20 says no.
 
