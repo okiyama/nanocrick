@@ -1,6 +1,6 @@
 # Card year: register of design decisions, for review
 
-Date: 1 January 2027. **Fifth issue: covers pages committed up to 02:37 on 1 January 2027 (commit `78658d92`), and the page of the joining step for version 16, written by 02:11 and not yet committed.** What was written later is not here.
+Date: 1 January 2027. **Sixth issue, the last made on the laptop: covers 02:37 on 1 January 2027 to 08:41, pages committed up to commit `a83aac03` and the page written at the cut as it stood, not yet committed.** What was written later is not here.
 
 ## What this is
 
@@ -10,7 +10,7 @@ Versions up to 5 are built or being built. Later ones are rules texts, most of t
 
 This page lists the design calls made so far. It is for the project owner, Julian, to go through with a card-payments specialist. The per-version pages hold the detail. Paths below are relative to the folder `out/` of the notes repository.
 
-**Issues.** The first issue is D-001 to D-218. The second (30 December, later the same day) adds D-219 to D-516. An old entry that a later decision changes carries one added line, "Overtaken by D-nnn"; nothing else in it was altered. Where it says overtaken "from version N", the old entry still describes the versions before N. The third (30 December, evening) adds D-517 to D-784: the choices of the rules texts and what their inspections found. "Outcome pending" means a decision was sent to an author and no page shows the result. The fourth (31 December) adds D-785 to D-879: what was decided from the evening of 30 December, after the third issue, to 31 December, 17:21, with the calls that had stood only in messages. Its own short list, "For the owner first", stands just below the list of words. The fifth (1 January 2027) adds D-880 to D-937: calls 34 to 40, the last rounds of the rules texts, the joining of versions 11 and 13 to 16, and the code of versions 4 and 5, from 17:21 on 31 December to 02:37 on 1 January. Its list now stands first there, above the fourth's.
+**Issues.** The first issue is D-001 to D-218. The second (30 December, later the same day) adds D-219 to D-516. An old entry that a later decision changes carries one added line, "Overtaken by D-nnn"; nothing else in it was altered. Where it says overtaken "from version N", the old entry still describes the versions before N. The third (30 December, evening) adds D-517 to D-784: the choices of the rules texts and what their inspections found. "Outcome pending" means a decision was sent to an author and no page shows the result. The fourth (31 December) adds D-785 to D-879: what was decided from the evening of 30 December, after the third issue, to 31 December, 17:21, with the calls that had stood only in messages. Its own short list, "For the owner first", stands just below the list of words. The fifth (1 January 2027) adds D-880 to D-937: calls 34 to 40, the last rounds of the rules texts, the joining of versions 11 and 13 to 16, and the code of versions 4 and 5, from 17:21 on 31 December to 02:37 on 1 January. Its list now stands first there, above the fourth's. The sixth and last of the laptop adds D-938 to D-971: calls 41 and 42, the code of versions 4 and 5 up to the cut, the move off the laptop, and three things Julian said that morning. Its list stands above the fifth's.
 
 ## How to read an entry
 
@@ -48,6 +48,20 @@ A page named without a folder, such as `entry-limits.md`, is a draft page on a c
 - **House rule**: a rule the card year made itself.
 
 ---
+
+## For the owner first (sixth issue)
+
+What was decided or found on the last morning on the laptop. The rulings of call 40, unwritten when the fifth issue was made, are written on the joined line now. Your questions from the fifth and fourth lists still stand unless an entry says otherwise.
+
+1. **D-953**: you said to keep `main` up to date. At 08:41 neither `main` nor `cc/card-year` had received version 4: its gate's last three legs were still running. Check the remote, or the page written at the cut, for whether it was done after. A session on the main PC does not push until you tell it so yourself.
+2. **D-939**: two refunds that only together return what was disputed, one then taken back: as the rules stand, 1,000.00 are owed where 500.00 is right. A cure is ruled and not carried out, and with two claims on one purchase some drawn runs stay wrong.
+3. **D-940**: a claim won before two refunds, one then taken back: 500.00 against the cardholder or 1,000.00 against the issuer. The cure is ruled to be tried first; if it fails this becomes a named limit.
+4. **D-941, D-942**: a returned payment on a disputed account does not always leave no trace: 3.29 against the cardholder in the smallest case of one kind, 0.60 to 1.40 in the other. For the first there is another way out, which changes version 11 against the cardholder; that choice is yours.
+5. **D-938, D-944**: the money rulings of calls 41 and 42 are new to you, and call 42 is not carried out: until it is, the joined line charges 20.21 of interest that is not owed in one case, among others.
+6. **D-943, D-947**: beside a running offer, a refund taken back a day later gives back 4.00 too little (named, not cured), and a returned payment has no place left to be stored.
+7. **D-960, D-957**: on your word to push and merge, version branches were moved before their inspections ended; both passed. Still owed: 27 planted defects of the whole-version inspection never ran, and the third merge into version 5 has no inspector.
+8. **D-955**: at version 4 settlement looks at every approval at each step that closes a day: about 28 ms a day against 0.4 ms before, about 10 s over the year. Accepted by ruling L6; say if it is not.
+9. **D-956**: your own design pages: proposed text and one further sentence that is no longer quite true wait for you.
 
 ## For the owner first (fifth issue)
 
@@ -8633,6 +8647,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** the old long lines stay.
 - **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 26; `vfinal/LID-CHECK.md`
 - **For a specialist:** no
+- **Overtaken by D-956** (only in that the proposed text is written and waits for Julian)
 
 #### D-808
 - **Decision:** Free bytes of the stored records given out on 31 December.
@@ -9756,6 +9771,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `vfinal/join/steps/14-15-READER.md` finding 1; `vfinal/CALLS-IN-MESSAGES.md` call 40
 - **For a specialist:** no
 - **Note:** Ruled; no page read shows it written on the line yet.
+- **Overtaken by D-970** (only as to its note: the ruling is now written on the line)
 
 #### D-899
 - **Decision:** Which money of a purchase on two statements a refund takes first when the older part is in dispute.
@@ -9890,6 +9906,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `vfinal/join/steps/14.md` question 3; `vfinal/join/steps/14-15-READER.md` question 14-3 and finding 7; `vfinal/CALLS-IN-MESSAGES.md` call 40
 - **For a specialist:** yes
 - **Note:** Ruled; no page read shows it written on the line yet. The partial form was 300.00 of a claim of 600.00.
+- **Overtaken by D-970** (only as to its note: the ruling is now written on the line)
 
 #### D-910
 - **Decision:** What interest a disputed account has borne when a payment then comes back.
@@ -9902,6 +9919,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `vfinal/join/steps/15.md` question 2; `vfinal/join/steps/14-15-READER.md` question 15-2; `vfinal/CALLS-IN-MESSAGES.md` call 40
 - **For a specialist:** yes
 - **Note:** Ruled; no page read shows it written on the line yet.
+- **Overtaken by D-941 and D-970** (only in that the ruling is now written on the line, with one kind of case excepted)
 
 #### D-911
 - **Decision:** A late fee went back with a dispute, and then the payment behind the due test comes back.
@@ -9914,6 +9932,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `vfinal/join/steps/15.md` question 1; `vfinal/join/steps/14-15-READER.md` question 15-1; `vfinal/CALLS-IN-MESSAGES.md` call 40
 - **For a specialist:** yes
 - **Note:** Ruled; no page read shows it written on the line yet.
+- **Overtaken by D-970** (only as to its note: the ruling is now written on the line)
 
 #### D-912
 - **Decision:** What the checker and the joined models do for a disputed account with a returned payment.
@@ -9925,6 +9944,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** one line and a world line.
 - **Detail in:** `vfinal/join/steps/14-15-READER.md` finding 4; `vfinal/CALLS-IN-MESSAGES.md` call 40
 - **For a specialist:** no
+- **Overtaken by D-941** (only as to the line kept as a fallback: it is removed and the case excepted)
 
 #### D-913
 - **Decision:** How much a take-back lowers what a dispute has counted as refunded, when another part was posted between two refunds.
@@ -9937,6 +9957,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `vfinal/join/steps/14.md` question 6; `vfinal/join/steps/14-15-READER.md` finding 6; `vfinal/CALLS-IN-MESSAGES.md` call 40
 - **For a specialist:** no
 - **Note:** The joining agent is to say which four bytes after checking the layout.
+- **Overtaken by D-939** (only as to what is stored and how it is counted: ruled, not carried out)
 
 #### D-914
 - **Decision:** Whether a payout keeps back what the network may have approved for a late issuer that no report has told the issuer yet.
@@ -9949,6 +9970,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `vfinal/join/steps/14.md` question 7; `vfinal/join/steps/14-15-READER.md` question 14-7; `vfinal/CALLS-IN-MESSAGES.md` call 40
 - **For a specialist:** yes
 - **Note:** Ruled; no page read shows it written on the line yet.
+- **Overtaken by D-970** (only as to its note: the ruling is now written on the line)
 
 #### D-915
 - **Decision:** Four further open points of version 14.
@@ -10009,6 +10031,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `vfinal/join/steps/14-15-READER.md` finding 9; `vfinal/CALLS-IN-MESSAGES.md` call 40
 - **For a specialist:** no
 - **Note:** Engineering.
+- **Overtaken by D-971**
 
 ### Fifth issue: joining version 16 (second rate)
 
@@ -10034,6 +10057,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Cost to reverse:** new stored fields (12 bytes of the payment slot are free).
 - **Detail in:** `vfinal/join/steps/16.md` "What the texts do not decide" 1 and 2
 - **For a specialist:** yes
+- **Overtaken by D-947** (only as to the twelve payment bytes counted on for it: they are taken)
 
 #### D-922
 - **Decision:** Whether interest already saved up on a deferred offer is charged on goods that went back.
@@ -10107,6 +10131,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `v4/step3/FOR-INSPECTOR.md`
 - **For a specialist:** no
 - **Note:** Engineering. Not inspected when this issue was made.
+- **Overtaken by D-954** (only as to the flush item, which is struck, and its not being inspected)
 
 ### Fifth issue: version 5's code
 
@@ -10121,6 +10146,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 36; `vfinal/ALLOCATION.md` "The block PROOF-676 to -699"
 - **For a specialist:** no
 - **Note:** Engineering.
+- **Overtaken by D-967** (only as to who holds which numbers)
 
 #### D-929
 - **Decision:** When version 4 is merged into version 5.
@@ -10145,6 +10171,7 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `v5/P5.md` decision 3; `vfinal/CALLS-IN-MESSAGES.md` call 37
 - **For a specialist:** no
 - **Note:** Engineering.
+- **Overtaken by D-963** (only in that it is timed and stays)
 
 #### D-931
 - **Decision:** The other recommendations of the version 5 proof plan (twelve decisions in all).
@@ -10229,6 +10256,422 @@ Codes: **J28** = Julian, by accepting the recommendation on 28 Dec 2026. **CW** 
 - **Detail in:** `v5/J5/FOR-INSPECTOR.md` "Where I left the brief"
 - **For a specialist:** no
 - **Note:** Engineering. The reader of violations still does not know the older invariant ids of the form INV-029: such a case fails as "ended wrong" and not as a finding. Not inspected when this issue was made.
+- **Overtaken by D-958** (only as to its not being inspected: it is, with MERGE)
+
+### Sixth issue: money rulings of calls 41 and 42
+
+#### D-938
+- **Decision:** What is done with the fresh reading of join steps 16 and 18 and of the corrections to versions 11, 14 and 15.
+- **Chosen:** Its verdicts are taken as given: steps 16 and 18 and the corrections hold with corrections, the part on a payment that comes back to a disputed account is not ready to build, and the exception of call 41 does not hold as worded. The rulings of call 42 are to be carried out before step 19, and none of them has been.
+- **Rejected:** Building from the corrections as committed, or going on to step 19 first.
+- **Rests on:** The reader's hand cases and drawn runs: 8 of 3,000 new runs broke the rule that a returned payment leaves no trace, which the author's 200 streams had passed.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** one commit on the joined line with both models, then a fresh reader.
+- **Detail in:** `vfinal/join/steps/16-18-READER.md`; `handoff/AT-THE-CUT.md` section 3; `vfinal/CALLS-IN-MESSAGES.md` call 42
+- **For a specialist:** yes
+- **Note:** All checks ended without fault and the lines were still wrong: both models shared one misreading, and runs with another late fee are judged by nobody.
+
+#### D-939
+- **Decision:** What happens when two refunds only together return what was disputed and one of them is taken back.
+- **Chosen:** The refund's record keeps what had been posted to the purchase when the refund was credited (bytes 32 to 35, in the place of the figure of D-913), and what counts as refunded is worked out again from the refunds that stand.
+- **Rejected:** Leaving it (500.00 credited as nothing, 1,000.00 owed where 500.00 would be right, against the cardholder); working it out again only for purchases posted in one part, which keeps two rules side by side and leaves the other case wrong.
+- **Rests on:** The reader's cure tried on one model: no wrong balance left with one claim on a purchase, where 33 of 527 and 51 of 688 drawn runs were wrong. It costs no new byte and is cheap before version 14 is built.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** dear once version 14 is built.
+- **Detail in:** `vfinal/join/steps/16-18-READER.md` finding 5 and question 2; `vfinal/CALLS-IN-MESSAGES.md` call 42
+- **For a specialist:** yes
+- **Note:** Ruled, not carried out. With two claims on one purchase 7 of 438 runs stay wrong, the cause not looked for; no line about two claims is to be marked held before that.
+
+#### D-940
+- **Decision:** A claim won before two refunds came leaves a debit on the later one, which stays when the earlier is taken back.
+- **Chosen:** Form the debits of the standing refunds again at a take-back, and try this first; if it leaves wrong runs or needs state that is not there, it becomes a named limit at the top of the owner's list.
+- **Rejected:** Naming the limit at once: 500.00 against the cardholder, or 1,000.00 against the issuer, in the built cases.
+- **Rests on:** The reader's built cases; 53 of 230 drawn runs with a debit differ. The reader had not tried the cure.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** a take-back then changes other refunds' records and posts a second amount.
+- **Detail in:** `vfinal/join/steps/16-18-READER.md` finding 6 and question 3; `vfinal/CALLS-IN-MESSAGES.md` call 42
+- **For a specialist:** yes
+- **Note:** Ruled, not tried.
+
+#### D-941
+- **Decision:** Whether one drawn case in which the ruling on returned payments does not hold brings back the fallback that call 40 named.
+- **Chosen:** No: the checker's skipping line stays removed, and the case is written as a stated exception with a value (the sum formed from the days, each day stopping at nothing), which the joined check judges and counts.
+- **Rejected:** The fallback (skip the checks and keep returns away from accounts with a claim), which gives up both rulings everywhere for one case in 200; letting version 11's line read the days from version 15 on, which makes the rule even and changes version 11 against the cardholder.
+- **Rests on:** One of 200 streams (0.92); in the smallest case 3.29 more than without the payment. The account pays no more than a sum formed from the days.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** one line of version 11 if the other way is taken.
+- **Detail in:** `vfinal/join/steps/14-15-FIXES.md` item 1; `payments-design.md` section 19, item 5 on the joined line; `vfinal/CALLS-IN-MESSAGES.md` call 41
+- **For a specialist:** yes
+- **Note:** For the owner: 4 of 104 drawn endings change under the other way, by up to 117,110 cent-days. The reader has since found the exception too narrow and too wide (D-942).
+
+#### D-942
+- **Decision:** A second kind of case in which a return loses the account more than its sum: a credit of a dispute that drops the whole cycle's sum while a purchase is still free of interest.
+- **Chosen:** State it as a value too, in one wording for both kinds: the compared account has the sum formed from the closed days of that cycle wherever version 11 gave another figure.
+- **Rejected:** Letting version 11's line keep the days of free purchases, which changes that version against the cardholder for everybody by the same cents.
+- **Rests on:** The reader's smallest case by hand and on both models; with this wording and three corrections all eight wrong runs come right, on one model only.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** one line.
+- **Detail in:** `vfinal/join/steps/16-18-READER.md` finding 4 and question 1; `vfinal/CALLS-IN-MESSAGES.md` call 42
+- **For a specialist:** yes
+- **Note:** Price: an account loses at a return what version 11 had given it, 0.60 in the smallest case and 1.40 in the worst drawn run. Ruled, not carried out.
+
+#### D-943
+- **Decision:** A refund beside a running offer, taken back a day later, gives back too little.
+- **Chosen:** Name it as a limit and do not cure it; for the owner.
+- **Rejected:** Curing it, which divides a payment again for every day the refund stood.
+- **Rests on:** The reader's built case: 4.00 against the cardholder, with a refund as large as the offer.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** the division of payments.
+- **Detail in:** `vfinal/join/steps/16-18-READER.md` finding 7 and question 4; `vfinal/CALLS-IN-MESSAGES.md` call 42
+- **For a specialist:** yes
+
+#### D-944
+- **Decision:** Five errors the reader found that need no choice.
+- **Chosen:** Correct them all: a late fee charged again at a return counts once and from that day; a statement cut late does not charge the next cycle for a test never made; both models compare whether a test failed before and after; the sentences on free bytes are made true; an opening in the year starts the count of a claim's days.
+- **Rejected:** Not named: the coordinator took all five as corrections.
+- **Rests on:** Worked by hand and played. In the smallest cases 0.52 and 20.21 against the cardholder and 1.72 against the issuer.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** one commit with both models.
+- **Detail in:** `vfinal/join/steps/16-18-READER.md` findings 1, 2, 3, 8 and 9; `vfinal/CALLS-IN-MESSAGES.md` call 42
+- **For a specialist:** no
+- **Note:** Ruled, not carried out. The second case: 10.00 returned from a balance of about 1,064.00 charged 20.21 of interest that was not owed.
+
+#### D-945
+- **Decision:** How the drawn check of returned payments is run and what it leaves out.
+- **Chosen:** It runs on new seeds from now on; runs with another late fee, and the runs where a take-back or a claim has another answer without the payment, are named as not judged until a check exists.
+- **Rejected:** Reusing the author's 200 streams.
+- **Rests on:** Those streams passed while 8 of 3,000 new ones were wrong.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** two checks to be written.
+- **Detail in:** `vfinal/join/steps/16-18-READER.md`; `vfinal/join/STATE.md` section 8; `vfinal/CALLS-IN-MESSAGES.md` call 42
+- **For a specialist:** no
+- **Note:** Engineering.
+
+### Sixth issue: the join's own choices since the fifth issue
+
+#### D-946
+- **Decision:** What the joining agent's corrections of versions 14 and 15 chose beyond the rulings.
+- **Chosen:** A claim keeps what it found when a payment comes back, unless the return changes whether the cycle began charged or how its test ended; a stored sum stops at its largest value; a fee charged at a return bears interest from that day.
+- **Rejected:** Judging every claim of the cycle again (55 cents too much in a drawn run, 0.80 in the smallest case).
+- **Rests on:** Found by running 1,000 streams where 200 had passed (example PB14).
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** lines of version 15.
+- **Detail in:** `vfinal/join/steps/14-15-FIXES.md` "Since then" and "Smaller limits"
+- **For a specialist:** no
+- **Note:** Where a late step both took a claim and closed the due day, the claim is still taken to have found interest running; no slot says in which step a claim came, and no case is known.
+
+#### D-947
+- **Decision:** Where the fields that the corrections need are stored.
+- **Chosen:** Four bytes more of the refund record and twelve of the payment record, with one new mark; a returned payment beside an offer, which step 16 had counted on those twelve, has no place yet.
+- **Rejected:** Not named.
+- **Rests on:** A search of the joined line and the texts still to be joined found nobody else naming the bytes.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** new bytes for the offer case: one byte of the payment record is left.
+- **Detail in:** `vfinal/ALLOCATION.md` "REFUND 32..40 and PAYMENT"; `vfinal/join/steps/16.md` question 1
+- **For a specialist:** yes
+
+#### D-948
+- **Decision:** Three readings of accounts opened during the year once joined with the later versions (step 18).
+- **Chosen:** As the lines read literally: an offer on an account that opens on its own cycle day counts from that day; the last day of a dispute there is counted by date (60 days, not 90); the generator moves a draw from before the opening to the opening.
+- **Rejected:** The first cycle after a close for the offer; the ninetieth day for the dispute; leaving such a draw out.
+- **Rests on:** The texts do not decide them; both joined models play the literal reading. The dispute reading is never later than the regulation allows.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one line each.
+- **Detail in:** `vfinal/join/steps/18.md` "What the texts do not decide"
+- **For a specialist:** no
+- **Note:** Left for the last join.
+
+#### D-949
+- **Decision:** Two checks of the documents that had not been run at steps 15, 16 and 18 failed on the joined line.
+- **Chosen:** Repair the line: the exception for a purchase of an offer stood on a proof line that had ended, so the checker would have reported a right table; two tables named lines that no longer hold.
+- **Rejected:** Not named.
+- **Rests on:** The two document checks; no model evaluates those lines beside offers.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** nothing more.
+- **Detail in:** `vfinal/join/steps/18.md` "Found after the step"
+- **For a specialist:** no
+- **Note:** Engineering. That commit (`6a00c67e`) has no reader and no Rust document run.
+
+#### D-950
+- **Decision:** How many test processes an agent may run at once, when the joining agent had started one check twice by mistake.
+- **Chosen:** Three instead of two, once, until the two copies ended.
+- **Rejected:** Stopping the surplus copy: the agent's attempt was denied by the permission check, and nobody stopped it.
+- **Rests on:** The machine rules allow two.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** none; it has passed.
+- **Detail in:** `vfinal/CALLS-IN-MESSAGES.md` call 41
+- **For a specialist:** no
+- **Note:** Engineering.
+
+### Sixth issue: the owner's words this morning
+
+#### D-951
+- **Decision:** What the last hours on the laptop were spent on.
+- **Chosen:** Preparing the handover: "spend the next 3 hours preparing for hand off".
+- **Rejected:** Not named.
+- **Rests on:** Said by Julian as the work was about to leave the laptop.
+- **Departs from the source?** no source is involved
+- **Who decided:** Julian, in his own words (about 06:45 on 1 January)
+- **Cost to reverse:** none; it has been spent.
+- **Detail in:** `handoff/AT-THE-CUT.md` section 6
+- **For a specialist:** no
+
+#### D-952
+- **Decision:** How hard to work while wrapping up.
+- **Chosen:** "Go ahead and double the number of agents / task slots while we get this buttoned up and ready to be ported over. Be sure you're aggressive on pushing and merging."
+- **Rejected:** The pace in force until then (about six agents, a merge only after its inspection).
+- **Rests on:** Julian's words; the coordinator acted on them as recorded in the entries on merging below.
+- **Departs from the source?** no source is involved
+- **Who decided:** Julian, in his own words (about 07:15 on 1 January)
+- **Cost to reverse:** none.
+- **Detail in:** `handoff/AT-THE-CUT.md` section 6; `v5/m2/FOR-INSPECTOR.md` "Merged"
+- **For a specialist:** no
+
+#### D-953
+- **Decision:** Whether `main` is fast-forwarded to `cc/card-year` once version 4 is on it.
+- **Chosen:** "Yup always keep main up to date".
+- **Rejected:** Leaving `main` and `cc/card-year` unmoved until he is asked again, as the handover first had it.
+- **Rests on:** His answer to exactly that question.
+- **Departs from the source?** no source is involved
+- **Who decided:** Julian, in his own words (about 07:50 on 1 January)
+- **Cost to reverse:** a branch already pushed is not taken back.
+- **Detail in:** `../HANDOVER.md` section 3; `handoff/AT-THE-CUT.md` section 1
+- **For a specialist:** no
+- **Note:** Read from the remote at 08:41 on 1 January: `main` at `743265c3`, `cc/card-year` at `84593f62`, `cc/v4` at `0aee7e50`, `cc/v5` at `0076ca87`. Neither `main` nor `cc/card-year` had moved yet, so what he asked for was still to be done; the page written at the cut means to have done it.
+
+### Sixth issue: version 4: its last step and the whole of it
+
+#### D-954
+- **Decision:** Whether version 4's attack lane goes in, and what its inspection changes.
+- **Chosen:** MERGE and `cc/v4` fast-forwarded to `21c5b716`. The item about a flush of standard error is struck: a line forbids it and a test does see it. The floors of the kill suite, which do not notice a missing stream, go to the hardening work.
+- **Rejected:** Changing the floors now, which is a design change.
+- **Rests on:** The inspector's own runs and defects; no line reopened.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** a floor on the number of cases per stream.
+- **Detail in:** `v4/step3/INSPECT.md`; `v4/step3/FOR-INSPECTOR.md` "Merged"; `vfinal/OWNERS.md` "Added to HARDEN"
+- **For a specialist:** no
+- **Note:** Engineering.
+
+#### D-955
+- **Decision:** What version 4's closing step decided for itself.
+- **Chosen:** Two older lines ask for more than before and no new line is added; the timing test is kept in the repository and judges no speed; the read-me's section on version 4 takes over one long item of what was not attacked.
+- **Rejected:** New requirement lines.
+- **Rests on:** The numbers of the results page need a command that reproduces them.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v4/step4/FOR-INSPECTOR.md` "Decided by the author"
+- **For a specialist:** no
+- **Note:** Measured, not decided: at version 4 settlement looks at every approval at each step that closes a day, about 28 ms a day against 0.4 ms, about 10 s over the year, on a loaded laptop (ruling L6 had accepted no timer structure).
+
+#### D-956
+- **Decision:** What happens to the project's own design pages that version 4 made stale.
+- **Chosen:** Nothing is applied: proposed text for two rows and one read-me sentence waits for Julian, and one more sentence of the runtime design that is no longer quite true is put on his list.
+- **Rejected:** Editing his pages.
+- **Rests on:** The whole-version inspection found the third place (`docs/intent/core/runtime/runtime-design.md` on `cc/v4`, the sentence that settlement's work follows a window's records and not the table).
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** three or four sentences.
+- **Detail in:** `v4/step4/PROPOSED-PROJECT-PAGES.md`; `v4/whole/INSPECT.md` finding 3
+- **For a specialist:** no
+
+#### D-957
+- **Decision:** Whether the whole of rules version 4 may be merged.
+- **Chosen:** MERGE after two corrections to text (the read-me said 71 days for 70; a third model in the repository was named by no document), both made by the coordinator itself in `791b015f`, which names the model in the design and keeps it.
+- **Rejected:** Leaving the third model out of the merge; having an author agent make the corrections and a second inspection read them.
+- **Rests on:** Five hand cases matched pipeline and oracle at 158 savepoints; no fault in rule, programs, checker or world. Legs 1 to 6 of the gate stand from the commit before; legs 7 to 9 were started again on the corrected commit at 08:37, with no result when this was written (`v4/whole/gate-791b015f/summary.txt`).
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v4/whole/INSPECT.md` and "After the inspection"
+- **For a specialist:** no
+- **Note:** 27 of the inspector's 28 planted defects never ran, so how well the tests catch defects rests here on the per-area inspections. They are listed as work owed.
+
+### Sixth issue: version 5: joining, the later merges and two unfinished lanes
+
+#### D-958
+- **Decision:** Whether the joining of version 5's checker and comparison goes in.
+- **Chosen:** MERGE and `cc/v5` fast-forwarded to `2ea50b25`; four small findings go to the author as the first commits of the next merge.
+- **Rejected:** Holding it for the two lines that have a part no test holds.
+- **Rests on:** The inspector ran the whole leg itself: 3,631 passed, none failed.
+- **Departs from the source?** not stated in the page
+- **Who decided:** inspector's call, not yet seen by Julian
+- **Cost to reverse:** not stated in the page
+- **Detail in:** `v5/J5/INSPECT.md` and "Merged"
+- **For a specialist:** no
+- **Note:** Engineering.
+
+#### D-959
+- **Decision:** Whether a run that restores an epoch without a record of who committed it says which rules version it judged by.
+- **Chosen:** Yes: a new line (`PROOF-687`) asks `run --check-invariants` to print the line `version` too.
+- **Rejected:** Only saying so in the design, the inspector's other way.
+- **Rests on:** The inspector of the join found that the run did in silence what the check no longer did.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** one line and its test.
+- **Detail in:** `v5/J5/INSPECT.md` finding 3; `v5/m2/INSPECT.md` findings 1 to 3
+- **For a specialist:** no
+- **Note:** Engineering. Its test covers only an absent record file.
+
+#### D-960
+- **Decision:** Whether version branches are moved before their inspections have ended.
+- **Chosen:** Yes this morning: `cc/v4` and `cc/v5` were fast-forwarded on the gate or the author's leg; both inspections then said MERGE.
+- **Rejected:** Waiting for the verdict, the practice until then.
+- **Rests on:** The work was leaving the laptop, and Julian had said to be aggressive on pushing and merging (D-952).
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** a fix on top if a later finding needs it.
+- **Detail in:** `v5/m2/FOR-INSPECTOR.md` "Merged"; `handoff/AT-THE-CUT.md` section 6
+- **For a specialist:** no
+- **Note:** The second merge of version 4 into version 5: four findings of its inspection are not done and are listed for version 5's closing.
+
+#### D-961
+- **Decision:** Whether the two last lanes of version 5 start from a merge that is still under inspection.
+- **Chosen:** Yes, both.
+- **Rejected:** Waiting for the verdict.
+- **Rests on:** To save time before the move; the coordinator records it among its own faults.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** rework in both lanes if the merge had failed; it passed.
+- **Detail in:** `../HANDOVER.md` section 9; `handoff/AT-THE-CUT.md` section 6
+- **For a specialist:** no
+- **Note:** Engineering.
+
+#### D-962
+- **Decision:** The third merge of version 4 into version 5.
+- **Chosen:** Not inspected and not moved into `cc/v5`; left on its own branch for the successor.
+- **Rejected:** Fast-forwarding it too.
+- **Rests on:** Its author's leg passed (3,651, none failed) at the commit before the last; the last adds two text files and one test program that reads them was not run.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** one inspection.
+- **Detail in:** `v5/m3/FOR-INSPECTOR.md`; `handoff/AT-THE-CUT.md` section 2
+- **For a specialist:** no
+- **Note:** Engineering. The merge also widened lines and the read-me to speak of version 5, which git had merged without a conflict and wrongly.
+
+#### D-963
+- **Decision:** Where the new load of version 5's suites stands, now that it has been timed.
+- **Chosen:** It stays in the quickest tier at every scale and no text changes: it adds a few seconds.
+- **Rejected:** Moving it to the slower tier.
+- **Rests on:** Measured by the suites lane, far below the two minutes the plan set.
+- **Departs from the source?** not stated in the page
+- **Who decided:** recommended by the author, taken by the coordinator, not yet seen by Julian
+- **Cost to reverse:** two lines of text.
+- **Detail in:** `v5/P5c/STATE.md` "Not begun" 2
+- **For a specialist:** no
+- **Note:** Engineering.
+
+#### D-964
+- **Decision:** What the unfinished suites lane of version 5 chose.
+- **Chosen:** The last entry of the mutant list names an existing test of the chain until the test the design gives it, which belongs to the other lane, is there; the other choices (which stream a case runs, how mutants keep their own memory) are written down for the successor.
+- **Rejected:** Waiting for the other lane's test before naming one.
+- **Rests on:** The test that the design names was not there.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** one entry of the mutant list.
+- **Detail in:** `v5/P5c/STATE.md` "What the code does not say by itself"
+- **For a specialist:** no
+- **Note:** Engineering. Not finished and not inspected: 14 of its 16 lines are closed and the 39 mutants were built and never run.
+
+#### D-965
+- **Decision:** How the unfinished changed-year attack departs from its lines and from the order of the workflow.
+- **Chosen:** Two departures, stated: the wrong run N3 keeps the run tag where `SWITCH-032` says a table of zero bytes, because the program refuses a tag of 0; and the code was drafted before its tests were seen red. Three lines are new (`PROOF-692` to `-694`), and the kill in the commit of the change is planned at the third call.
+- **Rejected:** Not named in the page for the tag; writing strictly tests first.
+- **Rests on:** The design says how N3 is made; the commits are in the workflow's order although the writing was not.
+- **Departs from the source?** from the project's own requirement line and workflow, said by the author
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** the line's wording, or the program's refusal of tag 0.
+- **Detail in:** `v5/P5d/STATE.md`
+- **For a specialist:** no
+- **Note:** 27 lines closed with a planted defect seen red, 30 open; not inspected. The branch has been pushed.
+
+### Sixth issue: pushing, and the move off the laptop
+
+#### D-966
+- **Decision:** What happens to branches that existed only on the laptop.
+- **Chosen:** Every lane branch is pushed under its own name (30 branches, by the coordinator's account).
+- **Rejected:** Relying on their commits being on the remote through the branches that took them, with a table of names and heads to bring them back.
+- **Rests on:** A branch name that stays on the laptop is lost with it.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** deleting branches.
+- **Detail in:** `handoff/BRANCHES.md`
+- **For a specialist:** no
+- **Note:** Engineering.
+
+#### D-967
+- **Decision:** Which numbers each remaining version 5 lane takes for new proof lines.
+- **Chosen:** 688 to 691 the suites lane, 692 to 695 the changed-year lane, 696 to 699 the closing; 680 to 684 stay free.
+- **Rejected:** The next free number of the file for each.
+- **Rests on:** The block set aside earlier; version 4 closed and gave back four.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** renumbering at a merge.
+- **Detail in:** `vfinal/ALLOCATION.md` "PROOF-676..699, state on 1 January"
+- **For a specialist:** no
+- **Note:** Engineering.
+
+#### D-968
+- **Decision:** Whether the next session may push on the strength of what Julian said here.
+- **Chosen:** No: it does not push until he has told it so himself; until then the repository's own rule stands.
+- **Rejected:** Carrying this session's go-ahead over.
+- **Rests on:** His words of 28 December were said to this session; a page is not his word.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** one answer from him.
+- **Detail in:** `../HANDOVER.md` section 2
+- **For a specialist:** no
+
+#### D-969
+- **Decision:** What travels to the second machine and what comes first there.
+- **Chosen:** Notes, branches and handover pages travel; the licensed rule documents go by Julian's hand, outside the repository; the machine rules are rewritten and the first hour's checks and the gate run before any new work.
+- **Rejected:** Copying the documents into a repository; starting on new work at once.
+- **Rests on:** The notes branch is public; versions 3, 4 and 5 have never run off the laptop.
+- **Departs from the source?** not stated in the page
+- **Who decided:** coordinator, 1 January, not seen by Julian
+- **Cost to reverse:** not applicable.
+- **Detail in:** `../HANDOVER.md` sections 1, 7 and 8; `handoff/RETEST.md`
+- **For a specialist:** no
+- **Note:** Engineering.
+
+### Sixth issue: where earlier entries stand now
+
+#### D-970
+- **Decision:** Where the rulings of call 40, and the capped credit of call 39, stand as text.
+- **Chosen:** They are written on the joined line (`19f04640`): returned payments on a disputed account, the late fee, the removed skipping line, the refund record's new figure, the open block of stand-in in a payout's room, a dispute decided while refunded, and the cap by day. A reader has since judged them: they hold with corrections, and the returned payment on a disputed account is not ready to build (D-938).
+- **Rejected:** Not a choice; recorded so that no earlier entry reads as still unwritten.
+- **Rests on:** The joining agent's page and its runs; then the reader's.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** see call 42.
+- **Detail in:** `vfinal/join/steps/14-15-FIXES.md`; `vfinal/join/steps/16-18-READER.md`; `vfinal/CALLS-IN-MESSAGES.md` call 40
+- **For a specialist:** yes
+
+#### D-971
+- **Decision:** Which invariants the joined models judge for versions 14 and 15, after the corrections.
+- **Chosen:** A wider list is judged at every TICK, both held-money lines among them; for a disputed account with a returned payment ten are left out and the run is compared with the same account without the payment instead. One about statements of held money (VI5) is judged by no joined run.
+- **Rejected:** Not named.
+- **Rests on:** One table no longer holds what the ten compare. The kept book behind two of the judged ones is model A's, and both models are one author's.
+- **Departs from the source?** not stated in the page
+- **Who decided:** author's fork, not yet seen by Julian
+- **Cost to reverse:** checks to be written.
+- **Detail in:** `vfinal/join/steps/14-15-FIXES.md` "Which invariants are judged beside the joined models"
+- **For a specialist:** no
+- **Note:** Engineering.
 
 ---
 
@@ -10328,6 +10771,16 @@ Proposed by the coordinator on 30 December (`vfinal/NEVER.md`). Each is open. Un
 64. **Accounts with a running offer** have no rule for a returned payment or a dispute (D-921), and interest on returned goods is charged by the line as it stands (D-922).
 65. **For the joining of version 22:** a corrected payment that comes back, a history too short for a moved payment, and four points where disputes meets the statement text (a moved payment, a late payment on a corrected statement, two rules for one sum, and the order beside other corrections).
 66. **Code:** version 4's attack lane awaits its inspection, then the closing; version 5's joining of checker and comparison awaits its inspection, then the second merge of version 4, the matrix and kill lanes, the changed-year attack and the closing. The two project-level design pages are due when version 4 closes (D-807).
+
+### Added by the sixth issue
+
+67. **Call 42 is not carried out.** Until it is, with both models, and read by a fresh reader together with `6a00c67e`, nothing of versions 14 or 15 should be built and step 19 should not start (D-938).
+68. **The joined line** lacks versions 19, 22, 23 and 24, then the last join. The questions each step meets are gathered in `vfinal/join/STATE.md` section 7.
+69. **For the last join:** a returned payment and a dispute beside an offer; interest on goods that went back; which amount of an estimate meets the least amount; where a surplus goes when a refund is taken back; a refund above its purchase; deferred interest on a late purchase; three questions of openings; a claim of a late step where a return changes the due test; the count of a block whose extension joins outside it; faults in version 7's proof counts; the two project-level pages; one reading of version 21's numbered legs; streams for the eleven worked cases of the second joined part.
+70. **Items 60, 61 and 66 above have moved:** version 18 is on the line; the rulings of call 40 are written; version 4 is closed and version 5's joining of checker and comparison has passed.
+71. **Version 4, work owed:** 27 planted defects never run; no suite at the scale `long`; the whole mutant list not run on the final code (`handoff/RETEST.md` section 3).
+72. **Version 5, work owed:** an inspection of the third merge; the suites lane and the changed-year attack to finish and inspect; their join; the closing; four small findings of the second merge's inspection.
+73. **Two documents wait to be fetched by hand** before the code of versions that rest on them (`../HANDOVER.md` section 7).
 
 ### Possible later areas, set aside
 
@@ -10543,3 +10996,9 @@ Only the new entries most likely to matter are listed. Most other new entries al
 - **Departs from a published source, wholly or in part:** D-884.
 - **Moves money or marks an account past due:** D-880, D-882, D-884, D-885, D-886, D-890, D-893, D-896, D-897, D-898, D-899, D-900, D-901, D-906, D-909, D-910, D-911, D-913, D-914, D-917, D-918, D-920, D-921, D-922, D-923.
 - **Not finished when this issue was made:** D-880, D-886, D-898, D-903, D-909, D-910, D-911, D-912, D-914, D-921, D-922, D-923, D-927, D-930, D-932, D-937.
+
+### From the sixth issue
+
+- **For a specialist:** D-938, D-939, D-940, D-941, D-942, D-943, D-947, D-970.
+- **Moves money or marks an account past due:** D-938, D-939, D-940, D-941, D-942, D-943, D-944, D-946, D-947, D-948, D-970.
+- **Not finished when this issue was made:** D-938, D-939, D-940, D-942, D-943, D-944, D-945, D-947, D-948, D-949, D-956, D-957, D-960, D-962, D-964, D-965, D-969, D-970.
