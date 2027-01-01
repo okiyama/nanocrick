@@ -125,7 +125,7 @@ fn check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_o
     let d = changed_run("changed-without-record", 38);
     let path = d.join("epochs.tsv");
     let recorded = std::fs::read_to_string(&path).unwrap();
-    let line = "version    5, that of the manifest: epochs.tsv does not say which version committed the epoch\n";
+    let line = "version    5, that of the manifest: epochs.tsv does not say which version committed epoch 38\n";
     assert!(!stdout(&checked(&d, 38)).contains("version    "));
     for (what, held) in [
         ("another first line", Some("nonsense\n".to_owned())),
@@ -133,6 +133,8 @@ fn check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_o
         // No life is recorded, so none can be named.
         ("the first line alone", Some("format 1\n".to_owned())),
         ("an empty file", Some(String::new())),
+        // The life of version 5 restored the epoch, and the life that committed it is not recorded.
+        ("a life that did not commit it", Some(recorded.replacen(&recorded[recorded.find("life\t0\t").unwrap()..recorded.find("life\t1\t").unwrap()], "", 1))),
         ("no file", None),
         ("a directory", None),
     ] {
@@ -148,6 +150,31 @@ fn check_of_an_epoch_falls_back_to_the_version_of_the_manifest_when_the_record_o
             ends(&o, exit);
             assert!(stdout(&o).contains(line) && names_limits(&o), "{what}: {}", text(&o));
         }
+    }
+}
+
+/// `run` says the same of the epoch it restored, whether it goes on to the end or to a barrier. The line is no part of
+/// `digest.txt`, which two runs of one stream share.
+// @spec NC-GYM-CARD-PROOF-687
+#[test]
+fn a_run_that_restores_an_epoch_without_its_record_says_by_which_version_it_judged_it() {
+    let line = "version    5, that of the manifest: epochs.tsv does not say which version committed epoch 38\n";
+    for (n, recorded, more, said) in [(0, false, &["--check-invariants"][..], true), (1, false, &["--check-invariants", "--stop-at-epoch", "40", "--apply-rules", "4"], true), (2, true, &["--check-invariants"], false), (3, false, &[], false)] {
+        let d = scratch(&format!("restored-without-record-{n}")).join("run");
+        y1().write(&d);
+        ends(&card(&["run", "--dir", s(&d), "--apply-rules", "4", "--stop-at-epoch", "38"]), 0);
+        let path = d.join("epochs.tsv");
+        if recorded {
+            // A kill before the line of epoch 38: the life that committed it is known.
+            let lines = std::fs::read_to_string(&path).unwrap();
+            std::fs::write(&path, lines.split_inclusive('\n').filter(|l| !l.starts_with("epoch\tclosed\t0\t38\t")).collect::<String>()).unwrap();
+        } else {
+            std::fs::remove_file(&path).unwrap();
+        }
+        let o = card(&[&["run", "--dir", s(&d)][..], more].concat());
+        assert_eq!(failed(&o), [""; 0], "{}", text(&o));
+        assert_eq!(stdout(&o).matches(line).count(), usize::from(said), "{more:?}: {}", text(&o));
+        assert!(!std::fs::read_to_string(d.join("digest.txt")).unwrap_or_default().contains("version  "));
     }
 }
 

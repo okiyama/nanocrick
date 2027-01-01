@@ -709,7 +709,20 @@ fn a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_state
     let found = said("stopped-pipeline", |_, _| {});
     assert!(found.contains("the oracle gives the values and the numbers of records stated, so the run is wrong"), "{found}");
     let found = said("stopped-by-the-oracle", |_, o| one_less(o));
-    assert!(found.contains("the oracle does not give what is stated: oracle: K1: required 2 egress records, found 128 bytes"), "{found}");
+    let fewer = "oracle: K1: required 2 egress records, found 128 bytes";
+    assert!(found.contains(&format!("the oracle does not give what is stated: {fewer}")), "{found}");
+    // `limit_next` of AUTH 1, stated as 3. A wrong slot value alone is a miss, and each of two misses is named.
+    fn next(o: &mut Outputs) {
+        o.tables.get_mut(&13).unwrap()[64 + 44] ^= 1;
+    }
+    let value = "oracle: K1, epoch 13, slot 1, limit_next: required 3, found 2";
+    let found = said("stopped-by-a-value-of-the-oracle", |_, o| next(o));
+    assert!(found.contains(&format!("the oracle does not give what is stated: {value}")) && !found.contains(fewer), "{found}");
+    let found = said("stopped-by-two-misses-of-the-oracle", |_, o| {
+        next(o);
+        one_less(o);
+    });
+    assert!(found.contains(value) && found.contains(fewer), "{found}");
 }
 
 // @spec NC-GYM-CARD-PROOF-1281
