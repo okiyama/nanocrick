@@ -236,9 +236,9 @@ fn the_suite_passes_and_its_report_lets_a_second_party_repeat_it() {
     let text = report.render();
     let program = hex(&std::fs::read(EXE).unwrap());
     let has = |part: &str| assert!(text.contains(part), "{part}");
-    for (name, last, edge) in [("Y1", "2028-02-29", example("Y1")), ("Z", "2028-03-31", example("Y16"))] {
+    for (name, days, last, edge) in [("Y1", 60, "2028-02-29", example("Y1")), ("Z", 91, "2028-03-31", example("Y16"))] {
         let bytes: Vec<u8> = edge.records.iter().flat_map(|r| *record::to_bytes(r)).collect();
-        has(&format!("stream {name}: SHA-256 {}", hex(&bytes)));
+        has(&format!("stream {name}: SHA-256 {}, {days} days, ", hex(&bytes)));
 has(&format!("stream {name}: end_date = {last}"));
         let t0 = text.lines().filter(|l| l.contains(&format!("run {name}-T0 table "))).count();
         assert_eq!(t0, barriers(&edge.records).len());

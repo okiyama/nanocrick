@@ -39,7 +39,7 @@ pub fn report(comparison: &Comparison, findings: &[Finding]) -> Vec<String> {
 
 fn of_stream(stream: &Compared, lines: &mut Vec<String>) {
     let name = &stream.name;
-    lines.push(format!("stream {name}: SHA-256 {}, {} records, {} barriers", hex(&stream.sha256), stream.facts.records, stream.facts.barriers.len()));
+    lines.push(format!("stream {name}: SHA-256 {}, {} days, {} records, {} barriers", hex(&stream.sha256), stream.facts.days, stream.facts.records, stream.facts.barriers.len()));
     lines.extend(stream.parameters.lines().map(|line| format!("stream {name}: {line}")));
     let tried: Vec<String> = stream.changed().filter_map(|(run, e)| matches!(run.id, RunId::T1(_)).then(|| stream.facts.barrier(e).map(|b| format!("{e} ({})", stamp(b)))).flatten()).collect();
     lines.push(format!("stream {name}: changed at each of the epochs {}", tried.join(", ")));

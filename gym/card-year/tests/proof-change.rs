@@ -210,15 +210,17 @@ fn a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream() {
             assert_eq!(ended(&end), Some(exit), "record {record}, {}: {}", dir.display(), told(&end));
         }
     }
-    // The other end checks stay: a line of `epochs.tsv` that is not there is missed.
+    // The other end checks stay: a second line for an epoch in `epochs.tsv` that says something else is found.
     let (dir, _) = directory("numbers-other-checks", &example("Y1"));
     recorded(&life(&dir, 4, Some(39), "finish"));
     let tsv = std::fs::read_to_string(dir.join("epochs.tsv")).unwrap();
-    let without: String = tsv.lines().filter(|line| !line.starts_with("epoch\t") || line.split('\t').nth(3) != Some("7")).map(|line| format!("{line}\n")).collect();
-    assert_eq!(without.lines().count() + 1, tsv.lines().count(), "{tsv}");
-    std::fs::write(dir.join("epochs.tsv"), without).unwrap();
+    let line = tsv.lines().find(|line| line.starts_with("epoch\t") && line.split('\t').nth(3) == Some("7")).unwrap();
+    let mut fields: Vec<&str> = line.split('\t').collect();
+    fields[5] = "9";
+    std::fs::write(dir.join("epochs.tsv"), format!("{tsv}{}\n", fields.join("\t"))).unwrap();
     let (end, _) = recorded(&life(&dir, 5, None, "finish"));
     assert_eq!(ended(&end), Some(1), "{}", told(&end));
+    assert!(told(&end).contains("epochs.tsv, epoch 7"), "{}", told(&end));
 }
 
 fn card_year(line: &str, dir: &Path) -> Output {
@@ -250,7 +252,11 @@ fn run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_
     let at = barriers(&y1.records);
     let (version, usage): (Answer, Answer) = (Some("CARD-E-VERSION"), Some("NC-E-USAGE"));
     let mut longer = y1.clone();
-    longer.records.push(record::checkpoint(62, y1.records.last().unwrap().timestamp_ns));
+    let end = *y1.records.last().unwrap();
+    longer.records.push(record::checkpoint(62, end.timestamp_ns));
+    // The same with the end that every stream has to have, so that only the barrier is wrong.
+    let mut ended_twice = longer.clone();
+    ended_twice.records.push(end);
     // A `LIMIT_SET` at 20 January 09:00 whose CRC is wrong: behind the TICK of that hour, which is epoch 20 and nine more.
     let mut damaged = y1.clone();
     let limit = *y1.records.iter().find(|r| r.status_flag == status::NORMAL && r.category_code == 6).unwrap();
@@ -259,13 +265,15 @@ fn run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_
     damaged.records.insert(place, WireRecord { timestamp_ns: noon, record_crc32: !limit.record_crc32, ..limit });
     // The stream, the epoch the run has committed before, the version, the epoch, unchecked, and the answer.
     type Row<'a> = (&'a EdgeStream, Option<u64>, Option<u32>, Option<u64>, bool, Answer);
-    let rows: [Row; 13] = [
+    let rows: [Row; 14] = [
         (&y1, None, Some(4), Some(39), false, version),
         (&y1, None, Some(4), Some(39), true, None),
         (&y1, None, Some(4), Some(62), false, version),
         (&y1, None, Some(4), Some(62), true, version),
         (&y1, None, Some(4), None, false, version),
-        (&longer, None, Some(4), Some(62), false, version),
+        // The stream does not end as one has to, which is looked at before what it allows.
+        (&longer, None, Some(4), Some(62), false, Some("CARD-E-STREAM-END")),
+        (&ended_twice, None, Some(4), Some(62), false, version),
         (&damaged, None, Some(4), Some(38), false, version),
         (&damaged, None, Some(4), Some(20), false, None),
         (&y1, Some(38), Some(4), Some(37), false, usage),
@@ -298,7 +306,7 @@ fn run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_
                 assert!(committed.is_none() || tree(&dir) == before, "{what}");
                 continue;
             };
-            assert_eq!(ended(&end), Some(64), "{what}: {}", told(&end));
+            assert_eq!(ended(&end), Some(if code == "CARD-E-STREAM-END" { 65 } else { 64 }), "{what}: {}", told(&end));
             // The command line alone shows that an epoch is missing, and is refused before the engine is asked.
             let by_the_line = !by_life && stop.is_none();
             assert!(told(&end).contains(if by_the_line { "--stop-at-epoch" } else { code }), "{what}: {}", told(&end));
