@@ -9,7 +9,7 @@ Both corrections are to text. I found no fault in the rule, the pipeline, the or
 1. `gym/card-year/README.md` line 292 says `expiry` runs "over the 71 days from 1 January to 10 March 2028". It is **70 days**. 71 is the number of savepoints.
 2. `gym/card-year/third-model/approval-life/` is named by no document of the repository. Say in the design what it is and how to run it, or leave it out of the merge.
 
-@@COVER@@
+**What this verdict covers.** All eight items, with one large gap: **of my 28 plants only one ran**. The machine lock was not free again before the hand-back. So I have hardly tested how well the tests catch defects of my own, and for that the verdict leans on my reading of the tests and on the earlier inspections.
 
 ## Findings, by weight
 
@@ -23,8 +23,6 @@ It lies in `cc/v4-close` already, so a merge carries it unless somebody decides 
 
 ### 3. One project page is no longer quite true. Not blocking; for the owner
 `docs/intent/core/runtime/runtime-design.md:370` says the card year's settlement "does work in proportion to a window's records and not to the table". At version 4, a step that closes a day reads every approval of the table (`end_holds`, `settlement.rs:285`). The proposed project pages looked at this line and left it, with the reason that version 4 adds no memory. That is true, but it is the other half of the sentence. I suggest adding it to the owner's list.
-
-@@PLANTFIND@@
 
 ## The items
 
@@ -60,10 +58,26 @@ Ledger and statement agreed too. a2, a4, a3660: statement 26,000, minimum 2,500,
 - **A suspicion that fell.** About twelve lines changed from "`R` is 3" to "3 or higher" cite tests that set up version 3 only (TICK-020 and 021, 027 to 030, SETTLE-080 to 083). They do hold version 4: `tick_at_3_and_4` in `tests/settle.rs` runs every such step at version 4 too and demands the same table. For intake, OPS-055 does this over any record.
 
 ### 4. Plants
-@@PLANTS@@
+I wrote 28 plants, and all 28 build. **One ran, and it was red. 27 did not run.** The brief asked for 15, three of them in both programs, so this item is not done.
+
+**B1-CALENDAR-DAYS, planted alike in pipeline and oracle**: the term is counted in calendar days and not in seconds, so a hold confirmed at 01:00 ends up to a day early.
+
+| What looked | Result |
+|---|---|
+| `compare` of `expiry`, last savepoint | **green**: both programs are wrong alike |
+| `attack oracle`, "engine and oracle agree", 135 cases | **green**, for the same reason |
+| stated values of the expiry cases, each program by itself | red, 17 of 33 for the pipeline and 17 of 33 for the oracle |
+| invariants in the expiry cases, and `run --check-invariants` over `expiry` | red, 21 of 33 cases; V29 over `expiry` |
+| `tests/settle.rs` | red, 29 tests |
+| oracle: unit tests, `approval_life`, `approval_life_streams` | red, 6, 17 and 3 tests |
+
+This is the result one wants. A shared error passes the comparison, and two things that do not depend on it catch it: the worked examples and the checker.
+
+The other 27 are in `scripts/plants.py`, ready to run: four more in both programs, nine in the pipeline, two in the oracle, four in the checker, three in the comparison, three in the world, two at the command line.
 
 ### 5. The closing step
-@@REDS@@
+- **Tests first, seen.** I built and ran the two test-only commits. `15eafdd5`: `the_rules_version_is_a_line_of_its_own_from_version_2_on_...` fails with 0 lines where 1 is asked. `4ff2debc`: the README test fails with "README.md does not show the digest of expiry". Both fail for the stated reason.
+- **B-107 reproduced** at `e15b8f15` from its own text: exit 65 from both commands; `compare` had removed `compare.tmp/`, and `--fresh` the seven files the entry names.
 - **PROOF-642**: the change is `== 2` to `>= 2` in `src/proof/measure/section.rs`, the only change to the program in this step.
 - **The L26 test** now requires the oracle's verdict, `compared == [(1, 1)]`, for each of twelve changed values. Read, not planted again.
 - **The timing test** is ignored, says why, judges only the number of steps, and can be run by the command in `RESULTS.md`.
@@ -95,14 +109,20 @@ Clone of `0aee7e50`, under the machine lock, release build for the commands. Sus
 | the year at version 4, with `compare` and `check` | `56155d4a...`, 2,276 expired, 367 savepoints equal, 0 violations |
 | the year at versions 2 and 3 | `4f32e07e...`, `2e485bd6...`, as RESULTS |
 | third model, `examples` and `vectors` | clean |
-@@RUNS@@
+| `15eafdd5`, `4ff2debc`, the named test of each (debug build) | red, 1 of 1 each, for the stated reason |
+| B-107 at `e15b8f15` (debug build) | as the entry says |
+| plant B1 in both programs (debug build) | red, see item 4 |
 
 Logs are in `logs/`, scripts in `scripts/`. The scripts have the paths of this laptop's `/tmp` at the top; change `W` to use them elsewhere.
 
 ## Not verified
-@@NOT@@
-- Item 5: of the 107 entries of `BREAKS.md`, @@B107@@. The others I checked for form only.
+- **Item 4: 27 of 28 plants.** To finish: clone `0aee7e50`, set `W` and `LOG` in `scripts/plants.py`, `python3 plants.py build` (about 8 GB, no lock), then `flock <lock> python3 plants.py run` until it prints nothing. One call takes as many plants as fit into 14 minutes and skips those with a `.done` file in `logs/plants`; B1 has one. It begins with B2 to B5. A plant counts as red when any of its rows is red; in the row `agree`, read `RUN` and `COMPARE`. Some may be equivalent, so look at a green one before calling it a hole.
+- Item 5: of the 107 entries of `BREAKS.md`, only B-107 was reproduced. The others I checked for form only.
 - Item 6: the timing itself.
 - Item 3: of the 251 lines I read a sample. The rest have only the script's check that a test cites them.
 - The suites of `RESULTS.md` at `release`, and the 24 mutants: read, not run.
 - The gate is the coordinator's. I did not run the card-year leg.
+
+## After the inspection (added by the coordinator, 1 January 2027, 08:16)
+
+Both corrections are made in one commit on `cc/v4-close`, `791b015f`: the README says 70 days, and `approval-life-design.md` §8 names `gym/card-year/third-model/approval-life/`, what it is and how to run it (its `check.py examples` and `check.py vectors` were run again on that commit: 34 of 34 examples with 1,342 values on both models; 240 vectors, 0 differences). The commit changes those two text files only. Legs 7 to 9 of the gate are run again on it (`gate-791b015f/` beside this page); legs 1 to 6 stand from `0aee7e50` (`../step4/gate-0aee7e50/`), since nothing they read has changed. Finding 3 (`runtime-design.md:370`) is added to the owner's list in `HANDOVER.md`. The 27 plants that never ran are in `out/handoff/AT-THE-CUT.md` as work owed.

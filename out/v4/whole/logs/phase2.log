@@ -72,3 +72,4 @@ B1-CALENDAR-DAYS               oracle:approval_life         exit 101 RED 17 ['l1
 B1-CALENDAR-DAYS               oracle:approval_life_streams exit 101 RED 3 ['every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30', 'no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry', 'until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3'] ['test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s']
 B1-CALENDAR-DAYS               attack                       exit 1 RED 0 [] failed: suite oracle: required to pass, found 22 failed cases
 B1-CALENDAR-DAYS               agree                        exit 0 green 0 [] RUN 1 | COMPARE 0
+suspends at the end: 18 2027-01-01T08:15:35-05:00

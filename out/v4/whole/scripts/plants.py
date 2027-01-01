@@ -113,5 +113,5 @@ else:
     import time
     began = time.time()
     for n in sorted(PLANTS, key=lambda n: 'BCPKOLW'.index(n[0])):
-        if os.path.exists(f'{LOG}/{n}.done') or time.time() - began > 840 or '0824' <= time.strftime('%H%M') < '0900': continue
+        if os.path.exists(f'{LOG}/{n}.done') or time.time() - began > 840: continue
         run(n); open(f'{LOG}/{n}.done', 'w').close()
