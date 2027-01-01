@@ -1,0 +1,17 @@
+without a plant True mutants::the_list_holds_each_mutant_of_the_expiry_of_the_design_with_the_case_named_there_as_its_test
+without a plant True mutants::the_rows_of_the_expiry_mutants_name_the_cases_of_the_table_of_the_design
+without a plant True mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart
+without a plant True mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs
+ok   PROOF-1231 ENTRY-GONE mutants::the_list_holds_each_mutant_of_the_expiry_of_the_design_with_the_case_named_there_as_its_test assertion `left == right` failed /   left: ["M-HOLD-TERM-OF-7: missing"]
+ok   PROOF-1231 OTHER-CASE mutants::the_list_holds_each_mutant_of_the_expiry_of_the_design_with_the_case_named_there_as_its_test assertion `left == right` failed /   left: ["M-HOLD-TERM-OF-7: Mutant { id: \"M-HOLD-TERM-OF-7\", covers: \"rules-6.1\", file: \"gym/card-year/src/settle/settleme
+ok   PROOF-1231 OTHER-CHANGE mutants::the_list_holds_each_mutant_of_the_expiry_of_the_design_with_the_case_named_there_as_its_test assertion `left == right` failed /   left: ["M-HOLD-END-OF-CLOSED-DAY: Mutant { id: \"M-HOLD-END-OF-CLOSED-DAY\", covers: \"rules-6.1\", file: \"gym/card-year/src
+ok   PROOF-376 SEVENTH-FRAGMENT-GONE mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs assertion `left == right` failed: M-HOLD-END-EXCLUSIVE: "            let gone = 1;" /   left: 0
+ok   PROOF-1231 DESIGN-CASE mutants::the_rows_of_the_expiry_mutants_name_the_cases_of_the_table_of_the_design assertion `left == right` failed /   left: ["L1", "L21", "L2", "L23", "L25", "L1", "L4", "L31", "L31", "L32", "L10", "L5", "L5", "L1", "L1", "L1", "L11", "L5", "L
+ok   PROOF-1231 DESIGN-ROW-GONE mutants::the_rows_of_the_expiry_mutants_name_the_cases_of_the_table_of_the_design assertion `left == right` failed /   left: ["L1", "L21", "L2", "L23", "L25", "L4", "L31", "L31", "L32", "L10", "L5", "L5", "L1", "L1", "L1", "L11", "L5", "L27", "
+ok   PROOF-1232 SILENT-GONE mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart assertion `left == right` failed /   left: None
+ok   PROOF-1232 SILENT-L26 mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart assertion `left == right` failed /   left: Some(NamedTest { package: "nc-gym-card", target: "proof-compare", name: "expiry_case_l26_holds_of_the_program_a_user_ru
+after True mutants::the_list_holds_each_mutant_of_the_expiry_of_the_design_with_the_case_named_there_as_its_test
+after True mutants::the_rows_of_the_expiry_mutants_name_the_cases_of_the_table_of_the_design
+after True mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart
+after True mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs
+bad 0

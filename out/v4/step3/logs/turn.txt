@@ -1,0 +1,48 @@
+start red1 2026-12-31T22:31:11-05:00 head 8c05b6cb dirty 7 suspends 18 load 10.34
+red1 exit 1 88 s: 120 passed, 15 failed, 3 ignored
+end red1 2026-12-31T22:32:40-05:00 head 8c05b6cb dirty 7 suspends 18 load 5.35
+start pre 2026-12-31T22:43:40-05:00 head 870a6cfb dirty 10 suspends 18 load 10.00
+pre exit 1 0 s:  passed,  failed,  ignored
+end pre 2026-12-31T22:43:41-05:00 head 870a6cfb dirty 10 suspends 18 load 10.00
+start green1 2026-12-31T22:43:43-05:00 head 870a6cfb dirty 10 suspends 18 load 10.00
+green1 exit 1 102 s: 132 passed, 3 failed, 3 ignored
+end green1 2026-12-31T22:45:27-05:00 head 870a6cfb dirty 10 suspends 18 load 5.55
+start plants1 2026-12-31T22:45:37-05:00 head 870a6cfb dirty 12 suspends 18 load 5.16
+plants1 exit 0 90 s:  passed,  failed,  ignored
+end plants1 2026-12-31T22:47:09-05:00 head 870a6cfb dirty 12 suspends 18 load 3.57
+start pre 2026-12-31T22:49:46-05:00 head 870a6cfb dirty 10 suspends 18 load 6.55
+pre exit 0 55 s:  passed,  failed,  ignored
+end pre 2026-12-31T22:50:43-05:00 head 870a6cfb dirty 10 suspends 18 load 4.60
+start floors 2026-12-31T22:50:45-05:00 head 870a6cfb dirty 10 suspends 18 load 4.60
+floors exit 0 10 s:  passed,  failed,  ignored
+end floors 2026-12-31T22:50:55-05:00 head 870a6cfb dirty 10 suspends 18 load 6.17
+start listplants 2026-12-31T22:51:01-05:00 head 870a6cfb dirty 12 suspends 18 load 5.92
+listplants exit 0 4 s:  passed,  failed,  ignored
+end listplants 2026-12-31T22:51:08-05:00 head 870a6cfb dirty 12 suspends 18 load 6.09
+start row 2026-12-31T22:57:39-05:00 head 870a6cfb dirty 15 suspends 18 load 6.61
+row exit 101 0 s: 1 passed, 1 failed, 0 ignored
+end row 2026-12-31T22:57:42-05:00 head 870a6cfb dirty 15 suspends 18 load 6.61
+start leg 2026-12-31T22:57:43-05:00 head 46977d28 dirty 0 suspends 18 load 6.61
+leg exit 101 1149 s: 3220 passed, 1 failed, 19 ignored
+end leg 2026-12-31T23:16:54-05:00 head 46977d28 dirty 0 suspends 18 load 4.47
+start settle-release 2026-12-31T23:26:31-05:00 head 46977d28 dirty 0 suspends 18 load 3.39
+settle-release exit 0 2 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2026-12-31T23:26:35-05:00 head 46977d28 dirty 0 suspends 18 load 3.39
+start suites 2026-12-31T23:44:59-05:00 head 46977d28 dirty 0 suspends 18 load 5.85
+suites exit 0 58 s:  passed,  failed,  ignored
+end suites 2026-12-31T23:45:58-05:00 head 46977d28 dirty 0 suspends 18 load 10.16
+start ignored-short 2026-12-31T23:52:10-05:00 head 46977d28 dirty 0 suspends 18 load 3.03
+ignored-short exit 0 380 s: 10 passed, 0 failed, 0 ignored
+end ignored-short 2026-12-31T23:58:31-05:00 head 46977d28 dirty 0 suspends 18 load 7.91
+start leg 2027-01-01T00:26:39-05:00 head 21c5b716 dirty 0 suspends 18 load 16.53
+leg exit 0 969 s: 3221 passed, 0 failed, 19 ignored
+end leg 2027-01-01T00:42:50-05:00 head 21c5b716 dirty 0 suspends 18 load 4.38
+start settle-release 2027-01-01T00:48:51-05:00 head 21c5b716 dirty 0 suspends 18 load 6.00
+settle-release exit 0 2 s: 203 passed, 0 failed, 0 ignored
+end settle-release 2027-01-01T00:48:54-05:00 head 21c5b716 dirty 0 suspends 18 load 7.12
+start mutants 2027-01-01T00:52:42-05:00 head 21c5b716 dirty 0 suspends 18 load 7.48
+mutants exit 0 2313 s: 1 passed, 0 failed, 0 ignored
+end mutants 2027-01-01T01:31:16-05:00 head 21c5b716 dirty 0 suspends 18 load 6.16
+start ignored-long 2027-01-01T01:33:00-05:00 head 21c5b716 dirty 0 suspends 18 load 7.21
+ignored-long exit 0 151 s: 2 passed, 0 failed, 0 ignored
+end ignored-long 2027-01-01T01:35:33-05:00 head 21c5b716 dirty 0 suspends 18 load 17.25

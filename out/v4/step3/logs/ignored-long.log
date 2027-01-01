@@ -1,0 +1,10 @@
+== --test proof-errors scale_long_the_suite_passes
+test scale_long_the_suite_passes ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 44.67s
+45 s, load 12.31
+== --test proof-sim both_suites_find_nothing_at_scale_long
+test both_suites_find_nothing_at_scale_long has been running for over 60 seconds
+test both_suites_find_nothing_at_scale_long ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 105.99s
+106 s, load 17.25
+bad 0

@@ -1,0 +1,112 @@
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-core/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-core` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-datagen/Cargo.toml:8:12
+  |
+7 | repository = "https://github.com/okiyama/nanocrick"
+  |              --------------------------------------
+8 | homepage = "https://github.com/okiyama/nanocrick"
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-datagen` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-ingress/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-ingress` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-dst/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-dst` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-abi/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nanocrick-abi` (manifest) generated 1 warning
+warning: `package.homepage` is redundant with `package.repository`
+ --> crates/nanocrick-cli/Cargo.toml:8:1
+  |
+7 | repository.workspace = true
+  | ----------
+8 | homepage.workspace = true
+  | ^^^^^^^^
+  |
+  = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `nc-cli` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running tests/proof-evidence.rs (target/debug/build/nc-gym-card/f4b68e00bd65b9eb/out/proof_evidence-f4b68e00bd65b9eb)
+
+running 1 test
+test mutants::the_mutants_of_rules_version_4_are_killed has been running for over 60 seconds
+M-HOLD-NEVER-ENDS killed
+M-HOLD-AT-VERSION-3 killed
+M-HOLD-END-EXCLUSIVE killed
+M-HOLD-FROM-REQUEST killed
+M-HOLD-AT-ANY-STEP killed
+M-HOLD-TERM-OF-7 killed
+M-HOLD-BEFORE-POSTING killed
+M-HOLD-END-OF-CLOSED-DAY killed
+M-HOLD-ONE-PER-STEP killed
+M-HOLD-FIRST-WITHIN-TERM killed
+M-HOLD-MIDNIGHT-WRITTEN killed
+M-HOLD-LATE-KEEPS-SECOND killed
+M-HOLD-LATE-NOT-COUNTED killed
+M-HOLD-ONLY-NAMED killed
+M-HOLD-SECOND-KEPT killed
+M-HOLD-NOT-RELEASED killed
+M-HOLD-AFTER-OPEN-TO-BUY killed
+M-HOLD-LATE-NOT-POSTED killed
+M-HOLD-LATE-CAPPED killed
+M-HOLD-LATE-CLEARS killed
+M-HOLD-LATE-UNMARKED killed
+M-HOLD-LATE-OVER-UNMARKED killed
+M-HOLD-LATE-RELEASES-AGAIN killed
+M-HOLD-MEMORY killed
+M-HOLD-MEMORY silence over the blind spot shown
+
+test mutants::the_mutants_of_rules_version_4_are_killed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 124 filtered out; finished in 2312.67s
+

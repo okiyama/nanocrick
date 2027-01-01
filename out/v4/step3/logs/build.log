@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 44.61s
+    Finished `release` profile [optimized] target(s) in 42.67s
+error[E0282]: type annotations needed for `Vec<_>`
+   --> gym/card-year/src/proof/determinism.rs:200:17
+    |
+200 |             let mut runs = Vec::new();
+    |                 ^^^^^^^^
+...
+211 |                     runs.push(runs[0].clone());
+    |                               ------- type must be known at this point
+    |
+--
+error: could not compile `nc-gym-card` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `nc-gym-card` (lib test) due to 1 previous error

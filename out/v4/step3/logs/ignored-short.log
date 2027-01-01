@@ -1,0 +1,36 @@
+== --lib  proof::compare::worlds::tests::scale_release_the_cases_of_the_suite_over_the_two_world_sets_run_the_comparison_of_this_file proof::compare::worlds::tests::scale_release_a_defective_pipeline_fails_a_case_of_the_suite_over_january
+test proof::compare::worlds::tests::scale_release_a_defective_pipeline_fails_a_case_of_the_suite_over_january ... ok
+test proof::compare::worlds::tests::scale_release_the_cases_of_the_suite_over_the_two_world_sets_run_the_comparison_of_this_file has been running for over 60 seconds
+test proof::compare::worlds::tests::scale_release_the_cases_of_the_suite_over_the_two_world_sets_run_the_comparison_of_this_file ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 897 filtered out; finished in 67.65s
+68 s, load 3.25
+== --test alloc scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case
+test scale_release_no_operator_and_no_tick_of_the_handler_allocates_in_any_case ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 1.70s
+2 s, load 3.25
+== --test proof-compare scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space
+test scale_release_january_under_another_seed_agrees_with_the_oracle_at_its_32_savepoints ... ok
+test scale_release_a_month_is_compared_at_every_savepoint_within_900_mb_of_address_space ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 172 filtered out; finished in 3.68s
+3 s, load 3.31
+== --test proof-compare scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints
+test scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints has been running for over 60 seconds
+test scale_long_the_year_agrees_with_the_oracle_at_its_367_savepoints ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 173 filtered out; finished in 203.57s
+204 s, load 4.66
+== --test world-params pay::scale_release_the_year_expects_90_to_97_percent_of_its_requests_approved pay::scale_release_every_month_of_the_year_holds_a_request_declined_for_funds
+test pay::scale_release_every_month_of_the_year_holds_a_request_declined_for_funds has been running for over 60 seconds
+test pay::scale_release_the_year_expects_90_to_97_percent_of_its_requests_approved has been running for over 60 seconds
+test pay::scale_release_the_year_expects_90_to_97_percent_of_its_requests_approved ... ok
+test pay::scale_release_every_month_of_the_year_holds_a_request_declined_for_funds ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 137 filtered out; finished in 76.17s
+76 s, load 3.32
+== --test proof-errors scale_release_the_suite_passes
+test scale_release_the_suite_passes ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 75 filtered out; finished in 12.97s
+13 s, load 6.58
+== --test proof-sim both_suites_find_nothing_at_scale_release
+test both_suites_find_nothing_at_scale_release ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 13.64s
+14 s, load 8.34
+bad 0
