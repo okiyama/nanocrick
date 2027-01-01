@@ -122,6 +122,7 @@ fn a_run_of_hostile_expiry_prints_the_digest_of_its_three_files_the_dead_letters
 
 /// A change to the generator, a mutation, the pipeline or the output forms at version 4 shows here, also where the oracle
 /// changes with it. The two mutated streams have dead letters.
+// @spec NC-GYM-CARD-PROOF-678
 #[test]
 fn the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here() {
     let held = [
@@ -140,6 +141,7 @@ fn the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here() 
 }
 
 /// Beside the pins of the two larger fixtures.
+// @spec NC-GYM-CARD-PROOF-679
 #[test]
 fn the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here() {
     let ingress = stream("pin-of-four", "hostile-expiry-clearing_after_expiry").ingress_sha256;
