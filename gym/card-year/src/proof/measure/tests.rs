@@ -1004,8 +1004,7 @@ fn every_table_stands_under_the_command_that_made_it_and_names_build_stream_topo
 
 // @spec NC-GYM-CARD-PROOF-642
 #[test]
-fn the_rules_version_is_a_line_of_its_own_at_version_2_and_changes_no_other_byte() {
-    let line = "- **Rules version**: 2\n";
+fn the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte() {
     let written = |rules_version| {
         let dir = scratch("run-rules");
         let mut bench = Scripted::new(&dir, &[10]);
@@ -1013,12 +1012,15 @@ fn the_rules_version_is_a_line_of_its_own_at_version_2_and_changes_no_other_byte
         bench.run(&args(&dir)).unwrap();
         bench.written.unwrap()
     };
-    let (one, two) = (written(1), written(2));
+    let one = written(1);
     assert!(!one.to_lowercase().contains("rules version"), "{one}");
-    assert_eq!(two.matches(line).count(), 1, "{two}");
-    assert_eq!(two.replace(line, ""), one);
-    let above = two.split_once(line).unwrap().0;
-    assert!(above.lines().last().unwrap().starts_with("- **Stream**"), "{two}");
+    for version in 2..=5 {
+        let (line, text) = (format!("- **Rules version**: {version}\n"), written(version));
+        assert_eq!(text.matches(&line).count(), 1, "{text}");
+        assert_eq!(text.replace(&line, ""), one);
+        let above = text.split_once(&line).unwrap().0;
+        assert!(above.lines().last().unwrap().starts_with("- **Stream**"), "{text}");
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-642, NC-GYM-CARD-PROOF-671

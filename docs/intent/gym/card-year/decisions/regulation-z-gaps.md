@@ -10,7 +10,7 @@ The card year takes its statement dates and the crediting of payments from Regul
 
 If a gap is left without a word, a reader takes the card year for more than it is. If one is repaired without need, an outcome changes, and the few free bytes of a slot are gone before interest arrives.
 
-Rules versions 1, 2 and 3 are built. Version 3 adds the late fee (`../rules/rules-design.md` §6.6). Gaps 3, 5 and 6 concern that fee, and gap 1 is repaired together with it: the rules of version 3 hold the repairs of gaps 1 and 3.
+Rules versions 1 to 4 are built, and version 5 in part. Version 4, the expiry of a hold, and version 5, a limit on the number of requests, touch none of these gaps. Version 3 adds the late fee (`../rules/rules-design.md` §6.6). Gaps 3, 5 and 6 concern that fee, and gap 1 is repaired together with it: the rules of version 3 hold the repairs of gaps 1 and 3.
 
 All clauses are those of the eCFR issue of 2026-12-22, with the official comments of Supplement I (`../card-year-design.md` §8).
 

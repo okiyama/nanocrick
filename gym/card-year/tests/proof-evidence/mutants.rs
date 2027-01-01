@@ -472,7 +472,6 @@ const OWED_MUTANTS: [Row; 14] = [
         with: "amounts.repeat", without: "amounts.first" },
 ];
 
-/// The rows of the three tables.
 /// The table of the mutants of the expiry, in its order.
 #[rustfmt::skip]
 const HOLD_MUTANTS: [Row; 24] = [
@@ -550,6 +549,7 @@ const HOLD_MUTANTS: [Row; 24] = [
         with: "static ENDS: ", without: "self.end_holds" },
 ];
 
+/// The rows of the four tables.
 fn rows() -> impl Iterator<Item = &'static Row> {
     PAYMENT_MUTANTS.iter().chain(&FEE_MUTANTS).chain(&OWED_MUTANTS).chain(&HOLD_MUTANTS)
 }

@@ -2393,6 +2393,10 @@ each. At `8bc45d92` those 38 alone were run over a copy that passes without a mu
 `gym/card-year/tests/proof-evidence/mutants.rs`: 38 killed, 0 survived, 0 broken. The two that decide from a memory of their
 own pass the same case without a restart, as their entries ask.
 
+The list has held 114 since `382b487f`: rules version 4 brought 24. At `21c5b716` those 24 alone were run in the same way, by
+the test `the_mutants_of_rules_version_4_are_killed` of the same file: 24 killed, 0 survived, 0 broken, and the one that
+decides from a memory of its own passes its case without a stop.
+
 - **M-RUN-NO-IMAGE** (NC-GYM-CARD-PROOF-426): killed since `3e12d23`. It survived the first run of the suite at
   `2c4b5dd`, 21 of 22 killed: with the "no valid image" check of `gym/card-year/src/proof/run_cmd.rs` disabled, every
   test of the fast tier passed. Its named test,

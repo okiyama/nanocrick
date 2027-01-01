@@ -570,8 +570,8 @@ fn a_killed_run_of_l26_with_an_open_hold_or_held_credit_or_another_second_or_ano
                 slots[*at..*at + bytes.len()].copy_from_slice(bytes);
             }
         });
-        let (ends, _, failed) = judged(&dir);
-        assert_eq!((ends, dir.exists()), (vec![(1, 1)], true), "{found}");
+        let (ends, compared, failed) = judged(&dir);
+        assert_eq!((ends, compared, dir.exists()), (vec![(1, 1)], vec![(1, 1)], true), "{found}");
         assert!(failed.iter().any(|f| f.starts_with(ENDS_OF_L26) && f.contains(&format!("{found}, not "))), "{found}: {failed:?}");
         std::fs::write(&path, &whole).unwrap();
     }
