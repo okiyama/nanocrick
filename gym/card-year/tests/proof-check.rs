@@ -23,6 +23,8 @@ mod limits;
 mod overtaken;
 #[path = "version-4/mod.rs"]
 mod streams_of_4;
+#[path = "proof-check/unnoticed.rs"]
+mod unnoticed;
 #[path = "version-3/mod.rs"]
 mod version_3;
 #[path = "proof-check/version_4.rs"]
@@ -337,7 +339,7 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
     let report = invariants(&context).unwrap();
     assert!(report.passed(), "{}", report.render());
-    // Three of rules version 1, and the well-formed and the hostile stream of payments, of fees and of limits.
+    // Three of rules version 1, and a well-formed and a hostile stream of each later version.
     assert_eq!((report.cases_passed, report.cases_failed), (9, 0));
     assert!(report.lives_resumed > 0, "the kill run never resumed");
     // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
@@ -345,7 +347,7 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     let count = |stream: &str, name: &str| report.assertions.get(&format!("{stream}: {name}")).map_or(0, |a| a.evaluated);
     // An invariant of version 3 to 5 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
     assert_eq!(report.assertions.keys().filter(|name| name.contains("limits: VL")).count(), 2 * 5);
-    let of_later_versions = ["fees: ", "hostile-fees: ", "limits: ", "hostile-limits: "];
+    let of_later_versions = ["fees: ", "hostile-fees: ", "expiry: ", "hostile-expiry: ", "limits: ", "hostile-limits: "];
     for (name, a) in report.assertions.iter().filter(|(name, _)| of_later_versions.iter().any(|case| name.starts_with(case))) {
         assert!(a.floor > 0 && a.floor == a.evaluated, "{name}: {} of {}", a.evaluated, a.floor);
     }

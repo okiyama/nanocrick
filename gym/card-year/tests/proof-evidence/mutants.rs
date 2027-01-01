@@ -184,7 +184,7 @@ fn every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exist
         for test in [Some(&m.test), m.silent.as_ref()].into_iter().flatten() {
             assert_eq!(test.package, "nc-gym-card", "{}", m.id);
             let name = test.name.rsplit("::").next().unwrap();
-            if rows().any(|row| row.case != F0_AIMED && killer(row.case) == *test) {
+            if rows().any(|row| !is_aimed(row.case) && killer(row.case) == *test) {
                 // Judged by `every_case_the_list_names_is_a_test_that_runs`.
                 continue;
             }
@@ -260,6 +260,8 @@ const SETTLEMENT: &str = "gym/card-year/src/settle/settlement.rs";
 const REPORT: &str = "gym/card-year/src/proof/report_cmd.rs";
 /// The kill schedule over F0, a case of `attack kills`.
 const F0_AIMED: &str = "F0-aimed";
+/// The kill schedule over L26, a case of `attack kills`.
+const L26_AIMED: &str = "L26-aimed";
 
 /// A row of a table of mutants in `proof-design.md` §11.2.
 struct Row {
@@ -471,14 +473,100 @@ const OWED_MUTANTS: [Row; 14] = [
 ];
 
 /// The rows of the three tables.
+/// The table of the mutants of the expiry, in its order.
+#[rustfmt::skip]
+const HOLD_MUTANTS: [Row; 24] = [
+    Row { id: "M-HOLD-NEVER-ENDS", covers: "rules-6.1", file: SETTLEMENT, case: "L1",
+        find: &["self.end_holds(account, hold_days);"],
+        with: "let _ = hold_days;", without: "end_holds" },
+    Row { id: "M-HOLD-AT-VERSION-3", covers: "rules-6.1", file: SETTLEMENT, case: "L21",
+        find: &["(closed.is_empty(), self.k.hold_days())"],
+        with: "(self.k.rules_version() == 3).then_some(7)", without: ">= 4" },
+    Row { id: "M-HOLD-END-EXCLUSIVE", covers: "rules-6.1", file: SETTLEMENT, case: "L2",
+        find: &[">= term"],
+        with: "> term", without: ">=" },
+    Row { id: "M-HOLD-FROM-REQUEST", covers: "rules-6.1", file: SETTLEMENT, case: "L23",
+        find: &["i64::from(second) - i64::from(approval.settled_s())"],
+        with: "i64::from(second) - i64::from(approval.request_s())", without: "settled_s" },
+    Row { id: "M-HOLD-AT-ANY-STEP", covers: "rules-6.1", file: SETTLEMENT, case: "L25",
+        find: &["if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {"],
+        with: "if let Some(hold_days) = self.k.hold_days() {", without: "closed" },
+    Row { id: "M-HOLD-TERM-OF-7", covers: "rules-6.1", file: SETTLEMENT, case: "L20",
+        find: &["i64::from(hold_days) * i64::from(DAY_S)"],
+        with: "7 * i64::from(DAY_S)", without: "i64::from(hold_days)" },
+    Row { id: "M-HOLD-BEFORE-POSTING", covers: "rules-6.1", file: SETTLEMENT, case: "L4",
+        find: &["self.settle_approvals(account, ", "self.end_holds(account, hold_days);"],
+        with: "approval.state() == state::OPEN && i64::from(second) - i64::from(approval.settled_s()) >= term", without: "self.end_holds" },
+    Row { id: "M-HOLD-END-OF-CLOSED-DAY", covers: "rules-6.1", file: SETTLEMENT, case: "L31",
+        find: &["i64::from(second) - i64::from(approval.settled_s())"],
+        with: "i64::from(second / DAY_S * DAY_S) - i64::from(approval.settled_s())", without: "i64::from(second) -" },
+    Row { id: "M-HOLD-ONE-PER-STEP", covers: "rules-6.1", file: SETTLEMENT, case: "L31",
+        find: &["approval.set_state(state::EXPIRED);", "approval.set_settled_s(second);"],
+        with: "approval.set_settled_s(second);\n                break;", without: "over" },
+    Row { id: "M-HOLD-FIRST-WITHIN-TERM", covers: "rules-6.1", file: SETTLEMENT, case: "L32",
+        find: &["if over && !is_due(&approval) {"],
+        with: "if approval.state() == state::OPEN && !over {\n                break;", without: "set_settled_s" },
+    Row { id: "M-HOLD-MIDNIGHT-WRITTEN", covers: "rules-6.1", file: SETTLEMENT, case: "L10",
+        find: &["approval.set_state(state::EXPIRED);", "approval.set_settled_s(second);"],
+        with: "approval.set_settled_s(second / DAY_S * DAY_S);", without: "set_settled_s(second)" },
+    Row { id: "M-HOLD-LATE-KEEPS-SECOND", covers: "rules-6.3", file: SETTLEMENT, case: "L5",
+        find: &["if confirmed || posted {", "approval.set_settled_s(second);"],
+        with: "if approval.state() != state::EXPIRED {", without: "set_settled_s(0)" },
+    Row { id: "M-HOLD-LATE-NOT-COUNTED", covers: "rules-6.3", file: SETTLEMENT, case: "L5",
+        find: &["ledger.set_cycle_purchase_count(ledger.cycle_purchase_count().wrapping_add(1));"],
+        with: "if approval.state() != state::EXPIRED {", without: "set_cycle_purchases" },
+    Row { id: "M-HOLD-ONLY-NAMED", covers: "rules-6.1", file: SETTLEMENT, case: "L1",
+        find: &["self.settle_approvals(account, (window.start..window.end).chain(beside), &mut settled);", "self.end_holds(account, hold_days);"],
+        with: "for n in named {", without: "self.end_holds" },
+    Row { id: "M-HOLD-SECOND-KEPT", covers: "rules-6.1", file: SETTLEMENT, case: "L1",
+        find: &["approval.set_state(state::EXPIRED);", "approval.set_settled_s(second);"],
+        with: "approval.set_state(state::EXPIRED);", without: "set_settled_s" },
+    Row { id: "M-HOLD-NOT-RELEASED", covers: "rules-6.1", file: SETTLEMENT, case: "L1",
+        find: &["ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(released));"],
+        with: "", without: "set_confirmed_holds" },
+    Row { id: "M-HOLD-AFTER-OPEN-TO-BUY", covers: "rules-6.1", file: SETTLEMENT, case: "L11",
+        find: &["self.end_holds(account, hold_days);", "self.derive_open_to_buy(account);"],
+        with: "self.derive_open_to_buy(account);\n            if let (false, Some(hold_days))", without: "self.credit_payments(account);\n            }\n            if let (false" },
+    Row { id: "M-HOLD-LATE-NOT-POSTED", covers: "rules-6.3", file: SETTLEMENT, case: "L5",
+        find: &["state::EXPIRED if rules_version >= 4 => {"],
+        with: "return false;", without: "set_posted" },
+    Row { id: "M-HOLD-LATE-CAPPED", covers: "rules-6.3", file: SETTLEMENT, case: "L27",
+        find: &["let posted = post(&mut approval, &mut ledger, self.k.rules_version());"],
+        with: "self.auth(account).open_to_buy().clamp(0, ", without: "set_flags" },
+    Row { id: "M-HOLD-LATE-CLEARS", covers: "rules-6.3", file: SETTLEMENT, case: "L5",
+        find: &["approval.set_flags(flags::AFTER_END | over);"],
+        with: "approval.set_state(state::CLEARED);", without: "set_hold" },
+    Row { id: "M-HOLD-LATE-UNMARKED", covers: "rules-6.3", file: SETTLEMENT, case: "L5",
+        find: &["approval.set_flags(flags::AFTER_END | over);"],
+        with: "approval.set_flags(over);", without: "AFTER_END" },
+    Row { id: "M-HOLD-LATE-OVER-UNMARKED", covers: "rules-6.3", file: SETTLEMENT, case: "L7",
+        find: &["flags::OVER_CLEARED", "approval.set_flags(flags::AFTER_END | over);"],
+        with: "approval.set_flags(flags::AFTER_END);", without: "OVER_CLEARED" },
+    Row { id: "M-HOLD-LATE-RELEASES-AGAIN", covers: "rules-6.3", file: SETTLEMENT, case: "L12",
+        find: &["approval.set_flags(flags::AFTER_END | over);"],
+        with: "ledger.set_confirmed_holds(ledger.confirmed_holds().wrapping_sub(i64::from(approval.request_amount())));", without: "set_state" },
+    Row { id: "M-HOLD-MEMORY", covers: "rules-6.1", file: SETTLEMENT, case: L26_AIMED,
+        find: &["self.end_holds(account, hold_days);"],
+        with: "static ENDS: ", without: "self.end_holds" },
+];
+
 fn rows() -> impl Iterator<Item = &'static Row> {
-    PAYMENT_MUTANTS.iter().chain(&FEE_MUTANTS).chain(&OWED_MUTANTS)
+    PAYMENT_MUTANTS.iter().chain(&FEE_MUTANTS).chain(&OWED_MUTANTS).chain(&HOLD_MUTANTS)
 }
 
-/// The test of a case of `proof-design.md` §9.3 and §9.4, which runs it through the program a user runs.
+/// Whether the case is one of the suite `kills`, and not of `oracle`.
+fn is_aimed(case: &str) -> bool {
+    [F0_AIMED, L26_AIMED].contains(&case)
+}
+
+/// The test of a case of `proof-design.md` §9.3 to §9.5, which runs it through the program a user runs.
 fn killer(case: &str) -> NamedTest {
     if case == F0_AIMED {
         let name = "a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle".to_owned();
+        return NamedTest { package: "nc-gym-card".into(), target: "proof-kill".into(), name };
+    }
+    if case == L26_AIMED {
+        let name = "a_run_killed_on_both_sides_of_two_expiries_ends_each_hold_once_and_equals_the_oracle".to_owned();
         return NamedTest { package: "nc-gym-card".into(), target: "proof-kill".into(), name };
     }
     let name = match case {
@@ -486,7 +574,12 @@ fn killer(case: &str) -> NamedTest {
         _ => match case.strip_prefix("P1-") {
             Some(change) => format!("p1_with_a_rejected_payment_{}", change.replace('-', "_")),
             None => {
-                let family = if case.starts_with('T') { "overtaken" } else if case.starts_with('P') { "payment" } else { "fee" };
+                let family = match &case[..1] {
+                    "T" => "overtaken",
+                    "P" => "payment",
+                    "L" => "expiry",
+                    _ => "fee",
+                };
                 format!("{family}_case_{}_holds_of_the_program_a_user_runs", case.to_lowercase().replace('-', "_"))
             }
         },
@@ -528,8 +621,25 @@ fn the_list_holds_each_mutant_of_payments_out_of_turn_of_the_design_with_the_cas
     assert_eq!(unlisted(&OWED_MUTANTS, "M-OWED-"), Vec::<String>::new());
 }
 
+// @spec NC-GYM-CARD-PROOF-1231
+#[test]
+fn the_list_holds_each_mutant_of_the_expiry_of_the_design_with_the_case_named_there_as_its_test() {
+    assert_eq!(unlisted(&HOLD_MUTANTS, "M-HOLD-"), Vec::<String>::new());
+}
+
+/// The cases of the design's table, read from it, in its order.
+// @spec NC-GYM-CARD-PROOF-1231
+#[test]
+fn the_rows_of_the_expiry_mutants_name_the_cases_of_the_table_of_the_design() {
+    let design = read(&workspace().join("docs/intent/gym/card-year/proof/proof-design.md"));
+    let table = design.split_once("\nThe expiry has these mutants, made in settlement").expect("the table").1;
+    let rows = table.lines().skip_while(|l| !l.starts_with("|---|")).skip(1).take_while(|l| l.starts_with('|'));
+    let named: Vec<&str> = rows.map(|l| l.split('|').nth(2).expect("a second column").trim().split([' ', '.']).next().unwrap().trim_matches('`')).collect();
+    assert_eq!(named, HOLD_MUTANTS.iter().map(|row| row.case).collect::<Vec<_>>());
+}
+
 /// What the defect changes shows after a restart alone, so the same case without one has to pass on it.
-// @spec NC-GYM-CARD-PROOF-1095, NC-GYM-CARD-PROOF-1096, NC-GYM-CARD-PROOF-1190
+// @spec NC-GYM-CARD-PROOF-1095, NC-GYM-CARD-PROOF-1096, NC-GYM-CARD-PROOF-1190, NC-GYM-CARD-PROOF-1232
 #[test]
 fn each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart() {
     let list = list();
@@ -537,6 +647,8 @@ fn each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_
     assert_eq!(silent("M-FEE-MEMORY"), Some(killer("F0")));
     let without_a_stop = NamedTest { name: "the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs".into(), ..killer("T8") };
     assert_eq!(silent("M-OWED-MEMORY"), Some(without_a_stop));
+    let without_a_stop = NamedTest { name: "the_expiry_case_l26_without_a_stop_holds_of_the_program_a_user_runs".into(), ..killer("L26") };
+    assert_eq!(silent("M-HOLD-MEMORY"), Some(without_a_stop));
 }
 
 /// Two entries that plant the same defect would be one mutant counted twice.
@@ -572,12 +684,12 @@ fn a_case_that_is_ignored_or_commented_out_is_told_from_one_that_runs() {
     assert_eq!(edge_cases(source), [row("one", "P1", false), row("two", "P2", true), row("four", "P4", false)]);
 }
 
-// @spec NC-GYM-CARD-PROOF-640, NC-GYM-CARD-PROOF-1094, NC-GYM-CARD-PROOF-1189
+// @spec NC-GYM-CARD-PROOF-640, NC-GYM-CARD-PROOF-1094, NC-GYM-CARD-PROOF-1189, NC-GYM-CARD-PROOF-1231
 #[test]
 fn every_case_the_list_names_is_a_test_that_runs() {
     let found: Vec<_> = target_sources("proof-compare").iter().flat_map(|s| edge_cases(s)).collect();
-    // The kill schedule has a test of the usual form, which the test of the fragments looks for.
-    for Row { id, case, .. } in rows().filter(|row| row.case != F0_AIMED) {
+    // A kill schedule has a test of the usual form, which the test of the fragments looks for.
+    for Row { id, case, .. } in rows().filter(|row| !is_aimed(row.case)) {
         let test = killer(case).name;
         let of_it: Vec<_> = found.iter().filter(|(name, _, _)| *name == test).collect();
         assert_eq!(of_it, [&(test.clone(), case.to_string(), false)], "{id}");
@@ -737,6 +849,24 @@ fn the_mutants_of_rules_version_3_and_of_the_added_checks_of_run_are_killed() {
         assert_eq!(list.len(), ids.split(',').count(), "{ids}");
     }
     let copy = scratch("mutants-of-version-3").join("copy");
+    copy_workspace(&workspace(), &copy).unwrap();
+    let run = run_mutants(&list, &copy, &mut ProcessCargo::from_env()).unwrap();
+    println!("{}", run.render(&[]));
+    assert_eq!(run.exit_code(), 0, "{}", run.render(&[]));
+}
+
+/// The part of `attack mutants` that rules version 4 added, over the same baseline. `NC_CARD_MUTANTS` as above.
+// @spec NC-GYM-CARD-PROOF-1231, NC-GYM-CARD-PROOF-1232
+#[test]
+#[ignore = "run by hand: a part of `attack mutants`, which is in no fast tier"]
+fn the_mutants_of_rules_version_4_are_killed() {
+    let mut list: Vec<Mutant> = list().into_iter().filter(|m| m.id.starts_with("M-HOLD-")).collect();
+    assert_eq!(list.len(), HOLD_MUTANTS.len());
+    if let Ok(ids) = std::env::var("NC_CARD_MUTANTS") {
+        list.retain(|m| ids.split(',').any(|id| id == m.id));
+        assert_eq!(list.len(), ids.split(',').count(), "{ids}");
+    }
+    let copy = scratch("mutants-of-version-4").join("copy");
     copy_workspace(&workspace(), &copy).unwrap();
     let run = run_mutants(&list, &copy, &mut ProcessCargo::from_env()).unwrap();
     println!("{}", run.render(&[]));

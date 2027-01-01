@@ -140,10 +140,10 @@ fn the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivo
     let report = kills::kills(&context).unwrap();
     println!("{}", report.render());
     assert!(report.passed(), "{}", report.render());
-    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2 and over F0 two runs of explicit plans each.
-    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2 + 2);
+    // Three schedules over each of two streams of rules version 1, one over `hostile-payments`, and the fixed plans; over P2, F0 and L26 two runs of explicit plans each.
+    assert_eq!(report.cases_passed, 2 * (3 + 1) + (1 + 1) + 2 + 2 + 2);
     let landed: u64 = report.faults.values().map(|f| f.landed).sum();
-    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1) + (2 + 4));
+    assert_eq!(landed, 2 * (3 * 25 + 2) + (25 + 2) + (2 + 1) + (2 + 4) + (2 + 4));
     // The floors are half of what the suite evaluates, and follow it when cases are added.
     for floor in FLOORS.iter().filter(|f| f.suite == Suite::Kills) {
         let (half, set) = (report.assertions[floor.assertion].evaluated / 2, floor.floors[0]);
@@ -178,6 +178,50 @@ fn a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_
     assert_eq!(counts("the aimed kill landed before the next record"), (2, 0));
     assert!(report.notes.iter().any(|n| n == "rules version 3: tick drawn 0, landed 2"), "{:?}", report.notes);
     assert!(report.notes.iter().all(|n| !n.starts_with("rules version 2: ")), "{:?}", report.notes);
+}
+
+/// Each kill is where the design puts it, by the kill list, and each next life starts at the survivor named there.
+// @spec NC-GYM-CARD-PROOF-1223, NC-GYM-CARD-PROOF-1224, NC-GYM-CARD-PROOF-1225, NC-GYM-CARD-PROOF-1235
+#[test]
+fn a_run_killed_on_both_sides_of_two_expiries_ends_each_hold_once_and_equals_the_oracle() {
+    let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("l26-aimed"), case: Some("L26-aimed".into()) };
+    let report = kills::kills(&context).unwrap();
+    assert!(report.passed(), "{}", report.render());
+    assert_eq!((report.faults["commit"].landed, report.faults["tick"].landed), (2, 2));
+    assert_eq!((report.lives_fresh, report.lives_resumed), (1, 4));
+    let counts = |name: &str| (report.assertions[name].evaluated, report.assertions[name].failed);
+    assert_eq!(counts("killed run equals the oracle"), (1, 0));
+    assert_eq!(counts("the killed run ends with both holds of L26 expired and none held"), (1, 0));
+    assert_eq!(counts("the aimed kill landed before the next record"), (2, 0));
+    assert!(report.notes.iter().any(|n| n == "rules version 4: tick drawn 0, landed 2"), "{:?}", report.notes);
+    assert!(report.notes.iter().all(|n| !n.starts_with("rules version ") || n.starts_with("rules version 4: ")), "{:?}", report.notes);
+
+    // The TICKs of 9 and 13 January 2028 at 00:00, by their place in the stream.
+    let stream = std::fs::read(context.scratch.join("kills/streams/L26/ingress.bin")).unwrap();
+    let midnight = |day: u64| {
+        let at = (21_184 + day - 1) * 86_400 * 1_000_000_000;
+        let ticks: Vec<usize> = (0..stream.len() / 128).filter(|i| stream[i * 128 + 22] == nc_abi::status::TICK && stream[i * 128 + 8..][..8] == at.to_le_bytes()).collect();
+        assert_eq!(ticks.len(), 1, "{day} January");
+        ticks[0]
+    };
+    let list = std::fs::read_to_string(context.scratch.join("kills/L26-aimed/kills.txt")).unwrap();
+    let kills: Vec<(&str, &str)> = list.lines().map(|l| (l.split('@').next().unwrap(), l.rsplit(", ").next().unwrap())).collect();
+    let (ninth, thirteenth) = (format!("--kill-at tick:9:{}:-", midnight(9)), format!("--kill-at tick:13:{}:-", midnight(13)));
+    let want = [("--kill-at commit:5:after:-", "survivor 5"), (&ninth, "survivor 8"), ("--kill-at commit:9:after:-", "survivor 9"), (&thirteenth, "survivor 12")];
+    assert_eq!(kills[..4], want);
+    assert!(kills.len() == 5 && kills[4].0 == "--kill-at finish", "{list}");
+}
+
+// @spec NC-GYM-CARD-PROOF-1227
+#[test]
+fn the_fixed_plans_and_a_seeded_schedule_over_expiry_pass_alone_with_all_their_kills_landed() {
+    for (case, kills) in [("expiry-survivor-0", 2), ("expiry-seed-816", 25)] {
+        let context = SuiteContext { scale: Scale::Release, binary: EXE.into(), scratch: scratch(case), case: Some(case.into()) };
+        let report = kills::kills(&context).unwrap();
+        assert!(report.passed(), "{}", report.render());
+        assert_eq!(report.faults.values().map(|f| f.landed).sum::<u64>(), kills, "{case}");
+        assert!(report.notes.iter().any(|n| n.starts_with("rules version 4: ")), "{:?}", report.notes);
+    }
 }
 
 // @spec NC-GYM-CARD-PROOF-621

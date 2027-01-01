@@ -93,12 +93,12 @@ pub fn cells(scale: Scale) -> Vec<Cell> {
     cells
 }
 
-/// The streams of a scale (PROOF-170 to PROOF-172, PROOF-618, PROOF-619, PROOF-1090).
-// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090
+/// The streams of a scale (PROOF-170 to PROOF-172, PROOF-618, PROOF-619, PROOF-1090, PROOF-1228).
+// @spec NC-GYM-CARD-PROOF-170, NC-GYM-CARD-PROOF-171, NC-GYM-CARD-PROOF-172, NC-GYM-CARD-PROOF-618, NC-GYM-CARD-PROOF-619, NC-GYM-CARD-PROOF-1090, NC-GYM-CARD-PROOF-1228
 pub fn streams(scale: Scale) -> Vec<&'static str> {
     let mut streams = vec!["golden", "hostile", "dense"];
     if scale >= Scale::Release {
-        streams.extend(["dense-hostile", "payments", "fees"]);
+        streams.extend(["dense-hostile", "payments", "fees", "expiry"]);
     }
     streams.push("hostile-payments");
     if scale >= Scale::Long {
@@ -550,6 +550,37 @@ mod tests {
         assert_eq!((report.cases_passed, report.cases_failed), (0, 1));
         let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
         assert!(failure.starts_with("fees:2,1/b7/r2/v0: ") && failure.contains("in: export, digest"), "{failure}");
+    }
+
+    // @spec NC-GYM-CARD-PROOF-1230
+    #[test]
+    fn a_cell_over_expiry_whose_export_has_another_second_at_one_expiry_is_a_failed_case() {
+        let stream = Stream::load("expiry", &super::super::probe::toy::scratch("matrix-one-expiry").join("expiry")).unwrap();
+        let cell = Cell { partition: &[2, 1], batch_size: Some(7), ring_capacity: Some(2), verify_ownership: false };
+        let run = run_in_memory(&stream.manifest, stream.records.clone(), &cell.topology(), false).unwrap();
+        let separate = in_memory(&stream, &Topology { partition: Some(vec![3]), ..Topology::default() }).unwrap();
+        let report_of = |export: Vec<u8>| {
+            let found = Observed { outputs: outputs_of(&stream, &MemoryRun { export, ..run.clone() }), topology: topology_line(&run.topology), epochs: run.epochs.clone() };
+            let mut report = SuiteReport::new(Suite::Matrix, Scale::Release);
+            enter(&mut report, "cells-equal", "expiry", &Expected { outputs: separate.outputs, epochs: separate.epochs.clone() }, &[(cell, Ok(found))], Cell::name, Cell::topology);
+            report
+        };
+        let sound = report_of(run.export.clone());
+        assert_eq!((sound.cases_passed, sound.cases_failed), (1, 0), "{:?}", sound.failures);
+
+        // The slots stand behind the header page of the export. An APPROVAL slot has `state` at byte 48, 4 for `EXPIRED`,
+        // and `settled_s` at byte 60.
+        let constants = run_constants(&stream.manifest).unwrap();
+        let slot = constants.slots(crate::wire::SlotKind::Approval).map(|slot| 4096 + slot as usize * 64).find(|&at| run.export[at + 48] == 4).expect("an expired approval");
+        let second = u32::from_le_bytes(run.export[slot + 60..slot + 64].try_into().unwrap());
+        for wrong in [second - 1, second + 1] {
+            let mut export = run.export.clone();
+            export[slot + 60..slot + 64].copy_from_slice(&wrong.to_le_bytes());
+            let report = report_of(export);
+            assert_eq!((report.cases_passed, report.cases_failed), (0, 1));
+            let [failure] = report.failures.as_slice() else { panic!("{:?}", report.failures) };
+            assert!(failure.starts_with("expiry:2,1/b7/r2/v0: ") && failure.contains("in: export, digest"), "{failure}");
+        }
     }
 
     type Shape = (Option<Vec<usize>>, Option<usize>, Option<usize>, bool);

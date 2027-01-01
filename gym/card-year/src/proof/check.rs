@@ -1033,16 +1033,17 @@ impl Case {
 }
 
 /// The cases of a scale, those of the smaller scales first (§3; PROOF-197 to PROOF-200, PROOF-595, PROOF-596).
-// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1266
+// @spec NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-595, NC-GYM-CARD-PROOF-596, NC-GYM-CARD-PROOF-1063, NC-GYM-CARD-PROOF-1203, NC-GYM-CARD-PROOF-1266
 pub(crate) fn cases(scale: Scale) -> Vec<Case> {
     let whole = |fixture: &str| Case { fixture: fixture.into(), killed: false };
     let mut cases = vec![whole("golden"), whole("hostile"), Case { fixture: "hostile-short".into(), killed: true }];
-    cases.extend(["payments", "hostile-payments", "fees", "hostile-fees", "limits", "hostile-limits"].map(whole));
+    cases.extend(["payments", "hostile-payments", "fees", "hostile-fees", "expiry", "hostile-expiry", "limits", "hostile-limits"].map(whole));
     if scale >= Scale::Release {
         cases.extend(mutation_kinds(1).iter().map(|kind| whole(&format!("hostile-{kind}"))));
         cases.push(whole("dense"));
         let of_version_2 = mutation_kinds(2).iter().filter(|kind| !mutation_kinds(1).contains(kind));
         cases.extend(of_version_2.map(|kind| whole(&format!("hostile-payments-{kind}"))));
+        cases.push(whole("hostile-expiry-clearing_after_expiry"));
         cases.extend(super::fixtures::hostile_limits_kinds().iter().map(|name| whole(name)));
     }
     if scale >= Scale::Long {

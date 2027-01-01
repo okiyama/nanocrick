@@ -3,6 +3,8 @@
 //! two mutated ones, in which a clearing comes after the end of its hold (`proof-design.md` §3).
 
 use super::*;
+use nc_gym_card::proof::image::export_bytes;
+use nc_gym_card::proof::rundir;
 use nc_gym_card::wire::{flags, state};
 
 pub(super) const OF_VERSION_FOUR: [&str; 3] = ["expiry", "hostile-expiry", "hostile-expiry-clearing_after_expiry"];
@@ -121,7 +123,8 @@ fn a_run_of_hostile_expiry_prints_the_digest_of_its_three_files_the_dead_letters
 }
 
 /// A change to the generator, a mutation, the pipeline or the output forms at version 4 shows here, also where the oracle
-/// changes with it. The two mutated streams have dead letters.
+/// changes with it. Of the three, `hostile-expiry` alone has dead letters.
+// @spec NC-GYM-CARD-PROOF-678
 #[test]
 fn the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here() {
     let held = [
@@ -140,8 +143,65 @@ fn the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here() 
 }
 
 /// Beside the pins of the two larger fixtures.
+// @spec NC-GYM-CARD-PROOF-679
 #[test]
 fn the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here() {
     let ingress = stream("pin-of-four", "hostile-expiry-clearing_after_expiry").ingress_sha256;
     assert_eq!(hex(ingress), "3f637b08f4509ad0c87ef3c3b0ccfa635f6736a4b0c1e79c54cbfb57d6961f06");
+}
+
+// ---- The suites `matrix` and `determinism` over `expiry` ----------------------------------------
+
+/// At the scale `release`: a cell and a process of `matrix` over `expiry`, and the two processes of `determinism`. That these
+/// ran `expiry` and no other stream shows in their directories: the stream is that of the fixture, and each of the two
+/// processes left the digest held above and 71 epochs of its own.
+// @spec NC-GYM-CARD-PROOF-1228, NC-GYM-CARD-PROOF-1229
+#[test]
+fn a_cell_and_a_process_and_two_processes_over_expiry_pass_at_the_scale_release() {
+    let release = |id: &str| SuiteContext { case: Some(id.to_owned()), ..context(&format!("four-{}", id.replace([':', '/', ','], "-")), Scale::Release) };
+    for id in ["expiry:1,1,1/b7/r2/v1", "expiry:process/2,1"] {
+        let report = matrix::matrix(&release(id)).unwrap();
+        assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+    }
+    let context = release("runs-agree:expiry");
+    let report = determinism::determinism(&context).unwrap();
+    assert!(report.passed() && report.cases_passed == 1, "{}", report.render());
+    assert_both_ran(&context, "runs", "expiry");
+    for n in 1..=2 {
+        let dir = context.scratch.join(format!("runs-expiry-{n}"));
+        let text = std::fs::read_to_string(dir.join(rundir::DIGEST)).unwrap();
+        assert!(text.contains("1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f"), "{text}");
+        assert_eq!(Epochs::read(&dir).unwrap().epochs.len(), 71);
+    }
+    // Neither is part of the scale `fast`.
+    assert!(matrix::matrix(&SuiteContext { scale: Scale::Fast, ..release("expiry:process/3") }).is_err());
+    assert!(determinism::determinism(&SuiteContext { scale: Scale::Fast, ..release("runs-agree:expiry") }).is_err());
+}
+
+// @spec NC-GYM-CARD-PROOF-1230
+#[test]
+fn two_runs_of_expiry_whose_exports_differ_in_the_second_of_one_expiry_do_not_agree() {
+    let s = stream("second-of-an-expiry", "expiry");
+    let run = run(&s, false);
+    let export = Image::from_bytes(&run.export).unwrap();
+    let outputs = |export: &[u8]| Golden::of(s.ingress_sha256, &run.egress, &run.dlq, export).digest;
+    let first = ProcessRun { digest: outputs(&run.export), epochs: run.epochs.clone() };
+    assert_eq!(same_run(&first, &first.clone()), Ok(()));
+    // One expired approval, a second earlier and a second later.
+    let constants = run_constants(&s.manifest).unwrap();
+    let slot = constants.slots(SlotKind::Approval).find(|id| ApprovalSlot(export.slot(*id as u32)).state() == state::EXPIRED).expect("an expired approval") as usize;
+    let at = slot * 64 + wire::field(SlotKind::Approval, "settled_s", 4).unwrap().range().start;
+    for by in [-1i32, 1] {
+        let mut slots = export.slots.clone();
+        let second = u32::from_le_bytes(slots[at..at + 4].try_into().unwrap());
+        slots[at..at + 4].copy_from_slice(&second.wrapping_add_signed(by).to_le_bytes());
+        let bytes = export_bytes(&Image { slots, ..export.clone() });
+        let failure = same_run(&first, &ProcessRun { digest: outputs(&bytes), epochs: run.epochs.clone() }).unwrap_err();
+        assert!(failure.contains("the digests differ"), "{failure}");
+        // The line of the last barrier shows it as well, whatever the digest says.
+        let mut epochs = run.epochs.clone();
+        epochs.epochs.last_mut().unwrap().state_root = Image::from_bytes(&bytes).unwrap().header.state_root;
+        let failure = same_run(&first, &ProcessRun { epochs, ..first.clone() }).unwrap_err();
+        assert!(failure.contains("epoch line 70 differs"), "{failure}");
+    }
 }

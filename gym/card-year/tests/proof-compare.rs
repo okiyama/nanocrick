@@ -4,7 +4,7 @@
 
 use nanocrick::savepoint::{chunk_count, file_size, header_crc32, image, merkle_leaves, merkle_root, validate_bytes, CommitHeader};
 use nanocrick::{SavepointHeader, StateTable};
-use nc_gym_card::proof::compare::payments::expiry::expiry_stream;
+use nc_gym_card::proof::compare::payments::expiry::{expiry_cases, expiry_stream};
 use nc_gym_card::proof::compare::payments::limit::limit_stream;
 use nc_gym_card::proof::compare::payments::worked::{fee_cases, line_failures, overtaken_cases, savepoint_failures, total_failures, value_failures};
 use nc_gym_card::proof::compare::payments::{assertion, payment_cases, neighbouring_versions, CardYear, EdgeStream, Programs};
@@ -980,6 +980,18 @@ fn the_overtaken_case_t8_without_a_stop_holds_of_the_program_a_user_runs() {
     assert_eq!((ran.comparison.compared.len(), ran.checked, &ran.violations), (ran.outputs.tables.len(), ran.outputs.tables.len(), &vec![]));
     assert_eq!(value_failures(&case, "pipeline", &ran.outputs), Vec::<String>::new());
     assert_eq!(savepoint_failures("pipeline", &ran.outputs), Vec::<String>::new());
+}
+
+/// The case L26 of the suite is also stopped and resumed, between the approval and the expiry. The suite `mutants` runs this
+/// test on a settlement that lists the ends of terms in its own memory, where it has to pass as it does here.
+// @spec NC-GYM-CARD-PROOF-1232
+#[test]
+fn the_expiry_case_l26_without_a_stop_holds_of_the_program_a_user_runs() {
+    let case = expiry_cases().into_iter().find(|c| c.id == "L26").unwrap();
+    let ran = CardYear { binary: EXE.into(), scratch: scratch("l26-without-a-stop") }.pipeline("L26", &case.stream).unwrap();
+    assert!(ran.comparison.passed() && ran.comparison.sinks_whole == Some(true), "{:?}", ran.comparison.difference);
+    assert_eq!((ran.comparison.compared.len(), ran.checked, &ran.violations), (ran.outputs.tables.len(), ran.outputs.tables.len(), &vec![]));
+    assert_eq!(value_failures(&case, "pipeline", &ran.outputs), Vec::<String>::new());
 }
 
 /// A finished run of a stream in a directory of its own, every image kept.
