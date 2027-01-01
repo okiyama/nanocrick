@@ -1128,13 +1128,22 @@ fn case(fixture: &str, killed: bool) -> Case {
     Case { fixture: fixture.into(), killed }
 }
 
-// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200
+// @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-200, NC-GYM-CARD-PROOF-1203
 #[test]
 fn every_scale_covers_golden_hostile_and_a_kill_run_over_hostile_short() {
     let of_version_1 = [case("golden", false), case("hostile", false), case("hostile-short", true)];
     let of_version_2 = [case("payments", false), case("hostile-payments", false)];
     let of_version_3 = [case("fees", false), case("hostile-fees", false)];
-    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3].concat());
+    let of_version_4 = [case("expiry", false), case("hostile-expiry", false)];
+    assert_eq!(cases(Scale::Fast), [&of_version_1[..], &of_version_2, &of_version_3, &of_version_4].concat());
+}
+
+// @spec NC-GYM-CARD-PROOF-1203
+#[test]
+fn release_and_long_add_the_fixture_of_the_clearings_after_an_expiry_and_fast_has_it_not() {
+    let late = case("hostile-expiry-clearing_after_expiry", false);
+    let held = [Scale::Fast, Scale::Release, Scale::Long].map(|scale| cases(scale).iter().filter(|c| **c == late).count());
+    assert_eq!(held, [0, 1, 1]);
 }
 
 // @spec NC-GYM-CARD-PROOF-197, NC-GYM-CARD-PROOF-198, NC-GYM-CARD-PROOF-199, NC-GYM-CARD-PROOF-200

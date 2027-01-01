@@ -1,6 +1,7 @@
 // lane: proof-check
 //! `check` and `run --check-invariants` on runs of rules version 4 that the generator and the pipeline made, in which holds
 //! have ended by time.
+use super::late_fees::whole_run;
 use super::*;
 use nc_gym_card::wire::{legs, state, ApprovalSlot};
 
@@ -207,4 +208,52 @@ fn a_well_formed_stream_of_version_4_allows_no_flag_no_break_and_no_ignored_tick
     let v11 = approval(&slots, cleared).posted();
     found(cleared * 64 + 50, "approval_flags", cleared, "flags", 2, &[format!("V11: epoch {last}, slot {cleared}, field posted: expected more than {v11}, found {v11}")]);
     found(expired * 64 + 50, "approval_flags", expired, "flags", 4, &[format!("V27: epoch {last}, slot {expired}, field flags: expected AFTER_END clear, found 4")]);
+}
+
+// ---- the suite `invariants` over the fixtures of version 4 ----
+
+/// The suite's run of one case, with this program in the place of `card-year`.
+fn suite_over(id: &str, scale: Scale, binary: PathBuf, name: &str) -> nc_gym_card::proof::SuiteReport {
+    invariants(&SuiteContext { scale, binary, scratch: scratch(name), case: Some(id.to_owned()) }).unwrap()
+}
+
+// @spec NC-GYM-CARD-PROOF-1203, NC-GYM-CARD-PROOF-1197, NC-GYM-CARD-PROOF-1198, NC-GYM-CARD-PROOF-676
+#[test]
+fn the_suite_invariants_evaluates_v1_to_v30_at_every_barrier_of_the_fixtures_of_version_4() {
+    let fixtures = [("expiry", Scale::Fast, 71), ("hostile-expiry", Scale::Fast, 70), ("hostile-expiry-clearing_after_expiry", Scale::Release, 71)];
+    for (id, scale, barriers) in fixtures {
+        let report = suite_over(id, scale, EXE.into(), &format!("suite-{id}"));
+        assert!(report.passed(), "{}", report.render());
+        let count = |name: &str| report.assertions.get(&format!("{id}: {name}")).map_or(0, |a| a.evaluated);
+        for name in (1..=13).chain([17, 19, 20, 22]).chain(24..=28).map(|n| format!("V{n}")).chain(["INV-029".into(), "image judged".into()]) {
+            assert_eq!(count(&name), barriers, "{id}: {name}");
+        }
+        for name in ["V18", "V23", "V29", "V30"] {
+            assert_eq!(count(name), barriers - 1, "{id}: {name}");
+        }
+        assert!(["V14", "V15", "V16", "V21"].iter().all(|name| count(name) > 50), "{}", report.render());
+    }
+}
+
+/// Between the run and the judgement of the suite an expired approval of one image is marked as cleared after its end.
+// @spec NC-GYM-CARD-PROOF-1203, NC-GYM-CARD-PROOF-1197
+#[test]
+fn a_wrong_mark_in_one_image_of_expiry_fails_the_suite_invariants() {
+    use std::os::unix::fs::PermissionsExt;
+    let (d, epochs) = whole_run("expiry", "suite-one-mark");
+    let epoch = epochs[epochs.len() / 2];
+    let (h, mut slots) = read(&kept(&d, epoch));
+    let slot = first(&d, &slots, |id| approval(&slots, id).state() == state::EXPIRED);
+    slots[slot * 64 + 50] = 4;
+    let changed = d.with_file_name("changed.img");
+    write(&changed, &h, PROFILE, &slots);
+    // The suite calls `run --fixture expiry --dir DIR --keep-images all`.
+    let script = d.with_file_name("card-year.sh");
+    std::fs::write(&script, format!("#!/bin/bash\n'{EXE}' \"$@\" || exit\ncp '{}' \"$5/images/epoch-{epoch}.img\"\n", changed.display())).unwrap();
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let report = suite_over("expiry", Scale::Fast, script, "suite-with-one-mark");
+    assert!(!report.passed() && report.cases_failed == 1, "{}", report.render());
+    assert_eq!(report.assertions["expiry: V27"].failed, 1, "{}", report.render());
+    let at = format!("V27: epoch {epoch}, slot {slot}, field flags: expected AFTER_END clear, found 4");
+    assert!(report.failures.iter().any(|f| f.contains(&at)), "{:?}", report.failures);
 }

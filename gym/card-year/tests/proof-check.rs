@@ -331,14 +331,15 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("suite"), case: None };
     let report = invariants(&context).unwrap();
     assert!(report.passed(), "{}", report.render());
-    // Three of rules version 1, and `payments`, `hostile-payments`, `fees` and `hostile-fees`.
-    assert_eq!((report.cases_passed, report.cases_failed), (7, 0));
+    // Three of rules version 1, and a well-formed and a hostile stream of each later version.
+    assert_eq!((report.cases_passed, report.cases_failed), (9, 0));
     assert!(report.lives_resumed > 0, "the kill run never resumed");
     // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
     // each day of January, all clean.
     let count = |stream: &str, name: &str| report.assertions.get(&format!("{stream}: {name}")).map_or(0, |a| a.evaluated);
-    // An invariant of version 3 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
-    for (name, a) in report.assertions.iter().filter(|(name, _)| name.starts_with("fees: ") || name.starts_with("hostile-fees: ")) {
+    // An invariant of version 3 or 4 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
+    let of_later_versions = ["fees: ", "hostile-fees: ", "expiry: ", "hostile-expiry: "];
+    for (name, a) in report.assertions.iter().filter(|(name, _)| of_later_versions.iter().any(|case| name.starts_with(case))) {
         assert!(a.floor > 0 && a.floor == a.evaluated, "{name}: {} of {}", a.evaluated, a.floor);
     }
     let everywhere: Vec<String> = (1..=13).chain([17]).map(|n| format!("V{n}")).chain(["INV-029".into()]).collect();
@@ -543,7 +544,7 @@ fn a_case_of_the_suite_invariants_that_ends_with_an_error_fails_and_the_others_r
     let context = SuiteContext { scale: Scale::Fast, binary: EXE.into(), scratch: scratch("case-error"), case: None };
     std::fs::write(context.scratch.join("golden"), b"in the way").unwrap();
     let report = invariants(&context).unwrap();
-    assert_eq!((report.cases_passed, report.cases_failed), (6, 1), "{}", report.render());
+    assert_eq!((report.cases_passed, report.cases_failed), (8, 1), "{}", report.render());
     assert!(!report.passed());
     let [failure] = &report.failures[..] else { panic!("{}", report.render()) };
     assert!(failure.starts_with("golden: "), "{failure}");
