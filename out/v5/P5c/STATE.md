@@ -2,11 +2,36 @@
 
 Branch `cc/v5-suites`, started at `0076ca87`. The brief of the lane is plan section "P5c: suites" (`out/v5/`), its ids are PROOF-688 to 691, its next free break number B-112 (P5d may take the same). Neither was used: no break was found yet.
 
-@@RESULT@@
+## Commits
+
+| Commit | What |
+|---|---|
+| `c9581c38` | design §5.5: the streams of version 5 in `kills` |
+| `c0b82e66`, `783cfbc5` | seams without behaviour, so that the new tests compile |
+| `f75d6279` | the tests alone |
+| `6d5ae33c` | design §11.2: the word `applied-version` |
+| `d969597a` (WIP) | the code, with the 39 entries of `mutants.txt` |
+| `5d95d131` (WIP) | floors of `kills`, and two counts of older tests of `matrix` |
+| `693eb48d` | the markers of 8 lines |
+| `466650dd` | the marker of PROOF-1315 |
+| `263e4d77` | the markers of 1267, 1291, 1292, 1293, 1295; the head |
+
+"WIP" in the two messages says only what had not been run when they were made; the text below is newer.
+
+## Evidence
+
+- **Red:** `logs/red-own.log`, the tests of `f75d6279` in a clone at `6d5ae33c`, without the code: 24 tests failed, each for the reason meant. Three new tests were green from the start, because they ask something of code that was there: `the_limit_case_y1_without_a_stop_…` (1313), `limits::two_runs_of_limits_…` (1297, `determinism`) and the added name in `the_schedule_over_year_keeps_…` (1293). Only their plants defend them.
+- **Green in the clone with the code:** `logs/green-own.log`, lib 43 passed. `the_suite_kills_passes_at_scale_fast_…` failed on the old floors, and two older tests of the matrix (`a_missing_golden_…`, `a_stream_of_the_matrix_that_ends_with_an_error_…`) counted 24 cases for every stream. `5d95d131` corrects the three. That run was cut off at 250 s, in the middle of `proof-matrix`.
+- **Suites:** `logs/suites1.log`, release build of the code at `d969597a`, all passed: `kills` 18 cases in 1.4 s at `fast` and 112 in 17.6 s at `release`; `matrix` 124 in 6.6 s and 639 in 19.4 s; `determinism` 7 in 0.6 s and 11 in 1.5 s. The machine was busy (load 7 to 19).
+- **Plants:** `logs/plants-1.log`, 29 of 29 red. The run was cut off at its limit in the closing pass without a plant; the opening pass had all 21 tests green.
+- **Green at the head** (`693eb48d`, only markers came after): `logs/green2.log`, 1,153 passed, 0 failed: `proof-matrix` 127, `proof-kill` 20, lib 965, `alloc` 8 in debug and 2 in release, and the tests of this lane in `proof-evidence` and `proof-compare`. This is not the whole leg.
+- **Plants, second half:** `logs/plants-2.log`, 24 of 24 red, all 21 tests green before and after. No run spanned a suspend (18 before and after each, `logs/turn.txt`).
 
 ## My list of open lines against the plan's
 
-They agree: 16 lines, PROOF-1254 to 1258, 1267, 1268, 1269, 1291, 1292, 1293, 1295, 1297, 1312, 1313, 1315. 1253 and 1314 are `[x]` already. 1298 to 1311, 1316 and 1317 are lane P5d's. **All 16 are still `[ ]`**: a line may be `[x]` only when its plant at version 5 turned its test red, and then `docs.py ROOT close [N,N]` sets the markers and the README paragraph.
+They agree: 16 lines, PROOF-1254 to 1258, 1267, 1268, 1269, 1291, 1292, 1293, 1295, 1297, 1312, 1313, 1315. 1253 and 1314 are `[x]` already. 1298 to 1311, 1316 and 1317 are lane P5d's. 
+
+**14 are `[x]`; PROOF-1312 and 1313 are `[ ]`**, because no mutant has run yet. Their tests are green and their five plants red, so they close when the 39 are killed and Y1 without a stop passes on `M-LIMIT-MEMORY`. A line may be `[x]` only when its plant at version 5 turned its test red; `docs.py ROOT close N,N` sets markers. `docs.py ROOT readme` writes the paragraph of `README.md`: not done, because the closing merge of version 4 (`cc/v5-m3`) edits that file. Do it when that merge is in.
 
 | Line | Test (written) | Plant (written, in `plants.py`) |
 |---|---|---|
@@ -29,10 +54,9 @@ They agree: 16 lines, PROOF-1254 to 1258, 1267, 1268, 1269, 1291, 1292, 1293, 12
 ## Not begun
 
 1. **The 39 mutants against their tests.** All 39 were *built* once in the clone (`logs/pre-build.log`), none has been *run*. First run `pre.py` (one program each, about 10 minutes, it tells quickly which entry is not killed), then the official runner: `cargo test -p nc-gym-card --test proof-evidence -- --ignored --exact mutants::the_mutants_of_rules_version_5_are_killed --nocapture` (about 39 times 80 s). Only the 39 (recommendation 12); the whole list of 153 is for C5.
-2. **Floors of `kills`** in `src/proof/scale.rs`. They hold the old numbers, which are lower than now required. New value: half of what `attack kills` evaluates at `fast` and at `release` (`suites1.log` if it is there, else run it); `long` from its parts as the comment over the rows says: add what Y1's two cases and the four cases over `limits` evaluate. Then correct that comment.
-3. **Recommendation 3, `limits` in the matrix at every scale.** It is built so. Time `attack matrix --scale fast` with and without; before this lane it was 96 cases in 2.3 s. Above two minutes more, move it to `release` and change PROOF-1268 and design §3 and §7.
-4. Plants in debug are written, and PROOF-1315 wants the release build as well: run the ignored `scale_release_…` test of `tests/alloc.rs` with `--release`.
-5. `docs.py . close`, then the whole leg at the head, names compared with the 3,651 of `out/v5/m2/logs/leg2.log` (this laptop; `names.py OLD NEW` beside it), `settle` in release (208), the suites `kills matrix determinism invariants oracle` at `fast` and `release`, and `FOR-INSPECTOR.md` (model: `out/v4/step3/FOR-INSPECTOR.md`).
+2. Recommendation 3 is settled by measurement: `limits` adds 28 cases and a few seconds to `matrix --scale fast`, far below two minutes, so it stays at every scale and no text changes.
+3. PROOF-1315 is closed: `logs/green2.log` has the ignored `scale_release_…` test green in a release build. The three plants were tried in debug only.
+4. `docs.py . close` for the rest and `docs.py . readme`, then the whole leg at the head, names compared with the 3,651 of `out/v5/m2/logs/leg2.log` (this laptop; `names.py OLD NEW` beside it), `settle` in release (208), the suites `kills matrix determinism invariants oracle` at `fast` and `release`, and `FOR-INSPECTOR.md` (model: `out/v4/step3/FOR-INSPECTOR.md`).
 
 ## What the code does not say by itself
 

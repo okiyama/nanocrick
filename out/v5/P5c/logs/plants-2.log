@@ -1,0 +1,27 @@
+without a plant: 21 {'ok'}
+ok   1267 | SEEDS-2 | lib proof::kills::tests::from_the_scale_release_on_limits_runs_under_three_seeds_with_25_kills_each | assertion `left == right` failed
+ok   1267 | SEEDS-AT-FAST | lib proof::kills::tests::from_the_scale_release_on_limits_runs_under_three_seeds_with_25_kills_each | assertion `left == right` failed
+ok   1267 | KILLS-24 | lib proof::kills::tests::from_the_scale_release_on_limits_runs_under_three_seeds_with_25_kills_each | assertion `left == right` failed
+ok   1291 | Y1-FIXED-GONE | lib proof::kills::tests::at_every_scale_y1_has_its_fixed_plans_and_one_aimed_run | assertion `left == right` failed: Fast
+ok   1291 | Y1-AT-FAST-GONE | lib proof::kills::tests::at_every_scale_y1_has_its_fixed_plans_and_one_aimed_run | assertion `left == right` failed: Fast
+ok   1291 | KILL-1-LATE | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | assertion `left == right` failed
+ok   1291 | KILL-2-EARLY | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | suite kills, scale fast: FAILED
+ok   1291 | KILL-3-LATE | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | suite kills, scale fast: FAILED
+ok   1291 | KILL-4-LATE | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | assertion `left == right` failed
+ok   459 at 5 | PLANS-OF-THREE | lib proof::kills::tests::the_fixed_plans_split_the_operators_of_the_rules_version_of_their_stream | assertion `left == right` failed
+ok   1292 | Y1-AS-4 | lib proof::kills::tests::the_kills_over_each_stream_of_rules_version_5_are_on_its_lines_and_on_those_of_no_other_version | ["rules version 4: commit drawn 3, landed 3", "rules version 4: restore drawn 0, landed 0", "rules version 4: source drawn 0, landed 0", "rules version 4: egress drawn 0, landed 0", "rules version 4: 
+ok   1292 | LIMITS-AS-4 | lib proof::kills::tests::the_kills_over_each_stream_of_rules_version_5_are_on_its_lines_and_on_those_of_no_other_version | ["rules version 4: commit drawn 3, landed 3", "rules version 4: restore drawn 0, landed 0", "rules version 4: source drawn 0, landed 0", "rules version 4: egress drawn 0, landed 0", "rules version 4: 
+ok   1292 | NO-LINES-OF-5 | lib proof::kills::tests::the_kills_over_each_stream_of_rules_version_5_are_on_its_lines_and_on_those_of_no_other_version | assertion `left == right` failed: six classes and thirteen sums: []
+ok   1292 | NO-LINES-OF-5 | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | ["commit drawn 0, landed 2", "restore drawn 0, landed 0", "source drawn 0, landed 0", "egress drawn 0, landed 0", "dlq drawn 0, landed 0", "tick drawn 0, landed 2", "a kill landed as commit: 2", "a ki
+ok   1293, 1295 | NO-LAST-LIMIT | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: request_limit 1
+ok   1293, 1295 | NO-LAST-COUNT | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 2
+ok   1293, 1295 | NO-LAST-NEXT | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: limit_next 6
+ok   1293, 1295 | ONLY-TOO-LOW | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 2
+ok   1293, 1295 | ONLY-TOO-HIGH | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 0
+ok   1293, 1295 | Y1-NOT-COMPARED | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 2
+ok   1293 | ENDS-NOT-OWED | lib proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite | assertion failed: !passes("Y1-aimed", single, missing)
+ok   1293 | Y1-NOT-OWED | lib proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite | assertion failed: !passes("Y1-aimed", single, missing)
+ok   1293 | Y1-NOT-KEPT | lib proof::kills::tests::the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared | assertion `left == right` failed: Y1-aimed
+ok   1293 | Y1-NOT-KEPT | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | suite kills, scale fast: FAILED
+without a plant, after: 21 {'ok'}
+bad 0
