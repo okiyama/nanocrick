@@ -972,7 +972,7 @@ The *allocation test* is the test binary `tests/alloc.rs` of `nc-gym-card`, and 
 - [x] **NC-GYM-CARD-PROOF-796** — When `card-year measure --results FILE` completes, it shall write the highest load read at the ends of timed runs and, apart from it, the highest load read while waiting for one to start into `FILE`.
 - [x] **NC-GYM-CARD-PROOF-797** — When `card-year measure --results FILE` completes, it shall write the version of the compiler that the measured program carries, or that it carries none, into `FILE`.
 - [x] **NC-GYM-CARD-PROOF-798** — Where the platform is WSL2, when `card-year measure --results FILE` completes, it shall write into `FILE` that the memory is the virtual machine's and that the load average does not see the Windows host.
-- [ ] **NC-GYM-CARD-PROOF-642** — When `card-year measure --results FILE` completes, it shall write the rules version of the measured stream into `FILE` only where that version is 2 or higher.
+- [x] **NC-GYM-CARD-PROOF-642** — When `card-year measure --results FILE` completes, it shall write the rules version of the measured stream into `FILE` only where that version is 2 or higher.
 - [x] **NC-GYM-CARD-PROOF-399** — When `card-year measure --results FILE` completes, each table it writes into `FILE` shall stand under the command that produced it.
 - [x] **NC-GYM-CARD-PROOF-400** — Where `--world` is absent or `slice`, when `card-year measure --results FILE` completes, it shall have replaced the section *Measurements* of `FILE` and left every other byte unchanged.
 - [x] **NC-GYM-CARD-PROOF-673** — Where `--world year` is given, when `card-year measure --results FILE` completes, it shall have replaced the section *Measurements, year* of `FILE` and left every other byte unchanged.
