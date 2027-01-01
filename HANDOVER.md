@@ -55,14 +55,14 @@ No Rust was written for versions 6 to 24. `cc/line` changes documents, Python mo
 | Version | Branch | State |
 |---|---|---|
 | 3 (late fee) | `cc/v3` `068c789d` | closed, gate green on 31 December |
-| 4 (expiry of a hold) | `cc/v4` `21c5b716`; closing step `cc/v4-close` `0aee7e50` | all 2,228 requirement lines held, none open. The closing step is not merged into `cc/v4`: see section 4 for the gate and the inspection of the whole difference |
-| 5 (a rule that comes into force in mid-year) | `cc/v5` `2ea50b25`; second merge of version 4 `cc/v5-m2` `0076ca87` | checker and comparison joined and inspected. `cc/v5-m2` is under inspection (section 4). Two lanes are begun on top of it and not finished: `cc/v5-suites`, `cc/v5-change`. Then the closing (C5 in `out/v5/P5.md`) |
+| 4 (expiry of a hold) | `cc/v4` = `cc/card-year` = `main` = `791b015f` | finished: all 2,228 requirement lines held, none open; the gate green; inspected as a whole; on `main` since 08:53 on 1 January |
+| 5 (a rule that comes into force in mid-year) | `cc/v5` `e09a6038` | checker and comparison joined and inspected (`0076ca87`); the third merge of version 4 on top, not inspected. Two lanes are begun from `0076ca87` and not finished: `cc/v5-suites` `263e4d77`, `cc/v5-change` `64b8be45`. Then the closing (C5 in `out/v5/P5.md`) |
 
-`cc/card-year` (`84593f62`) and `main` (`743265c3`) were not moved. Versions 3, 4 and 5 reach them only with Julian.
+`main` and `cc/card-year` hold versions 1 to 4. They were moved once in this session, at the end, on Julian's word (section 2). Version 5 is not on them.
 
 ## 4. In flight at the cut
 
-See `out/handoff/AT-THE-CUT.md`, written in the last minutes on the laptop: the result of the gate on `cc/v4-close`, the two inspections that were running, and where each unfinished lane stopped.
+Nothing runs any more. `out/handoff/AT-THE-CUT.md`, written in the last minutes on the laptop, says for each piece where it stopped, what is proved and by whom, and what a successor does first: version 4 (finished, with 27 inspector's plants owed), the four open pieces of version 5, and the corrections the joined line needs before step 19.
 
 ## 5. What the coordinator saw itself, and what it did not
 
@@ -80,9 +80,9 @@ Known weak places, so that nobody takes them for strong:
 ## 6. What comes next, in order
 
 1. **Second machine first hour** (`out/handoff/RETEST.md`).
-2. **Version 4:** finish what section 4 left open, fast-forward `cc/v4` to the closing head, then ask Julian about merging toward `cc/card-year`.
-3. **Version 5:** finish the inspection of `cc/v5-m2` if it is open, fast-forward `cc/v5`; finish the suites lane and the `attack change` lane from their `STATE.md`; join them; closing C5 with the whole mutant list and the gate; one inspection of the whole difference.
-4. **The line:** a fresh reader for the fixes, step 16 and step 18; then steps 19, 22, 23, 24 with a reader every two to four steps; then the last join with the open questions gathered in `STATE.md`.
+2. **Version 4:** it is on `main`. Owed: the 27 plants of the whole-difference inspection, and the runs of `RETEST.md` section 3.
+3. **Version 5:** an inspection of the third merge; finish the suites lane and the `attack change` lane from their `STATE.md`; join them; closing C5 with the whole mutant list and the gate; one inspection of the whole difference; then `cc/card-year` and `main`.
+4. **The line:** carry out call 42 on both models; a fresh reader for that and for `6a00c67e`; then steps 19, 22, 23, 24 with a reader every two to four steps; then the last join with the open questions gathered in `STATE.md`.
 5. **Code for versions 6 to 24**, version by version from the joined line, in LID order. This is the bulk of what is left and was always meant for the main PC.
 6. **After the last version:** the hardening packages (`out/vfinal/OWNERS.md`, `out/vfinal/TRIAGE-DESIGN.md` §6.5), the cold read and clean of the designs of versions 1 and 2, the engine list for Julian.
 

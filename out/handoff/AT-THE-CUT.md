@@ -8,8 +8,8 @@ Every agent of the laptop session is stopped. Nothing of theirs runs anywhere. A
 
 | | |
 |---|---|
-| Head | `791b015f`, on `cc/v4-close`, `cc/v4`, `cc/card-year` and `main` (@@MAIN@@) |
-| Gate | All nine legs green on `0aee7e50` (`out/v4/step4/gate-0aee7e50/summary.txt`). `791b015f` changes two text files after it; legs 7 to 9 were run again on it: @@GATE2@@ (`out/v4/whole/gate-791b015f/summary.txt`) |
+| Head | `791b015f`, on `cc/v4-close`, `cc/v4`, `cc/card-year` and `main` (all four fast-forwarded and pushed at 08:53; `main` came from `743265c3`, `cc/card-year` from `84593f62`) |
+| Gate | All nine legs green on `0aee7e50` (`out/v4/step4/gate-0aee7e50/summary.txt`). `791b015f` changes two text files after it; legs 7 to 9 were run again on it: green: card year 3,221 passed, 0 failed, 20 ignored; release settlement 203; ants 63; petri 103; no suspend in the run (`out/v4/whole/gate-791b015f/summary.txt`) |
 | Inspection of the whole difference | MERGE after two corrections to text, both made in `791b015f` (`out/v4/whole/INSPECT.md`). No fault found in the rule, pipeline, oracle, checker or world; five hand-worked cases matched both programs at 158 savepoints; every version 4 digest of README and RESULTS reproduced |
 
 **Owed:**
@@ -20,13 +20,13 @@ Every agent of the laptop session is stopped. Nothing of theirs runs anywhere. A
 
 ## 2. Version 5 (a rule that comes into force in mid-year): four pieces open
 
-`cc/v5` is at @@V5@@.
+`cc/v5` is at `e09a6038`, the third merge, fast-forwarded at 08:55 on the author's leg and not on an inspection.
 
 | Piece | Branch, head | State |
 |---|---|---|
 | Checker and comparison joined; second merge of version 4 | `cc/v5-m2` `0076ca87` | Inspected, MERGE (`out/v5/m2/INSPECT.md`); the inspector ran the whole leg: 3,651 passed, 0 failed, 19 ignored; settle 208 |
-| Third merge of version 4 (its closing step and `791b015f`) | `cc/v5-m3` `e09a6038` | **Not inspected.** Author's leg at `1ba7e81d`: 3,651 passed, 0 failed, 20 ignored; settle 208. `e09a6038` adds two text files; `proof-matrix` on it: @@M3@@. Page: `out/v5/m3/FOR-INSPECTOR.md` |
-| Suites lane (matrix, kills, determinism, 39 mutants) | `cc/v5-suites` @@P5C@@ | **Not finished, not inspected.** `out/v5/P5c/STATE.md` |
+| Third merge of version 4 (its closing step and `791b015f`) | `cc/v5-m3` `e09a6038` | **Not inspected.** Author's leg at `1ba7e81d`: 3,651 passed, 0 failed, 20 ignored; settle 208. `e09a6038` adds two text files; `proof-matrix` on it, run by the coordinator: 120 passed, 0 failed (`out/v5/m3/logs/matrix2.log`). Page: `out/v5/m3/FOR-INSPECTOR.md` |
+| Suites lane (matrix, kills, determinism, 39 mutants) | `cc/v5-suites` `263e4d77` | **Not finished, not inspected.** 14 of 16 lines closed, each with a plant seen red (53 of 53); PROOF-1312 and 1313 stay open until the mutants run. `kills`, `matrix`, `determinism` passed at `fast` and `release` before the floors were raised. The 39 mutants are built once and none has run. No whole leg. `out/v5/P5c/STATE.md` |
 | `attack change` lane | `cc/v5-change` `64b8be45` | **Not finished, not inspected.** 27 lines closed with a plant seen red; 30 open, all with tests, their plants unrun. `attack change --scale fast`: 113 cases, 10 of 10 planned kills landed, 4 s. One corrected test compiles and was never run (`c5651dd1`). `out/v5/P5d/STATE.md` |
 
 Both lanes start from `0076ca87`, not from the third merge.
@@ -62,7 +62,7 @@ A successor that dispatches an inspector or a reader can copy what worked: the t
 
 ## 5. The register
 
-`out/DECISIONS-FOR-REVIEW.md` holds D-001 to @@DLAST@@. Its sixth issue is the laptop's last (02:37 on 1 January to the move). Calls 41 and 42 are in it.
+`out/DECISIONS-FOR-REVIEW.md` holds D-001 to D-971. Its sixth issue is the laptop's last and closes at 08:41; calls 41 and 42 are in it. It says that `main`, `cc/card-year` and `cc/v4` had not moved and that legs 7 to 9 were still running: both were settled at 08:53 as section 1 says, and `cc/v5` moved at 08:55.
 
 ## 6. What was done in the last three hours, and is therefore young
 
@@ -75,6 +75,6 @@ Julian asked at about 06:45 for three hours of preparation, and at about 07:15 f
 
 ## 7. Left on the laptop
 
-Seventy-odd worktrees under `/home/julian/Projects`, all clean and all pushed (`BRANCHES.md`); their `target/` directories @@TARGETS@@. The scratch directory under `/tmp` is not kept. The rule documents are in the laptop's `~/Documents` and `~/Projects/mc-docs`; they go to the main PC by Julian's hand, outside the repository.
+Seventy-odd worktrees under `/home/julian/Projects`, all clean and all pushed (`BRANCHES.md`); their `target/` directories deleted. The scratch directory under `/tmp` is not kept. The rule documents are in the laptop's `~/Documents` and `~/Projects/mc-docs`; they go to the main PC by Julian's hand, outside the repository.
 
-Heads read at @@TIME@@ EST.
+Heads read from `git ls-remote` at 08:56 EST.

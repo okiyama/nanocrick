@@ -19,12 +19,12 @@ Record with every result: machine, `rustc --version`, load, commit (`v5/P5.md` 8
 | Line | Branch, head | What is known here |
 |---|---|---|
 | Version 3, merged | `cc/card-year` `84593f62` | The nine legs were green on `068c789d`. On the merge itself I found only four test programs run (`v3/L6/FOR-INSPECTOR.md`, lines 293 and 301) |
-| Version 4, closing | `cc/v4-close` `0aee7e50` | Card-year leg and release settlement green. Whole gate **still running at 06:50**: legs 1 to 6 green, 7 to 9 open (`v4/step4/gate-0aee7e50/summary.txt`). Inspection unfinished (`v4/whole/INSPECT.md`) |
-| Version 5, joined | `cc/v5-m2` `0076ca87` | Card-year leg and release settlement only. No whole gate at this head. Last whole gate: `cad10849` (`v5/join/gate/`, `v5/join/gate-rerun5/`). Inspection is a draft (`v5/m2/INSPECT.md`) |
+| Version 4, finished | `main` = `cc/card-year` = `cc/v4` `791b015f` | Whole gate green on `0aee7e50` (`v4/step4/gate-0aee7e50/summary.txt`); `791b015f` changes two text files after it, and legs 7 to 9 were green again on it (`v4/whole/gate-791b015f/summary.txt`). Inspected as a whole: `v4/whole/INSPECT.md` |
+| Version 5, joined | `cc/v5` `e09a6038` (= `cc/v5-m3`), on top of `cc/v5-m2` `0076ca87` | `0076ca87`: card-year leg and release settlement, by the author and again by the inspector (`v5/m2/INSPECT.md`, MERGE). `e09a6038` brings the end of version 4: author's leg only, not inspected (`v5/m3/FOR-INSPECTOR.md`). No whole gate at either head. Last whole gate: `cad10849` (`v5/join/gate/`, `v5/join/gate-rerun5/`) |
 
-`cc/v5-suites` and `cc/v5-change` are work in progress; do not judge portability by them. At 06:49 local `cc/v5-change` (`49c2c437`) was ahead of its pushed state (`067ea2fa`): push it before the move. The other branches in the table were level with GitHub (`git rev-parse`, by me).
+`cc/v5-suites` and `cc/v5-change` are work in progress; do not judge portability by them. (Lines above corrected by the coordinator at 08:56 on 1 January, after this page was written: every branch is level with GitHub.)
 
-If time allows one branch only, take `cc/v5-m2`: it holds versions 1 to 5. It lacks the last commits of `cc/v4-close`.
+If time allows one branch only, take `cc/v5` at `e09a6038`: it holds versions 1 to 5 and all of version 4.
 
 ### 1.2 Tools
 
@@ -212,7 +212,7 @@ The other entries without a command were mostly shown by planted defects or by i
 ## 6. Not known
 
 - Which Rust version and tools the main PC has today, and whether its WSL kernel still steps the clock. The pages are from December 2026 or earlier.
-- Whether the gate on `cc/v4-close` ended green: legs 7 to 9 were open when I last looked. Read the last line of `v4/step4/gate-0aee7e50/summary.txt`.
+- (Settled after this page was written: the gate on `cc/v4-close` ended green, see 1.1.)
 - Whether `strace` and `unshare` work under that WSL.
 - How long `barriers`, `matrix`, `determinism`, `invariants` and `engine` take at `long`. The design allows 2 hours for the whole long tier, `mutants` included (proof design 15); the mutant list alone now needs about that.
 - Why `barriers`, `power` and `errors` plan fewer cases since `2381b558`; the author did not look into it (`v3/L6/FOR-INSPECTOR.md`).

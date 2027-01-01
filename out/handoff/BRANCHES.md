@@ -1,44 +1,44 @@
 # Every branch of the laptop's clone, 1 January 2027
 
-Made by script from `/home/julian/Projects/nanocrick` at 06:49 EST. "On remote" compares the local head with `origin` after a fetch. A branch marked *local only* was never pushed under its own name, but each of its commits is on the remote through another branch (checked: `git rev-list BRANCH --not --remotes=origin` is empty for every one of them), so `git branch NAME SHA` brings it back.
+Made by `out/handoff/branches.sh` from `/home/julian/Projects/nanocrick` at 08:55 EST, after a fetch. A branch marked *local only* was never pushed under its own name; the script counts its commits that are on no remote branch (`git rev-list BRANCH --not --remotes=origin`). Where that count is 0, `git branch NAME SHA` brings the branch back from the remote's objects.
 
 | Branch | Head | Last commit | On remote | Worktree on the laptop |
 |---|---|---|---|---|
 | `cc/acq-text` | `aabfb6c0` | 2026-12-31 | yes, same head | `nanocrick-acq-text` |
-| `cc/agents-clean` | `36f6cafd` | 2026-12-28 | *local only* |  |
-| `cc/b072-followup` | `a6405c55` | 2026-12-29 | *local only* | `nanocrick-b072-followup` |
-| `cc/card-year` | `84593f62` | 2026-12-31 | yes, same head |  |
+| `cc/agents-clean` | `36f6cafd` | 2026-12-28 | yes, same head |  |
+| `cc/b072-followup` | `a6405c55` | 2026-12-29 | yes, same head | `nanocrick-b072-followup` |
+| `cc/card-year` | `791b015f` | 2027-01-01 | yes, same head |  |
 | `cc/card-year-v3` | `84593f62` | 2026-12-31 | yes, same head | `nanocrick-card-year` |
 | `cc/cb-text` | `89e4048e` | 2026-12-31 | yes, same head | `nanocrick-cb-text` |
 | `cc/changes-text` | `495d6b45` | 2026-12-31 | yes, same head | `nanocrick-changes-text` |
 | `cc/entry-text` | `97918035` | 2026-12-31 | yes, same head | `nanocrick-entry-text` |
-| `cc/first-commit` | `280f8f03` | 2026-12-29 | *local only* | `nanocrick-first-commit` |
-| `cc/first-commit-limits` | `743265c3` | 2026-12-29 | *local only* | `nanocrick-limits` |
+| `cc/first-commit` | `280f8f03` | 2026-12-29 | yes, same head | `nanocrick-first-commit` |
+| `cc/first-commit-limits` | `743265c3` | 2026-12-29 | yes, same head | `nanocrick-limits` |
 | `cc/fop-text` | `7d730d73` | 2026-12-30 | yes, same head | `nanocrick-fop-text` |
-| `cc/land-fix-export` | `30ce9e8f` | 2026-12-29 | *local only* | `nanocrick-land-fix-export` |
-| `cc/lid-workflow` | `17ac6a31` | 2026-12-27 | *local only* |  |
-| `cc/line` | `215c190d` | 2027-01-01 | yes, same head | `nanocrick-line` |
-| `cc/line-in-entry-text` | `b7d52b25` | 2026-12-31 | *local only* |  |
-| `cc/line-in-fop-text` | `0c00c76a` | 2026-12-30 | *local only* |  |
-| `cc/line-in-numbers-text` | `5500b8a4` | 2026-12-31 | *local only* |  |
-| `cc/line-in-standin2-text` | `1e93a334` | 2026-12-31 | *local only* |  |
-| `cc/line-in-v12-text` | `fb7ae964` | 2026-12-31 | *local only* |  |
-| `cc/line-in-v7-text` | `2a1b6d9d` | 2026-12-30 | *local only* |  |
-| `cc/line-in-v8-text` | `a373b678` | 2026-12-30 | *local only* |  |
-| `cc/line-in-v9-text` | `47a6f343` | 2026-12-30 | *local only* |  |
-| `cc/line-in-year-change-text` | `de28a4d6` | 2026-12-30 | *local only* |  |
+| `cc/land-fix-export` | `30ce9e8f` | 2026-12-29 | yes, same head | `nanocrick-land-fix-export` |
+| `cc/lid-workflow` | `17ac6a31` | 2026-12-27 | yes, same head |  |
+| `cc/line` | `6a00c67e` | 2027-01-01 | yes, same head | `nanocrick-line` |
+| `cc/line-in-entry-text` | `b7d52b25` | 2026-12-31 | yes, same head |  |
+| `cc/line-in-fop-text` | `0c00c76a` | 2026-12-30 | yes, same head |  |
+| `cc/line-in-numbers-text` | `5500b8a4` | 2026-12-31 | yes, same head |  |
+| `cc/line-in-standin2-text` | `1e93a334` | 2026-12-31 | yes, same head |  |
+| `cc/line-in-v12-text` | `fb7ae964` | 2026-12-31 | yes, same head |  |
+| `cc/line-in-v7-text` | `2a1b6d9d` | 2026-12-30 | yes, same head |  |
+| `cc/line-in-v8-text` | `a373b678` | 2026-12-30 | yes, same head |  |
+| `cc/line-in-v9-text` | `47a6f343` | 2026-12-30 | yes, same head |  |
+| `cc/line-in-year-change-text` | `de28a4d6` | 2026-12-30 | yes, same head |  |
 | `cc/line-model` | `9f23718f` | 2026-12-31 | yes, same head | `nanocrick-model` |
-| `cc/mutants-clean` | `9b1ac1fd` | 2026-12-28 | *local only* | `nanocrick-mutants-clean` |
-| `cc/mutants-main` | `d913e994` | 2026-12-28 | *local only* | `nanocrick-mutants-main` |
-| `cc/notes-27-dec` | `18e1b9c1` | 2027-01-01 | yes, same head | `nanocrick-notes` |
+| `cc/mutants-clean` | `9b1ac1fd` | 2026-12-28 | yes, same head | `nanocrick-mutants-clean` |
+| `cc/mutants-main` | `d913e994` | 2026-12-28 | yes, same head | `nanocrick-mutants-main` |
+| `cc/notes-27-dec` | `5fdee6f9` | 2027-01-01 | yes, same head | `nanocrick-notes` |
 | `cc/numbers-text` | `98b5c0b0` | 2026-12-31 | yes, same head | `nanocrick-numbers-text` |
 | `cc/openings-text` | `10ed4274` | 2026-12-31 | yes, same head | `nanocrick-openings-text` |
-| `cc/order-clauses` | `72649f9c` | 2026-12-29 | *local only* | `nanocrick-order-clauses` |
+| `cc/order-clauses` | `72649f9c` | 2026-12-29 | yes, same head | `nanocrick-order-clauses` |
 | `cc/pay-text` | `1e0409fd` | 2026-12-31 | yes, same head | `nanocrick-pay-text` |
 | `cc/rate-text` | `8a5eca49` | 2026-12-30 | yes, same head | `nanocrick-rate-text` |
-| `cc/readme-truth` | `0a9ee75c` | 2026-12-28 | *local only* | `nanocrick-readme-truth` |
-| `cc/results-29-dec` | `9a6985a7` | 2026-12-29 | *local only* | `nanocrick-results` |
-| `cc/rules-cite-port` | `40f5ece7` | 2026-12-28 | *local only* | `nanocrick-rules-cite` |
+| `cc/readme-truth` | `0a9ee75c` | 2026-12-28 | yes, same head | `nanocrick-readme-truth` |
+| `cc/results-29-dec` | `9a6985a7` | 2026-12-29 | yes, same head | `nanocrick-results` |
+| `cc/rules-cite-port` | `40f5ece7` | 2026-12-28 | yes, same head | `nanocrick-rules-cite` |
 | `cc/sk-account-changes` | `d54a2d63` | 2026-12-30 | yes, same head | `nanocrick-sk-account-changes` |
 | `cc/sk-auth-kinds` | `12048751` | 2026-12-30 | yes, same head | `nanocrick-sk-auth-kinds` |
 | `cc/sk-chargebacks` | `ef5c5167` | 2026-12-30 | yes, same head | `nanocrick-sk-chargebacks` |
@@ -59,37 +59,38 @@ Made by script from `/home/julian/Projects/nanocrick` at 06:49 EST. "On remote" 
 | `cc/v3-attacks` | `e1e45c60` | 2026-12-30 | yes, same head | `nanocrick-v3-attacks` |
 | `cc/v3-check` | `80e9dedc` | 2026-12-29 | yes, same head | `nanocrick-v3-check` |
 | `cc/v3-close` | `068c789d` | 2026-12-30 | yes, same head | `nanocrick-v3` |
-| `cc/v3-compare` | `63055cc5` | 2026-12-29 | *local only* | `nanocrick-v3-compare` |
+| `cc/v3-compare` | `63055cc5` | 2026-12-29 | yes, same head | `nanocrick-v3-compare` |
 | `cc/v3-int` | `39a0a594` | 2026-12-29 | yes, same head | `nanocrick-v3-int` |
-| `cc/v3-oracle` | `16b76b08` | 2026-12-29 | *local only* | `nanocrick-v3-oracle` |
-| `cc/v3-pipe` | `1f516f54` | 2026-12-29 | *local only* | `nanocrick-v3-pipe` |
-| `cc/v3-text` | `01bd6217` | 2026-12-29 | *local only* | `nanocrick-v3-text` |
-| `cc/v3-world` | `29448e9f` | 2026-12-29 | *local only* | `nanocrick-v3-world` |
-| `cc/v4` | `21c5b716` | 2026-12-31 | yes, same head |  |
+| `cc/v3-oracle` | `16b76b08` | 2026-12-29 | yes, same head | `nanocrick-v3-oracle` |
+| `cc/v3-pipe` | `1f516f54` | 2026-12-29 | yes, same head | `nanocrick-v3-pipe` |
+| `cc/v3-text` | `01bd6217` | 2026-12-29 | yes, same head | `nanocrick-v3-text` |
+| `cc/v3-world` | `29448e9f` | 2026-12-29 | yes, same head | `nanocrick-v3-world` |
+| `cc/v4` | `791b015f` | 2027-01-01 | yes, same head |  |
 | `cc/v4-check` | `feaac24e` | 2026-12-31 | yes, same head | `nanocrick-v4` |
-| `cc/v4-close` | `0aee7e50` | 2027-01-01 | yes, same head | `nanocrick-v4b` |
+| `cc/v4-close` | `791b015f` | 2027-01-01 | yes, same head | `nanocrick-v4b` |
 | `cc/v4-compare` | `a58113c7` | 2026-12-31 | yes, same head |  |
-| `cc/v4-join` | `7c39fd22` | 2026-12-29 | *local only* | `nanocrick-v4-join` |
-| `cc/v4-oracle` | `2baddcc2` | 2026-12-29 | *local only* | `nanocrick-v4-oracle` |
-| `cc/v4-pipe` | `201321c4` | 2026-12-29 | *local only* | `nanocrick-v4-pipe` |
+| `cc/v4-join` | `7c39fd22` | 2026-12-29 | yes, same head | `nanocrick-v4-join` |
+| `cc/v4-oracle` | `2baddcc2` | 2026-12-29 | yes, same head | `nanocrick-v4-oracle` |
+| `cc/v4-pipe` | `201321c4` | 2026-12-29 | yes, same head | `nanocrick-v4-pipe` |
 | `cc/v4-prove` | `8c05b6cb` | 2026-12-31 | yes, same head |  |
 | `cc/v4-suites` | `21c5b716` | 2026-12-31 | yes, same head |  |
 | `cc/v4-text` | `b3d2b4b3` | 2026-12-29 | yes, same head | `nanocrick-v4-text` |
 | `cc/v4-v3` | `2ff7e1d0` | 2026-12-30 | yes, same head | `nanocrick-v4-v3` |
 | `cc/v4-v3b` | `5b469583` | 2026-12-30 | yes, same head |  |
 | `cc/v4-v3c` | `7e39528e` | 2026-12-31 | yes, same head |  |
-| `cc/v4-world` | `6427a33f` | 2026-12-29 | *local only* | `nanocrick-v4-world` |
-| `cc/v5` | `2ea50b25` | 2027-01-01 | yes, same head |  |
-| `cc/v5-change` | `49c2c437` | 2027-01-01 | yes, remote at 067ea2fa | `nanocrick-v5` |
+| `cc/v4-world` | `6427a33f` | 2026-12-29 | yes, same head | `nanocrick-v4-world` |
+| `cc/v5` | `e09a6038` | 2027-01-01 | yes, same head |  |
+| `cc/v5-change` | `64b8be45` | 2027-01-01 | yes, same head | `nanocrick-v5` |
 | `cc/v5-check` | `a7dafdbc` | 2026-12-31 | yes, same head |  |
 | `cc/v5-compare` | `ca8662e7` | 2026-12-31 | yes, same head |  |
 | `cc/v5-j5` | `2ea50b25` | 2027-01-01 | yes, same head |  |
 | `cc/v5-join` | `cc6ee683` | 2026-12-31 | yes, same head |  |
 | `cc/v5-m2` | `0076ca87` | 2027-01-01 | yes, same head |  |
+| `cc/v5-m3` | `e09a6038` | 2027-01-01 | yes, same head | `nanocrick-v5m3` |
 | `cc/v5-m4` | `262e81e3` | 2026-12-31 | yes, same head |  |
 | `cc/v5-oracle` | `c73a4fde` | 2026-12-30 | yes, same head | `nanocrick-v5-oracle` |
 | `cc/v5-pipe` | `836f517e` | 2026-12-30 | yes, same head | `nanocrick-v5-pipe` |
-| `cc/v5-suites` | `783cfbc5` | 2027-01-01 | yes, same head | `nanocrick-v5a` |
+| `cc/v5-suites` | `263e4d77` | 2027-01-01 | yes, same head | `nanocrick-v5a` |
 | `cc/v5-text` | `c4abb633` | 2026-12-29 | yes, same head | `nanocrick-v5-text` |
 | `cc/v5-world` | `2f149e3c` | 2026-12-30 | yes, same head | `nanocrick-v5-world` |
 | `cc/v6-text` | `0228d4dd` | 2026-12-30 | yes, same head | `nanocrick-v6-text` |
@@ -98,13 +99,13 @@ Made by script from `/home/julian/Projects/nanocrick` at 06:49 EST. "On remote" 
 | `cc/v9-text` | `0a0e6de1` | 2026-12-30 | yes, same head | `nanocrick-v9-text` |
 | `cc/wire-edge` | `89c106a5` | 2026-12-30 | yes, same head | `nanocrick-wire-edge` |
 | `cc/year-change-text` | `79daa218` | 2026-12-30 | yes, same head | `nanocrick-year-change-text` |
-| `claude/card-year-next` | `edda667f` | 2026-12-28 | yes, remote at f37b083b | `nanocrick-card-year-next` |
+| `claude/card-year-next` | `edda667f` | 2026-12-28 | yes, remote at f37b083b; 0 commits on no remote branch | `nanocrick-card-year-next` |
 | `claude/fix-export` | `69f3dbac` | 2026-12-28 | yes, same head | `nanocrick-fix-export` |
-| `main` | `743265c3` | 2026-12-29 | yes, same head | `nanocrick` |
+| `main` | `791b015f` | 2027-01-01 | yes, same head | `nanocrick` |
 
 ## Remote branches with no local branch
 
-- `origin` `743265c3`
+- `origin` `791b015f`
 - `argon/phase2` `f29c89d3`
 - `argon/phase2-r2` `8bf2f788`
 - `argon/phase2-r3` `f29c89d3`
