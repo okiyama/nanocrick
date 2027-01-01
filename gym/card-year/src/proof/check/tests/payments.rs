@@ -704,7 +704,7 @@ fn a_payment_that_fails_any_check_of_the_host_or_the_application_is_not_accepted
     (unsealed.record_flags, unsealed.record_crc32) = (0, 0);
     bad.push(("no CRC", unsealed));
     let good = pay(0, 1, 2_500, START + DAY);
-    for ((what, record), rules_version) in bad.iter().flat_map(|bad| [2, 3, 4].map(|version| (bad, version))) {
+    for ((what, record), rules_version) in bad.iter().flat_map(|bad| [2, 3, 4, 5].map(|version| (bad, version))) {
         assert!(oracle(rules_version).push(wire_record::to_bytes(record)).dead_letter.is_some(), "{what}: the oracle accepts it at version {rules_version}");
         // The refused one does not take the number from the one that follows.
         let expected = [PaymentNote { position: 1, account: 0, number: 1, amount: 2_500, taken: true }];
@@ -719,7 +719,7 @@ fn payments_at_the_ends_of_every_range_are_accepted_and_taken_by_their_numbers()
     let records = [
         pay(0, 0, 1, START - DAY),
         pay(0, 5, 99_999_999, START + RANGE - 1),
-        // Of 5, 3, 4 and 5 again version 2 takes the first alone, versions 3 and 4 all but the repeat; the other account
+        // Of 5, 3, 4 and 5 again version 2 takes the first alone, later versions all but the repeat; the other account
         // counts by itself.
         pay(0, 3, 10, at),
         pay(1, 3, 11, at),
@@ -729,7 +729,7 @@ fn payments_at_the_ends_of_every_range_are_accepted_and_taken_by_their_numbers()
         pay(1, 65_534, 15, at),
         pay(0, 6, 16, at),
     ];
-    for (rules_version, out_of_turn) in [(2, false), (3, true), (4, true)] {
+    for (rules_version, out_of_turn) in [(2, false), (3, true), (4, true), (5, true)] {
         let mut model = oracle(rules_version);
         assert!(records.iter().all(|r| model.push(wire_record::to_bytes(r)).dead_letter.is_none()));
         let note = |(position, (account, number, amount, taken))| PaymentNote { position, account, number, amount, taken };
@@ -760,12 +760,12 @@ fn a_payment_counts_until_the_first_accepted_end_of_stream() {
         let constants = RunConstants::new(&parameters(rules_version)).unwrap();
         stream_notes(&mut &*bytes, &constants).unwrap().payments.iter().map(|p| (p.position, p.number)).collect::<Vec<_>>()
     };
-    for rules_version in [2, 3, 4] {
+    for rules_version in [2, 3, 4, 5] {
         assert_eq!(numbers(&partial, rules_version), [(0, 0), (2, 1)]);
     }
     // The bytes of a partial record are no payment.
     partial.truncate(2 * 128 + 127);
-    for rules_version in [2, 3, 4] {
+    for rules_version in [2, 3, 4, 5] {
         assert_eq!(numbers(&partial, rules_version), [(0, 0)]);
     }
 }
