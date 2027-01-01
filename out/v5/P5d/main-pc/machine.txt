@@ -1,0 +1,6 @@
+Linux Julian-desktop 6.18.58.1-microsoft-standard-WSL2 #1 SMP PREEMPT_DYNAMIC Tue Oct 27 00:24:11 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Model name:                              12th Gen Intel(R) Core(TM) i5-12600K
+rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo 1.99.1 (5f94df478 2026-08-27)
+               total        used        free      shared  buff/cache   available
+Mem:              26           1          20           0           4          24

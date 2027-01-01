@@ -84,7 +84,7 @@ TESTS={'Y1-aimed':'proof-kill a_run_killed_around_a_count_and_its_reset_refuses_
  CHAIN:'change the_assembled_chain_has_three_operators_for_version_4_and_four_for_version_5'}
 SILENT='proof-compare the_limit_case_y1_without_a_stop_holds_of_the_program_a_user_runs'
 def zero():
-    src=open('/home/julian/Projects/nanocrick-v5a/gym/card-year/src/ops/edge.rs').read()
+    src=open('/home/julian/projects/nanocrick-v5-suites/gym/card-year/src/ops/edge.rs').read()
     a=src.index(edge_from); end='REQUEST_LIMITS.contains(&rec.primary_value)'
     f=src[a:src.index(end)+len(end)]
     r=f.replace(edge_from,'            || !(1..=MAX_AMOUNT).contains(&rec.primary_value) && !(rec.category_code == RecordKind::LimitSet.code() && rec.primary_value == 0)').replace(end,'(0..=*REQUEST_LIMITS.end()).contains(&rec.primary_value)')
@@ -93,7 +93,7 @@ assert len(M)==39 and len({m[0] for m in M})==39
 out=[]
 for id,f,case,why,find,rep,w,wo in M:
     if find is None: find,rep=zero()
-    src=open('/home/julian/Projects/nanocrick-v5a/gym/card-year/src/'+f).read()
+    src=open('/home/julian/projects/nanocrick-v5-suites/gym/card-year/src/'+f).read()
     assert src.count(find)==1,(id,src.count(find)); assert w in rep and wo not in rep,(id,w in rep)
     out.append((id,f,case,why,find,rep,w,wo))
 def rust(s): return '"'+s.replace('\\','\\\\').replace('"','\\"').replace('\n','\\n')+'"'

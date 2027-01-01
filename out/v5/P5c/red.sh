@@ -1,7 +1,7 @@
 #!/bin/bash
 # red.sh : one turn of under 15 minutes. First the new tests in a clone of the commit of the tests, where the code is missing: each has to fail for its
 # own reason (logs/red-own.log). Then the same tests and the suites in the clone, which has the code (logs/green-own.log).
-N=/home/julian/Projects/nanocrick-notes/out/v5/P5c; S=$(cat $N/scratch-dir.txt)
+N=/home/julian/projects/nanocrick-notes/out/v5/P5c; S=$(cat $N/scratch-dir.txt)
 [ "$(date +%H%M)" -lt 0836 ] || { echo "too late for a turn"; exit 3; }
 tests() {
   cargo test -p nc-gym-card --lib --no-fail-fast -- proof::kills proof::matrix proof::determinism proof::mutants

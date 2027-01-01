@@ -2,7 +2,7 @@
 """plants.py CLONE apply|run [NAME..] : the plants of P5c, one build, each behind the variable PLANT. Each errs at version 5 alone.
 The runner is that of v4/L4b/plants4.py: the named tests are green without the plant and red with it."""
 import sys
-src=open('/home/julian/Projects/nanocrick-notes/out/v4/L4b/plants4.py').read()
+src=open('/home/julian/projects/nanocrick-notes/out/v4/L4b/plants4.py').read()
 on=lambda n:f'crate::plant("{n}")'
 HELPER='''
 pub fn plant(name: &str) -> bool {
