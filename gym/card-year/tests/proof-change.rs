@@ -6,6 +6,7 @@ use nc_gym_card::proof::args::EpochSelection;
 use nc_gym_card::proof::compare::payments::limit::limit_stream;
 use nc_gym_card::proof::compare::payments::EdgeStream;
 use nc_gym_card::proof::digest::sha256;
+use nc_gym_card::proof::epochs::{EpochLine, EpochsWriter, Mark};
 use nc_gym_card::proof::life::LifeArgs;
 use nc_gym_card::proof::plan::Plan;
 use nc_gym_card::proof::{image, life::Evidence};
@@ -213,14 +214,12 @@ fn a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream() {
     // The other end checks stay: a second line for an epoch in `epochs.tsv` that says something else is found.
     let (dir, _) = directory("numbers-other-checks", &example("Y1"));
     recorded(&life(&dir, 4, Some(39), "finish"));
-    let tsv = std::fs::read_to_string(dir.join("epochs.tsv")).unwrap();
-    let line = tsv.lines().find(|line| line.starts_with("epoch\t") && line.split('\t').nth(3) == Some("7")).unwrap();
-    let mut fields: Vec<&str> = line.split('\t').collect();
-    fields[5] = "9";
-    std::fs::write(dir.join("epochs.tsv"), format!("{tsv}{}\n", fields.join("\t"))).unwrap();
+    let mut header = image::newest(&dir).unwrap().unwrap().1.header;
+    header.egress_record_offset += 1;
+    EpochsWriter::open(&dir).unwrap().epoch(&EpochLine::from_header(Mark::Closed, 0, &header)).unwrap();
     let (end, _) = recorded(&life(&dir, 5, None, "finish"));
     assert_eq!(ended(&end), Some(1), "{}", told(&end));
-    assert!(told(&end).contains("epochs.tsv, epoch 7"), "{}", told(&end));
+    assert!(told(&end).contains("epochs.tsv, epoch 39"), "{}", told(&end));
 }
 
 fn card_year(line: &str, dir: &Path) -> Output {
