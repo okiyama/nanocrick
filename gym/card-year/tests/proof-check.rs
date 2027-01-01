@@ -343,11 +343,10 @@ fn the_suite_invariants_holds_at_every_barrier_of_its_streams() {
     // Per stream, so that neither may stand in for the other. `golden` has 32 barriers: day 0 and the end of
     // each day of January, all clean.
     let count = |stream: &str, name: &str| report.assertions.get(&format!("{stream}: {name}")).map_or(0, |a| a.evaluated);
-    // An invariant of version 3 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
-    // So does one of VL1 to VL5.
-    let limit = |name: &str| name.split_once("limits: VL").is_some();
-    assert_eq!(report.assertions.keys().filter(|name| limit(name)).count(), 2 * 5);
-    for (name, a) in report.assertions.iter().filter(|(name, _)| name.starts_with("fees: ") || name.starts_with("hostile-fees: ") || limit(name)) {
+    // An invariant of version 3 to 5 that is evaluated at one barrier fewer fails the suite: each floor is the number of its barriers.
+    assert_eq!(report.assertions.keys().filter(|name| name.contains("limits: VL")).count(), 2 * 5);
+    let of_later_versions = ["fees: ", "hostile-fees: ", "limits: ", "hostile-limits: "];
+    for (name, a) in report.assertions.iter().filter(|(name, _)| of_later_versions.iter().any(|case| name.starts_with(case))) {
         assert!(a.floor > 0 && a.floor == a.evaluated, "{name}: {} of {}", a.evaluated, a.floor);
     }
     let everywhere: Vec<String> = (1..=13).chain([17]).map(|n| format!("V{n}")).chain(["INV-029".into()]).collect();

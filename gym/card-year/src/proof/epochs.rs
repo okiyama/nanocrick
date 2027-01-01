@@ -159,8 +159,8 @@ impl Epochs {
         self.epochs.iter().find(|line| line.epoch_id == epoch_id)
     }
     /// The rules version of the life that committed this state (§8, *Which version judges an image*). A life that restored the epoch did not commit it; without a line of the state, which a kill
-    /// between the commit and its line leaves, every life may have.
-    fn version_that_committed(&self, header: &SavepointHeader, manifest_version: u32) -> u32 {
+    /// between the commit and its line leaves, every life may have. `None` where no recorded life can have.
+    fn version_that_committed(&self, header: &SavepointHeader, manifest_version: u32) -> Option<u32> {
         let line = self.epochs.iter().rfind(|line| line.header == *bytemuck::bytes_of(header));
         let life = match line {
             Some(EpochLine { mark: Mark::Closed, life, .. }) => Some(*life),
@@ -169,18 +169,18 @@ impl Epochs {
                 earlier.filter(|life| life.epoch_id != header.epoch_id).last().map(|life| life.life)
             }
         };
-        self.applied.iter().find(|applied| Some(applied.life) == life).map_or(manifest_version, |applied| applied.version)
+        life.map(|life| self.applied.iter().find(|applied| applied.life == life).map_or(manifest_version, |applied| applied.version))
     }
 }
 
 /// The rules version of the life that committed this state of a run directory, by its `epochs.tsv`. The file is read only where
 /// two lives can have applied two versions, so that at every other version an image asked for by its epoch is judged whatever
-/// was recorded.
+/// was recorded. `None` where the file is absent or names no life that can have committed it.
 // @spec NC-GYM-CARD-PROOF-1277, NC-GYM-CARD-RULES-LIMIT-050
-pub(crate) fn version_that_committed(dir: &Path, header: &SavepointHeader, manifest: &Manifest) -> Result<u32, ProofError> {
+pub(crate) fn version_that_committed(dir: &Path, header: &SavepointHeader, manifest: &Manifest) -> Result<Option<u32>, ProofError> {
     let version = manifest.rules_version();
     if version != change::AFTER {
-        return Ok(version);
+        return Ok(Some(version));
     }
     Ok(Epochs::read(dir)?.version_that_committed(header, version))
 }

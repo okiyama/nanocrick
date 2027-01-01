@@ -684,7 +684,8 @@ impl Records for RunRecords {
         let position = read.header.ingress_record_offset.wrapping_sub(1);
         // The life that restored an image did not commit it.
         let constants = if header.epoch_id == self.resumed {
-            at_version(&self.constants, version_that_committed(&self.dir, &read.header, &self.manifest)?)?
+            let committed = version_that_committed(&self.dir, &read.header, &self.manifest)?;
+            at_version(&self.constants, committed.unwrap_or(self.manifest.rules_version()))?
         } else {
             self.constants
         };

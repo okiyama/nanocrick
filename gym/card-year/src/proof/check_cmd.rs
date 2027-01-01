@@ -228,13 +228,14 @@ fn check_dir(dir: &Path, epoch: Option<u64>, previous: Option<&Path>, out: &mut 
     let egress = counted_egress(&dir.join(files::EGRESS), checked.header.egress_record_offset)?;
     let notes = stream_notes_of(dir, &constants)?;
     let version = match version_that_committed(dir, &checked.header, &manifest) {
+        Ok(Some(version)) => version,
         // An epoch asked for by its id is judged whatever is recorded of it.
-        Err(_) if epoch.is_some() => {
+        Err(e) if epoch.is_none() => return Err(e),
+        _ => {
             let version = manifest.rules_version();
             print(out, &format!("version    {version}, that of the manifest: {EPOCHS} does not say which version committed the epoch\n"))?;
             version
         }
-        version => version?,
     };
     let constants = at_version(&constants, version)?;
     let subject = Subject {

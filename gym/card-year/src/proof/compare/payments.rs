@@ -725,7 +725,8 @@ fn ended_wrong(what: &str, dir: &Path, ended: &Finished) -> ProofError {
 /// invariant is `V`, its number and the place.
 fn violation(line: &str) -> Option<&str> {
     let text = line.strip_prefix("failed: ")?;
-    let (number, _) = text.strip_prefix('V')?.split_once(':')?;
+    let (name, _) = text.split_once(':')?;
+    let number = name.strip_prefix("VL").or_else(|| name.strip_prefix('V'))?;
     (!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then_some(text)
 }
 
@@ -1003,8 +1004,15 @@ impl EdgeCase {
             EdgeCase::Overtaken(_) => &[AGREES, assertion::OVERTAKEN_PIPELINE, assertion::OVERTAKEN_ORACLE, assertion::OVERTAKEN_INVARIANTS, assertion::RESUMED],
             EdgeCase::Expiry(_) => &[AGREES, assertion::EXPIRY_PIPELINE, assertion::EXPIRY_ORACLE, assertion::EXPIRY_INVARIANTS, assertion::EXPIRY_RESUMED],
             EdgeCase::WithoutExpiry(_) => &[AGREES, assertion::VERSIONS_3_AND_4],
-            EdgeCase::Limit(case) if case.digests.is_empty() => &[AGREES, assertion::LIMIT_PIPELINE, assertion::LIMIT_ORACLE],
-            EdgeCase::Limit(_) => &[AGREES, assertion::LIMIT_PIPELINE, assertion::LIMIT_ORACLE, assertion::TABLES_PIPELINE, assertion::TABLES_ORACLE],
+            EdgeCase::Limit(case) if case.digests.is_empty() => &[AGREES, assertion::LIMIT_PIPELINE, assertion::LIMIT_ORACLE, assertion::LIMIT_INVARIANTS],
+            EdgeCase::Limit(_) => &[
+                AGREES,
+                assertion::LIMIT_PIPELINE,
+                assertion::LIMIT_ORACLE,
+                assertion::LIMIT_INVARIANTS,
+                assertion::TABLES_PIPELINE,
+                assertion::TABLES_ORACLE,
+            ],
             EdgeCase::WithoutLimit(_) => &[AGREES, assertion::VERSIONS_4_AND_5],
         };
         owed.to_vec()
@@ -1130,10 +1138,13 @@ impl EdgeCase {
             }
             EdgeCase::Limit(case) => {
                 let stream = &case.worked.stream;
-                let (ran, oracle) = (pipeline(id, stream)?, programs.oracle(stream)?);
-                count(&ran);
                 let stated = |program: &str, outputs: &Outputs| [worked::value_failures(&case.worked, program, outputs), limit::count_failures(case, program, outputs)].concat();
-                let mut judged = vec![disagreement(&ran, &oracle), stated("pipeline", &ran.outputs), stated("oracle", &oracle)];
+                // The oracle first: a run is held to its counts, so a run that ends wrong does not say by itself which of the two is.
+                let oracle = programs.oracle(stream)?;
+                let of_oracle = stated("oracle", &oracle);
+                let ran = programs.pipeline(id, stream).map_err(|e| ProofError::new(e.exit, format!("{}: {e}", which_is_wrong(&of_oracle))))?;
+                count(&ran);
+                let mut judged = vec![disagreement(&ran, &oracle), stated("pipeline", &ran.outputs), of_oracle, unsound(&ran)];
                 if !case.digests.is_empty() {
                     let tagged = programs.oracle_with_tag(stream, limits::RUN_TAG)?;
                     judged.push(limit::digest_failures(case, "pipeline", &limit::with_the_tag_of_the_page(&ran.outputs)));
@@ -1172,6 +1183,15 @@ impl EdgeCase {
                 ]
             }
         })
+    }
+}
+
+/// What the values stated say of a run that ended wrong, from where the oracle misses them.
+// @spec NC-GYM-CARD-PROOF-686
+fn which_is_wrong(of_oracle: &[String]) -> String {
+    match of_oracle {
+        [] => "the oracle gives the values and the numbers of records stated, so the run is wrong".into(),
+        wrong => format!("the oracle does not give what is stated: {}", list(wrong, FINDINGS_PRINTED)),
     }
 }
 
@@ -1275,7 +1295,7 @@ fn counted(runs: &[usize]) -> Option<String> {
 const FINDINGS_PRINTED: usize = 8;
 
 /// Runs the cases, or the one `context` names, and reports them.
-// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650, NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1069, NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1077, NC-GYM-CARD-PROOF-1078, NC-GYM-CARD-PROOF-1079, NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1179, NC-GYM-CARD-PROOF-1180, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1183, NC-GYM-CARD-PROOF-1184, NC-GYM-CARD-PROOF-1185, NC-GYM-CARD-PROOF-1204, NC-GYM-CARD-PROOF-1207, NC-GYM-CARD-PROOF-1208, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210, NC-GYM-CARD-PROOF-1213, NC-GYM-CARD-PROOF-1214, NC-GYM-CARD-PROOF-1236, NC-GYM-CARD-PROOF-1281, NC-GYM-CARD-PROOF-1282, NC-GYM-CARD-PROOF-1284, NC-GYM-CARD-PROOF-1285, NC-GYM-CARD-PROOF-1286, NC-GYM-CARD-PROOF-1289
+// @spec NC-GYM-CARD-PROOF-607, NC-GYM-CARD-PROOF-608, NC-GYM-CARD-PROOF-609, NC-GYM-CARD-PROOF-610, NC-GYM-CARD-PROOF-611, NC-GYM-CARD-PROOF-612, NC-GYM-CARD-PROOF-613, NC-GYM-CARD-PROOF-614, NC-GYM-CARD-PROOF-616, NC-GYM-CARD-PROOF-649, NC-GYM-CARD-PROOF-650, NC-GYM-CARD-PROOF-662, NC-GYM-CARD-PROOF-1069, NC-GYM-CARD-PROOF-1070, NC-GYM-CARD-PROOF-1073, NC-GYM-CARD-PROOF-1074, NC-GYM-CARD-PROOF-1077, NC-GYM-CARD-PROOF-1078, NC-GYM-CARD-PROOF-1079, NC-GYM-CARD-PROOF-1081, NC-GYM-CARD-PROOF-1179, NC-GYM-CARD-PROOF-1180, NC-GYM-CARD-PROOF-1181, NC-GYM-CARD-PROOF-1183, NC-GYM-CARD-PROOF-1184, NC-GYM-CARD-PROOF-1185, NC-GYM-CARD-PROOF-1204, NC-GYM-CARD-PROOF-1207, NC-GYM-CARD-PROOF-1208, NC-GYM-CARD-PROOF-1209, NC-GYM-CARD-PROOF-1210, NC-GYM-CARD-PROOF-1213, NC-GYM-CARD-PROOF-1214, NC-GYM-CARD-PROOF-1236, NC-GYM-CARD-PROOF-1281, NC-GYM-CARD-PROOF-1282, NC-GYM-CARD-PROOF-1283, NC-GYM-CARD-PROOF-1284, NC-GYM-CARD-PROOF-1285, NC-GYM-CARD-PROOF-1286, NC-GYM-CARD-PROOF-1289
 pub fn attack(context: &SuiteContext, programs: &dyn Programs) -> Result<SuiteReport, ProofError> {
     let mut cases: Vec<&EdgeCase> = EdgeCase::all().iter().collect();
     if let Some(id) = &context.case {
