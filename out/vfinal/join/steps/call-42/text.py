@@ -109,10 +109,10 @@ sub(D,"| V13 | leaves out bytes 1, 20 to 27, 51 and 60 to 63 of REFUND |","| V13
 sub('rules/credit-balance-examples.md',"Every slot below the first PAYOUT slot has the bytes that it has at `R = 13`, every PAYOUT slot is zero","Every slot below the first PAYOUT slot has the bytes that it has at `R = 13`, but for what version 14 alone writes, the `posted_then` of a refund that names its purchase; every PAYOUT slot is zero")
 # -- the ranges of the worked examples
 S1='proof/proof-specs.md'; S2='proof/proof-design.md'
-sub(S1,"CD1 to CD13, PB1 to PB14 or RO1 to RO8 of","CD1 to CD22, PB1 to PB20 or RO1 to RO9 of")
+sub(S1,"CD1 to CD13, PB1 to PB14 or RO1 to RO8 of","CD1 to CD23, PB1 to PB20 or RO1 to RO9 of")
 sub(S1,"the examples OA1 to OA6 of `versions-together-examples.md` as","the examples OA1 to OA7 of `versions-together-examples.md` as")
 sub(S1,"state for an openings stream, and fail if it ran another number than 6.","state for an openings stream, and fail if it ran another number than 7.")
-sub(S2,"CD1 to CD13, PB1 to PB14 and RO1 to RO8 are run","CD1 to CD22, PB1 to PB20 and RO1 to RO9 are run")
+sub(S2,"CD1 to CD13, PB1 to PB14 and RO1 to RO8 are run","CD1 to CD23, PB1 to PB20 and RO1 to RO9 are run")
 sub(S2,"The examples RO1 to RO8 of","The examples RO1 to RO9 of")
 sub(S2,"The examples OA1 to OA6 of","The examples OA1 to OA7 of")
 sub('world/world-design.md',"the worked examples RO1 to RO8 of","the worked examples RO1 to RO9 of")
@@ -128,4 +128,5 @@ sub(P,"over the account's returned payments with `PAYMENT.returned_cycle` `c` ad
 sub(P,"with `PAYMENT.returned_cycle` (`u16` at byte 54) equal to `LEDGER.cycles_closed` (V4).","with `PAYMENT.returned_cycle` (`u16` at byte 54) equal to `LEDGER.cycles_closed`"+AGAIN+" (V4).")
 sub(C,"plus the `PAYMENT.amount` and the `PAYMENT.interest_added` of its returned payments (VC9).","plus the `PAYMENT.amount` and the `PAYMENT.interest_added` of its returned payments and the `PAYMENT.fee_charged` of those with `FEE_AGAIN` (VC9).")
 sub(Q,"| V2, V3, V4 | the amounts and the `interest_added` of the payments that came back are added, in the cycle of their return |","| V2, V3, V4 | the amounts and the `interest_added` of the payments that came back are added, in the cycle of their return, and the `fee_charged` of those with `FEE_AGAIN`, which no `late_fee` has |")
+sub(S2,"| CB1, epoch 9 | — | 17 | reserved byte 32 | 0 | 1 | V13 | a field that no rule defines |\n| CB1, epoch 9 | — | 17 | reserved byte 2 | 0 | 1 | V13 | the same |","| CB1, epoch 9 | — | 17 | `posted_then` | 0 | 1 | VC7 | an empty place knows what was posted |\n| CB1, epoch 9 | — | 17 | `stays` | 0 | 1 | VC7 | something stays of a refund that was not taken back |\n| CB1, epoch 9 | — | 17 | reserved byte 2 | 0 | 1 | V13 | a field that no rule defines |")
 for f,t in files.items(): open(R+f,'w',encoding='utf-8').write(t)

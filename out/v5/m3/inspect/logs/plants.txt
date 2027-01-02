@@ -1,1 +1,4 @@
 e09a603844e094c852c834da94d3662f2d19b98b
+p01 [--lib proof::measure] exit 101 FAILED. 68 passed; 1 failed; 0 ignored; 0 measured; 892 f
+     test proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte ... FAILED
+     test result: FAILED. 68 passed; 1 failed; 0 ignored; 0 measured; 892 filtered out; finished in 0.09s

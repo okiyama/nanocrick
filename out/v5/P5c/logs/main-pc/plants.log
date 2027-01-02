@@ -1,0 +1,56 @@
+without a plant: 21 {'ok'}
+ok   1254 | PARTITION-GONE | proof-matrix from_version_5_on_the_full_matrix_is_every_combination_over_the_eight_partitions_of_four_operators | assertion `left == right` failed
+ok   1254 | RINGS-OF-ONE-STAGE | proof-matrix from_version_5_on_the_full_matrix_is_every_combination_over_the_eight_partitions_of_four_operators | assertion `left == right` failed
+ok   1255 | PARTITION-GONE | proof-matrix from_version_5_on_the_fast_matrix_is_eight_default_cells_one_verified_stage_and_sixteen_corner_cells | assertion `left == right` failed
+ok   1255 | OTHER-CORNERS | proof-matrix from_version_5_on_the_fast_matrix_is_eight_default_cells_one_verified_stage_and_sixteen_corner_cells | assertion `left == right` failed
+ok   1255 | VERIFIED-SPLIT | proof-matrix from_version_5_on_the_fast_matrix_is_eight_default_cells_one_verified_stage_and_sixteen_corner_cells | assertion `left == right` failed
+ok   1256 | COUNT-21 | proof-matrix a_stream_of_version_5_with_another_number_of_cells_than_25_or_132_fails_the_suite | assertion `left == right` failed: Fast
+ok   1256 | COUNT-60 | proof-matrix a_stream_of_version_5_with_another_number_of_cells_than_25_or_132_fails_the_suite | assertion `left == right` failed: Release
+ok   1257 | SEPARATE-SPLIT | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed
+ok   1257 | MATRIX-BLIND | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed: in: export, digest
+ok   1257 | MATRIX-BLIND-EPOCHS | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed: epoch line 200 differs
+ok   1258 | PROCESSES-TWO | proof-matrix the_partitions_of_version_5_that_run_as_processes_are_one_two_and_four_stages | assertion `left == right` failed
+ok   1258 | PROCESS-OTHER | proof-matrix the_partitions_of_version_5_that_run_as_processes_are_one_two_and_four_stages | assertion `left == right` failed
+ok   1258 | PROCESSES-TWO | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "matrix has no case \"limits:process/1,1,1,1\" at scale fast" }
+ok   1267 | SEEDS-2 | lib proof::kills::tests::from_the_scale_release_on_limits_runs_under_three_seeds_with_25_kills_each | assertion `left == right` failed
+ok   1267 | SEEDS-AT-FAST | lib proof::kills::tests::from_the_scale_release_on_limits_runs_under_three_seeds_with_25_kills_each | assertion `left == right` failed
+ok   1267 | KILLS-24 | lib proof::kills::tests::from_the_scale_release_on_limits_runs_under_three_seeds_with_25_kills_each | assertion `left == right` failed
+ok   1268 | MATRIX-WITHOUT | proof-matrix each_scale_of_the_matrix_adds_streams_to_the_one_before | assertion `left == right` failed
+ok   1268 | MATRIX-NOT-AT-FAST | proof-matrix each_scale_of_the_matrix_adds_streams_to_the_one_before | assertion `left == right` failed
+ok   1268 | MATRIX-NOT-AT-FAST | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "matrix has no case \"limits:4/b-/r-/v1\" at scale fast" }
+ok   1269 | DETERMINISM-WITHOUT | proof-matrix each_scale_of_determinism_adds_a_stream_to_the_one_before | assertion `left == right` failed
+ok   1269 | DETERMINISM-WITHOUT | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "determinism has no case \"runs-agree:limits\" at scale release" }
+ok   1291 | Y1-FIXED-GONE | lib proof::kills::tests::at_every_scale_y1_has_its_fixed_plans_and_one_aimed_run | assertion `left == right` failed: Fast
+ok   1291 | Y1-AT-FAST-GONE | lib proof::kills::tests::at_every_scale_y1_has_its_fixed_plans_and_one_aimed_run | assertion `left == right` failed: Fast
+ok   1291 | KILL-1-LATE | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | assertion `left == right` failed
+ok   1291 | KILL-2-EARLY | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | suite kills, scale fast: FAILED
+ok   1291 | KILL-3-LATE | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | suite kills, scale fast: FAILED
+ok   1291 | KILL-4-LATE | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | assertion `left == right` failed
+ok   459 at 5 | PLANS-OF-THREE | lib proof::kills::tests::the_fixed_plans_split_the_operators_of_the_rules_version_of_their_stream | assertion `left == right` failed
+ok   1292 | Y1-AS-4 | lib proof::kills::tests::the_kills_over_each_stream_of_rules_version_5_are_on_its_lines_and_on_those_of_no_other_version | ["rules version 4: commit drawn 3, landed 3", "rules version 4: restore drawn 0, landed 0", "rules version 4: source drawn 0, landed 0", "rules version 4: egress drawn 0, landed 0", "rules version 4: 
+ok   1292 | LIMITS-AS-4 | lib proof::kills::tests::the_kills_over_each_stream_of_rules_version_5_are_on_its_lines_and_on_those_of_no_other_version | ["rules version 4: commit drawn 3, landed 3", "rules version 4: restore drawn 0, landed 0", "rules version 4: source drawn 0, landed 0", "rules version 4: egress drawn 0, landed 0", "rules version 4: 
+ok   1292 | NO-LINES-OF-5 | lib proof::kills::tests::the_kills_over_each_stream_of_rules_version_5_are_on_its_lines_and_on_those_of_no_other_version | assertion `left == right` failed: six classes and thirteen sums: []
+ok   1292 | NO-LINES-OF-5 | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | ["commit drawn 0, landed 2", "restore drawn 0, landed 0", "source drawn 0, landed 0", "egress drawn 0, landed 0", "dlq drawn 0, landed 0", "tick drawn 0, landed 2", "a kill landed as commit: 2", "a ki
+ok   1293, 1295 | NO-LAST-LIMIT | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: request_limit 1
+ok   1293, 1295 | NO-LAST-COUNT | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 2
+ok   1293, 1295 | NO-LAST-NEXT | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: limit_next 6
+ok   1293, 1295 | ONLY-TOO-LOW | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 2
+ok   1293, 1295 | ONLY-TOO-HIGH | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 0
+ok   1293, 1295 | Y1-NOT-COMPARED | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 2
+ok   1293 | ENDS-NOT-OWED | lib proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite | assertion failed: !passes("Y1-aimed", single, missing)
+ok   1293 | Y1-NOT-OWED | lib proof::kills::tests::a_finished_schedule_over_year_that_was_not_compared_does_not_pass_as_a_single_case_or_in_the_suite | assertion failed: !passes("Y1-aimed", single, missing)
+ok   1293 | Y1-NOT-KEPT | lib proof::kills::tests::the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared | assertion `left == right` failed: Y1-aimed
+ok   1293 | Y1-NOT-KEPT | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | suite kills, scale fast: FAILED
+ok   1297 | MATRIX-BLIND | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed: in: export, digest
+ok   1297 | DETERMINISM-BLIND-DIGEST | proof-matrix limits::two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree | called `Result::unwrap_err()` on an `Ok` value: ()
+ok   1297 | DETERMINISM-BLIND-ROOT | proof-matrix limits::two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree | called `Result::unwrap_err()` on an `Ok` value: ()
+ok   1312 | ENTRY-GONE | proof-evidence mutants::the_list_holds_each_mutant_of_the_request_limit_of_the_design_with_the_case_named_there_as_its_test | assertion `left == right` failed
+ok   1312 | ENTRY-OTHER-CASE | proof-evidence mutants::the_list_holds_each_mutant_of_the_request_limit_of_the_design_with_the_case_named_there_as_its_test | assertion `left == right` failed
+ok   1312 | ENTRY-OTHER-CHANGE | proof-evidence mutants::the_list_holds_each_mutant_of_the_request_limit_of_the_design_with_the_case_named_there_as_its_test | assertion `left == right` failed
+ok   1313 | SILENT-GONE | proof-evidence mutants::each_mutant_that_decides_from_its_own_memory_is_listed_with_its_case_without_a_restart | assertion `left == right` failed
+ok   1313 | NEVER-RESET | proof-compare the_limit_case_y1_without_a_stop_holds_of_the_program_a_user_runs | called `Result::unwrap()` on an `Err` value: ProofError { exit: 1, code: None, message: "card-year run of /home/julian/projects/cy-scratch/p5c.mCDi/pt/tmp/proof-compare-y1-without-a-stop/edge-Y1 ended
+ok   1315 | LIMIT-NOT-JUDGED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | THREADS-NOT-JUDGED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | NAMES-SHIFTED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+without a plant, after: 21 {'ok'}
+bad 0

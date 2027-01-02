@@ -1,5 +1,5 @@
 #!/bin/bash
-# turn-main.sh mutants|plants|leg : one turn under the machine lock on the main PC; logs under target/ of the lane's worktree.
+# turn-main.sh mutants|plants|memory|leg : one turn under the machine lock on the main PC; logs under target/ of the lane's worktree.
 # Run as: flock ~/projects/turnstile.lock flock ~/projects/machine.lock timeout 3h turn-main.sh WHAT (every turn here needs the machine alone)
 N=/home/julian/projects/nanocrick-notes/out/v5/P5c; R=/home/julian/projects/nanocrick-v5-suites; S=$(cat $N/scratch-dir.txt)
 export PATH="$HOME/.cargo/bin:$HOME/micromamba/envs/nc-tools/bin:$PATH" CARGO_BUILD_JOBS=4
@@ -19,6 +19,9 @@ mutants)
   suites ;;
 plants)
   export CARGO_TARGET_DIR=$S/pt; cd $S/p; run plants python3 $N/plants.py $S/p run ;;
+memory) # what the killed run says on M-LIMIT-MEMORY; the program stands in the place the test binary names
+  cp $S/t/bins/M-LIMIT-MEMORY $S/t/debug/card-year; cd $S/w/gym/card-year
+  run memory $S/t/bins/test-proof-kill --exact a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle ;;
 leg)
   run leg cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast
   run settle cargo test --release -p nc-gym-card --test settle

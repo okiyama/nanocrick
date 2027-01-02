@@ -1,0 +1,88 @@
+again15 @again.py 300000 1500 15
+again15 @again.py 310000 1500 15
+again17 @again.py 302000 500 17
+again21 @again.py 303000 500 21
+again21 @again.py 312000 700 21
+beside joined/joined_check.py beside
+beside14 joined/joined_check.py beside 200 0 14
+cases joined/joined_check.py cases
+cb-cmp credit-balance/credit_check.py compare 300 12000
+cb-cmp credit-balance/credit_check.py compare 400 9000
+cb-dropped credit-balance/credit_check.py dropped
+cb-ex credit-balance/credit_check.py examples
+cb-mis credit-balance/credit_check.py misreadings
+cb-payer credit-balance/credit_check.py payer
+cb-planted credit-balance/credit_check.py planted
+cb-prose credit-balance/credit_prose.py
+cb-raised credit-balance/credit_check.py raised
+cb-vec credit-balance/credit_check.py vectors
+cd-facts stand-in-complete/complete_docs.py facts
+cd-lines stand-in-complete/complete_docs.py lines
+ch-facts year-change/change_docs.py facts
+ch-lines year-change/change_docs.py lines
+compare joined/joined_check.py compare
+dense0 @dense.py 130000 1000
+dense1 @dense.py 131000 1000
+dense2 @dense.py 132000 1000
+densec @dense.py 135000 800 charged
+dis-ex disputes/disputes_check.py examples
+dis-prose disputes/disputes_prose.py
+dis-ref disputes/disputes_refunds.py
+en-facts entry-limits/entry_docs.py facts
+en-lines entry-limits/entry_docs.py lines
+examples joined/joined_check.py examples
+fab15 @feeab.py 210000 1000 15 3000
+fab15b @feeab.py 214000 1000 15 3000
+fr-facts front-of-path/front_docs.py facts
+fr-lines front-of-path/front_docs.py lines
+hand joined/joined_hand.py
+int-prose interest/interest_prose.py
+kills joined/joined_kills.py lives 6
+kinds-lines approval-kinds/kinds_lines.py
+kinds-prose approval-kinds/kinds_prose.py
+lane joined/joined_rate.py lane
+later joined/joined_check.py later
+least joined/joined_least.py
+misA1 joined/joined_misread.py A 95 117
+misA2 joined/joined_misread.py A 117 138
+misB joined/joined_misread.py B
+num-facts card-numbers/numbers_docs.py facts
+num-lines card-numbers/numbers_docs.py lines
+oldlines /home/julian/projects/nanocrick-notes/out/vfinal/join/steps/checks/old_lines_v18.py /home/julian/projects/cy-scratch/tmp.kPkttNmPyW/final2
+op-ex openings/openings_check.py examples
+op-prose openings/openings_prose.py
+open joined/joined_openings.py 200
+openb joined/joined_openings.py below 200
+parts-prose approval-parts/parts_prose.py
+pay-ex payments/pay_check.py examples
+pay-prose payments/pay_prose.py
+pay14 joined/joined_payouts.py 1000 400000 14
+pay15 joined/joined_payouts.py 1000 410000 15
+pay15 joined/joined_payouts.py 1500 401000 15
+pay17 joined/joined_payouts.py 600 403000 17
+pay20 joined/joined_payouts.py 500 404000 20
+pay21 joined/joined_payouts.py 600 405000 21
+raised joined/joined_check.py raised
+raisedrows joined/joined_rows.py raised
+rate-prose second-rate/rate_prose.py
+rate16 joined/joined_rate.py runs 200 0 16
+rate21 joined/joined_rate.py runs 200 0 21
+ref-prose refunds/refunds_prose.py
+rows joined/joined_rows.py
+si-facts stand-in/standin_docs.py facts
+si-lines stand-in/standin_docs.py lines
+tok-facts tokens/tokens_docs.py facts
+tok-lines tokens/tokens_docs.py lines
+vec joined/joined_vectors.py check
+vecold joined/joined_vectors.py against 6a00c67e
+wo1 joined/joined_payouts.py without 1000 200000 15
+wo2 joined/joined_payouts.py without 1000 201000 15
+wo3 joined/joined_payouts.py without 1000 202000 15
+wo4 joined/joined_payouts.py without 1000 220000 15
+wo5 joined/joined_payouts.py without 1000 221000 15
+wo6 joined/joined_payouts.py without 1000 222000 15
+wo7 joined/joined_payouts.py without 1000 230000 15
+wo8 joined/joined_payouts.py without 1000 231000 15
+wo9 joined/joined_payouts.py without 1000 232000 15
+wofee joined/joined_payouts.py without 1000 233000 15 3000
+world joined/joined_world.py

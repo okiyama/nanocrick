@@ -1,8 +1,8 @@
 # Call 42 on the joined line
 
-One commit on `cc/line`, made from `6a00c67e`: **`@COMMIT@`**. Documents, the two joined models, the two models of `credit-balance/`, and their checks. No Rust file. Not pushed.
+One commit on `cc/line`, made from `6a00c67e`: **`7d935085`**. Documents, the two joined models, the two models of `credit-balance/`, and their checks. No Rust file. Not pushed.
 
-**In short.** Every ruling of call 42 is carried out. The cause of the 7 of 438 is found, and with it questions 2 and 3 are cured together, without a new byte. What is left wrong there needs two steps within one day, two claims, and a later part of the purchase: 13 of 12,000 runs drawn for the purpose, and 0 of 12,000 with one step a day. Five limits now stand in the text with a worked case and their price. Three of them are new.
+**In short.** Every ruling of call 42 is carried out. The cause of the 7 of 438 is found, and with it questions 2 and 3 are cured together, without a new byte. What is left wrong there needs two steps within one day, two claims, and a later part of the purchase: 13 of 12,000 runs drawn for the purpose, and 0 of 12,000 with one step a day. Five limits now stand in the text with their figures and their price. Two of them nobody had seen before.
 
 **Words.** A *return* is a payment that the cardholder's bank sends back. A *take-back* is the merchant withdrawing a refund. A *cent-day* is one cent owed for one day; at a rate of 3,650 (36.5%), 1,000 of them are 1 cent. Amounts are cents. Short ids stand for `NC-GYM-CARD-RULES-…`. CD, PB, RO, OA are examples of `docs/intent/gym/card-year/rules/versions-together-examples.md`. Seeds are those of the named script.
 
@@ -16,7 +16,7 @@ One commit on `cc/line`, made from `6a00c67e`: **`@COMMIT@`**. Documents, the tw
 | Finding 8: the sentences about free bytes; no place for a return beside an offer | yes | `rules-design.md` §12 (twice), `disputes-design.md`, `stand-in-complete-design.md`, `credit-balance-design.md` §14.2, `second-rate-design.md` §12 | none |
 | Finding 9: cycle 0 begins at the opening day | yes | `DISP-074`, `OPEN-033`; OA7 | 80,000 / 40,000 cent-days, 40 cents against the issuer |
 | Question 1: `PAY-219` as a value | yes, in the ruling's wording | `PAY-219`, `PAY-213`; PB18; `joined_payouts.py without` | PB18: 1,110,000 with the return, 1,050,000 without: 60 cents, as ruled |
-| Question 2: cure (b) | yes, in a stronger form (section 2) | `PAYOUT-140`, `-142`, `-143`, `-144`, `-146` to `-149`, new `-151`, `-152`; `-150` is gone; CD7, CD10, CD12 played again; CD14, CD15, CD18 | CD14, CD15: 50,000 owed / 100,000 |
+| Question 2: cure (b) | yes, in a stronger form (section 2) | `PAYOUT-140`, `-142`, `-143`, `-144`, `-146` to `-149`, new `-151`, `-152`; `-150` is gone; CD7, CD10, CD12 played again; CD14, CD15, CD18, CD23 | CD14, CD15: 50,000 owed / 100,000 |
 | Question 3: (ii), tried | **cured**, no limit needed | `PAYOUT-143`, `-144`; CD16, CD17, CD19 | CD16: 50,000 / 100,000, against the cardholder. CD17: 0 / 100,000 in credit, against the issuer |
 | Question 4: the limit of `OFFER-129` named, RO2's sentence put right | yes, not cured, as ruled | `second-rate-design.md` §17, item 10; RO9; RO2 | 11,500,000 / right 11,100,000: 400 cents against the cardholder |
 | The check: new seeds, and what nobody judges is named | yes | section 4 | |
@@ -41,9 +41,9 @@ One commit on `cc/line`, made from `6a00c67e`: **`@COMMIT@`**. Documents, the tw
 | now, the same seeds | 50000–50599 | 0 | 0 | 0 | 3 |
 | now, fresh, a step after every record | 110000–112999 | 0 of 3,000 | 0 of 3,000 | 0 of 3,000 | 13 of 3,000 |
 | now, fresh, one step a day | 110000–112999 | 0 | 0 | 0 | 0 |
-| now, fresh, at the commit | 130000–132999 | @D1@ | @D2@ | @D3@ | @D4@ |
+| now, fresh, at the commit | 130000–132999 | 0 of 3,000 | 0 of 3,000 | 0 of 3,000 | 11 of 3,000 |
 
-I read all 13 record by record, and the three of the second row. Each is CD20: a verdict and a refund on one day, in two steps, with another claim open and a part posted later. All 13 are for the cardholder.
+I read all 13 record by record, and the three of the second row. Each is CD20: a verdict and a refund on one day, in two steps, with another claim open and a part posted later. All 13 are for the cardholder, and so are the 11 of the last row, which I have not read one by one. On an account that bears interest (`dense.py … charged`, seeds 135000–135799, 3,200 runs) it is 2, of the same kind by sign and size.
 
 **Found by the fresh seeds on the way.** Seed 81636, one claim, was wrong by 100,000 *against the cardholder*: a claim made later on the day of a refund was taken to have been there before it. The stamps are in both slots, so `PAYOUT-151` goes by them. CD22 is the case. The fresh rows above were drawn after that correction.
 
@@ -65,7 +65,14 @@ Each has its cure in the text, and none is cheap: the first needs a field of fou
 
 **Both models, equal tables after every step, seeds nobody had used:**
 
-@AB@
+| Script | Version: runs (first seed) | Differ |
+|---|---|---|
+| `joined_payouts.py`: payouts, take-backs, disputes, returns, with the invariants of money | 14: 1,000 (400000); 15: 1,500 (401000) and 1,000 (410000); 17: 600 (403000); 20: 500 (404000); 21: 600 (405000) | 0 of 5,200 |
+| `feeab.py`: disputes and returns in every run, late fee 3,000 | 15: 1,000 (210000) and 1,000 (214000) | 0 of 2,000 |
+| `again.py`: drawn so that a fee is charged again, which the other two never reach | 15: 1,500 (300000) and 1,500 (310000); 17: 500 (302000); 21: 500 (303000) and 700 (312000) | 0 of 4,700 |
+| `dense.py` | 14: 12,000 (130000); 15: 3,200 (135000) | 0 of 15,200 |
+
+Before the last corrections to the models the same scripts ran on other fresh seeds: 1,500 from 40000, 3,900 from 100000, 3,000 from 210000, 12,000 and 2,000 from 80000, 12,000 and 2,000 from 110000. They brought the first two of the disagreements below.
 
 **Disagreements, all of them:**
 
@@ -73,11 +80,19 @@ Each has its cure in the text, and none is cheap: the first needs a field of fou
 |---|---|---|---|
 | `joined_payouts.py` 40075, version 15 | 50 cents of interest at a verdict | Old error of **model A**: on a day before a missed due day on which a refund stood that was taken back, it bounded the credit by the whole purchase and not by what the statement had of it | `DISP-163`; new example CD21 |
 | `feeab.py` 210325, version 15, fee 3,000 | 3 cents in a free cycle | Old error of **model B**: a refund that was taken back bounded days after it had gone | `PAYOUT-138`. No example; it needs a claim that names the wrong statement |
+| `joined_payouts.py` 405207, version 21 | Both models agree; the check of V2 fails by 2,000 cents | Error of the **text** and the check: a fee charged again stands on no statement and on no `late_fee`, so V2, V3, V4 and VC9 called a right table wrong. Older than this commit: `6a00c67e` fails on the same seed | `PAY-086`, `-087`, `-088`, `PAYOUT-089` name it; `again.py` now checks the invariants too |
 | CD19, before any run | 60,000 | My first model B gave a `debit` only where a dispute had credited, not where something stays | `PAYOUT-144` |
 
 **Returned payments against the same account without them** (`joined_payouts.py without`, model A):
 
-@WO@
+| Seeds | Fee | Runs | No limit explains it | `PAY-219` gives another sum | PB19, PB20 | Another answer, *not judged* | Other late fees, *not judged* |
+|---|---|---|---|---|---|---|---|
+| 200000–202999 | 0 | 3,000 | 0 | 5 | 2 | 10 | |
+| 220000–222999 | 0 | 3,000 | 0 | 4 | 3 | 17 | |
+| 230000–232999, drawn after the last change | 0 | 3,000 | 0 | 5 | 0 | 13 | |
+| 233000–233999 | 3,000 | 1,000 | 0 | 2 | 0 | 3 | 74 |
+
+Of the first 9,000, 3,430 have no return. Seeds 1000–3999, the reader's, had 8 wrong at `6a00c67e`, as he says, and 0 now (run with the models as they were before the correction of model B, which this check does not use).
 
 - *Judged by nobody:* runs in which a take-back or a claim has another answer, and with a fee those whose late fees differ. They are counted above. The fee kind is compared between the models only (`again.py`, `feeab.py`).
 - 222546 was the only run of these that no named limit explained. It gave PB20.
@@ -96,7 +111,7 @@ Each is for review. "Other" is the reading not taken.
 | A claim on the day of a refund | By the stamps | By the day alone | CD22: 100,000 credited, or 0 |
 | A fee charged again on a statement cut before | Named, not cured | Owed only from the return on | 12,292 paid: 70 cents, or 0. 210,500 or 215,000 cent-days |
 | Claims judged by another day (PB19, PB20) | Named, not cured: outside call 42 | A mark on the dispute; the test judged once more | 80 and 560 cents |
-| `stays` is `i32` and not `u32`; `PAYOUT-151`, `-152` lie beyond the block that ended at 150 | as said | | `ALLOCATION.md`, `ID-PLAN.md` and `id-plan.json` have it (block now to 160). Not committed. No branch used these numbers |
+| `stays` is `i32` and not `u32`; `PAYOUT-151`, `-152` lie beyond the block that ended at 150 | as said | | `ALLOCATION.md`, `ID-PLAN.md` and `id-plan.json` have it (block now to 160). No branch used these numbers |
 
 Also changed, since the lines would have been false: `PAYOUT-005` and CX4 (version 14 writes `posted_then` where 13 writes nothing), `PAYOUT-046`, V13 in `credit-balance-design.md` §10, and the ranges of examples in `PROOF-1511` and `PROOF-2296`. `vectors.json` of `credit-balance/`: same records, and only bytes 32 to 35 of REFUND slots differ, in 49 of 123 vectors.
 
@@ -104,16 +119,36 @@ Also changed, since the lines would have been false: `PAYOUT-005` and CX4 (versi
 
 Read whole. No fault found. `PROOF-186` has the words it had at `442f1bf1`, before step 16. `OFFER-020`, `OPS-335`, `TICK-181`, `-182`, `-201` and `-202` are the lines of version 16 that end there, as the tables now say.
 
-The Rust document run that `STATE.md` says was not made: @RUST@
+The Rust document run that `STATE.md` says was not made: made on this machine under the machine lock, 19:00:19 to 19:01:46, at `6a00c67e` with a clean tree: `proof-core` 234 passed, `proof-errors` 74 passed and 2 ignored (the scales release and long), exit 0. The clock log shows no step back. Output: `~/projects/nanocrick-line/target/line-head-6a00c67e.txt`.
 
 ## 7. Checks at the commit
 
-@CHECKS@
+The long runs ran on a clone of the change as it stood before the last three corrections, which changed no model: the invariants V2 to V4 and VC9, example CD23, and two planted images with their check. What those touch ran again on the commit; the message alone was reworded after that (same tree).
+
+| Check | Result |
+|---|---|
+| `joined_rows.py`: every example of the page on the models | 98 examples, 0 values differ |
+| `joined_check.py` cases, examples, compare, raised, beside, kills and the rest | exit 0 |
+| `joined_vectors.py check` | 0 wrong in every folder. 14 vectors of `second-rate/` and 25 of `openings/` were written again: same records, only `posted_then` differs |
+| `credit_check.py` examples, compare, vectors, planted, raised, dropped, misreadings, payer; `credit_prose.py` | exit 0, 77 of 77 examples on both models, 123 vectors with 0 differences, 19 planted images each reported as its row says |
+| Checks of `payments/`, `disputes/`, `openings/`, `second-rate/` and the document checks of each version | exit 0. `pay_prose.py` raises 277 numbers and does not notice 5; they were known before |
+| `old_lines_v18.py` | faults: 0 |
+| Lines | 6,221, two new, `PAYOUT-150` gone, 23 reworded, none of them `[x]`, no marker changed, no network named |
+| Misreadings planted in the models (138 in A, 25 in B) | All but three are noticed, each by an example or a stream. *A verdict knows no later refund* was noticed by nothing until CD23. The three that are not are of version 16 (`OFFER-122`, `OFFER-124`, *Words*), as `16.md` says |
+| Rust: `proof-core`, `proof-errors` at the commit | 234 and 74 passed, 2 ignored, exit 0, clean tree, 19:51:55 to 19:53:16, under the machine lock. They read the documents; they do not run the new rules |
+
+The clock log showed no step back during the runs; load 2 to 19.
 
 ## 8. Not verified
 
-@NOT@
+- **No Rust program follows these lines.** An engine or oracle that implements version 14 or 15 writes other values in REFUND `32..40` and for the accounts above. I have not looked for such code on other branches.
+- No payments specialist has seen a ruling or a figure. I did not check the rulings against the rule documents; call 42 rests on its own reading of them.
+- The 11 wrong `dense.py` runs at the commit and the 2 with interest are judged by sign and size, not read.
+- Runs *not judged* (section 4) are compared between the models only.
+- The price of the other reading in the first row of section 5 is not measured.
+- The seeds that found an error are no longer fresh; the runs after the last change to a model are those in section 4.
+- `gym/card-year/BREAKS.md` has no entry for the errors found here: like the earlier steps, I record findings in Python models on their step's page, with the seed. If the coordinator wants them there, they are in the table of section 4.
 
 ## 9. Scripts
 
-Beside this page. `JOINED=<clone>/gym/card-year/third-model/joined python3 NAME`; each says at its top what it takes. `dense.py` (section 2), `feeab.py`, `again.py` (4), `wo.py`, `two.py`, `pair.py`, `show8.py` (one seed, record by record), `f1c.py`, `f1d.py` (the recharged fee), `revector.py`. `text.py DIR` and `examples.py DIR` made the document part of the commit from `6a00c67e`, in this order.
+Beside this page. `JOINED=<clone>/gym/card-year/third-model/joined python3 NAME`; each says at its top what it takes. `dense.py` (section 2), `feeab.py`, `again.py` (4), `wo.py`, `two.py`, `pair.py`, `show8.py`, `v2.py` (one seed, record by record), `checks.txt` (the check lists as run), `f1c.py`, `f1d.py` (the recharged fee), `revector.py`. `text.py DIR` and `examples.py DIR` made the document part of the commit from `6a00c67e`, in this order.

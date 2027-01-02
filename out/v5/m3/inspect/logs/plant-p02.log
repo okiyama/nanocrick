@@ -1,0 +1,3 @@
+   Compiling nc-gym-card v0.1.0 (/home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/plants/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.36s
+  Executable unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)

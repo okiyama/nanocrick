@@ -1,0 +1,50 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/proof-evidence.rs (target/debug/deps/proof_evidence-941e60e3e50cf959)
+
+running 1 test
+test mutants::the_mutants_of_rules_version_5_are_killed has been running for over 60 seconds
+M-LIMIT-BELOW-WINDOW killed
+M-LIMIT-BEYOND-LOG killed
+M-LIMIT-TAKEN-ENTRY killed
+M-LIMIT-NOT-OPEN killed
+M-LIMIT-WRONG-ISSUER killed
+M-LIMIT-AMOUNT killed
+M-LIMIT-NEXT-STAYS killed
+M-LIMIT-NEXT-IS-NUMBER killed
+M-LIMIT-OVERTAKEN-COUNTED killed
+M-LIMIT-OVERTAKEN-FREE killed
+M-LIMIT-OVERTAKEN-USES-ONE killed
+M-LIMIT-LEFT-OUT-COUNTED killed
+M-LIMIT-ONE-MORE killed
+M-LIMIT-CLOSE-CLEARS-NEXT killed
+M-LIMIT-CLOSE-CLEARS-LIMIT killed
+M-LIMIT-NEVER-RESET killed
+M-LIMIT-FIRST-OF-MONTH killed
+M-LIMIT-EVERY-DAY killed
+M-LIMIT-EVERY-ACCOUNT killed
+M-LIMIT-SET-AGAIN killed
+M-LIMIT-SET-AGAIN-CLEARS-COUNT killed
+M-LIMIT-SET-NEEDS-OPEN killed
+M-LIMIT-SET-AGAIN-REJECTED killed
+M-LIMIT-COUNTS-THE-WINDOW killed
+M-LIMIT-NEXT-FROM-WINDOW killed
+M-LIMIT-BEFORE-ROUTE killed
+M-LIMIT-BEFORE-OPEN killed
+M-LIMIT-AFTER-FUNDS killed
+M-LIMIT-REFUSED-NOT-LOGGED killed
+M-LIMIT-REFUSED-KEEPS-WINDOW killed
+M-LIMIT-REFUSED-AS-FUNDS killed
+M-LIMIT-SIXTEEN-BITS killed
+M-LIMIT-ZERO killed
+M-LIMIT-PAYLOAD killed
+M-LIMIT-KIND-AT-VERSION-4 killed
+M-LIMIT-MEMORY killed
+M-LIMIT-LEDGER-TOO killed
+M-LIMIT-ISSUER-AT-VERSION-4 killed
+M-LIMIT-CHAIN-OF-THE-MANIFEST killed
+M-LIMIT-MEMORY silence over the blind spot shown
+
+test mutants::the_mutants_of_rules_version_5_are_killed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 128 filtered out; finished in 2387.30s
+

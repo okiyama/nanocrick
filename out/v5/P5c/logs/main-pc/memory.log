@@ -1,0 +1,77 @@
+
+running 1 test
+test a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle ... FAILED
+
+failures:
+
+---- a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle stdout ----
+
+thread 'a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle' (1533409) panicked at gym/card-year/tests/proof-kill.rs:221:5:
+suite kills, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  fault commit: 1 planned, 1 landed
+  fault never started: 1 planned, 0 landed
+  fault tick: 2 planned, 2 landed
+  assertion digest equals the reference: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion epochs equal the reference: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion finishing life passed: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion first epoch after the survivor: evaluated in 2 cases, no floor for a single case, failed in 0
+  assertion kill landed: evaluated in 3 cases, no floor for a single case, failed in 0
+  assertion killed run equals the oracle: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion reference equals the oracle: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion resumed at the survivor's offset: evaluated in 2 cases, no floor for a single case, failed in 0
+  assertion survivor as predicted: evaluated in 3 cases, no floor for a single case, failed in 0
+  assertion survivor's header equals the reference: evaluated in 3 cases, no floor for a single case, failed in 1
+  assertion survivor's ingress offset: evaluated in 3 cases, no floor for a single case, failed in 0
+  assertion the aimed kill landed before the next record: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion the killed run ends with the limit, the count and the next number of Y1: evaluated in 0 cases, no floor for a single case, failed in 0
+  lives that resumed above the first record: 2
+  lives that started at record 0: 1
+  commit drawn 0, landed 1
+  restore drawn 0, landed 0
+  source drawn 0, landed 0
+  egress drawn 0, landed 0
+  dlq drawn 0, landed 0
+  tick drawn 0, landed 2
+  a kill landed as commit: 1
+  a kill landed as restore: 0
+  a kill landed as source: 0
+  a kill landed as egress: 0
+  a kill landed as dlq: 0
+  a kill landed as tick: 2
+  a kill landed inside a creation commit: 0
+  a kill landed inside a replacement commit: 0
+  a kill landed inside a cached commit: 0
+  a commit kill landed as after: 1
+  a restore kill landed as after: 0
+  a life was killed with survivor 0: 0
+  a dlq kill landed above a committed DLQ offset of 0: 0
+  rules version 5: commit drawn 0, landed 1
+  rules version 5: restore drawn 0, landed 0
+  rules version 5: source drawn 0, landed 0
+  rules version 5: egress drawn 0, landed 0
+  rules version 5: dlq drawn 0, landed 0
+  rules version 5: tick drawn 0, landed 2
+  rules version 5: a kill landed as commit: 1
+  rules version 5: a kill landed as restore: 0
+  rules version 5: a kill landed as source: 0
+  rules version 5: a kill landed as egress: 0
+  rules version 5: a kill landed as dlq: 0
+  rules version 5: a kill landed as tick: 2
+  rules version 5: a kill landed inside a creation commit: 0
+  rules version 5: a kill landed inside a replacement commit: 0
+  rules version 5: a kill landed inside a cached commit: 0
+  rules version 5: a commit kill landed as after: 1
+  rules version 5: a restore kill landed as after: 0
+  rules version 5: a life was killed with survivor 0: 0
+  rules version 5: a dlq kill landed above a committed DLQ offset of 0: 0
+  FAILED Y1-aimed: life 2, survivor's header equals the reference: the header of epoch 41 must have the reference's sink offsets and root Some((05, 00, [7c, aa, c1, 28, 83, e8, 6d, cf, ed, 54, 92, fa, 9b, e3, 0c, c3, cf, 53, b3, f8, ca, d0, a0, f0, 22, 6b, 8d, 8e, 2a, 9f, 27, 5e])), found (06, 00, [d6, 6f, 5f, 65, bd, c8, 71, a3, cc, e2, fa, 55, 8a, ef, ba, e4, f1, a3, 3d, 21, fa, 60, 25, 87, a5, 8e, 75, 4c, 78, ff, fb, 42]); again with `card-year attack kills --scale fast --case Y1-aimed`
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.76s
+
