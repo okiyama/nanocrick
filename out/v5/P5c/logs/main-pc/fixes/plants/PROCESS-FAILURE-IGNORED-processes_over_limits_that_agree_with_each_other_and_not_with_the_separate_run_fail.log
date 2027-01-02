@@ -1,0 +1,31 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling nc-gym-card v0.1.0 (/home/julian/projects/cy-scratch/fix-suites.YsKk/c/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.84s
+     Running tests/proof-matrix.rs (target/debug/deps/proof_matrix-20f7a08df4568505)
+
+running 1 test
+test limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail ... FAILED
+
+failures:
+
+---- limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail stdout ----
+
+thread 'limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail' (2711314) panicked at gym/card-year/tests/proof-matrix/limits.rs:225:9:
+assertion `left == right` failed: suite matrix, scale fast: passed
+  cases: 1 passed, 0 failed
+  assertion epochs-equal: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion processes-equal: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion topology-witnessed: evaluated in 1 cases, no floor for a single case, failed in 0
+
+  left: (1, 0)
+ right: (0, 1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 128 filtered out; finished in 24.04s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`

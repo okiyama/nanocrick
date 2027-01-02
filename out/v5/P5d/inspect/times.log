@@ -1,0 +1,49 @@
+head 78a4db834e8e2d6f1396af6ab14601bb7d6a2d86, status lines 0, binary /home/julian/projects/cy-scratch/insp-change.yEgI/repo/target/debug/deps/proof_change-20faeacc6a80a677
+clock before: 2027-01-01T22:19:57 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 24.09
+uptime before 19832.99
+
+running 29 tests
+test comparison::z_has_each_case_at_the_epochs_that_the_example_names ... ok <0.045s>
+test a_raw_life_has_no_record ... ok <0.057s>
+test a_kill_run_takes_no_unchecked_change ... ok <0.074s>
+test comparison::the_runs_over_y1_and_z_are_those_of_the_table_at_every_scale ... ok <0.156s>
+test a_life_whose_record_cannot_be_written_ends_with_74_and_one_without_it_writes_none ... ok <0.216s>
+test a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four ... ok <0.723s>
+test a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed ... ok <1.127s>
+test comparison::the_runs_over_limits_change_at_three_barriers_and_at_long_at_every_offered_one ... ok <1.177s>
+test a_life_writes_down_what_it_applied_where_it_began_and_what_it_read ... ok <4.219s>
+test comparison::a_planned_kill_that_does_not_land_where_it_was_planned_makes_the_comparison_failed ... ok <19.412s>
+test comparison::one_case_runs_alone_and_an_unknown_one_is_refused ... ok <20.402s>
+test a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream ... ok <31.528s>
+test comparison::every_life_is_a_process_of_the_program_with_the_same_arguments ... ok <43.846s>
+test judged::the_complete_comparison_over_z_passes ... ok <53.520s>
+test judged::who_ran_which_version_is_judged_as_y17_states ... ok <35.327s>
+test judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision ... ok <54.523s>
+test judged::a_run_that_was_not_made_is_missed ... ok <54.473s>
+test judged::a_case_whose_records_are_left_out_is_missed ... ok <56.806s>
+test judged::a_limit_rule_that_is_wrong_in_every_run_is_found_by_the_oracle ... ok <57.263s>
+test comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 has been running for over 60 seconds
+test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it has been running for over 60 seconds
+test judged::a_change_that_loses_something_of_the_old_state_fails has been running for over 60 seconds
+test judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant has been running for over 60 seconds
+test judged::a_kill_is_what_its_evidence_shows has been running for over 60 seconds
+test judged::the_throughout_run_is_judged_as_y17_states has been running for over 60 seconds
+test judged::the_two_forgeries_pass has been running for over 60 seconds
+test judged::a_kill_is_what_its_evidence_shows ... ok <67.589s>
+test judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant ... ok <67.631s>
+test run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file ... ok <56.247s>
+test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it ... ok <78.695s>
+test judged::the_throughout_run_is_judged_as_y17_states ... ok <77.763s>
+test judged::the_two_forgeries_pass ... ok <86.780s>
+test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year has been running for over 60 seconds
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year has been running for over 60 seconds
+test comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 ... ok <108.556s>
+test judged::a_change_that_loses_something_of_the_old_state_fails ... ok <126.811s>
+test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year ... ok <121.929s>
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year ... ok <114.948s>
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 158.80s
+
+exit 0
+uptime after 19991.81
+clock after: 2027-01-01T22:21:57 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 39.54

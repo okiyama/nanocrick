@@ -1,0 +1,15 @@
+plant none, binary /home/julian/projects/cy-scratch/insp-change.yEgI/repo/target/debug/deps/proof_change-20faeacc6a80a677, clock: 2027-01-01T22:34:57 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 27.57
+
+running 29 tests
+test a_kill_run_takes_no_unchecked_change ... ok
+test a_raw_life_has_no_record ... ok
+test comparison::z_has_each_case_at_the_epochs_that_the_example_names ... ok
+test comparison::the_runs_over_y1_and_z_are_those_of_the_table_at_every_scale ... ok
+test a_life_whose_record_cannot_be_written_ends_with_74_and_one_without_it_writes_none ... ok
+test a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four ... FAILED
+test comparison::the_runs_over_limits_change_at_three_barriers_and_at_long_at_every_offered_one ... ok
+test a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed ... ok
+test a_life_writes_down_what_it_applied_where_it_began_and_what_it_read ... ok
+test comparison::a_planned_kill_that_does_not_land_where_it_was_planned_makes_the_comparison_failed ... ok
+test comparison::one_case_runs_alone_and_an_unknown_one_is_refused ... ok
+test a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream ... ok

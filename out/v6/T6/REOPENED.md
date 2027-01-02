@@ -1,6 +1,6 @@
 # Lines of `cc/v6` that went back to `[ ]`
 
-430 of the 2,451 lines that `cc/v5` (`e09a6038`) has as `[x]`. They were opened in one commit of their own, `cebabd99`, so the choice can be taken back whole or by class (`markers.py`, `reopened.txt`). On `cc/v6` 2,021 lines stay `[x]` and 4,207 are open. Each opened line holds at versions 1 to 5 as it did: what is missing is the program and the evidence above 5.
+This page lists 430 lines opened at the merge and, under "Opened after the reader's page", 5 more. 430 of the 2,451 lines that `cc/v5` (`e09a6038`) has as `[x]`. They were opened in one commit of their own, `cebabd99`, so the choice can be taken back whole or by class (`markers.py`, `reopened.txt`). On `cc/v6` 2,016 lines stay `[x]` and 4,212 are open, the 5 counted. Each opened line holds at versions 1 to 5 as it did: what is missing is the program and the evidence above 5.
 
 **The rule.** A marked line goes back when its text requires something at a version that is not built: by a number (6 or above), by an end above 5 ("9 or lower", "lower than 15"), without an end ("3 or higher", "at every `R`"), or by a parameter, a record kind or a document section that only a later version has. It stays when it ends at 5 or below, or when the later version stands in it only as an exception ("unchanged but, where `R` is 13 or higher, ..."), because it then asks no more of the program than it did.
 
@@ -485,6 +485,20 @@ W6 makes the program take a manifest of version 6, and the checker follows 6 onl
 | PROOF-1278 | open-ended | 6 | no end | "N or higher" without an end; text as on version 5 |
 
 `SETTLE-`, `STMT-`, `AUTH-`, `WIRE-`, `INV-`, `LIFE-` and `LIMIT-` are of the rules leaf; `ENGINE-SETTLE-` is written out.
+
+## Opened after the reader's page
+
+Five lines, commit `b1d502ea`. They are in `reopened.txt` too, with the class `reader`; the tables above count the 430 alone.
+
+| Line | First | Up to | Why |
+|---|---|---|---|
+| RULES-AUTH-052 | 6 | no end | says "`R` >= 2" without an end |
+| RULES-AUTH-054 | 6 | no end | says "`R` >= 2" without an end |
+| ENGINE-RUN-137 | year change | see text | step 4 of `engine-design.md` §5.4 passes a successor manifest with its `first.manifest`, also in a year from 4 to 5; the program refuses `format` 2 |
+| ENGINE-RUN-222 | year change | see text | the same, over the steps 1 to 8 |
+| PROOF-573 | year change | see text | §5.3 gives `first.manifest` as a file of a run directory; `export --out` does not protect it |
+
+The two rules lines are for O6 and E6. The other three are for the year change; version 6 has nothing to prove there.
 
 ## Reworded and still `[x]`
 

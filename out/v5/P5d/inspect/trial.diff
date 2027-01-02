@@ -1,0 +1,36 @@
+diff --git a/gym/card-year/tests/proof-change/judge.rs b/gym/card-year/tests/proof-change/judge.rs
+index 02b981ac..12906a7e 100644
+--- a/gym/card-year/tests/proof-change/judge.rs
++++ b/gym/card-year/tests/proof-change/judge.rs
+@@ -35,13 +35,13 @@ pub fn complete(maker: &Maker, stream: &Stream) -> Compared {
+ }
+ 
+ /// The complete comparison over Z, made once by real processes.
+-struct World {
+-    maker: Maker,
+-    stream: Stream,
+-    whole: Comparison,
++pub struct World {
++    pub maker: Maker,
++    pub stream: Stream,
++    pub whole: Comparison,
+ }
+ 
+-fn world() -> &'static World {
++pub fn world() -> &'static World {
+     static WORLD: OnceLock<World> = OnceLock::new();
+     WORLD.get_or_init(|| {
+         let d = scratch("y17");
+diff --git a/gym/card-year/tests/proof-change/year.rs b/gym/card-year/tests/proof-change/year.rs
+index 82bd77be..a5aeb18d 100644
+--- a/gym/card-year/tests/proof-change/year.rs
++++ b/gym/card-year/tests/proof-change/year.rs
+@@ -43,7 +43,7 @@ const WITHOUT: &[(At, What)] = limited![];
+ 
+ fn beside_z(d: &Path, records: &'static [(At, What)]) -> Comparison {
+     let maker = maker(d);
+-    let z: Compared = complete(&maker, &made(d, "Z", &example("Y16")));
++    let z: Compared = super::judged::world().whole.streams[0].clone();
+     Comparison { streams: vec![z, complete(&maker, &made(d, "year", &year(records)))] }
+ }
+ 

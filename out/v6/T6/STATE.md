@@ -1,18 +1,27 @@
 # T6: state
 
-**Branch** `cc/v6` in `/home/julian/projects/nanocrick-v6`, head `2af7f04b`, not pushed. Three commits on `e09a6038`: `8a3ec1bd` (merge of `cc/line` at `6a00c67e`) and `cebabd99` (430 markers back to `[ ]`), `2af7f04b` (one literal of a test).
+**Branch** `cc/v6` in `/home/julian/projects/nanocrick-v6`, head `a3964d8f`, not pushed. Five commits on `e09a6038`: `8a3ec1bd` (merge of `cc/line` at `6a00c67e`) and `cebabd99` (430 markers back to `[ ]`), `2af7f04b` (one literal of a test), `b1d502ea` (five more markers) and `a3964d8f` (counts and sentences after the reader's page).
 
-**Lines.** 6,228: 2,021 `[x]`, 4,207 open (`COUNTS.md`). None lost, none twice. Blocked: none.
+**Lines.** 6,228: 2,016 `[x]`, 4,212 open (`COUNTS.md`). None lost, none twice. Blocked: none.
 
 **Commands**
 
 | What | Command | Result |
 |---|---|---|
-| ids, markers, texts | `python3 -B specs_merge.py check ~/projects/nanocrick-v6` | 0 bad |
-| the line's cross-check | `python3 -B joined_check.py ~/projects/nanocrick-v6 --landed 1 ... 18 20 21 --read` | only the 8 ids of version 5 outside its blocks |
-| document checks of `third-model` | `bash pychecks.sh ~/projects/nanocrick-v6 <empty folder>` | 24 of 24, at `cebabd99` |
+| ids, markers, texts | `python3 -B specs_merge.py check ~/projects/nanocrick-v6` | 0 bad, 435 reopened, at `a3964d8f` |
+| the line's cross-check | `python3 -B joined_check.py ~/projects/nanocrick-v6 --landed 1,...,18,20,21 --read` | only the 8 ids of version 5 outside its blocks |
+| document checks of `third-model` | `bash pychecks.sh ~/projects/nanocrick-v6 <empty folder>` | 24 of 24, at `cebabd99` and at `a3964d8f` |
 | Rust tests that read design pages | `~/projects/slot.sh bash named.sh`, log `target/named.log` | first run at `cebabd99`: 174 passed, 1 failed (X2). After the third commit's change the failing group passes whole, 137 (`target/named2.log`) |
 | `proof-evidence`, whole | `flock ~/projects/turnstile.lock flock ~/projects/machine.lock cargo test -p nc-gym-card --test proof-evidence`, log `target/evidence.log` | 120 passed, 0 failed, 5 ignored (at `cebabd99`) |
+| `proof-core`, `proof-errors`, `proof-evidence` at `a3964d8f` | the same exclusive form, log `target/r-three.log` | 300, 74 and 120 passed, 0 failed (2 and 5 ignored) |
+
+**The reader** (`READER.md`, read at `2af7f04b`): no line lost or altered; build may begin after corrections. What was done:
+
+- Opened: `RULES-AUTH-052`, `-054` (no end), `ENGINE-RUN-137`, `-222`, `PROOF-573` (year change from 4 to 5). Left `[x]`, to be proved again with the year change: `WORLD-108`, `-131`, `-335`, `PROOF-994`, `-1252`.
+- Allocation cases: 108 in 27 streams, 48 below version 5 (`proof-design.md` §11.4, §13.1, §13.2; prose of `proof-specs.md`; `standin_docs.py` line 464). `openings` is now named in §11.4; the stream table still has no row for it nor for the seven below.
+- `proof-design.md` §8: `run_constants` refuses an unknown version. §12.2: P1 to P5 over `slice` or `year`, P6 over `standin`.
+- `wire-edge-mapping.md` §1, §4.3, §9, §9.1 and `rules-design.md` §3.2 are bounded to versions 1 to 5. The tables of version 6 are not written.
+- Not done here: the README's "four digests" (closing of version 5); the source of the advice (`wire-edge-mapping.md` §10 against `rules-design.md` §3.2), gap 7 of `regulation-z-gaps.md`, acquirers in area 10, the case ids that collide (the line's owner); `PROOF-642` with two measured streams (S6); the work lists of `P6.md`.
 
 **Decisions**
 

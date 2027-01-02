@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-matrix.rs (target/debug/deps/proof_matrix-20f7a08df4568505)
+
+running 1 test
+test limits::two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 128 filtered out; finished in 34.64s
+

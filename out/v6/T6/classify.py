@@ -43,12 +43,20 @@ def to(i):
     v=[n for n in v if 5<n<22]
     if (HI.search(x) or 'every `R`' in x) and not v: return 'no end'
     return str(max(v)) if v else 'see text'
+# opened after the fresh reader's page, by hand; no pattern above finds them
+READER=''.join(f'{i}\t{c}\t{v}\t{e}\t{w}\n' for i,c,v,e,w in [
+ ('RULES-AUTH-052','reader',6,'no end','says "`R` >= 2" without an end'),
+ ('RULES-AUTH-054','reader',6,'no end','says "`R` >= 2" without an end'),
+ ('ENGINE-RUN-137','reader','year change','see text','step 4 of the start checks passes a successor manifest with its `first.manifest`; the program refuses `format` 2'),
+ ('ENGINE-RUN-222','reader','year change','see text','as ENGINE-RUN-137, over the steps 1 to 8'),
+ ('PROOF-573','reader','year change','see text','the files of a run directory now include `first.manifest`, which `export --out` does not protect')])
 if __name__=='__main__':
     fam=lambda i:re.match(r'(.*)-\d+$',i[len(P):])[1]
     key=lambda i:(['RULES-LIFE','RULES-LIMIT','RULES-WIRE','RULES-AUTH','RULES-SETTLE','RULES-STMT','RULES-INV','ENGINE-OPS','ENGINE-TICK','ENGINE-SETTLE','ENGINE-RUN','WORLD','PROOF'].index(fam(i)),int(i.rsplit('-',1)[1]))
     cls=lambda i:'edge' if i in EDGE else 'open-ended' if i in re2 else 'reworded'
     al=sorted(re1|re2,key=key)
     open('reopened.txt','w').write(''.join(f'{i[len(P):]}\t{cls(i)}\t{FROM.get(i,6)}\t{to(i)}\t{WHY.get(i,"")}\n' for i in al))
+    open('reopened.txt','a').write(READER)   # the counts printed below are of the 430 alone
     print(len(al),collections.Counter(map(cls,al)),collections.Counter(str(FROM.get(i,6)) for i in al),collections.Counter(to(i) for i in al))
     print(collections.Counter(fam(i) for i in al)); print('kept low',len(LOW&marked),'exc',len(EXC&marked),'rew marked',len(rew&marked))
     for i in al:

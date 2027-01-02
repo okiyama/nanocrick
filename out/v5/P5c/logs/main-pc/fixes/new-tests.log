@@ -40,3 +40,10 @@ failures:
     limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail
 test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 115 filtered out; finished in 207.68s
 error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/alloc.rs (target/debug/deps/alloc-dfa0b375cfb9d6ff)
+running 1 test
+test each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 51.09s

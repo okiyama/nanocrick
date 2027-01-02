@@ -1,0 +1,8 @@
+join of e09a6038, f316ee4d, 78a4db83; tree 9d9ae3c5fb28d2dd1c2d8e40a8b1a5404524f534; clock: 2027-01-01T22:26:57 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 24.40
+== lib: scale, suite, mutants, attack_cmd (shared slot)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 957 filtered out; finished in 0.00s
+== proof-evidence (machine alone)
+test result: ok. 123 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 8.03s
+== proof-core (machine alone)
+test result: ok. 300 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.44s
+== proof-change (shared slot)

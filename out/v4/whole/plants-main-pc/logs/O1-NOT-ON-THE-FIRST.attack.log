@@ -1,0 +1,209 @@
+suite oracle, scale fast: FAILED
+  cases: 130 passed, 5 failed
+  assertion 17 streams of overtaken payments ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 28 fee streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion 33 expiry streams ran through the pipeline and through the oracle: evaluated in 1 cases, floor 1, failed in 0
+  assertion a rejected payment ends in the dead letters and changes no slot: evaluated in 15 cases, floor 15, failed in 0
+  assertion a run stopped among the overtaken payments goes on as the uninterrupted one: evaluated in 17 cases, floor 17, failed in 0
+  assertion a run stopped at the epoch of the due test ends as the uninterrupted one: evaluated in 22 cases, floor 22, failed in 0
+  assertion a run stopped before the expiry goes on as the uninterrupted one: evaluated in 33 cases, floor 33, failed in 0
+  assertion a stream in which nothing expires runs alike under the rules versions 3 and 4: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream with nothing to charge runs alike under the rules versions 2 and 3: evaluated in 2 cases, floor 2, failed in 0
+  assertion a stream without payments runs alike under the rules versions 1 and 2: evaluated in 2 cases, floor 2, failed in 0
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 135 cases, floor 135, failed in 5
+  assertion the accounts of the calendar are charged exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the accounts of the calendar are marked past due exactly for the due days they miss: evaluated in 1 cases, floor 1, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the invariant checker reports no violation at any barrier of an expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the oracle gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the oracle gives the values stated for the expiry case: evaluated in 33 cases, floor 33, failed in 3
+  assertion the oracle gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the oracle gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the pipeline gives the values stated for the case of overtaken payments: evaluated in 17 cases, floor 17, failed in 0
+  assertion the pipeline gives the values stated for the expiry case: evaluated in 33 cases, floor 33, failed in 0
+  assertion the pipeline gives the values stated for the fee case: evaluated in 28 cases, floor 28, failed in 0
+  assertion the pipeline gives the values stated for the payment case: evaluated in 22 cases, floor 22, failed in 0
+  assertion the report prints the lines written out for the fee case: evaluated in 3 cases, floor 3, failed in 0
+  assertion the report prints the year-to-date totals of late fees stated for the fee case: evaluated in 7 cases, floor 7, failed in 0
+  assertion the savepoint between the payments of T8 holds the sum and the owed number: evaluated in 1 cases, floor 1, failed in 0
+  assertion the side of the TICK a payment stands on changes nothing but the mark: evaluated in 1 cases, floor 1, failed in 0
+  short: 9 epochs compared
+  hostile-short: 8 epochs compared
+  golden: 32 epochs compared
+  hostile: 30 epochs compared
+  dense: 4 epochs compared
+  payments: 67 epochs compared
+  hostile-payments: 65 epochs compared
+  fees: 366 epochs compared
+  hostile-fees: 364 epochs compared
+  expiry: 32 epochs compared
+  epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+epoch 32 (record 3193), slot 13, AUTH, account 12
+field      open_to_buy   bytes 8..16
+engine     12124
+oracle     148
+slots differing at this epoch: 6   (13, 23, 37, 47, 3247, 5784)
+records addressed to slot 13:
+  2989  AUTH_DECIDE 262 cents, slot 13, account slot 13, approval slot 3252, merchant 436, category 4111, issuer 1, message 1659 at 1832787858653000000 ns, status 0x01
+  3036  AUTH_DECIDE 3381 cents, slot 13, account slot 13, approval slot 3253, merchant 333, category 5541, issuer 1, message 1682 at 1832846197515000000 ns, status 0x01
+  3055  AUTH_DECIDE 2999 cents, slot 13, account slot 13, approval slot 3254, merchant 112, category 5541, issuer 1, message 1691 at 1832855912354000000 ns, status 0x01
+  3057  AUTH_DECIDE 1984 cents, slot 13, account slot 13, approval slot 3255, merchant 191, category 5411, issuer 1, message 1692 at 1832857992449000000 ns, status 0x01
+  3076  AUTH_DECIDE 21251 cents, slot 13, account slot 13, approval slot 3256, merchant 464, category 5999, issuer 1, message 1702 at 1832868424348000000 ns, status 0x01
+  3078  AUTH_DECIDE 1914 cents, slot 13, account slot 13, approval slot 3257, merchant 165, category 4899, issuer 1, message 1703 at 1832870182178000000 ns, status 0x01
+  3085  AUTH_DECIDE 13856 cents, slot 13, account slot 13, approval slot 3258, merchant 393, category 5411, issuer 1, message 1707 at 1832874292339000000 ns, status 0x01
+  3094  AUTH_DECIDE 682 cents, slot 13, account slot 13, approval slot 3259, merchant 448, category 4111, issuer 1, message 1712 at 1832882693259000000 ns, status 0x01
+last effective TICK before the barrier: record 3192
+
+  hostile-expiry: 32 epochs compared
+  epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32)
+epoch 32 (record 3196), slot 9, AUTH, account 8
+field      open_to_buy   bytes 8..16
+engine     11282
+oracle     8323
+slots differing at this epoch: 9   (9, 13, 22, 33, 37, 46, 2218, 3247, 5533)
+records addressed to slot 9:
+  2869  AUTH_DECIDE 2959 cents, slot 9, account slot 9, approval slot 2218, merchant 442, category 5411, issuer 1, message 1593 at 1832692696888000000 ns, status 0x01
+  2954  AUTH_DECIDE 4212 cents, slot 9, account slot 9, approval slot 2219, merchant 372, category 5999, issuer 1, message 1636 at 1832762584548000000 ns, status 0x01
+  2978  AUTH_DECIDE 4793 cents, slot 9, account slot 9, approval slot 2220, merchant 491, category 5411, issuer 1, message 1652 at 1832778893329000000 ns, status 0x01
+  2984  AUTH_DECIDE 10771 cents, slot 9, account slot 9, approval slot 2221, merchant 305, category 5812, issuer 1, message 1655 at 1832783267001000000 ns, status 0x01
+  3022  AUTH_DECIDE 4806 cents, slot 9, account slot 9, approval slot 2222, merchant 370, category 5411, issuer 1, message 1673 at 1832834033413000000 ns, status 0x01
+  3046  AUTH_DECIDE 7581 cents, slot 9, account slot 9, approval slot 2223, merchant 484, category 5411, issuer 1, message 1685 at 1832847235315000000 ns, status 0x01
+  3109  AUTH_DECIDE 11192 cents, slot 9, account slot 9, approval slot 2224, merchant 197, category 5999, issuer 1, message 1716 at 1832918717804000000 ns, status 0x01
+  3181  AUTH_DECIDE 420 cents, slot 9, account slot 9, approval slot 2225, merchant 252, category 4111, issuer 1, message 1751 at 1832965855387000000 ns, status 0x01
+last effective TICK before the barrier: record 3195
+
+  P0: 61 epochs compared
+  P1: 61 epochs compared
+  P2: 61 epochs compared
+  P3: 61 epochs compared
+  P4: 61 epochs compared
+  P5: 61 epochs compared
+  P6: 61 epochs compared
+  P7: 61 epochs compared
+  P8: 61 epochs compared
+  P9: 61 epochs compared
+  P10: 61 epochs compared
+  P11: 61 epochs compared
+  P12: 61 epochs compared
+  P13: 61 epochs compared
+  P14: 61 epochs compared
+  P15: 61 epochs compared
+  P16: 61 epochs compared
+  P17: 61 epochs compared
+  P18: 61 epochs compared
+  P19: 61 epochs compared
+  P20: 61 epochs compared
+  P21: 61 epochs compared
+  P1-number-65535: 61 epochs compared
+  P1-account-slot-2: 61 epochs compared
+  P1-domain-1: 61 epochs compared
+  P1-statement-slot: 61 epochs compared
+  P1-auth-slot: 61 epochs compared
+  P1-byte-70: 61 epochs compared
+  P1-byte-127: 61 epochs compared
+  P1-amount-0: 61 epochs compared
+  P1-amount-minus-1: 61 epochs compared
+  P1-amount-100000000: 61 epochs compared
+  P1-secondary-1: 61 epochs compared
+  P1-before-the-opening-day: 61 epochs compared
+  P1-at-the-end: 61 epochs compared
+  P1-without-crc: 61 epochs compared
+  P1-at-version-1: 61 epochs compared
+  calendar: 123 epochs compared
+  golden-versions: 2 x 32 epochs compared
+  P0-versions: 2 x 61 epochs compared
+  P1-and-P2: 2 x 61 epochs compared
+  F0: 92 epochs compared
+  F2: 275 epochs compared
+  F3: 275 epochs compared
+  F4: 61 epochs compared
+  F5: 61 epochs compared
+  F6: 61 epochs compared
+  F7: 61 epochs compared
+  F7-without-payment: 61 epochs compared
+  F8: 61 epochs compared
+  F9: 61 epochs compared
+  F9-at-midnight: 61 epochs compared
+  F10-2027: 60 epochs compared
+  F10-2028: 61 epochs compared
+  F11: 124 epochs compared
+  F12: 53 epochs compared
+  F13: 53 epochs compared
+  F14: 61 epochs compared
+  F15: 61 epochs compared
+  F16: 61 epochs compared
+  F17: 25 epochs compared
+  F18: 23 epochs compared
+  F19: 124 epochs compared
+  F20: 275 epochs compared
+  F21: 124 epochs compared
+  F22: 61 epochs compared
+  F22-without-fees: 61 epochs compared
+  wide-minimum: 61 epochs compared
+  wide-amount: 61 epochs compared
+  calendar-fees: 123 epochs compared
+  F8-versions-2-3: 2 x 61 epochs compared
+  P0-versions-2-3: 2 x 61 epochs compared
+  T1: 61 epochs compared
+  T2: 61 epochs compared
+  T3a: 61 epochs compared
+  T3b: 61 epochs compared
+  T4: 61 epochs compared
+  T5: 61 epochs compared
+  T6a: 61 epochs compared
+  T6b: 61 epochs compared
+  T7: 61 epochs compared
+  T8: 61 epochs compared
+  T9a: 61 epochs compared
+  T9b: 61 epochs compared
+  T10: 61 epochs compared
+  T11: 61 epochs compared
+  T12: 61 epochs compared
+  T13: 61 epochs compared
+  T14: 61 epochs compared
+  L1: 32 epochs compared
+  L2: 32 epochs compared
+  L3: 32 epochs compared
+  L4: 32 epochs compared
+  L5: 32 epochs compared
+  L6: 32 epochs compared
+  L7: 32 epochs compared
+  L8: 32 epochs compared
+  L9: 29 epochs compared
+  L10: 29 epochs compared
+  L11: 32 epochs compared
+  L12: 32 epochs compared
+  L13: 32 epochs compared
+  L14: 32 epochs compared
+  L15: 32 epochs compared
+  L16: 32 epochs compared
+  L17: 32 epochs compared
+  L18: 30 epochs compared
+  L19: 32 epochs compared
+  L20: 32 epochs compared
+  L21: 32 epochs compared
+  L22: 32 epochs compared
+  L23: 28 epochs compared
+  L24: 32 epochs compared
+  L25: 32 epochs compared
+  L26: 32 epochs compared
+  L27: 32 epochs compared
+  L28: 61 epochs compared
+  L29: 32 epochs compared
+  L30: 3 epochs compared
+  L31: 32 epochs compared
+  L32: 32 epochs compared
+  X1: 32 epochs compared
+  L1-versions-3-4: 2 x 32 epochs compared
+  F0-versions-3-4: 2 x 92 epochs compared
+  FAILED case expiry: epoch 32, slot 13, open_to_buy: required 148, found 12124; again: card-year attack oracle --scale fast --case expiry
+  FAILED case hostile-expiry: epoch 32, slot 9, open_to_buy: required 8323, found 11282; again: card-year attack oracle --scale fast --case hostile-expiry
+  FAILED case L18: epoch 30, slot 1, open_to_buy: required 20000, found 50000; again: card-year attack oracle --scale fast --case L18
+  FAILED case L18: oracle: L18, epoch 30, slot 1, open_to_buy: required 50000, found 20000, oracle: L18, epoch 30, slot 3, confirmed_holds: required 0, found 30000, oracle: L18, epoch 30, slot 9, hold: required 0, found 30000, oracle: L18, epoch 30, slot 9, settled_s: required 2592000, found 1936800, oracle: L18, epoch 30, slot 9, state: required 4, found 1; again: card-year attack oracle --scale fast --case L18
+  FAILED case L19: epoch 32, slot 1, open_to_buy: required 20000, found 50000; again: card-year attack oracle --scale fast --case L19
+  FAILED case L19: oracle: L19, epoch 32, slot 1, open_to_buy: required 50000, found 20000, oracle: L19, epoch 32, slot 3, confirmed_holds: required 0, found 30000, oracle: L19, epoch 32, slot 9, hold: required 0, found 30000, oracle: L19, epoch 32, slot 9, settled_s: required 2764800, found 2160000, oracle: L19, epoch 32, slot 9, state: required 4, found 1; again: card-year attack oracle --scale fast --case L19
+  FAILED case L24: epoch 32, slot 1, open_to_buy: required 20000, found 50000; again: card-year attack oracle --scale fast --case L24
+  FAILED case L24: oracle: L24, epoch 32, slot 1, open_to_buy: required 50000, found 20000, oracle: L24, epoch 32, slot 3, confirmed_holds: required 0, found 30000, oracle: L24, epoch 32, slot 7, hold: required 0, found 30000, oracle: L24, epoch 32, slot 7, settled_s: required 2764800, found 2109600, oracle: L24, epoch 32, slot 7, state: required 4, found 1; again: card-year attack oracle --scale fast --case L24
+failed: suite oracle: required to pass, found 5 failed cases

@@ -1,0 +1,39 @@
+
+running 4 tests
+test a_damaged_table_violates_the_invariant_that_speaks_of_the_damage ... ok
+test every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+test no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry ... FAILED
+test until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3 ... FAILED
+
+failures:
+
+---- every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (2936329) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:374:17:
+assertion `left == right` failed: seed 1, slot 100, step 38
+  left: Settled { state: 1, response: 1, flags: 0, hold: 15789, posted: 0, settled_s: 5072400 }
+ right: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settled_s: 5270400 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry stdout ----
+
+thread 'no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry' (2936330) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:374:17:
+assertion `left == right` failed: seed 101, slot 53, step 126
+  left: Settled { state: 1, response: 1, flags: 0, hold: 17416, posted: 0, settled_s: 15030000 }
+ right: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settled_s: 15811200 }
+
+---- until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3 stdout ----
+
+thread 'until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3' (2936331) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:374:17:
+assertion `left == right` failed: seed 201, slot 102, step 50
+  left: Settled { state: 1, response: 1, flags: 0, hold: 46631, posted: 0, settled_s: 4633200 }
+ right: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settled_s: 5288400 }
+
+
+failures:
+    every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+    no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry
+    until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+

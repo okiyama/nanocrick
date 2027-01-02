@@ -428,3 +428,8 @@ PROOF-1270	open-ended	6	no end
 PROOF-1271	open-ended	6	no end	
 PROOF-1272	open-ended	6	no end	
 PROOF-1278	open-ended	6	no end	
+RULES-AUTH-052	reader	6	no end	says "`R` >= 2" without an end
+RULES-AUTH-054	reader	6	no end	says "`R` >= 2" without an end
+ENGINE-RUN-137	reader	year change	see text	step 4 of the start checks passes a successor manifest with its `first.manifest`; the program refuses `format` 2
+ENGINE-RUN-222	reader	year change	see text	as ENGINE-RUN-137, over the steps 1 to 8
+PROOF-573	reader	year change	see text	the files of a run directory now include `first.manifest`, which `export --out` does not protect

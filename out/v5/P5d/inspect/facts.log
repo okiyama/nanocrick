@@ -1,0 +1,40 @@
+
+running 2 tests
+test inspect::n3_from_a_table_of_zero_bytes_by_the_oracle ... FACT | N3 by the oracle from zero bytes: tag bytes of the table at epoch 61 before the page's tag is put in: [91, 6b, cb, da, f8, 33, 6e, be]
+FACT | N3 by the oracle from zero bytes, epoch 61: 3ea43dc51aff43d24c47c89a57b0837865e307a7537676044892264482412d92
+FACT | N3 by the oracle from zero bytes, epoch 39: bb21d55295d41e494bd98fae86adedba0d029e045a26e2ba83bba4045e8fe7e2
+ok
+test inspect::what_the_judge_answers_to_wrong_facts ... FACT | F0 nothing changed | passed | failed {} | not met {}
+FACT | F1 the table of epoch 20 is gone from the oracle, T0 and every run that must be equal | passed | failed {} | not met {}
+FACT | F1b every table of a barrier is gone from the oracle, T0 and every run that must be equal | passed | failed {} | not met {}
+FACT | F1c the table of epoch 20 is gone from T1-20 alone | failed | failed {"SWITCH-040"} | not met {}
+FACT | F1d the table of epoch 20 is gone from T0 alone | failed | failed {"SWITCH-013", "SWITCH-040"} | not met {}
+FACT | F3 in T2-restore a second life of version 5, not the first, is the one killed in the restore of E | passed | failed {} | not met {}
+FACT | F8 the life that resumes after the kill behind epoch 54 reads one record and no more | incomplete | failed {} | not met {"SWITCH-014", "SWITCH-021"}
+FACT | F9 a life of N2 and one of N3 come from another executable | passed | failed {} | not met {}
+FACT | F9b a life of N2 has another batch size | passed | failed {} | not met {}
+FACT | F10 the throughout run says that it began with a table that is not empty | failed | failed {"SWITCH-041"} | not met {}
+FACT | F10b the throughout run says that it read one record less than the stream has | failed | failed {"SWITCH-013"} | not met {}
+FACT | F10c the throughout run applied version 4 | failed | failed {"SWITCH-013"} | not met {}
+FACT | F19 the first part of T1-20 says stopped = 20, and its last phase is the commit of 20, never closed | passed | failed {} | not met {}
+FACT | F31 after the kill in the commit of E the next restore ends at E | failed | failed {"SWITCH-041"} | not met {"SWITCH-026"}
+FACT | F32 the kill while reading came after the CHECKPOINT of E was read | incomplete | failed {} | not met {"SWITCH-026"}
+FACT | F33 T1-53 has the lives of N4: its first part stops behind the first LIMIT_SET | failed | failed {"SWITCH-028"} | not met {}
+FACT | F34 the run called T1-7 has the lives of T1-8 | incomplete | failed {} | not met {"SWITCH-025"}
+     (a request before E approved by T0: Some(11))
+FACT | F38 N3 answers not open only to a request before its E | failed | failed {"SWITCH-035"} | not met {}
+FACT | F39 N1 has the outputs of T0, byte for byte, and its own responses | passed | failed {} | not met {}
+FACT | F41a a life of T1-9 has --check-invariants | failed | failed {"SWITCH-029"} | not met {}
+FACT | F41b a life of T1-9 verifies ownership | failed | failed {"SWITCH-029"} | not met {}
+FACT | F41c a life of T1-9 has another tail | failed | failed {"SWITCH-029"} | not met {}
+FACT | F41d a life of T1-9 keeps no images | failed | failed {"SWITCH-029"} | not met {}
+FACT | F42 the oracle was asked, and there is no throughout run | incomplete | failed {} | not met {"SWITCH-044"}
+FACT | F43 a life of T1-9 ended by signal 9 that nobody planned, and its record is that of an orderly life | failed | failed {"SWITCH-046"} | not met {}
+FACT | F44 T3 changes to version 5 once only: its lives are those of T1-53 | incomplete | failed {} | not met {"SWITCH-027"}
+FACT | F45 the second part of T1-20 begins at the right table and position and says it read no record | passed | failed {} | not met {}
+FACT | F16 a comparison without a stream | incomplete | ["SWITCH-014", "SWITCH-015", "SWITCH-016", "SWITCH-019", "SWITCH-020", "SWITCH-021", "SWITCH-022", "SWITCH-023", "SWITCH-024", "SWITCH-026", "SWITCH-027", "SWITCH-051", "SWITCH-052"]
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 21.33s
+
+exit 0
