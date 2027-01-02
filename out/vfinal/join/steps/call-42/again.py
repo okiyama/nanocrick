@@ -1,7 +1,7 @@
 """Runs drawn so that a late fee which a dispute had given back is charged again at the return of a payment (the kind that joined_payouts.py does not
-reach): model A against model B, equal tables after every step.  again.py FIRST N R"""
+reach): model A against model B, equal tables after every step, and the invariants of joined_payouts.py (broken) on model A.  again.py FIRST N R"""
 from h import *
-import random, collections
+import random, collections, joined_payouts as jp
 first,N,R=map(int,sys.argv[1:4]); seen=collections.Counter(); wrong=[]
 at=lambda d,h:c.ns('1 Jan 00:00')+(d-1)*DAY+h*HOUR+600*10**9
 for seed in range(first,first+N):
@@ -25,6 +25,8 @@ for seed in range(first,first+N):
         a.push(tick(t)); b.push(tick(t))
         if bytes(a.t)!=bytes(b.t):
             bad=(seed,(t-c.ns('1 Jan 00:00'))/DAY+1,[(a.kind(h//64),h//64) for h in range(0,len(a.t),64) if a.t[h:h+64]!=b.t[h:h+64]][:4]); break
+    if not bad:
+        odd=jp.broken(a,None); bad=(seed,'end',odd) if odd else None
     ys=[y for _,y in a.places(0) if y.state==2]; seen['runs']+=1; seen['returned']+=len(ys); seen['a fee again']+=sum(y.marks>>2&1 for y in ys); seen['interest added']+=sum(y.interest_added>0 for y in ys)
     seen['dead letters']+=len(a.dlq); wrong+=[bad] if bad else []
 print('fee charged again, version %d, seeds %d to %d: %d differ'%(R,first,first+N-1,len(wrong)),wrong[:5],dict(seen))
