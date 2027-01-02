@@ -1,0 +1,3 @@
+d07ba746: built yes; 18 programs, 545 passed, 0 failed; failing programs: 
+bc5cd27c: built yes; 18 programs, 702 passed, 0 failed; failing programs: 
+done in /home/julian/projects/cy-scratch/o6c.S7gY

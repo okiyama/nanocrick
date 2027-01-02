@@ -1,0 +1,21 @@
+== world_gen
+
+running 1 test
+test standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window ... FAILED
+
+failures:
+
+---- standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window stdout ----
+advices in a later window than their clearing: 0
+
+thread 'standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window' (3167843) panicked at gym/card-year/tests/world-gen/standin.rs:353:5:
+the set does not show this: advices in a later window than their clearing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.54s
+
+== exit 101

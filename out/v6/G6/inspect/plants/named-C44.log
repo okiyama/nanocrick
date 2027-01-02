@@ -1,0 +1,22 @@
+== world_check
+
+running 1 test
+test standin::w16_is_reported_for_a_number_of_advices_that_is_not_the_files ... FAILED
+
+failures:
+
+---- standin::w16_is_reported_for_a_number_of_advices_that_is_not_the_files stdout ----
+
+thread 'standin::w16_is_reported_for_a_number_of_advices_that_is_not_the_files' (3170904) panicked at gym/card-year/tests/world-check/standin.rs:283:9:
+assertion `left == right` failed: 0
+  left: []
+ right: [(16, None)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::w16_is_reported_for_a_number_of_advices_that_is_not_the_files
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 123 filtered out; finished in 0.00s
+
+== exit 101

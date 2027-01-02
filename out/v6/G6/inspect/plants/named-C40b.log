@@ -1,0 +1,22 @@
+== world_check
+
+running 1 test
+test standin::w11_is_reported_for_an_advice_whose_slots_or_issuer_do_not_agree ... FAILED
+
+failures:
+
+---- standin::w11_is_reported_for_an_advice_whose_slots_or_issuer_do_not_agree stdout ----
+
+thread 'standin::w11_is_reported_for_an_advice_whose_slots_or_issuer_do_not_agree' (3170746) panicked at gym/card-year/tests/world-check/standin.rs:255:9:
+assertion `left == right` failed: issuer 0
+  left: []
+ right: [(11, Some(11))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::w11_is_reported_for_an_advice_whose_slots_or_issuer_do_not_agree
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 123 filtered out; finished in 0.00s
+
+== exit 101

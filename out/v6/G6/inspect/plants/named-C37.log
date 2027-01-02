@@ -1,0 +1,23 @@
+== world_check
+
+running 2 tests
+test standin::the_clean_hand_written_stream_with_advices_breaks_no_property ... ok
+test standin::w15_places_advices_after_every_other_message_and_before_the_end_by_approval_slot ... FAILED
+
+failures:
+
+---- standin::w15_places_advices_after_every_other_message_and_before_the_end_by_approval_slot stdout ----
+
+thread 'standin::w15_places_advices_after_every_other_message_and_before_the_end_by_approval_slot' (3170643) panicked at gym/card-year/tests/world-check/standin.rs:236:5:
+assertion `left == right` failed: account 2, then account 0
+  left: []
+ right: [(15, Some(24))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::w15_places_advices_after_every_other_message_and_before_the_end_by_approval_slot
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.00s
+
+== exit 101

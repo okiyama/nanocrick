@@ -1,0 +1,21 @@
+== world_gen
+
+running 1 test
+test standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states ... FAILED
+
+failures:
+
+---- standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states stdout ----
+pending: 0
+
+thread 'standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states' (3167791) panicked at gym/card-year/tests/world-gen/standin.rs:332:5:
+the set does not show this: pending
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.53s
+
+== exit 101

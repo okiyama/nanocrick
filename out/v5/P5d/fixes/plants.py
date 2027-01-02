@@ -26,7 +26,7 @@ OWN = [
  # LATE-STAGES (finding 1): the engine starts each stage 60 ms after the one before. In the clone alone.
  ('../../crates/nanocrick-core/src/pipeline/exec.rs', '                s.spawn(move || {\n                    let r = run_stage', '                if std::env::var("PLANT").is_ok_and(|v| v.contains("LATE-STAGES")) {\n                    std::thread::sleep(std::time::Duration::from_millis(60));\n                }\n                s.spawn(move || {\n                    let r = run_stage'),
  # COUNT-AT-ONCE (finding 1): the test counts the tasks at once, as it did at 78a4db83.
- ('tests/proof-change.rs', '    while since.elapsed() < Duration::from_millis(300) {', '    while since.elapsed() < Duration::from_millis(300) && !nc_gym_card::plant("COUNT-AT-ONCE") {'),
+ ('tests/proof-change.rs', '    for _ in 0..3_000 {\n', '    if nc_gym_card::plant("COUNT-AT-ONCE") {\n        return tasks;\n    }\n    for _ in 0..3_000 {\n'),
 ]
 skip = ('ORACLE-IS-T0', 'T0-RESTARTED', 'N-NEEDS-NO-TABLES')
 bad = 0

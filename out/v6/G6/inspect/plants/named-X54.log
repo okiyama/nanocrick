@@ -1,0 +1,43 @@
+== lib
+
+running 1 test
+test world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone ... FAILED
+
+failures:
+
+---- world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone stdout ----
+
+thread 'world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone' (3172073) panicked at gym/card-year/src/world/mutate/tests/standin.rs:279:5:
+seed 0, kinds [(62, 1)]: record 7 is
+WireRecord { sequence_id: 5, timestamp_ns: 1830650400000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 2000, secondary_value: 0, record_crc32: 3591045989, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 44, 0, 0, 0, 2, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+instead of
+WireRecord { sequence_id: 5, timestamp_ns: 1830650400000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 2000, secondary_value: 0, record_crc32: 3682357007, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 44, 0, 0, 0, 2, 0, 0, 0, 35, 21, 2, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1002 filtered out; finished in 0.00s
+
+== exit 101
+== world_mutate
+
+running 1 test
+test a_repeated_or_changed_advice_and_a_second_answer_time_leave_every_table_and_the_egress_as_they_were ... FAILED
+
+failures:
+
+---- a_repeated_or_changed_advice_and_a_second_answer_time_leave_every_table_and_the_egress_as_they_were stdout ----
+
+thread 'a_repeated_or_changed_advice_and_a_second_answer_time_leave_every_table_and_the_egress_as_they_were' (3172112) panicked at gym/card-year/tests/world-mutate.rs:623:13:
+answer_legs_differ, seed 2: another egress
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_repeated_or_changed_advice_and_a_second_answer_time_leave_every_table_and_the_egress_as_they_were
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 6.13s
+
+== exit 101

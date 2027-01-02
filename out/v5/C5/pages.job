@@ -1,0 +1,10 @@
+#!/bin/bash
+# pages.job CLONE : with the machine alone: the two page tests and the whole of proof-evidence over the pages CLONE holds
+# (green expected), then the page plants (plants-A-pages.sh; red expected but for the one that shows what the older test
+# misses).   flock ~/projects/turnstile.lock flock ~/projects/machine.lock bash pages.job CLONE
+D=~/projects/nanocrick-notes/out/v5/C5
+bash "$D/readme-green.job" "$1"
+export PATH="$HOME/.cargo/bin:$PATH"; export CARGO_BUILD_JOBS=4
+( cd "$1" && echo "=== --test proof-evidence" && cargo test -p nc-gym-card --test proof-evidence 2>&1 | grep -E '^test result|FAILED|panicked' | cut -c1-300 )
+bash "$D/plants-A-pages.sh" "$1"
+echo "pages end"

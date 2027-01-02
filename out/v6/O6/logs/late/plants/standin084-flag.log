@@ -1,0 +1,27 @@
+plant standin084-flag, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+316c316
+<             EXPIRED => (EXPIRED, AFTER_END | over_cleared),
+---
+>             EXPIRED => (EXPIRED, AFTER_END | over_cleared | NO_APPROVAL),
+== standin barriers:: s45_known_bytes
+
+running 3 tests
+test s45_known_bytes ... ok
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... ok
+
+failures:
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (3125010) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:204:17:
+V28: seed 61, record 1373, slot 51: legs 7, state 4, response 1, flags 5, hold 0, posted 1, amount 20001
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.16s
+

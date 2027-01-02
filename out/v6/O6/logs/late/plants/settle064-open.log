@@ -1,0 +1,76 @@
+plant settle064-open, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+195c195
+<         if plan.version_2 {
+---
+>         if plan.version_2 && t.u8(plan.auth(a), auth::STATUS) == 1 {
+== nc_gym_card_oracle version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes
+
+running 2 tests
+test settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes ... FAILED
+test settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes' (3124585) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:220:5:
+ten accounts:
+AUTH(5) byte 8: got 0, want 188
+AUTH(5) byte 9: got 0, want 2
+AUTH(6) byte 8: got 212, want 56
+AUTH(6) byte 9: got 254, want 255
+LEDGER(5) byte 0: got 0, want 68
+LEDGER(5) byte 1: got 0, want 253
+LEDGER(5) byte 2: got 0, want 255
+LEDGER(5) byte 3: got 0, want 255
+LEDGER(5) byte 4: got 0, want 255
+LEDGER(5) byte 5: got 0, want 255
+LEDGER(5) byte 6: got 0, want 255
+LEDGER(5) byte 7: got 0, want 255
+LEDGER(5) byte 32: got 188, want 0
+LEDGER(5) byte 33: got 2, want 0
+LEDGER(5) byte 48: got 0, want 188
+LEDGER(5) byte 49: got 0, want 2
+LEDGER(6) byte 0: got 44, want 200
+LEDGER(6) byte 1: got 1, want 0
+LEDGER(6) byte 32: got 100, want 0
+LEDGER(6) byte 48: got 0, want 100
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers stdout ----
+
+thread 'settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers' (3124584) panicked at gym/card-year/oracle/src/settle/tests/overtaken.rs:68:9:
+a window of 1:
+AUTH(1) byte 8: got 68, want 69
+AUTH(3) byte 8: got 68, want 69
+AUTH(5) byte 8: got 68, want 69
+AUTH(7) byte 8: got 68, want 69
+AUTH(9) byte 8: got 68, want 69
+AUTH(11) byte 8: got 68, want 69
+AUTH(13) byte 8: got 68, want 69
+AUTH(15) byte 8: got 68, want 69
+AUTH(17) byte 8: got 68, want 69
+AUTH(19) byte 8: got 68, want 69
+AUTH(21) byte 8: got 68, want 69
+AUTH(23) byte 8: got 68, want 69
+AUTH(25) byte 8: got 68, want 69
+AUTH(27) byte 8: got 68, want 69
+AUTH(29) byte 8: got 68, want 69
+AUTH(31) byte 8: got 68, want 69
+LEDGER(1) byte 0: got 188, want 187
+LEDGER(1) byte 32: got 1, want 0
+LEDGER(1) byte 48: got 40, want 41
+LEDGER(3) byte 0: got 188, want 187
+LEDGER(3) byte 32: got 1, want 0
+LEDGER(3) byte 48: got 40, want 41
+LEDGER(5) byte 0: got 188, want 187
+LEDGER(5) byte 32: got 1, want 0
+
+
+failures:
+    settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers
+    settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.00s
+

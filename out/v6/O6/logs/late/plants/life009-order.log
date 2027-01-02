@@ -1,0 +1,90 @@
+plant life009-order, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+190d189
+<             settle_approval(&mut t, slot, ledger, settled_s, plan.standin);
+193a193
+>             settle_approval(&mut t, slot, ledger, settled_s, plan.standin);
+== approval_life version_6::l28_an_expiry_and_a_late_fee_come_in_one_step version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing version_6::l9_a_step_after_missing_ticks_posts_the_clearing_first
+
+running 4 tests
+test version_6::l9_a_step_after_missing_ticks_posts_the_clearing_first ... FAILED
+test version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... FAILED
+test version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing ... FAILED
+test version_6::l28_an_expiry_and_a_late_fee_come_in_one_step ... ok
+
+failures:
+
+---- version_6::l9_a_step_after_missing_ticks_posts_the_clearing_first stdout ----
+
+thread 'version_6::l9_a_step_after_missing_ticks_posts_the_clearing_first' (3119598) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L9: slot 7 after the TICK of (21193, 5, 0): state to settled_s
+  left: [4, 1, 0, 30000, 4, 882000]
+ right: [2, 1, 0, 30000, 0, 882000]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time stdout ----
+
+thread 'version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time' (3119596) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L4: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 30000, 4, 777600]
+ right: [2, 1, 0, 30000, 0, 777600]
+
+---- version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing stdout ----
+
+thread 'version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing' (3119597) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L6: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 30000, 4, 777600]
+ right: [2, 1, 0, 30000, 0, 777600]
+
+
+failures:
+    version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time
+    version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing
+    version_6::l9_a_step_after_missing_ticks_posts_the_clearing_first
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.02s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (3119601) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 154, step 10
+  left: Settled { state: 4, response: 1, flags: 4, hold: 0, posted: 61241, settled_s: 1123200 }
+ right: Settled { state: 2, response: 1, flags: 0, hold: 0, posted: 61241, settled_s: 1123200 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+
+running 3 tests
+test settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step ... ok
+test settle::tests::approval_life::version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once ... FAILED
+test settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount ... ok
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once' (3119604) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:468:9:
+1 cents:
+APPROVAL(0,0) byte 48: got 4, want 2
+APPROVAL(0,0) byte 50: got 4, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 194 filtered out; finished in 0.00s
+

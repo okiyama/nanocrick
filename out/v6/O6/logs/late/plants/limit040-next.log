@@ -1,0 +1,51 @@
+plant limit040-next, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+490a491
+>         t.set_u16(plan.auth(a), 44, 0);
+== request_limit version_6::k21_the_count_starts_again_at_the_cycle_close version_6::k31_limit_next_outlives_the_cycle
+
+running 2 tests
+test version_6::k21_the_count_starts_again_at_the_cycle_close ... FAILED
+test version_6::k31_limit_next_outlives_the_cycle ... FAILED
+
+failures:
+
+---- version_6::k21_the_count_starts_again_at_the_cycle_close stdout ----
+
+thread 'version_6::k21_the_count_starts_again_at_the_cycle_close' (3123707) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K21:
+Stated { at: 1831161600000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 3) }: found Field(Field { bit: 352, bits: 16, signed: false }, 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k31_limit_next_outlives_the_cycle stdout ----
+
+thread 'version_6::k31_limit_next_outlives_the_cycle' (3123708) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K31:
+Stated { at: 1831161600000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 2) }: found Field(Field { bit: 352, bits: 16, signed: false }, 0)
+
+
+failures:
+    version_6::k21_the_count_starts_again_at_the_cycle_close
+    version_6::k31_limit_next_outlives_the_cycle
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.02s
+
+== request_limit_streams version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+running 1 test
+test version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 ... FAILED
+
+failures:
+
+---- version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 stdout ----
+
+thread 'version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5' (3123711) panicked at gym/card-year/oracle/tests/request_limit_streams.rs:365:13:
+assertion failed: claimed.into_iter().all(|(_, byte)| [42, 43].contains(byte))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.13s
+

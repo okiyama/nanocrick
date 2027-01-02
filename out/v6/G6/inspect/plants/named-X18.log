@@ -1,0 +1,41 @@
+== lib
+
+running 2 tests
+test world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too ... FAILED
+test world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot ... FAILED
+
+failures:
+
+---- world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too stdout ----
+
+thread 'world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too' (3176297) panicked at gym/card-year/src/world/mutate/tests/standin.rs:154:9:
+assertion `left == right` failed: seed 0, kinds [(1, 1)]
+  left: [Applied { kind: "duplicate_leg", application: 0, position: 35 }]
+ right: [Applied { kind: "duplicate_leg", application: 0, position: 20 }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot stdout ----
+
+thread 'world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot' (3176296) panicked at gym/card-year/src/world/mutate/tests/standin.rs:170:5:
+assertion `left == right` failed: every slot below the approvals, which are the last block
+  left: {}
+ right: {0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
+
+
+failures:
+    world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot
+    world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1001 filtered out; finished in 0.06s
+
+== exit 101
+== world_mutate
+
+running 2 tests
+test an_unknown_kind_of_a_version_6_stream_is_0_or_8_or_65535 ... ok
+test each_kind_alone_breaks_on_the_set_standin_what_the_design_names has been running for over 60 seconds
+test each_kind_alone_breaks_on_the_set_standin_what_the_design_names ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 90.32s
+
+== exit 0

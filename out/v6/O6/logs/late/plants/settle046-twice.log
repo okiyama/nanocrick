@@ -1,0 +1,45 @@
+plant settle046-twice, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+299c299
+<     if legs & CLEARING_RECEIVED != 0 && t.u32(slot, approval::POSTED) == 0 {
+---
+>     if legs & CLEARING_RECEIVED != 0 {
+== nc_gym_card_oracle version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time
+
+running 2 tests
+test settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time ... FAILED
+test settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice ... FAILED
+
+failures:
+
+---- settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time stdout ----
+
+thread 'settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time' (3123927) panicked at gym/card-year/oracle/src/settle/tests.rs:1445:5:
+assertion `left == right` failed
+  left: [2, 1, 0, 500, 1, 93600]
+ right: [2, 1, 0, 500, 1, 90000]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice stdout ----
+
+thread 'settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice' (3123926) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+cleared (account opened: true):
+AUTH(1) byte 8: got 92, want 228
+AUTH(1) byte 9: got 52, want 71
+LEDGER(1) byte 0: got 248, want 112
+LEDGER(1) byte 1: got 42, want 23
+LEDGER(1) byte 16: got 160, want 24
+LEDGER(1) byte 17: got 40, want 21
+LEDGER(1) byte 26: got 4, want 3
+APPROVAL(1,2) byte 50: got 1, want 0
+APPROVAL(1,2) byte 60: got 165, want 7
+APPROVAL(1,2) byte 61: got 109, want 0
+APPROVAL(1,2) byte 62: got 1, want 0
+
+
+failures:
+    settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice
+    settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.00s
+

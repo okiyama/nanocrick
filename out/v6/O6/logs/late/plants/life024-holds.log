@@ -1,0 +1,90 @@
+plant life024-holds, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+316c316,319
+<             EXPIRED => (EXPIRED, AFTER_END | over_cleared),
+---
+>             EXPIRED => {
+>                 t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(request_amount));
+>                 (EXPIRED, AFTER_END | over_cleared)
+>             }
+== approval_life version_6::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+
+running 2 tests
+test version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... FAILED
+test version_6::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 ... FAILED
+
+failures:
+
+---- version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked stdout ----
+
+thread 'version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked' (3119880) panicked at gym/card-year/oracle/tests/approval_life.rs:1342:13:
+assertion `left == right` failed: L5: slot 7 after the TICK of (21192, 1, 0): the ledger
+  left: [30000, -30000, 30000, 1]
+ right: [30000, 0, 30000, 1]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 stdout ----
+
+thread 'version_6::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0' (3119879) panicked at gym/card-year/oracle/tests/approval_life.rs:1342:13:
+assertion `left == right` failed: L12: slot 7 after the TICK of (21193, 9, 0): the ledger
+  left: [70000, -30000, 70000, 2]
+ right: [70000, 0, 70000, 2]
+
+
+failures:
+    version_6::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0
+    version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (3119883) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:413:17:
+assertion `left == right` failed: seed 0, step 16
+  left: ["V1"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+
+running 1 test
+test settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired' (3119886) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:509:13:
+within a day, 1 cents:
+AUTH(0) byte 8: got 195, want 147
+AUTH(0) byte 9: got 53, want 192
+AUTH(0) byte 10: got 1, want 0
+LEDGER(0) byte 8: got 140, want 188
+LEDGER(0) byte 9: got 141, want 2
+LEDGER(0) byte 10: got 255, want 0
+LEDGER(0) byte 11: got 255, want 0
+LEDGER(0) byte 12: got 255, want 0
+LEDGER(0) byte 13: got 255, want 0
+LEDGER(0) byte 14: got 255, want 0
+LEDGER(0) byte 15: got 255, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+

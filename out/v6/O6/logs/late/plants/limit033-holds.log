@@ -1,0 +1,51 @@
+plant limit033-holds, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+209c209
+<         APPROVED => {
+---
+>         APPROVED | DECLINED_LIMIT => {
+212c212
+<             true
+---
+>             code == APPROVED
+== nc_gym_card_oracle version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+running 1 test
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision stdout ----
+
+thread 'state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision' (3123588) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: request 11 of 1, issuer 2, on AuthSlot { status: 1, cycle_day: 9, window_base: 10, window_next: 13, open_to_buy: 50000, decision_log: 513, credit_limit: 60000, holds_window: 30000, request_limit: 1, cycle_requests: 1, limit_next: 1 }
+  left: [1, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 81, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 49, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 12, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [1, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 81, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 12, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.03s
+
+== request_limit version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5
+
+running 1 test
+test version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 ... FAILED
+
+failures:
+
+---- version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 stdout ----
+
+thread 'version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5' (3123591) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K1:
+Stated { at: 1831284420000000000, slot: 1, value: Field(Field { bit: 224, bits: 32, signed: false }, 2000) }: found Field(Field { bit: 224, bits: 32, signed: false }, 3000)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.02s
+

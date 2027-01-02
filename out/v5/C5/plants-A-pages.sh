@@ -21,14 +21,12 @@ SUB='import sys,re
 def sub(path,old,new,count=None):
     s=open(path).read(); n=s.count(old); assert n>=1 and (count is None or n==count),(path,old,n); open(path,"w").write(s.replace(old,new))
 '
-one "none (README test)" "pass" "$README_TEST"
-one "none (count test)" "pass" "$COUNT_TEST"
 one "P08 the digests of expiry and limits exchanged in the README (m3 p08)" "$SUB
 s=open('README.md').read(); assert s.count('$EXPIRY')==1 and s.count('$LIMITS')==2
-open('README.md','w').write(s.replace('$EXPIRY','@').replace('$LIMITS','$EXPIRY').replace('@','$LIMITS'))" "$README_TEST"
+open('README.md','w').write(s.replace('$EXPIRY','<<>>').replace('$LIMITS','$EXPIRY').replace('<<>>','$LIMITS'))" "$README_TEST"
 one "P08 again: the test of the five pins alone does not notice" "$SUB
 s=open('README.md').read()
-open('README.md','w').write(s.replace('$EXPIRY','@').replace('$LIMITS','$EXPIRY').replace('@','$LIMITS'))" "$PINS_TEST"
+open('README.md','w').write(s.replace('$EXPIRY','<<>>').replace('$LIMITS','$EXPIRY').replace('<<>>','$LIMITS'))" "$PINS_TEST"
 one "P09 the digest of the late fixture altered in the README (m3 p09)" "$SUB
 sub('README.md','$LATE','${LATE%4}5',1)" "$README_TEST"
 one "COUNT-README the README says 114 mutants" "$SUB

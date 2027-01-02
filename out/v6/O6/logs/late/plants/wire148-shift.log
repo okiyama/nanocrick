@@ -1,0 +1,67 @@
+plant wire148-shift, head eddd4645, 2027-01-02T04:21:00 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+394c394
+< const OWED_SHIFT: u32 = 43;
+---
+> const OWED_SHIFT: u32 = 42;
+== nc_gym_card_oracle version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers version_6::a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers
+
+running 3 tests
+test state_tests::version_6::a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers ... FAILED
+test state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers ... FAILED
+test settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers ... ok
+
+failures:
+
+---- state_tests::version_6::a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers stdout ----
+
+thread 'state_tests::version_6::a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers' (3128817) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: payment 100 on (8796093022207, 5, 100)
+  left: [107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 131, 3, 0, 0, 0, 88, 101, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 131, 3, 0, 0, 0, 80, 101, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers stdout ----
+
+thread 'state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers' (3128816) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: payment 101 on (0, 0, 100)
+  left: [107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 132, 3, 0, 0, 0, 4, 102, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 132, 3, 0, 0, 0, 8, 102, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+
+
+failures:
+    state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers
+    state_tests::version_6::a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 194 filtered out; finished in 0.00s
+
+== overtaken version_6::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down version_6::t8_holds_the_sum_and_the_owed_number_together_in_the_stated_bytes_at_the_checkpoint
+
+running 2 tests
+test version_6::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down ... FAILED
+test version_6::t8_holds_the_sum_and_the_owed_number_together_in_the_stated_bytes_at_the_checkpoint ... FAILED
+
+failures:
+
+---- version_6::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down stdout ----
+
+thread 'version_6::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down' (3128820) panicked at gym/card-year/oracle/tests/overtaken.rs:763:13:
+assertion `left == right` failed
+  left: [213, 202, 76, 0, 1, 124, 48, 0]
+ right: [213, 202, 76, 0, 1, 248, 48, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::t8_holds_the_sum_and_the_owed_number_together_in_the_stated_bytes_at_the_checkpoint stdout ----
+
+thread 'version_6::t8_holds_the_sum_and_the_owed_number_together_in_the_stated_bytes_at_the_checkpoint' (3128821) panicked at gym/card-year/oracle/tests/overtaken.rs:529:5:
+assertion `left == right` failed
+  left: [232, 3, 0, 0, 0, 4, 2, 0]
+ right: [232, 3, 0, 0, 0, 8, 2, 0]
+
+
+failures:
+    version_6::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down
+    version_6::t8_holds_the_sum_and_the_owed_number_together_in_the_stated_bytes_at_the_checkpoint
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 43 filtered out; finished in 0.01s
+

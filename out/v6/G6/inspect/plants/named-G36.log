@@ -1,0 +1,29 @@
+== world_gen
+
+running 2 tests
+test standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version ... FAILED
+test a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick ... FAILED
+
+failures:
+
+---- standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version stdout ----
+
+thread 'standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version' (3175836) panicked at gym/card-year/tests/world-gen/standin.rs:108:64:
+called `Result::unwrap()` on an `Err` value: WorldError { exit: 70, code: None, message: "the reference model dead-letters the record at position 49" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick stdout ----
+
+thread 'a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick' (3175835) panicked at gym/card-year/tests/world-gen.rs:514:9:
+assertion `left == right` failed: record 33
+  left: 110000000000000000609b2f78eb6619ef000000040001a0450a0000000000000000000000000000738971fd010000000000000000000000000000000000000002000000ef0000008f0000006f170200010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+ right: 110000000000000000609b2f78eb6619ef000000040001a0450a0000000000000000000000000000af65c0c0010000000000000000000000000000000000000002000000ef0000008f0000006f170200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+
+
+failures:
+    a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick
+    standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 66 filtered out; finished in 4.52s
+
+== exit 101

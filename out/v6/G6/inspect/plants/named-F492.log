@@ -1,0 +1,21 @@
+== world_gen
+
+running 1 test
+test standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open ... FAILED
+
+failures:
+
+---- standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open stdout ----
+checkpoints with both: 0
+
+thread 'standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open' (3167728) panicked at gym/card-year/tests/world-gen/standin.rs:325:5:
+the set does not show this: checkpoints with both
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.49s
+
+== exit 101

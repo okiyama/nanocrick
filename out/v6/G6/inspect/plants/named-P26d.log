@@ -1,0 +1,20 @@
+== world_params
+
+running 1 test
+test standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds ... FAILED
+
+failures:
+
+---- standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds stdout ----
+
+thread 'standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds' (3169599) panicked at gym/card-year/src/world/draw.rs:60:9:
+attempt to calculate the remainder with a divisor of zero
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 179 filtered out; finished in 0.20s
+
+== exit 101

@@ -1,0 +1,74 @@
+465	the values of the set (version 6, 16 accounts, dates, period, ten settings, what it keeps of `limits`)	read `params.rs` `standin()` against §2.8; the test compares with a full literal
+466	to 6 from below: defaults of stand-in; defaults of §2.4 to §2.7 where missing; keeps what it has; nothing else	read `set_rules_version`, `parts_mut`
+467	6 on 6 changes nothing	read
+468	6 to 1..5: version set; stand-in and what the version lacks removed; nothing else	read
+469	exit 64; nothing changed; message has the name; unknown version too	read `set`, `not_of_this_version`
+470	each of ten settings outside its range: 64 and named, by `validate` and by `generate`	read `validate` against the ranges of §2.8
+471	least and greatest value accepted	read
+472	`Rules::of(6)` = `of(5)` plus default stand-in	read
+473	another sha256; another identity; none held	read the test: explicit oracle parameters, a second telling; value = third model's
+474	another sha256 of the mutated set; none held	read; the value has no second source
+475	account, time, merchant, amount, request number of every attempt kept: under other stand-in settings; between 5 and 6	read `play`: answers and advices draw from keyed streams of their own
+476	file of 6 = file of 5 but bytes 16..20 and CRC of the authorization legs, where nothing is late	read
+477	the model gets timer and three limits	read `model.rs:45`
+478	concern 14; key issuer then day; three draws in order; silent exactly where the first hits; from the ms of the second; for third + 1 seconds	read `answers.rs` `silent_until`, `draw.rs`
+479	concern 15; key account, key day, candidate; chance then below(w); w slow or usual; answer = second + 1; unless silent	read `answers.rs` `answer`
+480	`u32::MAX` in a silence begun the same day or the day before; first ms in, first after out; begun before `start_date` counts	read
+481	both legs the same `answer_ms`	read `encode`
+482	one advice for each late request approved; none for another	read `play`
+483	1 + below(max) seconds; concern 16 keyed as 479; after the end of the silence; after the request where none	read `advice_ms`
+484	two silences: the later end	read
+485	one leg, own message number; domain_id = approval_slot; amount, account slot, merchant, category code, issuer of the request; bytes 16..64 zero; timestamp ms × 1,000,000	read `encode`, `Leg::advice`
+486	at or after the end: not written; counted in `advices_beyond_range`	read `play`
+487	advices after openings, requests, clearings, payments, limits of the instant; by approval slot id	read `Place::Advice`, rank 7
+488	clearing of a network approval drawn as any other, advice or not	read
+489	floor: network approval above what the account had left	read the test (own replay through the oracle)
+490	floor: network approval with a request limit used up	read the test
+491	floor: for each of three limits a refusal 7 for that one alone	read the test
+492	floor: a CHECKPOINT with response 6 PENDING and another OPEN	read the test
+493	floor: at the end response 6 in state 0; state 2 flags 0; state 2 NO_APPROVAL; state 4	read the test
+494	floor: advice after its clearing and in a later window	read the test
+495	floor: response 1 on an account after a network approval since the last day close	read the test
+496	floor: late fee on a statement and a posted approval of the network	read the test
+497	ten lines, this order, after `request_limit_spread_days`, decimal	read `params.rs` values, `manifest.rs`
+498	`records_advice` after `records_limit_set`; `advices`, `advices_beyond_range` after `limits_beyond_range`	read `lines_before_identity`
+499	a line of 6 in a manifest of another version: 65 whatever its value	read `parse` (sequential reader, canonical text compared)
+500	a manifest of 6 without one of the lines: 65	read
+501	a setting outside its range in a manifest: 65	read
+502	`lines` at 6 from `seed` to `advice_delay_max_s`, each with LF	read
+503	`to_bytes` writes the lines at 6 and none at another version, whatever the counts	read
+504	message other than those of 322 and 323 when the identity line is right	read
+505	`advices` + `advices_beyond_range` = late requests approved	read `play`
+506	each of five commands: 65, `CARD-E-MANIFEST` in the last line of stderr, no file changed	read the test's name and commands only
+507	W3: status; layout; category outside 1..7; secondary_value; a byte listed zero at 6; not for `answer_ms` on an authorization leg	read `fields_are_right`, `reserved_is_zero_at`
+508	W9: message shapes with `ADVICE` as a seventh; legs differ in timestamp, amount, payload, `answer_ms` included	read `messages`
+509	W15 as at 5 with categories 1..7 and ADVICE between LIMIT_SET and END_OF_STREAM by approval slot	read `order`
+510	W1 counts by status flag, then category 1..7, else other; 6 with `records_limit_set`, 7 with `records_advice`	read `count`
+511	W11, W13, W14, W20, W21 pass over categories outside 1..7	read
+512	W11: domain_id not an approval slot; differs from approval_slot; account_slot not the account's; issuer not the account's	read `is_addressed_right`
+513	W16: `advices` differs from the file's number	read `derived_lines_follow`
+514	W21: after another advice of the slot; after no AUTH_DECIDE of the slot; first such in time by the manifest's timer; first such of another amount	read `advice`, `decided`
+515	no W21 at another version	read
+516	kinds 1 to 64 in table order at 6	read `request.rs:79`
+517	a kind 54..64 over a base of 1..5: 64, after base and target were judged	read `targets.rs`
+518	advices among the messages, their legs among the data records, for kinds that take any	read `targets`
+519	`mutate` and `manifest_for_edited` carry settings, `advices`, `advices_beyond_range` unchanged	read `mutated_manifest`, `edited.rs`
+520	removes the advice	read `edit.rs`
+521	copy directly after the next TICK; advice unchanged	read
+522	to directly after the first TICK after the first clearing of its approval behind it; bytes unchanged	read
+523	to directly before the request it names; bytes unchanged	read
+524	`primary_value` 1, or 2 where it is 1	read
+525	payload byte 16 + below(48) set to 1	read
+526	the below(4)-th of 0, OPEN_NS − 1, END_NS, u64::MAX	read
+527	copy naming the account's first request in time, in both fields; after the first TICK behind both; advice unchanged	read
+528	AUTH_RECORD leg to 0, or u32::MAX where the AUTH_DECIDE leg has 0; AUTH_DECIDE unchanged	read
+529	directly after the request a copy of both legs with `answer_ms` 0; request unchanged	read
+530	the same with u32::MAX	read
+531	targets of each of the eleven kinds	read `targets.rs`
+532	five kinds leave every table and the egress as they were, no dead letter	read the test whole
+533	two kinds: exactly the changed record is dead-lettered, reason 11	read the test whole
+534	`advice_lost`: `legs` without bit 2; state 0 or state 2 with NO_APPROVAL	read the test in part
+535	`manifest_for_edited` file counts: by status flag, then category 1..7, else other, whatever the CRC	read `edited.rs`
+536	a clearing has amount and payload bytes 0..16 of its request and zero in 16..64, also where `answer_ms` is not 0	read `encode`, `Leg::clearing`
+537	W14 at 6: nearest request before; smaller timestamp; amount; bytes 0..16; not named by an earlier clearing	read `clearing` in `check.rs`
+538	`orphan_clearing` at 6: target; place; bytes 0..16 of the request, zero after	read `edit.rs:211`

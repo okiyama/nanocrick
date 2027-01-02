@@ -1,0 +1,34 @@
+plant settle040-equal, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+304c304
+<         let over_cleared = if clearing_amount > request_amount {
+---
+>         let over_cleared = if clearing_amount >= request_amount {
+== nc_gym_card_oracle version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step
+
+running 2 tests
+test settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... FAILED
+test settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold stdout ----
+
+thread 'settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold' (3123914) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+equal to the hold (account opened: true):
+APPROVAL(1,2) byte 50: got 2, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step stdout ----
+
+thread 'settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step' (3123915) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+equal (account opened: true):
+APPROVAL(1,2) byte 50: got 2, want 0
+
+
+failures:
+    settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold
+    settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.00s
+

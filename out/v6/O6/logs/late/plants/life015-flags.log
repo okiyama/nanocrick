@@ -1,0 +1,63 @@
+plant life015-flags, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+343a344
+>     t.set_u8(slot, approval::FLAGS, AFTER_END);
+== approval_life version_6::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+
+running 2 tests
+test version_6::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step ... FAILED
+test version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... FAILED
+
+failures:
+
+---- version_6::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step stdout ----
+
+thread 'version_6::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step' (3119710) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L16: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 4, 777600]
+ right: [4, 1, 0, 0, 0, 777600]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term stdout ----
+
+thread 'version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term' (3119711) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L1: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 4, 777600]
+ right: [4, 1, 0, 0, 0, 777600]
+
+
+failures:
+    version_6::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step
+    version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.01s
+
+== nc_gym_card_oracle version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+
+running 3 tests
+test settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names ... FAILED
+test settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step ... FAILED
+test settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes ... ok
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names' (3119714) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:705:5:
+beside the pattern:
+APPROVAL(0,0) byte 50: got 4, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step stdout ----
+
+thread 'settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step' (3119716) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:600:5:
+all in one step:
+APPROVAL(0,0) byte 50: got 4, want 0
+
+
+failures:
+    settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 194 filtered out; finished in 0.00s
+

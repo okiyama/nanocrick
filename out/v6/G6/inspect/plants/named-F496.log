@@ -1,0 +1,20 @@
+== world_gen
+
+running 1 test
+test standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network ... FAILED
+
+failures:
+
+---- standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network stdout ----
+
+thread 'standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network' (3167989) panicked at gym/card-year/tests/world-gen/standin.rs:108:64:
+called `Result::unwrap()` on an `Err` value: WorldError { exit: 64, code: None, message: "payer_classes: weight of row 2 = 0 is outside 1 to 1000000" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.00s
+
+== exit 101

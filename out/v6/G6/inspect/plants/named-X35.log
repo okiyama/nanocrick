@@ -1,0 +1,22 @@
+== lib
+
+running 1 test
+test world::edited::tests::file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind ... FAILED
+
+failures:
+
+---- world::edited::tests::file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind stdout ----
+
+thread 'world::edited::tests::file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind' (3485873) panicked at gym/card-year/src/world/edited/tests.rs:338:5:
+assertion `left == right` failed
+  left: RecordCounts { total: 24, account_open: 3, auth_decide: 5, auth_record: 5, clearing: 1, payment: 0, limit_set: 0, advice: 0, tick: 4, checkpoint: 2, end_of_stream: 0, other: 4 }
+ right: RecordCounts { total: 24, account_open: 3, auth_decide: 5, auth_record: 5, clearing: 1, payment: 0, limit_set: 0, advice: 3, tick: 4, checkpoint: 2, end_of_stream: 0, other: 1 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::edited::tests::file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1002 filtered out; finished in 0.00s
+
+== exit 101

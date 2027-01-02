@@ -1,0 +1,14 @@
+#!/bin/bash
+# prepA.job WORKTREE : preparation at the Part A head, with the machine alone; nothing of it counts for the closing.
+#   flock ~/projects/turnstile.lock flock ~/projects/machine.lock bash prepA.job WORKTREE
+# 1. the digests of the small sets and fixtures, 2. the changed runs of `limits`, 3. a trial of the timing of the operators,
+# 4. the legs 7 to 9 of the gate (debug builds made before; no `cargo clean`: a trial).
+D=~/projects/nanocrick-notes/out/v5/C5; W="$1"; L="$W/target/c5/prepA"; mkdir -p "$L"
+export PATH="$HOME/.cargo/bin:$HOME/micromamba/envs/nc-tools/bin:$PATH"; export CARGO_BUILD_JOBS=4
+echo "prepA at $(git -C "$W" rev-parse HEAD), status $(git -C "$W" status --short | wc -l); clock $(tail -1 ~/projects/clock.log)" | tee "$L/prepA.txt"
+bash "$D/digests-c5.sh" "$W" "$D/digests-small.table" > "$L/digests.log" 2>&1; echo "digests exit $?" | tee -a "$L/prepA.txt"
+bash "$D/changed.sh" "$W" > "$L/changed.log" 2>&1; echo "changed exit $?" | tee -a "$L/prepA.txt"
+( cd "$W" && timeout 1800 cargo test --release -p nc-gym-card --test proof-measure -- --ignored --exact scale_long_the_operators_of_the_year_are_timed_with_three_operators_and_with_four --nocapture ) > "$L/fourth.log" 2>&1; echo "fourth exit $?" | tee -a "$L/prepA.txt"
+echo "clock $(tail -1 ~/projects/clock.log)" | tee -a "$L/prepA.txt"
+bash ~/projects/nanocrick-notes/tools-27-dec/gate.sh "$W" "$L/gate" 7 > "$L/gate.out" 2>&1; echo "gate legs 7-9 exit $?" | tee -a "$L/prepA.txt"
+echo "clock $(tail -1 ~/projects/clock.log)" | tee -a "$L/prepA.txt"; echo "prepA end" | tee -a "$L/prepA.txt"

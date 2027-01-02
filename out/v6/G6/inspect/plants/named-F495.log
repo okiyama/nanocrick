@@ -1,0 +1,21 @@
+== world_gen
+
+running 1 test
+test standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it ... FAILED
+
+failures:
+
+---- standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it stdout ----
+approved by the issuer after the network on one day: 0
+
+thread 'standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it' (3167916) panicked at gym/card-year/tests/world-gen/standin.rs:359:5:
+the set does not show this: approved by the issuer after the network on one day
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.61s
+
+== exit 101

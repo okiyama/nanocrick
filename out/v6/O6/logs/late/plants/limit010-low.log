@@ -1,0 +1,47 @@
+plant limit010-low, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/record.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/record.rs
+257c257
+<         let requests = u16::try_from(amount).ok()?;
+---
+>         let requests = u16::try_from(amount).ok().filter(|&r| r > 1)?;
+== nc_gym_card_oracle version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it
+
+running 1 test
+test state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.05s
+
+== request_limit version_6::a_limit_needs_its_crc_and_a_timestamp_of_the_range_or_of_the_day_before version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered version_6::k13_the_greatest_limit version_6::k32_a_limit_may_be_stamped_in_the_day_before_the_range version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count version_6::only_an_auth_slot_takes_a_limit
+
+running 6 tests
+test version_6::a_limit_needs_its_crc_and_a_timestamp_of_the_range_or_of_the_day_before ... ok
+test version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered ... FAILED
+test version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count ... FAILED
+test version_6::only_an_auth_slot_takes_a_limit ... ok
+test version_6::k13_the_greatest_limit ... ok
+test version_6::k32_a_limit_may_be_stamped_in_the_day_before_the_range ... ok
+
+failures:
+
+---- version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered stdout ----
+
+thread 'version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered' (3120493) panicked at gym/card-year/oracle/tests/request_limit.rs:395:17:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count stdout ----
+
+thread 'version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count' (3120496) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K6, record 287: Accepted
+  left: Said { egress: false, dead_letter: Some((11, 0)), checkpoint: false }
+ right: Said { egress: false, dead_letter: None, checkpoint: false }
+
+
+failures:
+    version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered
+    version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 90 filtered out; finished in 0.03s
+

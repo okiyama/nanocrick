@@ -1,0 +1,31 @@
+== lib
+
+running 2 tests
+test world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order ... FAILED
+test world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event ... FAILED
+
+failures:
+
+---- world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order stdout ----
+
+thread 'world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order' (3160945) panicked at gym/card-year/src/world/standin_tests.rs:101:17:
+assertion `left == right` failed: issuer 1, day 21184, draw 224
+  left: [false, false]
+ right: [true, true]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event stdout ----
+
+thread 'world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event' (3160946) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: the set, event 29
+  left: Want { rank: 3, at_ns: 1830345805260000000, sequence: 27, account: 9, number: 0, value: 17151, cycle_day: 0, merchant: 60, mcc: 5732, answer_ms: 4294967295 }
+ right: Want { rank: 3, at_ns: 1830345805260000000, sequence: 27, account: 9, number: 0, value: 17151, cycle_day: 0, merchant: 60, mcc: 5732, answer_ms: 300 }
+
+
+failures:
+    world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order
+    world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1001 filtered out; finished in 0.03s
+
+== exit 101

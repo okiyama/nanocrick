@@ -1,0 +1,30 @@
+== lib
+
+running 1 test
+test world::model::tests::the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world ... FAILED
+
+failures:
+
+---- world::model::tests::the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world stdout ----
+
+thread 'world::model::tests::the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world' (3485539) panicked at gym/card-year/src/world/model_tests.rs:193:5:
+assertion `left == right` failed
+  left: [true, true]
+ right: [true, false]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::model::tests::the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1002 filtered out; finished in 0.00s
+
+== exit 101
+== world_gen
+
+running 1 test
+test standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.35s
+
+== exit 0

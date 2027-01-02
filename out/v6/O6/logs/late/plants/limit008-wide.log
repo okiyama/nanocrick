@@ -1,0 +1,37 @@
+plant limit008-wide, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/record.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/record.rs
+257c257
+<         let requests = u16::try_from(amount).ok()?;
+---
+>         let requests = amount as u16;
+== request_limit version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered version_6::k28_nine_records_that_are_dead_lettered version_6::y8_a_malformed_limit_before_a_good_one
+
+running 3 tests
+test version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered ... FAILED
+test version_6::k28_nine_records_that_are_dead_lettered ... FAILED
+test version_6::y8_a_malformed_limit_before_a_good_one ... ok
+
+failures:
+
+---- version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered stdout ----
+
+thread 'version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered' (3120456) panicked at gym/card-year/oracle/tests/request_limit.rs:385:13:
+assertion `left == right` failed: 65536
+  left: (Outcome { egress: false, dead_letter: None, checkpoint: false }, [])
+ right: (Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }, [])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k28_nine_records_that_are_dead_lettered stdout ----
+
+thread 'version_6::k28_nine_records_that_are_dead_lettered' (3120457) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K28, record 288: DeadLettered
+  left: Said { egress: false, dead_letter: None, checkpoint: false }
+ right: Said { egress: false, dead_letter: Some((11, 0)), checkpoint: false }
+
+
+failures:
+    version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered
+    version_6::k28_nine_records_that_are_dead_lettered
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.02s
+

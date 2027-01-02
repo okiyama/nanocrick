@@ -1,0 +1,73 @@
+plant limit028-funds-first, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+280,281d279
+<     } else if !within {
+<         DECLINED_LIMIT
+283a282,283
+>     } else if !within {
+>         DECLINED_LIMIT
+== nc_gym_card_oracle version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+running 1 test
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision stdout ----
+
+thread 'state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision' (3123065) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: request 11 of 20001, issuer 2, on AuthSlot { status: 1, cycle_day: 9, window_base: 10, window_next: 13, open_to_buy: 50000, decision_log: 513, credit_limit: 60000, holds_window: 30000, request_limit: 1, cycle_requests: 1, limit_next: 1 }
+  left: [1, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 33, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 12, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [1, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 81, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 12, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.03s
+
+== request_limit version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 version_6::k4_the_limit_is_tested_after_the_route_and_before_the_amount version_6::k8_an_overtaken_request_is_refused_whatever_is_left
+
+running 3 tests
+test version_6::k4_the_limit_is_tested_after_the_route_and_before_the_amount ... FAILED
+test version_6::k8_an_overtaken_request_is_refused_whatever_is_left ... ok
+test version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 ... ok
+
+failures:
+
+---- version_6::k4_the_limit_is_tested_after_the_route_and_before_the_amount stdout ----
+
+thread 'version_6::k4_the_limit_is_tested_after_the_route_and_before_the_amount' (3123069) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:535:21:
+assertion `left == right` failed: K4, record 291: Code(5): the code
+  left: 2
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::k4_the_limit_is_tested_after_the_route_and_before_the_amount
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.02s
+
+== request_limit_streams version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+running 1 test
+test version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 ... FAILED
+
+failures:
+
+---- version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 stdout ----
+
+thread 'version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5' (3123073) panicked at gym/card-year/oracle/tests/request_limit_streams.rs:386:25:
+assertion `left == right` failed: request 92 of 2 at 1188
+  left: 2
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.12s
+

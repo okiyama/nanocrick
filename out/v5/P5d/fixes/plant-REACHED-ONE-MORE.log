@@ -1,4 +1,4 @@
-head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: REACHED-ONE-MORE, tests a_life_writes_down_its_phase; clock 2027-01-02T01:29:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 31.86
+head 36c1c25bdef39008629e9074e21175af4c479e59 and plants.py, plants on: REACHED-ONE-MORE, tests a_life_writes_down_its_phase; clock 2027-01-02T04:57:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 4.74
 
 running 1 test
 test a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed ... FAILED
@@ -7,16 +7,16 @@ failures:
 
 ---- a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed stdout ----
 
-thread 'a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed' (979388) panicked at gym/card-year/tests/proof-change.rs:136:9:
+thread 'a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed' (3398522) panicked at gym/card-year/tests/proof-change.rs:137:9:
 assertion `left == right` failed: commit:3:after:-
   left: "phase = commit 1\nreached = 3\nphase = reading\nphase = commit 2\nreached = 28\nphase = reading\nphase = commit 3\nreached = 53\nphase = reading\nreached = 55\n"
- right: "phase = commit 1\nreached = 3\nphase = reading\nphase = commit 2\nreached = 28\nphase = reading\nphase = commit 3\nreached = 53\nphase = reading\nreached = 53\n"
+ right: "phase = commit 1\nreached = 3\nphase = reading\nphase = commit 2\nreached = 28\nphase = reading\nphase = commit 3\nreached = 53\nphase = reading\nreached = 54\n"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 2.70s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.16s
 
 exit 101

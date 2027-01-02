@@ -1,0 +1,31 @@
+== world_check
+
+running 2 tests
+test standin::the_clean_hand_written_stream_with_advices_breaks_no_property ... FAILED
+test standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request ... FAILED
+
+failures:
+
+---- standin::the_clean_hand_written_stream_with_advices_breaks_no_property stdout ----
+
+thread 'standin::the_clean_hand_written_stream_with_advices_breaks_no_property' (3176202) panicked at gym/card-year/tests/world-check/standin.rs:78:5:
+assertion `left == right` failed
+  left: [(14, Some(10))]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request stdout ----
+
+thread 'standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request' (3176203) panicked at gym/card-year/tests/world-check/standin.rs:291:5:
+assertion `left == right` failed
+  left: [(14, Some(10))]
+ right: [(14, Some(21))]
+
+
+failures:
+    standin::the_clean_hand_written_stream_with_advices_breaks_no_property
+    standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.00s
+
+== exit 101

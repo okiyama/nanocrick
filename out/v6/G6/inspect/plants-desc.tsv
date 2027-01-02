@@ -1,0 +1,82 @@
+G01	generate/answers.rs	the first millisecond of a silence is not silent
+G02	generate/answers.rs	the first millisecond after a silence is silent
+G03	generate/answers.rs	a silence that began before `start_date` is passed over
+G04	generate/answers.rs	the `OUTAGE` stream is keyed by day, then issuer
+G05	generate/answers.rs	the issuer in the key of `OUTAGE` counts from 0
+G06	generate/answers.rs	`answer_ms` is the second draw, without the 1
+G07	generate/answers.rs	the slow and the usual greatest time are exchanged
+G09	generate.rs	an answer exactly at the timer is late
+G10	generate/answers.rs	the advice's delay is the draw, without the 1
+G11	generate.rs	the advice is timed from the request, not from the end of the silence
+G12	generate/answers.rs	of two silences the earlier end is taken
+G13	generate.rs	the advice carries the amount plus 1
+G14	generate.rs	an advice exactly at the end of the range is written
+G15	generate.rs	an advice beyond the range is not counted
+G16	generate.rs	advices of one instant stand by descending approval slot
+G17	generate.rs	no clearing is drawn where the advice is beyond the range
+G36	generate.rs	a clearing of version 6 carries an answer time
+F489	generate.rs	every account of a version 6 world has a limit of 90,000,000
+F490	generate.rs	a version 6 world has no request limits
+F491	generate.rs	no purchase of a version 6 world is above 15,000
+F492	generate.rs	no advice is written at all
+F493	generate.rs	advices beyond the range are moved to the last second of it
+F494	generate.rs	no advice is written after the time of its clearing
+F495	generate/answers.rs	silences last from midnight for the whole day and no answer is slow
+F496	params.rs	in the set `standin` every payer pays in full
+B_NOLATE	generate/answers.rs	no request is late at all (the lane's own plant for 491, 492 and 496)
+P22	params.rs	`standin()`: `end_date` one day earlier
+P22b	params.rs	`standin()`: `request_limit_spread_days` 27
+P23	params.rs	`set_rules_version(6)` from below resets the payment settings
+P24	params.rs	`set_rules_version` down from 6 resets the late fee amounts
+P25	params.rs	the refusal of a setting at another version lacks the setting's name
+P26a	params.rs	`standin_day_count` has no upper bound
+P26b	params.rs	`advice_delay_max_s` accepts one more than its greatest value
+P26c	params.rs	`outage_permille` accepts 1001
+P26d	params.rs	`answer_slow_max_ms` accepts 0
+P27a	params.rs	`standin_timer_ms` refuses its greatest value 4,294,967,294
+P27b	params.rs	`standin_max_amount` refuses 0
+P28	params.rs	`Rules::of(6)` has `answer_slow_max_ms` 10,001
+P29	params.rs	the values of `standin_max_amount` and `standin_day_sum` are exchanged in the lines
+M30	manifest.rs	the lines `advices` and `advices_beyond_range` are exchanged, in writer and reader
+M31	manifest.rs	`records_advice` stands after `records_tick`, in writer and reader
+M34	manifest.rs	the writer leaves out `records_advice` where the count is 0
+C35a	check.rs	W3 does not look at the reserved bytes of an advice
+C35b	check.rs	W3 lets a clearing carry an answer time
+C35c	check.rs	W3 lets an advice carry an answer time
+C37	check.rs	W15 does not order advices among themselves
+C40a	check.rs	W11 does not look at the `domain_id` of an advice
+C40b	check.rs	W11 does not look at the issuer of an advice
+C40c	check.rs	W11 does not look at the account of an advice
+C42	check.rs	W21 takes an `AUTH_RECORD` leg for the request
+C44	check.rs	W16 is not judged where the manifest says 0 advices
+C14	check.rs	W14 compares 20 payload bytes at version 6
+X46a	mutate.rs	the mutated manifest has `advices_beyond_range` 0
+X46b	edited.rs	the manifest of an edited stream has as `advices` the number in the file
+X47	mutate/edit.rs	`advice_repeated` puts the copy directly after the advice
+X48	mutate/targets.rs	`advice_late` goes by a clearing before the advice
+X49	mutate/edit.rs	`advice_before_request` puts the advice between the two legs
+X51	mutate/edit.rs	`advice_payload_nonzero` draws the byte from 47
+X52	mutate/edit.rs	`advice_bad_timestamp` offers its four times in another order
+X53a	mutate/targets.rs	`advice_stray` names the account's first request of any timing
+X53b	mutate/edit.rs	`advice_stray` goes behind the TICK after the advice alone
+X54	mutate/edit.rs	`answer_legs_differ` changes the `AUTH_DECIDE` leg
+X55	mutate/edit.rs	the inserted copy has the new answer time in its first leg only
+X55b	mutate/edit.rs	the copy is inserted before the request
+X56	mutate/targets.rs	late and in time are told apart by `>=`
+X59	request.rs	the names of kinds 63 and 64 are exchanged in the list of version 6
+X60	mutate/targets.rs	a base whose legs have two answer times is not refused (the lane's decision)
+X61	mutate/edit.rs	`advice_lost` moves the advice to the end of its window and removes nothing
+X62	mutate/edit.rs	`advice_bad_timestamp` offers `OPEN_NS`, a time inside the range
+X38	mutate/edit.rs	the orphan clearing repeats the answer time of its request
+X18	mutate/targets.rs	the kinds that take any message pass advices by
+X31	mutate/targets.rs	`answer_legs_differ` has only the requests in time as targets
+Z216	src/proof/predict.rs	`oracle_params` passes 0 for the four stand-in parameters
+G81	generate.rs	the `AUTH_RECORD` leg of a request has the answer time 0
+M77a	model.rs	the model gets `standin_day_count` plus 1
+M77b	model.rs	the model gets the timer 2000 whatever the parameters say
+M77c	model.rs	the model gets `standin_day_sum` plus 1
+M77d	model.rs	the model gets `standin_max_amount` plus 1
+C08	check.rs	W9 lets the two legs of a request differ in `answer_ms`
+C10	check.rs	W1 does not compare the number of advices with `records_advice`
+X24	mutate/edit.rs	`advice_changed` leaves an advice of amount 1 as it is
+X35	edited.rs	the file counts of an edited version 6 stream count an advice as `records_other`

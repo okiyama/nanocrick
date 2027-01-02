@@ -1,0 +1,57 @@
+plant wire127-ledger, head eddd4645, 2027-01-02T04:21:00 back 0
+diff -r src/record.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/record.rs
+267c267
+<         let paid = plan.account_of_ledger(slot).filter(|_| plan.payments)?;
+---
+>         let paid = plan.account_of_auth(slot).filter(|_| plan.payments)?;
+== late_fee version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (3128688) panicked at gym/card-year/oracle/tests/late_fee.rs:1268:9:
+assertion `left == right` failed: well addressed
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+
+== payments version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte version_6::at_version_2_a_payment_passes_through_the_same_host_checks_first
+
+running 2 tests
+test version_6::at_version_2_a_payment_passes_through_the_same_host_checks_first ... FAILED
+test version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte ... FAILED
+
+failures:
+
+---- version_6::at_version_2_a_payment_passes_through_the_same_host_checks_first stdout ----
+
+thread 'version_6::at_version_2_a_payment_passes_through_the_same_host_checks_first' (3128692) panicked at gym/card-year/oracle/tests/payments.rs:68:9:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte stdout ----
+
+thread 'version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte' (3128691) panicked at gym/card-year/oracle/tests/payments.rs:334:9:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+
+failures:
+    version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte
+    version_6::at_version_2_a_payment_passes_through_the_same_host_checks_first
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s
+

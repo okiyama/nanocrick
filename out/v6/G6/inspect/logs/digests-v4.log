@@ -32,3 +32,10 @@ year-rules3                                  exit 0    148 s  2e485bd64917798b17
 year-rules3                                  check exit 0 (violations 0)  compare exit 0 (epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1)  130 s
 year-rules3-kill7                            exit 0    330 s  2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191  SAME
 year-rules4                                  exit 0    173 s  56155d4ac4f5a1b6741c44096edff9d16dcebbdf1557cc2af1d7f445eb0dd43a  SAME
+year-rules4                                  check exit 0 (violations 0)  compare exit 0 (epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1)  137 s
+year-rules4-kill7                            exit 0    311 s  56155d4ac4f5a1b6741c44096edff9d16dcebbdf1557cc2af1d7f445eb0dd43a  SAME
+2027-01-02T04:16:12-06:00 load 6.10 6.91 8.61
+DIGESTS ALL-SAME
+== exit 0
+2027-01-02T04:16:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 6.29
+== DIGESTS DONE

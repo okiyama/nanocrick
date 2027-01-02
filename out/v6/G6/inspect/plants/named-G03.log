@@ -1,0 +1,32 @@
+== lib
+
+running 3 tests
+test world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began ... ok
+test world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event ... FAILED
+test world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it ... FAILED
+
+failures:
+
+---- world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event stdout ----
+
+thread 'world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event' (3160537) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: late, event 22
+  left: Want { rank: 3, at_ns: 1830333730019000000, sequence: 19, account: 5, number: 0, value: 115353, cycle_day: 0, merchant: 437, mcc: 5732, answer_ms: 133 }
+ right: Want { rank: 3, at_ns: 1830333730019000000, sequence: 19, account: 5, number: 0, value: 115353, cycle_day: 0, merchant: 437, mcc: 5732, answer_ms: 4294967295 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it stdout ----
+
+thread 'world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it' (3160536) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: one day, event 12
+  left: Want { rank: 3, at_ns: 1830297654789000000, sequence: 11, account: 0, number: 0, value: 689, cycle_day: 0, merchant: 0, mcc: 4111, answer_ms: 59 }
+ right: Want { rank: 3, at_ns: 1830297654789000000, sequence: 11, account: 0, number: 0, value: 689, cycle_day: 0, merchant: 0, mcc: 4111, answer_ms: 4294967295 }
+
+
+failures:
+    world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it
+    world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 1000 filtered out; finished in 0.19s
+
+== exit 101

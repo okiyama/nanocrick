@@ -65,11 +65,13 @@ so by naming the same plant.
 
 **The 170 owed lines, by evidence** (`MARKS.txt`, column 8):
 
-- PENDING-A: an old test that cites the line, run at 6, red under the line's plant.
+- 165: an old test that cites the line, run at 6, red under the line's plant.
 - 2: a test of version 6 that holds the line there and now cites it: SETTLE-049 (a step leaves bytes 0 to
   47 of an APPROVAL) and LIMIT-015 (no count and no limit outside AUTH), both in
   `each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits`, whose list of bytes is
-  that of STANDIN-072. Their old tests are among the 37.
+  that of STANDIN-072. The only old test of SETTLE-049 is among the
+  37; the old tests of LIMIT-015 run at 6 as twins, but none of them sees the plant (the count written into
+  a byte of a STATEMENT), so the row names the test that does.
 - 3: not lines of version 6 (next section). Not the oracle's to prove at 6; they go to J6a.
 - None is held by reading alone, and none by an example of the page alone.
 
@@ -87,7 +89,8 @@ side from the first agent's test of PROOF-597 (`a_rules_version_above_6_is_refus
 before the first record; plant: the default timer refused. PROOF-1065 and PROOF-1205: the twins of the tests
 of the late fee amounts and of the term; plants: the two amounts judged in the other order, a term of 0 or
 3,661 accepted. PROOF-1067: the twins of `at_version_3/4/5_the_last_statement_asks_for_the_late_fee_as_well`;
-plant: `last_statement` without the fee. **PROOF-207 proved again: yes.** Seven old tests cite it and run at 6 as twins (plant: the message names no parameter), and for the four parameters of version 6 the
+plant: `last_statement` without the fee. **PROOF-207 proved again: yes.** Seven old tests cite it and run at 6 as twins; five go red under the plant (the message names no
+parameter), and for the four parameters of version 6 the
 first agent's `a_stand_in_parameter_outside_its_range_is_named` (PROOF-1354) stands.
 
 ## Three lines of the work list that ask nothing at version 6
@@ -142,8 +145,8 @@ PROOF-597 (their own test), STANDIN-011 (an answer time late in its high bytes a
 with sums that wrap (`the_network_answers_from_the_record_its_parameters_and_its_own_bytes`), STANDIN-066.
 Shared plants: 019 with 022, 020 with 021, 016 with 017, 027 with 054, 043 with 045, 047 with 053, 055 with
 056 and 057; 073, 074 and 075 (VS1 to VS3) borrow the plants of 042, 040 and 068. Second part (second agent,
-head `eddd4645`): PENDING-B rows for the 170 owed lines, the five held lines and STANDIN-025 and 076 to 085;
-167 plants beside the two canaries, PENDING-C red, PENDING-D silent. The first part's plants were not run
+head `eddd4645`): 209 rows for the 170 owed lines, the five held lines and STANDIN-025 and 076 to 085;
+167 plants beside the two canaries, 167 red, none silent. The first part's plants were not run
 again at `eddd4645`; no rule changed after them.
 
 Whole suite at `eddd4645`: 704 tests (378 old, 96 of version 6 by the first agent, 2 at barriers, 228
@@ -186,7 +189,7 @@ comes with a later commit: `deae5b55` 388 passed, 86 failed; `9505555d` 424 pass
 I read, 13 need `from_table`, which `f7f317d8` brings, and the fourteenth,
 `each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits`, asks for more approvals of
 the network than the drawn streams gave before `9df4fb09`: "99 approvals, 54 resets"). That is what tests written before their code give; nothing was rewritten.
-PENDING-G
+The two commits below the head were checked the same way (`logs/commits/summary.txt`; the first three are in `summary-first-three.txt`): `d07ba746` 545 passed, 0 failed; `bc5cd27c` 702 passed, 0 failed.
 
 ## Old tests that changed
 
@@ -198,7 +201,7 @@ row X2 of `approval-life-examples.md` says: `tests/approval_life.rs` (`x2_run_pa
 Second agent: `Model::new(` became `new_model(` in the old test files (and `Plan::derive`, `apply_tick`,
 `last_statement` take `at_6(params)` in the unit tests); the three places with `runs_at_6()` named above; a
 module `version_6` at the end of each file. Outside `at_version_6` each of these is what it was: the 378
-old tests pass at the head, under the two canaries as well.
+old tests pass at the head.
 
 ## Unclear lines, each with both readings
 

@@ -1,0 +1,23 @@
+== lib
+
+running 1 test
+test world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both ... FAILED
+
+failures:
+
+---- world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both stdout ----
+
+thread 'world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both' (3172022) panicked at gym/card-year/src/world/mutate/tests/standin.rs:273:5:
+seed 0, kinds [(61, 1)]: record 14 is
+WireRecord { sequence_id: 7, timestamp_ns: 1830657600000000000, domain_id: 45, category_code: 7, status_flag: 1, layout_id: 160, primary_value: 2000, secondary_value: 0, record_crc32: 642748531, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 45, 0, 0, 0, 2, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+instead of
+WireRecord { sequence_id: 9, timestamp_ns: 1830690000000000000, domain_id: 44, category_code: 4, status_flag: 1, layout_id: 160, primary_value: 2000, secondary_value: 0, record_crc32: 269055962, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 44, 0, 0, 0, 2, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1002 filtered out; finished in 0.00s
+
+== exit 101

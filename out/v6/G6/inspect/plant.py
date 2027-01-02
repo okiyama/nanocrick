@@ -359,6 +359,27 @@ rep(T, '            K::DuplicateLeg | K::UnknownKind | K::WrongSlotKind | K::Slo
 rep(T, '            K::AnswerLegsDiffer => messages(&|m| m.is(AuthDecide) && self.params.rules.standin().is_some()),',
     '            K::AnswerLegsDiffer if IP("X31") => self.requests_by_timer(false).map(|m| Target::whole(m.first)).collect(),\n            K::AnswerLegsDiffer => messages(&|m| m.is(AuthDecide) && self.params.rules.standin().is_some()),'.replace('IP', ipm))
 
+# ---- third round
+# G81 the second leg of a request has no answer time
+rep(G, '            let [decide, record] = [leg.auth_decide(), leg.auth_record()].map(|leg| answered_after(leg, *answer_ms));',
+    '            let [decide, record] = [leg.auth_decide(), leg.auth_record()].map(|leg| answered_after(leg, *answer_ms));\n            let record = if ip("G81") { answered_after(record, 0) } else { record };')
+# M77a..d one of the four parameters reaches the model changed
+O = 'world/model.rs'
+rep(O, '            standin_timer_ms: standin.standin_timer_ms,', '            standin_timer_ms: if super::ip("M77b") { 2_000 } else { standin.standin_timer_ms },')
+rep(O, '            standin_max_amount: standin.standin_max_amount,', '            standin_max_amount: standin.standin_max_amount + (super::ip("M77d") as u32),')
+rep(O, '            standin_day_sum: standin.standin_day_sum,', '            standin_day_sum: standin.standin_day_sum + (super::ip("M77c") as u32),')
+rep(O, '            standin_day_count: standin.standin_day_count,', '            standin_day_count: standin.standin_day_count + (super::ip("M77a") as u32),')
+# C08 W9 lets the two legs differ in the answer time; C10 W1 does not compare the number of advices
+rep(C, '                && m.first.payload == r.payload;',
+    '                && (m.first.payload == r.payload || super::ip("C08") && m.first.payload[..16] == r.payload[..16] && m.first.payload[20..] == r.payload[20..]);')
+rep(C, 'sha256 == manifest.ingress_sha256 && self.counts == manifest.records',
+    'sha256 == manifest.ingress_sha256 && (self.counts == manifest.records || super::ip("C10") && self.counts == super::RecordCounts { advice: self.counts.advice, total: self.counts.total, ..manifest.records.clone() })')
+# X24 advice_changed leaves an amount of 1; X35 the file counts of an edited stream know no advice
+rep(E, 'K::AdviceChanged => self.change(at, |r| r.primary_value = if r.primary_value == 1 { 2 } else { 1 }),',
+    'K::AdviceChanged => self.change(at, |r| r.primary_value = if r.primary_value == 1 && !IP("X24") { 2 } else { 1 }),'.replace('IP', ipm))
+rep(D, 'RecordCountChoice::File => count_records(stream, base.params.rules.version())',
+    'RecordCountChoice::File => count_records(stream, if super::ip("X35") { 5 } else { base.params.rules.version() })')
+
 # ---- outside the world: what reaches the oracle of `predict`
 rep('proof/predict.rs', '''        standin_timer_ms: params.standin_timer_ms,
         standin_max_amount: params.standin_max_amount,

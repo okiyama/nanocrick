@@ -1,0 +1,22 @@
+== world_params
+
+running 1 test
+test standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back ... FAILED
+
+failures:
+
+---- standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back stdout ----
+
+thread 'standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back' (3169655) panicked at gym/card-year/tests/world-params/standin.rs:360:9:
+assertion `left == right` failed: Some(StandinParams { standin_timer_ms: 4294967294, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 })
+  left: Err(WorldError { exit: 64, code: None, message: "standin_timer_ms = 4294967294 is outside 0 to 4294967293" })
+ right: Ok(())
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 179 filtered out; finished in 0.00s
+
+== exit 101

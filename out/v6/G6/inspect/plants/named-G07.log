@@ -1,0 +1,31 @@
+== lib
+
+running 2 tests
+test world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream ... FAILED
+test world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event ... FAILED
+
+failures:
+
+---- world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream stdout ----
+
+thread 'world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream' (3161602) panicked at gym/card-year/src/world/standin_tests.rs:122:9:
+assertion `left == right` failed: candidate 0
+  left: Answer { answer_ms: 4, told_ms: 1830297600005 }
+ right: Answer { answer_ms: 11, told_ms: 1830297600005 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event stdout ----
+
+thread 'world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event' (3161601) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: the set, event 18
+  left: Want { rank: 3, at_ns: 1830309710340000000, sequence: 17, account: 11, number: 0, value: 1416, cycle_day: 0, merchant: 336, mcc: 5812, answer_ms: 7243 }
+ right: Want { rank: 3, at_ns: 1830309710340000000, sequence: 17, account: 11, number: 0, value: 1416, cycle_day: 0, merchant: 336, mcc: 5812, answer_ms: 243 }
+
+
+failures:
+    world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event
+    world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1001 filtered out; finished in 0.04s
+
+== exit 101

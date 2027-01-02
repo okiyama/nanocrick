@@ -1,0 +1,83 @@
+plant stmt036-payments, head eddd4645, 2027-01-02T04:20:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+479c479
+<         t.set_i64(slot, statement::PAYMENTS, payments);
+---
+>         t.set_i64(slot, statement::PAYMENTS, payments / 2);
+== nc_gym_card_oracle version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum version_6::a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy
+
+running 4 tests
+test settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum ... FAILED
+test settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy ... FAILED
+test settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger ... FAILED
+test settle::tests::payments::version_6::a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum stdout ----
+
+thread 'settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum' (3126912) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:420:13:
+cycle 0, past due 0:
+STATEMENT(1,0) byte 48: got 152, want 48
+STATEMENT(1,0) byte 49: got 8, want 17
+STATEMENT(1,0) byte 52: got 1, want 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy stdout ----
+
+thread 'settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy' (3126915) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:351:5:
+the step of 2 February:
+STATEMENT(1,1) byte 48: got 20, want 40
+STATEMENT(1,1) byte 49: got 80, want 160
+
+---- settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger stdout ----
+
+thread 'settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger' (3126914) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:552:5:
+assertion `left == right` failed
+  left: [0, 0, 150, -300]
+ right: [0, 0, 300, -300]
+
+---- settle::tests::payments::version_6::a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone' (3126913) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:529:5:
+four months in one step:
+STATEMENT(0,0) byte 48: got 80, want 160
+STATEMENT(0,0) byte 49: got 195, want 134
+STATEMENT(0,0) byte 50: got 0, want 1
+STATEMENT(1,0) byte 48: got 80, want 160
+STATEMENT(1,0) byte 49: got 195, want 134
+STATEMENT(1,0) byte 50: got 0, want 1
+STATEMENT(2,0) byte 48: got 80, want 160
+STATEMENT(2,0) byte 49: got 195, want 134
+STATEMENT(2,0) byte 50: got 0, want 1
+
+
+failures:
+    settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum
+    settle::tests::payments::version_6::a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone
+    settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger
+    settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 193 filtered out; finished in 0.00s
+
+== settle version_6::a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window
+
+running 1 test
+test version_6::a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window ... FAILED
+
+failures:
+
+---- version_6::a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window stdout ----
+
+thread 'version_6::a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window' (3126918) panicked at gym/card-year/oracle/tests/settle.rs:479:5:
+assertion `left == right` failed
+  left: [5000, 21184]
+ right: [10000, 21184]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+

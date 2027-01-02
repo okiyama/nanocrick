@@ -1,0 +1,4 @@
+#!/bin/bash
+# j12.job : two short jobs in one shared slot: the engine's reproductions, then the code plants of Part A.
+bash ~/projects/nanocrick-notes/out/v5/C5/hunt-engine.job ~/projects/cy-scratch/c5.zBDt/rep
+bash ~/projects/nanocrick-notes/out/v5/C5/plants-A.job ~/projects/cy-scratch/c5.zBDt/plant ~/projects/nanocrick-notes/out/v5/C5/plants-A.list

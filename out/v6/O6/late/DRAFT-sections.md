@@ -1,3 +1,5 @@
+Superseded by `../FOR-INSPECTOR.md`, which has these sections with their numbers. Kept as the draft it was.
+
 ## Unclear lines, each with both readings
 
 ### U-1. The order in which the four stand-in parameters are refused

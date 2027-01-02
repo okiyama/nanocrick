@@ -1,0 +1,21 @@
+== world_gen
+
+running 1 test
+test standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left ... FAILED
+
+failures:
+
+---- standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left stdout ----
+approved by the network above what was left: 0
+
+thread 'standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left' (3175674) panicked at gym/card-year/tests/world-gen/standin.rs:303:5:
+the set does not show this: approved by the network above what was left
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.46s
+
+== exit 101

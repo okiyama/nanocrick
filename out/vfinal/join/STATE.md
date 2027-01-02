@@ -8,7 +8,7 @@ Short ids stand for `NC-GYM-CARD-…` (`PAY-213` is `NC-GYM-CARD-RULES-PAY-213`)
 
 ## 1. What is on the line
 
-Head of `cc/line`: **`76e6a964`**. On it: versions 1 to 21, the year change, and the corrections of call 43. **Next: step 22.**
+Head of `cc/line`: **`5cd61a91`**. On it: versions 1 to 21, the year change, and the corrections of calls 43 and 44. **Next: step 22.**
 
 | Commit | What | Page | Read by a fresh reader |
 |---|---|---|---|
@@ -18,10 +18,12 @@ Head of `cc/line`: **`76e6a964`**. On it: versions 1 to 21, the year change, and
 | `e2607b14` | `SWITCH-032`; B-106 to B-116 in `BREAKS.md` | `steps/19.md` | no |
 | `495191fe` | step 19, the banks on the merchants' side; B-117 to B-123 | `steps/19.md` | a reader was reading it on 1 January (`reader19`); his page was not there when call 43 ended |
 | `76e6a964` | call 43: what the reader of call 42 found (take-backs played again, a claim from before a returned payment, lines that call 42 made false), eight examples (CD24 to CD30, PB21), B-124 to B-138 | `steps/call-43/REPORT.md` | **no** |
+| `ed28d56a`, `c96d3c0a`, `11bcd1bf` | call 44, Part 2: what the reader of step 19 found (lines that did not know the banks, `WORLD-905` with both readings, BQ9, the merge compared with both parents), B-139 to B-146 | `steps/call-44/PART2.md` | **no** |
+| `5cd61a91` | call 44, Part 1: `PAY-201` takes every payment that has come back; examples CD31, PB22 to PB26; B-135, B-138, B-147 to B-151 | `steps/call-44/REPORT.md` | **no** |
 
-The Rust run at `76e6a964`: 234 and 74 passed, 2 ignored (`$LINE/target/line-call-43.txt`). What was checked at the head, and what not: `steps/call-43/REPORT.md`, sections 7 and 8; for step 19 itself `steps/19.md`, "Checks" and "Not verified". `versions-together-examples.md` has 114 examples (`joined_rows.py` asserts the count).
+The Rust run at `5cd61a91`: RUSTLINE (`$LINE/target/line-call-44.txt`). What was checked at the head, and what not: `steps/call-44/REPORT.md`, sections 9 and 10; for step 19 itself `steps/19.md`, "Checks" and "Not verified". `versions-together-examples.md` has 121 examples (`joined_rows.py` asserts the count).
 
-**Errors go into `gym/card-year/BREAKS.md`** from step 19 on: one entry for each error found in a text or a model, in the form of proof-design §12.1. The next free number is **B-139**. The lane that joins the line with the build renumbers them.
+**Errors go into `gym/card-year/BREAKS.md`** from step 19 on: one entry for each error found in a text or a model, in the form of proof-design §12.1. The next free number is **B-152**. The lane that joins the line with the build renumbers them.
 
 ## 2. What is left
 
@@ -72,6 +74,7 @@ On WSL `REPO`, `LINE`, `WORK` and the lock belong on the Linux disk and not unde
 | `steps/work/results/` | the one-line results of the checks of 16, the corrections and 18, and the lists of wrong readings |
 | `steps/N.md` | the page of each step |
 | `steps/call-43/` | the report of call 43 with its hand sheets and scripts: fresh draws on one purchase (`dense43.py`), the invariants DV8, VR1, VR7 and VC10 as predicates (`lines43.py`), the check lists of section 6 in one file (`checks43.sh`; on a busy main PC the whole list took about 100 minutes in two light slots) |
+| `steps/call-44/` | the report of call 44 (`REPORT.md`) and of its Part 2 (`PART2.md`, scripts in `part2/`), the hand sheets (`HAND.md`, `part2/HAND2.md`), the draw with several returns in separate steps and the readings of `PAY-201` beside each other (`ret44.py`), the built cases (`wrong44.py`), the cures of B-138 on copies (`cure44.py`), the eight wrong runs read record by record (`WRONG8.md`, `wrong8_*.py`) |
 
 The joined models and their scripts are not here; they are committed: `$LINE/gym/card-year/third-model/joined/`.
 
@@ -160,7 +163,7 @@ Names are free. Paths start at `gym/card-year/third-model/`. Seconds are from th
 | `*_prose.py` of every folder | 0–7 | numbers in the prose, each raised by one |
 | `*_docs.py lines` and `facts` of `tokens`, `entry-limits`, `card-numbers`, `stand-in-complete`, `stand-in`, `front-of-path`, `year-change`; `approval-kinds/kinds_lines.py` | lines 1, kinds 30; facts 9–47 | lists and counts of the **whole** line. They fail at nearly every step: the document is wrong, or the script's number is old. **Run all of them;** two that I left out had an error of step 16 |
 
-**Known and not an error:** `payments/pay_check.py misreadings` ends with 1 (53 of 60 noticed); `pay_prose.py` names five numbers that nothing notices. `joined_misread.py A` has 152 plants and `B` 33 since call 43; call 43 ran plants 94 to 114 of A and all of B. Three of A (version 16: `OFFER-122`, `OFFER-124`, *Words*) were noticed by nothing when they were last run, as `16.md` says.
+**Known and not an error:** `payments/pay_check.py misreadings` ends with 1 (53 of 60 noticed); `pay_prose.py` names five numbers that nothing notices. `acquirers/acquirers_check.py dropped` ends with 1 (two rows of RQ37). `joined_misread.py A` has 157 plants and `B` 38 since call 44; call 44 ran plants 152 to 156 of A and all of B (`steps/call-44/` has `checks44.sh` in the scratch folder named in its `STATE.md`). Three of A (version 16: `OFFER-122`, `OFFER-124`, *Words*) were noticed by nothing when they were last run, as `16.md` says.
 
 ## 7. Open questions, by page and item
 
@@ -205,7 +208,8 @@ None of these is ruled, unless the row says so. "Owner" means that Julian has no
 ### For the owner
 
 - `payments-design.md` §19 item 5 (call 41): whether `DISP-092` reads the days from 15 on. 4 of 104 drawn endings change, by up to 117,110 cent-days, against the cardholder. Since call 43 the item has the other direction too (B-136): 171 and 45 cents for the account with the return.
-- **Open from call 43** (`steps/call-43/REPORT.md`, sections 5 and 9): the condition of `PAY-201` as ruled is wrong where two payments come back in two steps, 467 cents against the issuer (B-135, `payments-design.md` §19 item 7); a refund that costs a dispute more than its own amount, 50,000 against the cardholder (B-138, `credit-balance-design.md` §17 item 13); the named limits CD20, CD26, CD27 (item 11) and CD28 (item 7), B-124, B-126, B-131.
+- **Open from call 44** (`steps/call-44/REPORT.md`, sections 0 and 7): the condition of `PAY-201` as ruled in item 44 is wrong where a payment came and went before the claim, 482 cents against the cardholder and 438 against the issuer (B-147, PB24, PB25, `payments-design.md` §19 item 7, with a cure); a closed day below 0 where a return forms a cycle anew (B-148, B-150, B-151, §19 item 8); a claim that stays set aside when the late payment that gave grace back comes back, 1,734 cents, two readings of `PAY-201` (B-149, §19 item 9); three drawn runs with a late fee that are wrong and not explained; `WORLD-905` (B-144); the plants N2, N8 and the reader's 8, 15, 17 have no example.
+- **Open from call 43** (`steps/call-43/REPORT.md`, sections 5 and 9): two payments that come back in two steps are corrected (B-135, PB22); a refund that costs a dispute more than its own amount, 50,000 against the cardholder (B-138, `credit-balance-design.md` §17 item 13); the named limits CD20, CD26, CD27 (item 11) and CD28 (item 7), B-124, B-126, B-131.
 - The day of the first statement (`18.md`, "Carried"), with its three costs.
 - A late yes from the issuer uses no points (`20.md` item 2): up to 25,499.90 dollars for a thief.
 - HR-D15, the step takes a surplus back by itself (`11.md`).

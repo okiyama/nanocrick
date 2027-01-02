@@ -1,0 +1,107 @@
+plant settle073-equal, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+398c398
+<         && t.i64(ledger, ledger::CYCLE_PAYMENTS) < minimum_due
+---
+>         && t.i64(ledger, ledger::CYCLE_PAYMENTS) <= minimum_due
+== late_fee version_6::f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing version_6::f7_a_statement_that_asks_for_nothing_brings_no_fee
+
+running 2 tests
+test version_6::f7_a_statement_that_asks_for_nothing_brings_no_fee ... FAILED
+test version_6::f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing ... FAILED
+
+failures:
+
+---- version_6::f7_a_statement_that_asks_for_nothing_brings_no_fee stdout ----
+
+thread 'version_6::f7_a_statement_that_asks_for_nothing_brings_no_fee' (3124712) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F7 at version 4: account 0, day 21208: want Books { ledger: LedgerSlot { posted_balance: -10000, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 1, cycle_purchase_count: 0, payments_window: 0, payment_next: 1, cycle_payments: 0, past_due: 0 }, cycle_late_fee: 0 }
+  left: [240, 216, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+ right: [240, 216, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing stdout ----
+
+thread 'version_6::f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing' (3124711) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F13 at version 4: account 0, day 21216: want Books { ledger: LedgerSlot { posted_balance: 594000, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 2, cycle_purchase_count: 0, payments_window: 0, payment_next: 1, cycle_payments: 0, past_due: 0 }, cycle_late_fee: 0 }
+  left: [8, 28, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [80, 16, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    version_6::f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing
+    version_6::f7_a_statement_that_asks_for_nothing_brings_no_fee
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.02s
+
+== nc_gym_card_oracle version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited
+
+running 6 tests
+test settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid ... FAILED
+test settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day ... FAILED
+test settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none ... FAILED
+test settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement ... FAILED
+test settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step ... FAILED
+test settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid' (3124715) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:440:9:
+exactly the minimum:
+AUTH(0) byte 8: got 92, want 32
+AUTH(0) byte 9: got 68, want 78
+LEDGER(0) byte 0: got 244, want 48
+LEDGER(0) byte 1: got 126, want 117
+LEDGER(0) byte 56: got 1, want 0
+LEDGER(0) byte 58: got 196, want 0
+LEDGER(0) byte 59: got 9, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day stdout ----
+
+thread 'settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day' (3124719) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:826:9:
+paid:
+STATEMENT(0,1) byte 41: got 1, want 0
+
+---- settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none' (3124716) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:478:9:
+due today, paid:
+AUTH(0) byte 8: got 152, want 92
+AUTH(0) byte 9: got 58, want 68
+LEDGER(0) byte 0: got 184, want 244
+LEDGER(0) byte 1: got 136, want 126
+
+---- settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement stdout ----
+
+thread 'settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement' (3124717) panicked at gym/card-year/oracle/src/settle/tests/overtaken.rs:120:13:
+assertion `left == right` failed: owed 0, window 2500
+  left: [0, 9, 2500, 1, 2500, 30000]
+ right: [0, 9, 2500, 0, 0, 27500]
+
+---- settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step stdout ----
+
+thread 'settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step' (3124718) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:928:21:
+assertion `left == right` failed: cycle day 1, step of day 21208
+  left: 1
+ right: 0
+
+---- settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited stdout ----
+
+thread 'settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited' (3124720) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:660:9:
+exactly the minimum:
+LEDGER(1) byte 56: got 1, want 0
+
+
+failures:
+    settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid
+    settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none
+    settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement
+    settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step
+    settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day
+    settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 191 filtered out; finished in 0.00s
+

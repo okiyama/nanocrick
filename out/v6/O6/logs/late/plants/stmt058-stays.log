@@ -1,0 +1,92 @@
+plant stmt058-stays, head eddd4645, 2027-01-02T04:20:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+474c474
+<         t.set_u16(ledger, ledger::CYCLE_LATE_FEE, 0);
+---
+>         t.set_u16(ledger, ledger::CYCLE_LATE_FEE, late_fee);
+== late_fee version_6::f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone
+
+running 2 tests
+test version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone ... FAILED
+test version_6::f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts ... FAILED
+
+failures:
+
+---- version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone stdout ----
+
+thread 'version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone' (3127078) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F17 at version 4: account 0, day 21245: want Books { ledger: LedgerSlot { posted_balance: 603000, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 3, cycle_purchase_count: 0, payments_window: 0, payment_next: 0, cycle_payments: 0, past_due: 0 }, cycle_late_fee: 0 }
+  left: [120, 51, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 184, 11, 0, 0, 0, 0]
+ right: [120, 51, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts stdout ----
+
+thread 'version_6::f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts' (3127077) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F12 at version 4: account 0, day 21216: want Books { ledger: LedgerSlot { posted_balance: 603000, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 2, cycle_purchase_count: 0, payments_window: 0, payment_next: 0, cycle_payments: 0, past_due: 0 }, cycle_late_fee: 0 }
+  left: [120, 51, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 184, 11, 0, 0, 0, 0]
+ right: [120, 51, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    version_6::f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts
+    version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.01s
+
+== nc_gym_card_oracle version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+
+running 4 tests
+test settle::tests::late_fee::version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all ... FAILED
+test settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else ... FAILED
+test settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes ... FAILED
+test settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all' (3127082) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:733:5:
+three closes:
+LEDGER(0) byte 58: got 184, want 0
+LEDGER(0) byte 59: got 11, want 0
+STATEMENT(0,2) byte 42: got 184, want 0
+STATEMENT(0,2) byte 43: got 11, want 0
+STATEMENT(0,2) byte 44: got 10, want 82
+STATEMENT(0,2) byte 45: got 35, want 23
+STATEMENT(0,3) byte 42: got 184, want 0
+STATEMENT(0,3) byte 43: got 11, want 0
+STATEMENT(0,3) byte 44: got 10, want 82
+STATEMENT(0,3) byte 45: got 35, want 23
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else stdout ----
+
+thread 'settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else' (3127084) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:684:13:
+assertion `left == right` failed: version 3
+  left: 2500
+ right: 0
+
+---- settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes stdout ----
+
+thread 'settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes' (3127083) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:574:9:
+unpaid:
+LEDGER(0) byte 58: got 196, want 0
+LEDGER(0) byte 59: got 9, want 0
+
+---- settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought' (3127081) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:516:9:
+assertion `left == right` failed: hour 768
+  left: [-6300, 0, 0, 0, 0, 2500]
+ right: [-6300, 0, 0, 0, 0, 0]
+
+
+failures:
+    settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought
+    settle::tests::late_fee::version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all
+    settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes
+    settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 193 filtered out; finished in 0.00s
+

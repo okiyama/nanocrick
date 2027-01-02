@@ -1,0 +1,48 @@
+plant auth053-equal, head eddd4645, 2027-01-02T04:16:00 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+374c374
+<     let owed_after = if number >= next {
+---
+>     let owed_after = if number > next || next == 0 {
+== late_fee version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (3118536) panicked at gym/card-year/oracle/tests/late_fee.rs:1291:9:
+assertion `left == right` failed: [3, 4, 5]
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 101, 0, 0, 0, 0, 232, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 0, 0, 0, 0, 224, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+
+== payments version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make
+
+running 1 test
+test version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make ... FAILED
+
+failures:
+
+---- version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make stdout ----
+
+thread 'version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make' (3118539) panicked at gym/card-year/oracle/tests/payments.rs:574:13:
+assertion `left == right` failed
+  left: [234, 85, 33, 131, 0, 168, 43, 0]
+ right: [213, 202, 76, 0, 1, 0, 43, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+

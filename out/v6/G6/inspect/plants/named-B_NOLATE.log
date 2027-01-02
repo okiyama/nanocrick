@@ -1,0 +1,77 @@
+== world_gen
+
+running 8 tests
+test standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window ... FAILED
+test standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open ... FAILED
+test standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it ... FAILED
+test standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up ... FAILED
+test standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone ... FAILED
+test standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left ... FAILED
+test standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states ... FAILED
+test standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network ... FAILED
+
+failures:
+
+---- standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window stdout ----
+advices in a later window than their clearing: 0
+
+thread 'standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window' (3168081) panicked at gym/card-year/tests/world-gen/standin.rs:353:5:
+the set does not show this: advices in a later window than their clearing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open stdout ----
+checkpoints with both: 0
+
+thread 'standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open' (3168078) panicked at gym/card-year/tests/world-gen/standin.rs:325:5:
+the set does not show this: checkpoints with both
+
+---- standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it stdout ----
+approved by the issuer after the network on one day: 0
+
+thread 'standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it' (3168079) panicked at gym/card-year/tests/world-gen/standin.rs:359:5:
+the set does not show this: approved by the issuer after the network on one day
+
+---- standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up stdout ----
+approved by the network at a request limit used up: 0
+
+thread 'standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up' (3168083) panicked at gym/card-year/tests/world-gen/standin.rs:309:5:
+the set does not show this: approved by the network at a request limit used up
+
+---- standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone stdout ----
+declined by the network for the amount alone: 0
+
+thread 'standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone' (3168084) panicked at gym/card-year/tests/world-gen/standin.rs:318:9:
+the set does not show this: declined by the network for the amount alone
+
+---- standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left stdout ----
+approved by the network above what was left: 0
+
+thread 'standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left' (3168082) panicked at gym/card-year/tests/world-gen/standin.rs:303:5:
+the set does not show this: approved by the network above what was left
+
+---- standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states stdout ----
+pending: 0
+
+thread 'standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states' (3168077) panicked at gym/card-year/tests/world-gen/standin.rs:332:5:
+the set does not show this: pending
+
+---- standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network stdout ----
+accounts with a late fee and a posted approval of the network: 0
+
+thread 'standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network' (3168080) panicked at gym/card-year/tests/world-gen/standin.rs:369:5:
+the set does not show this: accounts with a late fee and a posted approval of the network
+
+
+failures:
+    standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states
+    standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open
+    standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it
+    standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network
+    standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window
+    standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left
+    standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up
+    standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 60 filtered out; finished in 0.58s
+
+== exit 101

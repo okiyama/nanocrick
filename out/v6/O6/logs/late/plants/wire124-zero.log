@@ -1,0 +1,60 @@
+plant wire124-zero, head eddd4645, 2027-01-02T04:21:00 back 0
+diff -r src/plan.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/plan.rs
+68c68
+<         if !(1..=6).contains(&params.rules_version) {
+---
+>         if !(0..=6).contains(&params.rules_version) {
+== approval_life version_6::at_version_4_every_other_parameter_is_judged_as_at_version_3 version_6::x2_run_parameters_at_their_bounds
+
+running 2 tests
+test version_6::at_version_4_every_other_parameter_is_judged_as_at_version_3 ... ok
+test version_6::x2_run_parameters_at_their_bounds ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.00s
+
+== late_fee version_6::at_version_3_every_other_parameter_is_judged_as_at_version_2 version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order
+
+running 2 tests
+test version_6::at_version_3_every_other_parameter_is_judged_as_at_version_2 ... FAILED
+test version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order ... ok
+
+failures:
+
+---- version_6::at_version_3_every_other_parameter_is_judged_as_at_version_2 stdout ----
+
+thread 'version_6::at_version_3_every_other_parameter_is_judged_as_at_version_2' (3128647) panicked at gym/card-year/oracle/tests/late_fee.rs:1112:28:
+accepted Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 0, run_tag: 18369338455114121219, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::at_version_3_every_other_parameter_is_judged_as_at_version_2
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.36s
+
+== nc_gym_card_oracle version_6::the_plan_of_a_table_does_not_depend_on_the_rules_version
+
+running 1 test
+test state_tests::version_6::the_plan_of_a_table_does_not_depend_on_the_rules_version ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+
+== payments version_6::any_other_rules_version_is_refused_by_name_whatever_else_is_wrong
+
+running 1 test
+test version_6::any_other_rules_version_is_refused_by_name_whatever_else_is_wrong ... FAILED
+
+failures:
+
+---- version_6::any_other_rules_version_is_refused_by_name_whatever_else_is_wrong stdout ----
+
+thread 'version_6::any_other_rules_version_is_refused_by_name_whatever_else_is_wrong' (3128654) panicked at gym/card-year/oracle/tests/payments.rs:157:32:
+accepted Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 0, run_tag: 18369338455114121218, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::any_other_rules_version_is_refused_by_name_whatever_else_is_wrong
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+

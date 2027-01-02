@@ -1,0 +1,71 @@
+plant limit038-response, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+239c239
+<         let response = if logged != 0 { logged } else { UNLOGGED };
+---
+>         let response = if logged != 0 && logged != 5 { logged } else { UNLOGGED };
+== nc_gym_card_oracle version_6::a_request_with_code_5_is_declined_holds_nothing_and_never_expires
+
+running 1 test
+test settle::tests::request_limit::version_6::a_request_with_code_5_is_declined_holds_nothing_and_never_expires ... FAILED
+
+failures:
+
+---- settle::tests::request_limit::version_6::a_request_with_code_5_is_declined_holds_nothing_and_never_expires stdout ----
+
+thread 'settle::tests::request_limit::version_6::a_request_with_code_5_is_declined_holds_nothing_and_never_expires' (3123654) panicked at gym/card-year/oracle/src/settle/tests/request_limit.rs:212:5:
+the window closes:
+APPROVAL(0,0) byte 49: got 15, want 5
+APPROVAL(0,1) byte 49: got 15, want 5
+APPROVAL(0,2) byte 49: got 15, want 5
+APPROVAL(0,3) byte 49: got 15, want 5
+APPROVAL(0,4) byte 49: got 15, want 5
+APPROVAL(0,5) byte 49: got 15, want 5
+APPROVAL(0,6) byte 49: got 15, want 5
+APPROVAL(0,7) byte 49: got 15, want 5
+APPROVAL(0,8) byte 49: got 15, want 5
+APPROVAL(0,9) byte 49: got 15, want 5
+APPROVAL(0,10) byte 49: got 15, want 5
+APPROVAL(0,11) byte 49: got 15, want 5
+APPROVAL(0,12) byte 49: got 15, want 5
+APPROVAL(0,13) byte 49: got 15, want 5
+APPROVAL(0,14) byte 49: got 15, want 5
+APPROVAL(0,15) byte 49: got 15, want 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::request_limit::version_6::a_request_with_code_5_is_declined_holds_nothing_and_never_expires
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+
+== request_limit version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 version_6::k20_a_clearing_for_a_refused_request_is_posted_in_full
+
+running 2 tests
+test version_6::k20_a_clearing_for_a_refused_request_is_posted_in_full ... FAILED
+test version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 ... FAILED
+
+failures:
+
+---- version_6::k20_a_clearing_for_a_refused_request_is_posted_in_full stdout ----
+
+thread 'version_6::k20_a_clearing_for_a_refused_request_is_posted_in_full' (3123658) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K20:
+Stated { at: 1831294800000000000, slot: 1, value: Responses([1, 5]) }: found Responses([1, 15])
+Stated { at: 1831294800000000000, slot: 10, value: Field(Field { bit: 392, bits: 8, signed: false }, 5) }: found Field(Field { bit: 392, bits: 8, signed: false }, 15)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 stdout ----
+
+thread 'version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5' (3123657) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K1:
+Stated { at: 1831287600000000000, slot: 1, value: Responses([1, 1, 5]) }: found Responses([1, 1, 15])
+Stated { at: 1831287600000000000, slot: 11, value: Field(Field { bit: 392, bits: 8, signed: false }, 5) }: found Field(Field { bit: 392, bits: 8, signed: false }, 15)
+
+
+failures:
+    version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5
+    version_6::k20_a_clearing_for_a_refused_request_is_posted_in_full
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.02s
+

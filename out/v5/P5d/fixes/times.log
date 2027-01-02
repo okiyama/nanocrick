@@ -1,0 +1,6 @@
+before 78a4db83 dirty 0: exit 0, 67.84 s, test result: ok. 29 passed; 0 failed; 0 , load 5.82 to 23.08; clock 2027-01-02T04:22:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.79
+cost 78a4db83 dirty 2: exit 0, 53.89 s, test result: ok. 29 passed; 0 failed; 0 , load 23.08 to 24.54; clock 2027-01-02T04:23:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 22.03
+run 36c1c25b dirty 0: exit 0, 83.35 s, test result: ok. 33 passed; 0 failed; 0 , load 24.54 to 30.07; clock 2027-01-02T04:25:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 30.00
+before 78a4db83 dirty 0: exit 0, 142.02 s, test result: ok. 29 passed; 0 failed; 0 , load 30.07 to 26.67; clock 2027-01-02T04:27:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 31.22
+cost 78a4db83 dirty 2: exit 0, 131.04 s, test result: ok. 29 passed; 0 failed; 0 , load 26.67 to 28.43; clock 2027-01-02T04:29:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 28.94
+run 36c1c25b dirty 0: exit 0, 132.93 s, test result: ok. 33 passed; 0 failed; 0 , load 28.43 to 29.65; clock 2027-01-02T04:31:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 32.07

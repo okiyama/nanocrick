@@ -1,0 +1,47 @@
+plant life008-bit, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+111c111
+< const AFTER_END: u8 = 4;
+---
+> const AFTER_END: u8 = 8;
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (3119550) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 215, step 16
+  left: Settled { state: 4, response: 1, flags: 8, hold: 0, posted: 2299, settled_s: 1447200 }
+ right: Settled { state: 4, response: 1, flags: 4, hold: 0, posted: 2299, settled_s: 1447200 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+
+running 1 test
+test settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired' (3119553) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:509:13:
+within a day, 1 cents:
+APPROVAL(0,0) byte 50: got 8, want 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+

@@ -1,0 +1,52 @@
+plant stmt005-last, head eddd4645, 2027-01-02T04:20:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+380c380
+<         if open && closed.day_of_month == cycle_day && cycles_closed < plan.cycles {
+---
+>         if open && closed.day_of_month == cycle_day && cycles_closed + 1 < plan.cycles {
+== nc_gym_card_oracle version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other version_6::a_range_that_cuts_two_months_closes_each_account_once_and_leaves_its_second_statement_empty version_6::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day version_6::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100
+
+running 4 tests
+test settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other ... FAILED
+test settle::tests::version_6::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day ... FAILED
+test settle::tests::version_6::a_range_that_cuts_two_months_closes_each_account_once_and_leaves_its_second_statement_empty ... ok
+test settle::tests::version_6::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100 ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other stdout ----
+
+thread 'settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other' (3125496) panicked at gym/card-year/oracle/src/settle/tests.rs:2031:5:
+assertion `left == right` failed
+  left: [0, 0, 0]
+ right: [1, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day stdout ----
+
+thread 'settle::tests::version_6::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day' (3125498) panicked at gym/card-year/oracle/src/settle/tests.rs:1920:9:
+the first step a day late:
+LEDGER(0) byte 24: got 0, want 1
+STATEMENT(0,0) byte 24: got 0, want 192
+STATEMENT(0,0) byte 25: got 0, want 82
+STATEMENT(0,0) byte 28: got 0, want 193
+STATEMENT(0,0) byte 29: got 0, want 82
+STATEMENT(0,0) byte 32: got 0, want 215
+STATEMENT(0,0) byte 33: got 0, want 82
+STATEMENT(0,0) byte 40: got 0, want 1
+
+---- settle::tests::version_6::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100 stdout ----
+
+thread 'settle::tests::version_6::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100' (3125499) panicked at gym/card-year/oracle/src/settle/tests.rs:1940:13:
+assertion `left == right` failed: cycles closed up to (1973, 3, 1)
+  left: 1036
+ right: 1037
+
+
+failures:
+    settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other
+    settle::tests::version_6::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day
+    settle::tests::version_6::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 193 filtered out; finished in 0.02s
+

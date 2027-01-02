@@ -1,0 +1,99 @@
+plant auth050-next, head eddd4645, 2027-01-02T04:16:00 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+376c376
+<         slot.write(38, number.wrapping_add(1).to_le_bytes());
+---
+>         slot.write(38, number.wrapping_add(2).to_le_bytes());
+== invariants version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25
+
+running 2 tests
+test version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 ... FAILED
+test version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25 ... FAILED
+
+failures:
+
+---- version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25' (3118487) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 0, version 3, epoch 1
+  left: ["V22"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25' (3118488) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 200, version 4, epoch 2
+  left: ["V22"]
+ right: []
+
+
+failures:
+    version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25
+    version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+== late_fee version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (3118491) panicked at gym/card-year/oracle/tests/late_fee.rs:1291:9:
+assertion `left == right` failed: [3, 4, 5]
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 101, 0, 0, 0, 0, 112, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 0, 0, 0, 0, 224, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers
+
+running 1 test
+test state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers ... FAILED
+
+failures:
+
+---- state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers stdout ----
+
+thread 'state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers' (3118494) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: payment 100 on (0, 0, 100)
+  left: [107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 132, 3, 0, 0, 0, 0, 102, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 132, 3, 0, 0, 0, 0, 101, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+
+== overtaken version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between
+
+running 1 test
+test version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between ... FAILED
+
+failures:
+
+---- version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between stdout ----
+
+thread 'version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between' (3118497) panicked at gym/card-year/oracle/tests/overtaken.rs:672:9:
+assertion `left == right` failed: [0, 0, 0, 0], the one at 0
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 44 filtered out; finished in 0.00s
+

@@ -1,0 +1,42 @@
+plant wire114-leg, head eddd4645, 2027-01-02T04:21:00 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+350a351
+>     slot.0[48] = 2;
+== intake_with_settlement version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks
+
+running 1 test
+test version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks ... FAILED
+
+failures:
+
+---- version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks stdout ----
+
+thread 'version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks' (3128629) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:346:17:
+a record that is no TICK changed byte 48 of slot 43
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+== payments_with_settlement version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes
+
+running 1 test
+test version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... FAILED
+
+failures:
+
+---- version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes stdout ----
+
+thread 'version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes' (3128632) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:361:17:
+a leg changed byte 48 of slot 13
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+

@@ -1,0 +1,80 @@
+plant life023-both, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+316c316
+<             EXPIRED => (EXPIRED, AFTER_END | over_cleared),
+---
+>             EXPIRED => (EXPIRED, AFTER_END),
+== approval_life version_6::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day version_6::l27_a_late_clearing_above_the_limit_is_posted_in_full version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked version_6::l7_a_late_clearing_above_the_approved_amount_has_both_flags version_6::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is
+
+running 5 tests
+test version_6::l27_a_late_clearing_above_the_limit_is_posted_in_full ... FAILED
+test version_6::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day ... ok
+test version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... ok
+test version_6::l7_a_late_clearing_above_the_approved_amount_has_both_flags ... FAILED
+test version_6::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is ... ok
+
+failures:
+
+---- version_6::l27_a_late_clearing_above_the_limit_is_posted_in_full stdout ----
+
+thread 'version_6::l27_a_late_clearing_above_the_limit_is_posted_in_full' (3119859) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L27: slot 7 after the TICK of (21192, 1, 0): state to settled_s
+  left: [4, 1, 0, 60000, 4, 781200]
+ right: [4, 1, 0, 60000, 6, 781200]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l7_a_late_clearing_above_the_approved_amount_has_both_flags stdout ----
+
+thread 'version_6::l7_a_late_clearing_above_the_approved_amount_has_both_flags' (3119861) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L7: slot 7 after the TICK of (21192, 1, 0): state to settled_s
+  left: [4, 1, 0, 35000, 4, 781200]
+ right: [4, 1, 0, 35000, 6, 781200]
+
+
+failures:
+    version_6::l27_a_late_clearing_above_the_limit_is_posted_in_full
+    version_6::l7_a_late_clearing_above_the_approved_amount_has_both_flags
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (3119865) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 216, step 26
+  left: Settled { state: 4, response: 1, flags: 4, hold: 0, posted: 54913, settled_s: 2343600 }
+ right: Settled { state: 4, response: 1, flags: 6, hold: 0, posted: 54913, settled_s: 2343600 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+
+== nc_gym_card_oracle version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+
+running 1 test
+test settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired' (3119868) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:509:13:
+within a day, 30001 cents:
+APPROVAL(0,0) byte 50: got 4, want 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+

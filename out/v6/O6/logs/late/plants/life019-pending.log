@@ -1,0 +1,83 @@
+plant life019-pending, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+337c337
+<     if t.u8(slot, approval::STATE) != OPEN || i64::from(now) - i64::from(confirmed_s) < term_s {
+---
+>     if matches!(t.u8(slot, approval::STATE), CLEARED | DECLINED | EXPIRED) || i64::from(now) - i64::from(confirmed_s) < term_s {
+== approval_life version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after version_6::l14_a_declined_request_does_not_expire version_6::l15_a_decision_without_its_record_leg_does_not_expire version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing
+
+running 5 tests
+test version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after ... FAILED
+test version_6::l15_a_decision_without_its_record_leg_does_not_expire ... FAILED
+test version_6::l14_a_declined_request_does_not_expire ... ok
+test version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing ... ok
+test version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... ok
+
+failures:
+
+---- version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after stdout ----
+
+thread 'version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after' (3119796) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L11: slot 8 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 2, 0, 0, 0, 604800]
+ right: [3, 2, 0, 0, 0, 777600]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l15_a_decision_without_its_record_leg_does_not_expire stdout ----
+
+thread 'version_6::l15_a_decision_without_its_record_leg_does_not_expire' (3119798) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L15: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 604800]
+ right: [0, 1, 0, 0, 0, 0]
+
+
+failures:
+    version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    version_6::l15_a_decision_without_its_record_leg_does_not_expire
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (3119803) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 34, step 0
+  left: Settled { state: 4, response: 0, flags: 0, hold: 0, posted: 0, settled_s: 172800 }
+ right: Settled { state: 0, response: 0, flags: 0, hold: 0, posted: 0, settled_s: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes
+
+running 2 tests
+test settle::tests::approval_life::version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once ... ok
+test settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes stdout ----
+
+thread 'settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes' (3119807) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:443:9:
+nothing yet:
+APPROVAL(0,0) byte 48: got 4, want 0
+APPROVAL(0,0) byte 61: got 94, want 0
+APPROVAL(0,0) byte 62: got 26, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.00s
+

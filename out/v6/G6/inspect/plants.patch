@@ -18,7 +18,7 @@ index 93528337..3e35033a 100644
  }
  
 diff --git a/gym/card-year/src/world/check.rs b/gym/card-year/src/world/check.rs
-index cbcaeacf..7c068260 100644
+index cbcaeacf..8f831bc8 100644
 --- a/gym/card-year/src/world/check.rs
 +++ b/gym/card-year/src/world/check.rs
 @@ -227,7 +227,12 @@ impl<'a> Checker<'a> {
@@ -35,6 +35,15 @@ index cbcaeacf..7c068260 100644
                  RecordKind::Clearing => {
                      self.sale(r, i);
                      self.clearing(r, i);
+@@ -337,7 +342,7 @@ impl<'a> Checker<'a> {
+                 && class == RecordClass::Data(RecordKind::AuthRecord)
+                 && m.first.timestamp_ns == r.timestamp_ns
+                 && m.first.primary_value == r.primary_value
+-                && m.first.payload == r.payload;
++                && (m.first.payload == r.payload || super::ip("C08") && m.first.payload[..16] == r.payload[..16] && m.first.payload[20..] == r.payload[20..]);
+             m.legs += 1;
+             self.expect(holds, 9, i);
+             return;
 @@ -383,11 +388,11 @@ impl<'a> Checker<'a> {
          }
          let leg = Leg::read(r);
@@ -70,6 +79,15 @@ index cbcaeacf..7c068260 100644
              RecordClass::EndOfStream => (8, 0, 0),
              RecordClass::Other => return,
          };
+@@ -519,7 +524,7 @@ impl<'a> Checker<'a> {
+     /// W1.
+     // @spec NC-GYM-CARD-WORLD-111, NC-GYM-CARD-WORLD-224
+     fn file_is_the_manifests(&self, manifest: &Manifest, length: u64, sha256: [u8; 32]) -> bool {
+-        length % 128 == 0 && length == manifest.ingress_bytes && sha256 == manifest.ingress_sha256 && self.counts == manifest.records
++        length % 128 == 0 && length == manifest.ingress_bytes && sha256 == manifest.ingress_sha256 && (self.counts == manifest.records || super::ip("C10") && self.counts == super::RecordCounts { advice: self.counts.advice, total: self.counts.total, ..manifest.records.clone() })
+     }
+ 
+     /// W16.
 @@ -533,7 +538,7 @@ impl<'a> Checker<'a> {
              && world.requests_expected_approved.checked_add(world.requests_expected_declined) == Some(world.requests)
              && world.clearings == self.counts.clearing
@@ -93,12 +111,15 @@ index cbcaeacf..7c068260 100644
              RecordClass::Tick | RecordClass::Checkpoint | RecordClass::EndOfStream => {
                  r.domain_id == 0
 diff --git a/gym/card-year/src/world/edited.rs b/gym/card-year/src/world/edited.rs
-index 7c50db48..2c531cac 100644
+index 7c50db48..21992bc9 100644
 --- a/gym/card-year/src/world/edited.rs
 +++ b/gym/card-year/src/world/edited.rs
-@@ -64,7 +64,9 @@ pub(crate) fn describe_edited(
+@@ -62,9 +62,11 @@ pub(crate) fn describe_edited(
+     let base_kind = base_kind_of(base, label)?;
+     let records = match counts {
          RecordCountChoice::Base => base.records.clone(),
-         RecordCountChoice::File => count_records(stream, base.params.rules.version()).map_err(|e| unreadable("the edited stream", &e))?,
+-        RecordCountChoice::File => count_records(stream, base.params.rules.version()).map_err(|e| unreadable("the edited stream", &e))?,
++        RecordCountChoice::File => count_records(stream, if super::ip("X35") { 5 } else { base.params.rules.version() }).map_err(|e| unreadable("the edited stream", &e))?,
      };
 +    let advices = if super::ip("X46b") { records.advice } else { base.world.advices };
      Ok(Manifest {
@@ -107,7 +128,7 @@ index 7c50db48..2c531cac 100644
          ingress_bytes: facts.bytes,
          ingress_sha256: facts.sha256,
 diff --git a/gym/card-year/src/world/generate.rs b/gym/card-year/src/world/generate.rs
-index a610f2e7..33580861 100644
+index a610f2e7..10adbe92 100644
 --- a/gym/card-year/src/world/generate.rs
 +++ b/gym/card-year/src/world/generate.rs
 @@ -15,6 +15,7 @@ use std::collections::BinaryHeap;
@@ -118,8 +139,11 @@ index a610f2e7..33580861 100644
  use answers::{advice_ms, Answer};
  mod payments;
  use payments::{answer, believable, payer, Payer};
-@@ -199,12 +200,18 @@ fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>)
+@@ -197,14 +198,21 @@ fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>)
+         Event::Request { message, number, mcc, attempt, answer_ms } => {
+             let leg = leg(*message, attempt.time_ms.wrapping_mul(MS_NS), *number, *mcc, attempt);
              let [decide, record] = [leg.auth_decide(), leg.auth_record()].map(|leg| answered_after(leg, *answer_ms));
++            let record = if ip("G81") { answered_after(record, 0) } else { record };
              (decide, Some(record))
          }
 -        Event::Clearing { message, at_ns, number, mcc, attempt } => (leg(*message, *at_ns, *number, *mcc, attempt).clearing(), None),
@@ -139,7 +163,7 @@ index a610f2e7..33580861 100644
          Event::End { at_ns } => (end_of_stream(*at_ns), None),
      }
  }
-@@ -320,6 +327,7 @@ fn request_limit(params: &WorldParams, settings: &LimitParams, account: u32) ->
+@@ -320,6 +328,7 @@ fn request_limit(params: &WorldParams, settings: &LimitParams, account: u32) ->
  // @spec NC-GYM-CARD-WORLD-488, NC-GYM-CARD-WORLD-505
  pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<WorldCounts, WorldError> {
      let accounts: Vec<Account> = (0..params.accounts).map(|a| account(params, a)).collect();
@@ -147,7 +171,7 @@ index a610f2e7..33580861 100644
      let merchants: Vec<Merchant> = (0..params.merchants).map(|m| merchant(params, m)).collect();
      let period_ms = u64::from(params.settlement_period_s).wrapping_mul(1000);
      let (start, end) = (midnight_ms(params.start_date), end_ms(params));
-@@ -336,7 +344,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+@@ -336,7 +345,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
      let mut next_number = vec![0u32; accounts.len()];
      let mut next_payment = vec![0u16; accounts.len()];
      let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
@@ -156,7 +180,7 @@ index a610f2e7..33580861 100644
          for account in 0..params.accounts {
              let Some((at_ms, limit)) = request_limit(params, settings, account) else { continue };
              if at_ms < end {
-@@ -370,6 +378,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+@@ -370,6 +379,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
                  let key_day = (boundary / DAY_MS) as u32;
                  for (a, holder) in (0..params.accounts).zip(&accounts) {
                      each_attempt(params, a, holder.rate, key_day, &merchants, &mut |attempt| {
@@ -164,7 +188,7 @@ index a610f2e7..33580861 100644
                          let place = Place::Request { account: a, key_day, candidate: attempt.candidate };
                          waiting.push(Reverse(Waiting { at_ms: attempt.time_ms, place, content: Content::Request(attempt) }));
                      });
-@@ -401,13 +410,19 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+@@ -401,13 +411,19 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
                      }
                      counts.requests_expected_approved += 1;
                      // An approval after the timer is the network's, and the issuer hears of it later (§4.8).
@@ -351,6 +375,25 @@ index 390944fd..3fbb1e0a 100644
  pub mod check;
  pub mod draw;
  pub mod edited;
+diff --git a/gym/card-year/src/world/model.rs b/gym/card-year/src/world/model.rs
+index dcce407e..93d1d467 100644
+--- a/gym/card-year/src/world/model.rs
++++ b/gym/card-year/src/world/model.rs
+@@ -57,10 +57,10 @@ impl OracleModel {
+             late_fee_first,
+             late_fee_repeat,
+             hold_days: params.rules.holds().map_or(0, |holds| holds.hold_days),
+-            standin_timer_ms: standin.standin_timer_ms,
+-            standin_max_amount: standin.standin_max_amount,
+-            standin_day_sum: standin.standin_day_sum,
+-            standin_day_count: standin.standin_day_count,
++            standin_timer_ms: if super::ip("M77b") { 2_000 } else { standin.standin_timer_ms },
++            standin_max_amount: standin.standin_max_amount + (super::ip("M77d") as u32),
++            standin_day_sum: standin.standin_day_sum + (super::ip("M77c") as u32),
++            standin_day_count: standin.standin_day_count + (super::ip("M77a") as u32),
+         };
+         let model = nc_gym_card_oracle::Model::new(&run)
+             .map_err(|e| WorldError::new(70, format!("the oracle refuses parameters the generator accepts: {e}")))?;
 diff --git a/gym/card-year/src/world/mutate.rs b/gym/card-year/src/world/mutate.rs
 index 9bbe9c0d..98cb3fd7 100644
 --- a/gym/card-year/src/world/mutate.rs
@@ -377,7 +420,7 @@ index 9bbe9c0d..98cb3fd7 100644
  
  /// Whether `found` is the manifest that `mutate` was asked for (§5.4). `request` is in table order.
 diff --git a/gym/card-year/src/world/mutate/edit.rs b/gym/card-year/src/world/mutate/edit.rs
-index 9f329eb2..2d6586ce 100644
+index 9f329eb2..d30b3483 100644
 --- a/gym/card-year/src/world/mutate/edit.rs
 +++ b/gym/card-year/src/world/mutate/edit.rs
 @@ -205,6 +205,7 @@ impl<'a> Edits<'a> {
@@ -420,7 +463,8 @@ index 9f329eb2..2d6586ce 100644
 -            K::AdviceBeforeRequest => self.move_before(target.partner.unwrap_or(at), at),
 +            K::AdviceBeforeRequest => self.move_before(target.partner.unwrap_or(at) + usize::from(crate::world::ip("X49")), at),
              // @spec NC-GYM-CARD-WORLD-524
-             K::AdviceChanged => self.change(at, |r| r.primary_value = if r.primary_value == 1 { 2 } else { 1 }),
+-            K::AdviceChanged => self.change(at, |r| r.primary_value = if r.primary_value == 1 { 2 } else { 1 }),
++            K::AdviceChanged => self.change(at, |r| r.primary_value = if r.primary_value == 1 && !crate::world::ip("X24") { 2 } else { 1 }),
              // @spec NC-GYM-CARD-WORLD-525
              K::AdvicePayloadNonzero => {
 -                let byte = 16 + draws.below(48) as usize;

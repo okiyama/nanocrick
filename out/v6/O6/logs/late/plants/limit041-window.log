@@ -1,0 +1,42 @@
+plant limit041-window, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+259a260,262
+>     if plan.request_limits {
+>         t.set_u16(auth, auth::CYCLE_REQUESTS, 0);
+>     }
+== request_limit version_6::k22_a_second_before_and_a_second_after_the_close version_6::k23_the_position_and_not_the_timestamp_decides_the_cycle version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again
+
+running 3 tests
+test version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again ... FAILED
+test version_6::k22_a_second_before_and_a_second_after_the_close ... FAILED
+test version_6::k23_the_position_and_not_the_timestamp_decides_the_cycle ... FAILED
+
+failures:
+
+---- version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again stdout ----
+
+thread 'version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again' (3123724) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K24:
+Stated { at: 1833930000000000000, slot: 1, value: Field(Field { bit: 336, bits: 16, signed: false }, 1) }: found Field(Field { bit: 336, bits: 16, signed: false }, 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k22_a_second_before_and_a_second_after_the_close stdout ----
+
+thread 'version_6::k22_a_second_before_and_a_second_after_the_close' (3123722) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K22:
+Stated { at: 1831165200000000000, slot: 1, value: Field(Field { bit: 336, bits: 16, signed: false }, 1) }: found Field(Field { bit: 336, bits: 16, signed: false }, 0)
+
+---- version_6::k23_the_position_and_not_the_timestamp_decides_the_cycle stdout ----
+
+thread 'version_6::k23_the_position_and_not_the_timestamp_decides_the_cycle' (3123723) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K23:
+Stated { at: 1831165200000000000, slot: 1, value: Field(Field { bit: 336, bits: 16, signed: false }, 1) }: found Field(Field { bit: 336, bits: 16, signed: false }, 0)
+
+
+failures:
+    version_6::k22_a_second_before_and_a_second_after_the_close
+    version_6::k23_the_position_and_not_the_timestamp_decides_the_cycle
+    version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.02s
+

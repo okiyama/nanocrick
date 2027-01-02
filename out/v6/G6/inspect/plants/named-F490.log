@@ -1,0 +1,21 @@
+== world_gen
+
+running 1 test
+test standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up ... FAILED
+
+failures:
+
+---- standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up stdout ----
+approved by the network at a request limit used up: 0
+
+thread 'standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up' (3167619) panicked at gym/card-year/tests/world-gen/standin.rs:309:5:
+the set does not show this: approved by the network at a request limit used up
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.51s
+
+== exit 101

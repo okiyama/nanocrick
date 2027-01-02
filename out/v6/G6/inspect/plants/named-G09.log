@@ -1,0 +1,31 @@
+== lib
+
+running 2 tests
+test world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer ... FAILED
+test world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event ... ok
+
+failures:
+
+---- world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer stdout ----
+
+thread 'world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer' (3161864) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: short answers, event 113
+  left: Want { rank: 7, at_ns: 1830702275959000000, sequence: 80, account: 12, number: 2, value: 12503, cycle_day: 0, merchant: 267, mcc: 5999, answer_ms: 0 }
+ right: Want { rank: 4, at_ns: 1830702600000000000, sequence: 80, account: 4, number: 2, value: 785, cycle_day: 0, merchant: 282, mcc: 5999, answer_ms: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 1001 filtered out; finished in 0.18s
+
+== exit 101
+== world_gen
+
+running 1 test
+test standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.74s
+
+== exit 0

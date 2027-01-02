@@ -1,0 +1,38 @@
+plant settle036-part, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+311c311
+<                 t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold));
+---
+>                 t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold.min(clearing_amount)));
+== nc_gym_card_oracle version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step
+
+running 2 tests
+test settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... FAILED
+test settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold stdout ----
+
+thread 'settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold' (3123867) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+one cent (account opened: true):
+AUTH(1) byte 8: got 228, want 107
+AUTH(1) byte 9: got 71, want 91
+LEDGER(1) byte 8: got 195, want 60
+LEDGER(1) byte 9: got 19, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step stdout ----
+
+thread 'settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step' (3123868) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+below (account opened: true):
+AUTH(1) byte 8: got 228, want 229
+LEDGER(1) byte 8: got 61, want 60
+
+
+failures:
+    settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold
+    settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.00s
+

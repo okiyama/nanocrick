@@ -1,0 +1,27 @@
+plant settle050-closed, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+524a525,527
+>     if t.u8(auth, auth::STATUS) != 1 {
+>         return;
+>     }
+== nc_gym_card_oracle version_6::the_open_to_buy_of_every_account_is_derived_again_at_every_step
+
+running 1 test
+test settle::tests::version_6::the_open_to_buy_of_every_account_is_derived_again_at_every_step ... FAILED
+
+failures:
+
+---- settle::tests::version_6::the_open_to_buy_of_every_account_is_derived_again_at_every_step stdout ----
+
+thread 'settle::tests::version_6::the_open_to_buy_of_every_account_is_derived_again_at_every_step' (3124411) panicked at gym/card-year/oracle/src/settle/tests.rs:1533:9:
+assertion `left == right` failed: account 2
+  left: 0
+ right: -300
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::the_open_to_buy_of_every_account_is_derived_again_at_every_step
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+

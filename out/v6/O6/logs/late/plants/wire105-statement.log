@@ -1,0 +1,80 @@
+plant wire105-statement, head eddd4645, 2027-01-02T04:21:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+68c68
+<     pub const CUT_DAY: usize = 28; // u32
+---
+>     pub const CUT_DAY: usize = 56; // u32
+== intake_with_settlement version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots
+
+running 1 test
+test version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots ... FAILED
+
+failures:
+
+---- version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots stdout ----
+
+thread 'version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots' (3128160) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:532:9:
+assertion `left == right` failed
+  left: (21242, 0)
+ right: (21242, 21243)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum
+
+running 1 test
+test settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum stdout ----
+
+thread 'settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum' (3128163) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:420:13:
+cycle 0, past due 0:
+STATEMENT(1,0) byte 28: got 0, want 7
+STATEMENT(1,0) byte 29: got 0, want 83
+STATEMENT(1,0) byte 56: got 7, want 0
+STATEMENT(1,0) byte 57: got 83, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+
+== payments_with_settlement version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows
+
+running 2 tests
+test version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows ... FAILED
+test version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... FAILED
+
+failures:
+
+---- version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows stdout ----
+
+thread 'version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows' (3128167) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:71:5:
+assertion `left == right` failed: reserved bytes 56 to 63
+  left: [193, 82, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes stdout ----
+
+thread 'version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes' (3128166) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:374:13:
+assertion `left == right` failed
+  left: ([0, 0], [193, 82, 0, 0, 0, 0, 0, 0])
+ right: ([0, 0], [0, 0, 0, 0, 0, 0, 0, 0])
+
+
+failures:
+    version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes
+    version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+

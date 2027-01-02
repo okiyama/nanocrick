@@ -1,0 +1,55 @@
+plant limit019-egress, head eddd4645, 2027-01-02T04:18:00 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+130c130
+<             false
+---
+>             true
+== nc_gym_card_oracle version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it
+
+running 1 test
+test state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it stdout ----
+
+thread 'state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it' (3121472) panicked at gym/card-year/oracle/src/state_tests/limit.rs:282:9:
+assertion `left == right` failed
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+
+== request_limit version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1
+
+running 1 test
+test version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1 ... FAILED
+
+failures:
+
+---- version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1 stdout ----
+
+thread 'version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1' (3121475) panicked at gym/card-year/oracle/tests/request_limit.rs:367:5:
+assertion `left == right` failed
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.00s
+
+== request_limit_streams version_6::limits_that_refuse_nobody_change_only_the_claimed_bytes
+
+running 1 test
+test version_6::limits_that_refuse_nobody_change_only_the_claimed_bytes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.40s
+

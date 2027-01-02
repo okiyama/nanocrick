@@ -1,0 +1,48 @@
+plant stmt008-one-day, head eddd4645, 2027-01-02T04:20:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+375c375
+<     for closed in closed_days {
+---
+>     for closed in closed_days.iter().rev().take(1) {
+== nc_gym_card_oracle version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other
+
+running 1 test
+test settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other stdout ----
+
+thread 'settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other' (3125510) panicked at gym/card-year/oracle/src/settle/tests.rs:2031:5:
+assertion `left == right` failed
+  left: [0, 0, 0]
+ right: [1, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+
+== settle version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled
+
+running 1 test
+test version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled ... FAILED
+
+failures:
+
+---- version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled stdout ----
+
+thread 'version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled' (3125513) panicked at gym/card-year/oracle/tests/settle.rs:243:5:
+assertion `left == right` failed
+  left: [1200, 0, 1200, 0, 1]
+ right: [1200, 0, 0, 1, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+

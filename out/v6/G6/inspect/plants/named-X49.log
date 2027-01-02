@@ -1,0 +1,23 @@
+== lib
+
+running 1 test
+test world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names ... FAILED
+
+failures:
+
+---- world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names stdout ----
+
+thread 'world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names' (3171805) panicked at gym/card-year/src/world/mutate/tests/standin.rs:239:5:
+seed 0, kinds [(57, 1)]: record 11 is
+WireRecord { sequence_id: 8, timestamp_ns: 1830661200000000000, domain_id: 1, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 3000, secondary_value: 0, record_crc32: 2973862911, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [1, 0, 0, 0, 11, 0, 0, 0, 1, 0, 0, 0, 180, 22, 1, 0, 185, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+instead of
+WireRecord { sequence_id: 10, timestamp_ns: 1830693600000000000, domain_id: 11, category_code: 7, status_flag: 1, layout_id: 160, primary_value: 3000, secondary_value: 0, record_crc32: 77112469, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [1, 0, 0, 0, 11, 0, 0, 0, 1, 0, 0, 0, 180, 22, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1002 filtered out; finished in 0.00s
+
+== exit 101

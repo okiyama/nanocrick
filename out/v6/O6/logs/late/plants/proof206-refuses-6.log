@@ -1,0 +1,110 @@
+plant proof206-refuses-6, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/plan.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/plan.rs
+112c112
+<                 ("STANDIN_TIMER_MS", params.standin_timer_ms, 4_294_967_294),
+---
+>                 ("STANDIN_TIMER_MS", params.standin_timer_ms, 1_999),
+== approval_life version_6::version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table
+
+running 1 test
+test version_6::version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table ... FAILED
+
+failures:
+
+---- version_6::version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table stdout ----
+
+thread 'version_6::version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table' (3123765) panicked at gym/card-year/oracle/tests/approval_life.rs:1543:9:
+assertion failed: new_model(&params(&EXAMPLE, 4, hold_days)).is_ok()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.00s
+
+== intake version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size version_6::the_interface_has_the_types_of_the_proof_design_and_a_new_model_is_the_state_before_the_first_record
+
+running 2 tests
+test version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size ... FAILED
+test version_6::the_interface_has_the_types_of_the_proof_design_and_a_new_model_is_the_state_before_the_first_record ... FAILED
+
+failures:
+
+---- version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size stdout ----
+
+thread 'version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size' (3123768) panicked at gym/card-year/oracle/tests/intake.rs:536:61:
+refused Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 1, run_tag: 18369338455114121217, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }: STANDIN_TIMER_MS is 2000, outside 0 ..= 1999
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::the_interface_has_the_types_of_the_proof_design_and_a_new_model_is_the_state_before_the_first_record stdout ----
+
+thread 'version_6::the_interface_has_the_types_of_the_proof_design_and_a_new_model_is_the_state_before_the_first_record' (3123769) panicked at gym/card-year/oracle/tests/intake.rs:118:42:
+accepted parameters: "STANDIN_TIMER_MS is 2000, outside 0 ..= 1999"
+
+
+failures:
+    version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size
+    version_6::the_interface_has_the_types_of_the_proof_design_and_a_new_model_is_the_state_before_the_first_record
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.00s
+
+== late_fee version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order
+
+running 1 test
+test version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order ... FAILED
+
+failures:
+
+---- version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order stdout ----
+
+thread 'version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order' (3123772) panicked at gym/card-year/oracle/tests/late_fee.rs:59:52:
+accepted parameters: "STANDIN_TIMER_MS is 2000, outside 0 ..= 1999"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+
+== payments version_6::both_rules_versions_are_accepted_and_start_from_the_same_empty_table
+
+running 1 test
+test version_6::both_rules_versions_are_accepted_and_start_from_the_same_empty_table ... FAILED
+
+failures:
+
+---- version_6::both_rules_versions_are_accepted_and_start_from_the_same_empty_table stdout ----
+
+thread 'version_6::both_rules_versions_are_accepted_and_start_from_the_same_empty_table' (3123775) panicked at gym/card-year/oracle/tests/payments.rs:57:46:
+accepted parameters: "STANDIN_TIMER_MS is 2000, outside 0 ..= 1999"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::both_rules_versions_are_accepted_and_start_from_the_same_empty_table
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+
+== request_limit version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does
+
+running 1 test
+test version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does ... FAILED
+
+failures:
+
+---- version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does stdout ----
+
+thread 'version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does' (3123778) panicked at gym/card-year/oracle/tests/request_limit.rs:318:17:
+assertion `left == right` failed
+  left: []
+ right: ["A", "N"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.00s
+

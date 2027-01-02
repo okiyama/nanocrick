@@ -1,0 +1,22 @@
+== world_params
+
+running 1 test
+test standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in ... FAILED
+
+failures:
+
+---- standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in stdout ----
+
+thread 'standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in' (3169760) panicked at gym/card-year/tests/world-params/standin.rs:214:5:
+assertion `left == right` failed
+  left: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10001, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 })
+ right: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 179 filtered out; finished in 0.00s
+
+== exit 101

@@ -1,0 +1,33 @@
+== lib
+
+running 4 tests
+test world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began ... FAILED
+test world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order ... FAILED
+test world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it ... ok
+test world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event ... ok
+
+failures:
+
+---- world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began stdout ----
+
+thread 'world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began' (3159930) panicked at gym/card-year/src/world/standin_tests.rs:153:13:
+assertion `left == right` failed: 1831201388783 in 1831201388783..1831242422783
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order stdout ----
+
+thread 'world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order' (3159927) panicked at gym/card-year/src/world/standin_tests.rs:101:17:
+assertion `left == right` failed: issuer 1, day 21184, draw 224
+  left: [false, true]
+ right: [true, true]
+
+
+failures:
+    world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order
+    world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 999 filtered out; finished in 0.23s
+
+== exit 101

@@ -1,0 +1,22 @@
+== world_check
+
+running 1 test
+test standin::a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere ... FAILED
+
+failures:
+
+---- standin::a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere stdout ----
+
+thread 'standin::a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere' (3485787) panicked at gym/card-year/tests/world-check/standin.rs:149:9:
+assertion `left == right` failed: RecordCounts { total: 28, account_open: 3, auth_decide: 5, auth_record: 5, clearing: 3, payment: 0, limit_set: 1, advice: 1, tick: 5, checkpoint: 3, end_of_stream: 1, other: 0 }
+  left: [(2, Some(11)), (3, Some(20))]
+ right: [(1, None), (2, Some(11)), (3, Some(20))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 123 filtered out; finished in 0.00s
+
+== exit 101

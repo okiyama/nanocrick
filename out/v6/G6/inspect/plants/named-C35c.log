@@ -1,0 +1,24 @@
+== world_check
+
+running 3 tests
+test standin::the_clean_hand_written_stream_with_advices_breaks_no_property ... ok
+test standin::w3_lets_an_authorization_leg_alone_carry_an_answer_time_and_nothing_behind_it ... FAILED
+test standin::w3_is_reported_for_a_field_no_advice_has_and_for_a_category_above_7 ... ok
+
+failures:
+
+---- standin::w3_lets_an_authorization_leg_alone_carry_an_answer_time_and_nothing_behind_it stdout ----
+
+thread 'standin::w3_lets_an_authorization_leg_alone_carry_an_answer_time_and_nothing_behind_it' (3170592) panicked at gym/card-year/tests/world-check/standin.rs:171:13:
+assertion `left == right` failed: advice, payload byte 16
+  left: []
+ right: [(3, Some(11))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::w3_lets_an_authorization_leg_alone_carry_an_answer_time_and_nothing_behind_it
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.00s
+
+== exit 101

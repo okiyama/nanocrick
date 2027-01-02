@@ -1,0 +1,56 @@
+plant stmt049-earlier, head eddd4645, 2027-01-02T04:20:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+393c393
+<     let Some(last) = plan.last_statement(a, cycles_closed) else {
+---
+>     let Some(last) = plan.last_statement(a, cycles_closed.saturating_sub(1).max(1).min(cycles_closed)) else {
+== late_fee version_6::f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee
+
+running 1 test
+test version_6::f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee ... FAILED
+
+failures:
+
+---- version_6::f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee stdout ----
+
+thread 'version_6::f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee' (3127009) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F18 at version 4: account 0, day 21240: want Books { ledger: LedgerSlot { posted_balance: 600000, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 2, cycle_purchase_count: 0, payments_window: 0, payment_next: 0, cycle_payments: 0, past_due: 0 }, cycle_late_fee: 0 }
+  left: [120, 51, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 184, 11, 0, 0, 0, 0]
+ right: [192, 39, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.01s
+
+== nc_gym_card_oracle version_6::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other
+
+running 3 tests
+test settle::tests::payments::version_6::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days ... FAILED
+test settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other ... FAILED
+test settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step ... ok
+
+failures:
+
+---- settle::tests::payments::version_6::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days' (3127012) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:893:9:
+due on 24 February, unpaid:
+LEDGER(0) byte 56: got 1, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other stdout ----
+
+thread 'settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other' (3127014) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:777:9:
+the last of two, C:
+LEDGER(1) byte 56: got 0, want 1
+
+
+failures:
+    settle::tests::payments::version_6::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days
+    settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 194 filtered out; finished in 0.00s
+

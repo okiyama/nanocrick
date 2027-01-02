@@ -34,9 +34,9 @@ First agent:
 - Plants (`plants.txt`, `plants/NAME.log`, `plant-diffs/`): 74 plants, 74 red, 0 silent. `final-exclusive.log`: 474 passed, exit 0.
 
 Second agent:
-- `commits/summary.txt` and `commits/<commit>.log`: `deae5b55`, `9505555d`, `dc91864c` each built in a scratch clone with an empty target and run in a slot: all build; 388/86, 424/50, 460/14 passed/failed; every failure is a test of version 6 in `standin` or `standin_lines` whose rule a later commit brings; the 378 old tests pass at each. PENDING-G
+- `commits/summary.txt` and `commits/<commit>.log`: `deae5b55`, `9505555d`, `dc91864c` each built in a scratch clone with an empty target and run in a slot: all build; 388/86, 424/50, 460/14 passed/failed; every failure is a test of version 6 in `standin` or `standin_lines` whose rule a later commit brings; the 378 old tests pass at each. The two commits below the head were checked the same way (`logs/commits/summary.txt`; the first three are in `summary-first-three.txt`): `d07ba746` 545 passed, 0 failed; `bc5cd27c` 702 passed, 0 failed.
 - `late/wave1/`: first run of the 265 twins (701 passed, 40 failed, all twins) and of 166 plants, before the three `runs_at_6` places. `late/wave2/`: 704 passed, 0 failed; 19 plants against every test of version 6.
-- `late/baseline.log`, `late/barriers.out`, `late/plants/NAME.log` (head `eddd4645`, built by `late/build-wave.sh` into `~/projects/cy-scratch/o6p.g9Zr`): 704 tests, 0 failed; 169 plants: PENDING-C red, PENDING-D silent; the two canaries leave every twin green.
+- `late/baseline.log`, `late/barriers.out`, `late/plants/NAME.log` (head `eddd4645`, built by `late/build-wave.sh` into `~/projects/cy-scratch/o6p.g9Zr`): 704 tests, 0 failed; 169 plants: 167 red, none silent; the two canaries leave every twin green.
 - `final-exclusive-2.log` (`late/final-run2.sh`): the suite with the machine alone from `cargo clean`, head `eddd4645`, tree clean: 704 passed, 0 failed, 18 programs with the doc-tests, exit 0, alone from 03:34:56 to 03:35:34 on 2 January, clock log `back 0` before and after.
 
 Commands (second agent; all under `NOTES/out/v6/O6/late/`): twins `perl gen_at6.pl REPO/gym/card-year/oracle candidates.tsv exclude.tsv`; plants and suite `build-wave.sh REPO` (needs a new empty directory named in `plants-dir.txt`; builds only); run them `~/projects/slot.sh timeout 570 slot-job.sh REPO`, or `drive.sh REPO` until all have run; marks `perl gen_marks2.pl > rows` and `assemble-marks.sh`; a commit by itself `commits.sh COMMIT…`. First agent's commands: see `run-built.sh`, `plants.sh`, `gen_marks.sh`, `gen_standin.py`, `count_page.py`.
@@ -44,8 +44,8 @@ Commands (second agent; all under `NOTES/out/v6/O6/late/`): twins `perl gen_at6.
 ## Lines
 
 - First part of `MARKS.txt` (87 rows, 77 lines): STANDIN-001 to 005, 008 to 024, 026 to 075; PROOF-597, 1353, 1354, 1355, 1377.
-- Second part (PENDING-B rows): the 170 owed lines, PROOF-1065, 1067, 1205, 206, PROOF-207 (proved again: yes), STANDIN-025, STANDIN-076 to 085.
-- Of the 170: PENDING-A held by an old test run at 6 with a red plant; 2 (SETTLE-049, LIMIT-015) by a test of version 6 that cites them now; 3 (SETTLE-009, 057, 058) are not lines of version 6 and go to J6a. None by reading alone.
+- Second part (209 rows): the 170 owed lines, PROOF-1065, 1067, 1205, 206, PROOF-207 (proved again: yes), STANDIN-025, STANDIN-076 to 085.
+- Of the 170: 165 held by an old test run at 6 with a red plant; 2 (SETTLE-049, LIMIT-015) by a test of version 6 that cites them now; 3 (SETTLE-009, 057, 058) are not lines of version 6 and go to J6a. None by reading alone.
 - Not the oracle's: STANDIN-006, 007, 086 to 091 (manifest, checker); STANDIN-025 binds the encoder (G6); the oracle's CRC and its tests' encoder have a plant each.
 
 ## Decisions
@@ -71,7 +71,7 @@ The 17 oracle files of versions 1 to 5: four `standin_*: 0` lines in their `Para
 
 ## Left on disk
 
-`~/projects/cy-scratch/o6p.g9Zr` (3.5 GB before the plants ran; each plant's programs are deleted when it has run; `suite/` is the build of the head the slot run used) and `~/projects/cy-scratch/o6c.Hwx4` (the clone of the three commit checks). Both are mine and can go.
+`~/projects/cy-scratch/o6p.g9Zr` (244 MB: the logs and diffs of the plants, whose programs were deleted as each had run, and `suite/`, the build of the head that the slot run used), `~/projects/cy-scratch/o6c.Hwx4` (226 MB) and `~/projects/cy-scratch/o6c.S7gY` (the clones of the commit checks). All three are mine and can go; I did not delete them, because the harness refused a deletion under that directory once.
 
 ## Not verified
 

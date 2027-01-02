@@ -1,0 +1,80 @@
+plant life025-second, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+297a298
+>     t.set_u32(slot, approval::SETTLED_S, settled_s);
+== approval_life version_6::l14_a_declined_request_does_not_expire
+
+running 1 test
+test version_6::l14_a_declined_request_does_not_expire ... FAILED
+
+failures:
+
+---- version_6::l14_a_declined_request_does_not_expire stdout ----
+
+thread 'version_6::l14_a_declined_request_does_not_expire' (3119897) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L14: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [3, 2, 0, 0, 0, 777600]
+ right: [3, 2, 0, 0, 0, 122400]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::l14_a_declined_request_does_not_expire
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (3119900) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 34, step 0
+  left: Settled { state: 0, response: 0, flags: 0, hold: 0, posted: 0, settled_s: 172800 }
+ right: Settled { state: 0, response: 0, flags: 0, hold: 0, posted: 0, settled_s: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_response_that_arrives_alone_leaves_settled_s version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes
+
+running 2 tests
+test settle::tests::approval_life::version_6::a_response_that_arrives_alone_leaves_settled_s ... FAILED
+test settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_response_that_arrives_alone_leaves_settled_s stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_response_that_arrives_alone_leaves_settled_s' (3119903) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:641:9:
+code 1:
+APPROVAL(0,0) byte 60: got 128, want 77
+APPROVAL(0,0) byte 61: got 221, want 0
+APPROVAL(0,0) byte 62: got 11, want 0
+APPROVAL(0,1) byte 60: got 128, want 160
+APPROVAL(0,1) byte 61: got 221, want 134
+APPROVAL(0,1) byte 62: got 11, want 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes stdout ----
+
+thread 'settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes' (3119904) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:443:9:
+nothing yet:
+APPROVAL(0,0) byte 61: got 94, want 0
+APPROVAL(0,0) byte 62: got 26, want 0
+
+
+failures:
+    settle::tests::approval_life::version_6::a_response_that_arrives_alone_leaves_settled_s
+    settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.00s
+

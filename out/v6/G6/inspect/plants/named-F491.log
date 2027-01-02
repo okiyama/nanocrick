@@ -1,0 +1,21 @@
+== world_gen
+
+running 1 test
+test standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone ... FAILED
+
+failures:
+
+---- standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone stdout ----
+declined by the network for the amount alone: 0
+
+thread 'standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone' (3175731) panicked at gym/card-year/tests/world-gen/standin.rs:318:9:
+the set does not show this: declined by the network for the amount alone
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 67 filtered out; finished in 0.60s
+
+== exit 101

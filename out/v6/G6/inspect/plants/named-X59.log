@@ -1,0 +1,22 @@
+== lib
+
+running 1 test
+test world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any ... FAILED
+
+failures:
+
+---- world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any stdout ----
+
+thread 'world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any' (3172759) panicked at gym/card-year/src/world/mutate/tests/payments.rs:232:5:
+assertion `left == right` failed
+  left: ["duplicate_leg", "duplicate_message", "drop_leg", "swap_legs", "swap_messages", "split_by_tick", "split_by_checkpoint", "corrupt_record", "corrupt_tick", "corrupt_checkpoint", "clear_crc_flag", "amount_out_of_range", "unknown_kind", "wrong_slot_kind", "slot_out_of_plan", "wrong_account", "request_number_repeated", "request_number_beyond_log", "request_number_foreign", "orphan_clearing", "early_clearing", "bad_timestamp", "status_alert", "status_poison", "status_unknown", "reserved_nonzero", "layout_unknown", "layout_catalogue", "checkpoint_repeated", "control_nonzero", "wrong_issuer", "clearing_above_approval", "drop_opening", "payment_repeated", "payment_numbers_exchanged", "payment_number_ahead", "payment_number_unusable", "payment_amount_out_of_range", "payment_wrong_account", "payment_bad_timestamp", "payment_after_tick", "payment_before_opening", "payment_without_opening", "payment_before_statement", "payment_flood", "clearing_after_expiry", "limit_repeated", "limit_changed", "limit_out_of_range", "limit_bad_timestamp", "limit_payload_nonzero", "limit_before_opening", "request_repeated_after_limit", "advice_lost", "advice_repeated", "advice_late", "advice_before_request", "advice_changed", "advice_payload_nonzero", "advice_bad_timestamp", "advice_stray", "answer_legs_differ", "answered_request_late", "late_request_answered"]
+ right: ["duplicate_leg", "duplicate_message", "drop_leg", "swap_legs", "swap_messages", "split_by_tick", "split_by_checkpoint", "corrupt_record", "corrupt_tick", "corrupt_checkpoint", "clear_crc_flag", "amount_out_of_range", "unknown_kind", "wrong_slot_kind", "slot_out_of_plan", "wrong_account", "request_number_repeated", "request_number_beyond_log", "request_number_foreign", "orphan_clearing", "early_clearing", "bad_timestamp", "status_alert", "status_poison", "status_unknown", "reserved_nonzero", "layout_unknown", "layout_catalogue", "checkpoint_repeated", "control_nonzero", "wrong_issuer", "clearing_above_approval", "drop_opening", "payment_repeated", "payment_numbers_exchanged", "payment_number_ahead", "payment_number_unusable", "payment_amount_out_of_range", "payment_wrong_account", "payment_bad_timestamp", "payment_after_tick", "payment_before_opening", "payment_without_opening", "payment_before_statement", "payment_flood", "clearing_after_expiry", "limit_repeated", "limit_changed", "limit_out_of_range", "limit_bad_timestamp", "limit_payload_nonzero", "limit_before_opening", "request_repeated_after_limit", "advice_lost", "advice_repeated", "advice_late", "advice_before_request", "advice_changed", "advice_payload_nonzero", "advice_bad_timestamp", "advice_stray", "answer_legs_differ", "late_request_answered", "answered_request_late"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1002 filtered out; finished in 0.00s
+
+== exit 101

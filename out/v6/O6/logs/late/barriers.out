@@ -1,0 +1,9 @@
+
+running 2 tests
+Met { barriers: 308, clean_barriers: 128, open_by_the_network: 900, waiting: 371, declined: 10063, over_cleared: 0, expired: 435, expired_of_the_network: 184, counted: 481, beyond_the_log: 0, emitted: 7570, days_with_two: 1741, late: 8843, in_time: 8708, flagged: 1819 }
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... ok
+Met { barriers: 2922, clean_barriers: 2056, open_by_the_network: 666, waiting: 1849, declined: 129916, over_cleared: 2973, expired: 5545, expired_of_the_network: 1307, counted: 629, beyond_the_log: 114, emitted: 21373, days_with_two: 0, late: 0, in_time: 0, flagged: 2905 }
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 0.83s
+

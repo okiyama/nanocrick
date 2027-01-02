@@ -1,9 +1,9 @@
 # The nine engine findings of the break hunt: what was repaired, what is proposed
 
 Branch `cc/m-hunt-fixes` (worktree `~/projects/nanocrick-m-hunt-fixes`), made from `main` at
-`791b015f`; head HEAD_SHA. Nothing is merged or pushed. The findings are those of
+`791b015f`; head `d3f593c1`. Nothing is merged or pushed. The findings are those of
 `out/main-pc/hunt/HUNT.md`; each was run again here on programs built at `791b015f` before anything
-was changed (REPRO_WHEN).
+was changed (2 January, 04:31 to 04:58, with the machine alone; H-15 from 03:14 to 03:44 in the light queue).
 
 **No contract changes.** No byte layout, code space, copybook, `nanocrick_abi.h` or signature of a
 public item is touched. Five fixes change what published crates do on failure paths; each has a
@@ -21,15 +21,15 @@ found; `NC-CORE-RT-041` still does not hold for a state table whose memory is re
 
 | Id | Ran again at `791b015f` | Line | Outcome | Commits (test, fix) |
 |---|---|---|---|---|
-| H-4 | REPRO_H4 | `NC-CORE-STATE-045` | fixed; `nc-ingest` half proposed (P-7) | `18eab176`, FIX_H4 |
-| H-1 | REPRO_H1 | `NC-INGRESS-CLI-005`, `-CLI-004`, `-SRC-003` | fixed | `e06472bb`, FIX_H1 |
-| H-3 | REPRO_H3 | none | proposed (P-1) | |
-| H-2 | REPRO_H2 | `NC-INGRESS-CLI-004` | fixed; the usage error proposed (P-2) | `99e4b6d3`, FIX_H2 |
-| H-8 | REPRO_H8 | `NC-INGRESS-CLI-007` (ingress LLD §8, order 10) for a row group that declares more rows than it holds; none for fewer | the first fixed, the second proposed (P-4) | `62ee6149`, FIX_H8 |
-| H-5 | REPRO_H5 | none | proposed (P-2) | |
-| H-6 | REPRO_H6 | `NC-CORE-RT-041`, `NC-CORE-STATE-074` | the image fixed; the table proposed (P-3) | `bcb5b6f6`, FIX_H6 |
+| H-4 | 4 of 4 (3 with a symbolic link, 1 with a hard link): export exit 0, the next `run` exit 70 | `NC-CORE-STATE-045` | fixed; `nc-ingest` half proposed (P-7) | `18eab176`, `352d5a41` |
+| H-1 | 3 of 3 at 20,000 levels (exit 134, `.tmp` files left); in a pipeline once, by the new test (SIGABRT) | `NC-INGRESS-CLI-005`, `-CLI-004`, `-SRC-003` | fixed | `e06472bb`, `3b38622c` |
+| H-3 | 3 of 3, pipe and FIFO (`records_in` 0, exit 0) | none | proposed (P-1) | |
+| H-2 | 3 of 3, each of the four cases | `NC-INGRESS-CLI-004` | fixed; the usage error proposed (P-2) | `99e4b6d3`, `0a62e054` |
+| H-8 | the panic 3 of 3 (exit 70); rows dropped 3 of 3 (96 units, exit 0); rejects for rows that are not in the file once (row counts 101 and 120) | `NC-INGRESS-CLI-007` (ingress LLD §8, order 10) for a row group that declares more rows than it holds; none for fewer | the first fixed, the second proposed (P-4) | `62ee6149`, `d4d790ac` |
+| H-5 | 3 of 3, each of the four cases | none | proposed (P-2) | |
+| H-6 | 3 of 3, each of the three commands (exit 134) | `NC-CORE-RT-041`, `NC-CORE-STATE-074` | the image fixed; the table proposed (P-3) | `bcb5b6f6`, `7cada228` |
 | H-15 | 3 of 3 runs: 83 of 4,000, 417 of 2,941 and 353 of 3,015 exports beside the run exit 65 | none | proposed (P-5) | |
-| H-7 | REPRO_H7 (the hunter's model, not a loss of power) | none | proposed (P-6) | |
+| H-7 | 3 of 3 (the hunter's model, not a loss of power) | none | proposed (P-6) | |
 
 **H-4, `savepoint export` writes through a link at `OUT.tmp`.** With a symbolic or hard link at
 the export's temporary name that leads to `sp.a`, `nc-rust savepoint export sp --out OUT` copies
@@ -110,15 +110,70 @@ not hold for the file's name; no requirement asks for the directory sync. Nothin
 
 ## What ran after the fixes
 
-GREEN_SECTION
+- **Red first.** The six new tests failed at `bcb5b6f6`, each for its reason (a savepoint file changed; SIGABRT
+  with `.tmp` files left; SIGABRT in the pipeline; `.tmp` files left and `--out` replaced; the panic at
+  `parquet.rs:298`; SIGABRT on `memory allocation of 1099511627776 bytes failed`). Machine alone, 04:32.
+- **Green.** With the fixes, `cargo test -p nanocrick-core -p nanocrick-ingress -p nc-cli`: 307 passed and one
+  failed, the new H-2 test, whose list of expected names was unsorted (the test's mistake, corrected in
+  `a97612ff`); the ingress CLI tests again: 21 passed. Machine alone, 04:57 and 05:00.
+- **The hunter's scripts on the fixed programs** (once each): H-4, export exit 0 with `export.bin` a plain
+  file and the next `run` exit 0, for a symbolic and a hard link; H-1, exit 0 with three units at 20,000 and at
+  1,000,000 levels; H-2, exit 74 in the four cases with `out.bin` still `OLD` and no `.tmp` file; H-8, exit 74
+  `row group 0: column 0 holds 100 of the 101 rows the row group declares` (and still exit 0 with 96 units for
+  the other direction, P-4); H-6, `NC-E-IO (exit 74): sp.a: no memory for a file of 1099511627776 bytes` with
+  the stop line from `savepoint export` and from `run` (and still exit 134 for `--slots 4294967296`, P-3).
+- **The gate** (`tools-27-dec/gate.sh`, nine legs, machine alone, everything built beforehand after
+  `cargo clean`):
+
+GATE_BLOCK
+
+- **The digests of the card year**, rules versions 1 to 4 (`tools-main-pc/digests.sh` with
+  `digests-v4.table`, machine alone):
+
+DIGESTS_BLOCK
 
 ## Further breaks
 
-FURTHER_SECTION
+```
+## H-16 A core limit of 0 does not keep a crash from being captured on the main PC
+- Class: environment (the rule for this machine, not the engine)
+- Status: open
+- Claim: `RULES-main-pc.md`, "Run every reproduction that aborts or overflows its stack on purpose under `ulimit -c 0`"
+- Found by: the red run of this lane, 2 January 04:32
+- Reproduce: `cat /proc/sys/kernel/core_pattern` gives `|/wsl-capture-crash %t %E %p %s`; then
+  `sh -c 'ulimit -c 0; exec nc-ingest transcode …'` on the line of H-1 (any process that aborts), and
+  `ls C:\Users\Julian\AppData\Local\Temp\wsl-crashes`
+- What happened: expected no dump. Observed four dumps of this lane's four aborting children (61 MB, 68 MB,
+  0.5 MB, 0.7 MB), each started under `ulimit -c 0`; their exit status said `core dumped`. The thirteen aborts of
+  04:57, started under `prlimit --core=1:1`, left none. Dumps of another lane (`…_cy-scratch_c5.zBDt_…`,
+  05:00) lie in the same folder.
+- Root cause: when `core_pattern` is a pipe the kernel does not apply the core limit, except that a limit of
+  exactly one byte stops the dump. `ulimit -c` counts in blocks and cannot set one byte.
+- Fix: none yet. One sentence: the rule should say `prlimit --core=1:1 CMD` (or `prlimit --pid $$ --core=1:1`
+  in a script) in place of `ulimit -c 0`.
+- Guard: the three tests of this branch that start a child which can abort set the limit to one byte
+```
+
+The four dumps of this lane are still in that folder (names in the scratch, `logs/my-dumps.txt`); this lane
+has no leave to delete on the Windows drive.
+
+Seen by reading, not run, and not counted as breaks: `nc-rust run --in FIFO` with no writer would wait in
+`open` for ever (part of P-1); a JSONL line longer than the memory the process may have would end
+`nc-ingest` as H-6 ends `nc-rust`, because a unit is read whole.
 
 ## Not verified
 
-NOTVERIFIED_SECTION
+- H-7 rests on a model of lost directory entries; no power was cut.
+- P-7 (a link at the `.tmp` name of an `nc-ingest` output) was run by the hunter once and not again here.
+- In a pipeline, H-1 was seen once before the fix (the test, debug build, stage threads of 1 MiB) and not
+  three times with the hunter's script.
+- The fix of H-6 was run under an address-space limit only. Without a limit the refusal depends on the
+  kernel's overcommit setting; on a machine that grants 1 TiB the read would go on as before.
+- The image read now clears its buffer before reading into it (one pass over the image's length at restore
+  and at export); its cost was not measured, and no number in a `RESULTS.md` was measured again.
+- No packaging check (`cargo publish --dry-run`): no manifest and no public item changed.
+- The gate ran on programs built beforehand outside the machine lock, after `cargo clean`; the clock log said
+  `back 0` at every look.
 
 ## The proposals in full
 

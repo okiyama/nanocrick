@@ -1,0 +1,58 @@
+plant life009-due-before-close, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+376,378d375
+<         if plan.version_2 {
+<             test_due_day(t, plan, a, closed.day);
+<         }
+381a379,381
+>         }
+>         if plan.version_2 {
+>             test_due_day(t, plan, a, closed.day);
+== approval_life version_6::l28_an_expiry_and_a_late_fee_come_in_one_step version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing version_6::l9_a_step_after_missing_ticks_posts_the_clearing_first
+
+running 4 tests
+test version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... ok
+test version_6::l9_a_step_after_missing_ticks_posts_the_clearing_first ... ok
+test version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing ... ok
+test version_6::l28_an_expiry_and_a_late_fee_come_in_one_step ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 74 filtered out; finished in 0.02s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 3.13s
+
+== nc_gym_card_oracle version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+
+running 2 tests
+test settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step ... FAILED
+test settle::tests::approval_life::version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once ... ok
+
+failures:
+
+---- settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step stdout ----
+
+thread 'settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step' (3119584) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:600:5:
+all in one step:
+AUTH(0) byte 8: got 160, want 220
+AUTH(0) byte 9: got 140, want 130
+LEDGER(0) byte 0: got 120, want 60
+LEDGER(0) byte 1: got 230, want 240
+STATEMENT(0,1) byte 16: got 120, want 60
+STATEMENT(0,1) byte 17: got 230, want 240
+STATEMENT(0,1) byte 41: got 0, want 1
+STATEMENT(0,1) byte 42: got 0, want 196
+STATEMENT(0,1) byte 43: got 0, want 9
+STATEMENT(0,1) byte 44: got 196, want 43
+STATEMENT(0,1) byte 45: got 9, want 12
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.00s
+

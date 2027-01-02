@@ -1,0 +1,20 @@
+== world_params
+
+running 1 test
+test standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing ... FAILED
+
+failures:
+
+---- standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing stdout ----
+
+thread 'standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing' (3168368) panicked at gym/card-year/tests/world-params/standin.rs:278:17:
+"a stand-in setting is a setting of rules versions 6 to 6, and these are parameters of version 1"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 179 filtered out; finished in 0.00s
+
+== exit 101

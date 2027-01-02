@@ -1,0 +1,42 @@
+plant wire104-ledger, head eddd4645, 2027-01-02T04:21:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+60c60
+<     pub const PAST_DUE: usize = 56; // u8, version 2
+---
+>     pub const PAST_DUE: usize = 57; // u8, version 2
+== intake_with_settlement version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots
+
+running 1 test
+test version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers
+
+running 1 test
+test state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.25s
+
+== payments_with_settlement version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows
+
+running 2 tests
+test version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... ok
+test version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows ... FAILED
+
+failures:
+
+---- version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows stdout ----
+
+thread 'version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows' (3128149) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:212:5:
+assertion `left == right` failed: after 25 February 00:00
+  left: [32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
+ right: [32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.02s
+

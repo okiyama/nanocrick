@@ -1,0 +1,57 @@
+plant settle074-later, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+397c397
+<     if u64::from(t.u32(last, statement::DUE_DAY)) == day
+---
+>     if u64::from(t.u32(last, statement::DUE_DAY)) <= day
+== nc_gym_card_oracle version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought version_6::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year version_6::only_a_step_that_closes_the_due_day_makes_the_due_test version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited
+
+running 6 tests
+test settle::tests::payments::version_6::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days ... ok
+test settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none ... FAILED
+test settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought ... FAILED
+test settle::tests::payments::version_6::only_a_step_that_closes_the_due_day_makes_the_due_test ... FAILED
+test settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited ... ok
+test settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none' (3124732) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:478:9:
+due the day before:
+AUTH(0) byte 8: got 152, want 92
+AUTH(0) byte 9: got 58, want 68
+LEDGER(0) byte 0: got 184, want 244
+LEDGER(0) byte 1: got 136, want 126
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought' (3124731) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:516:9:
+assertion `left == right` failed: hour 600
+  left: [36000, 1000, 1, 0, 1, 2500]
+ right: [33500, 1000, 1, 0, 1, 2500]
+
+---- settle::tests::payments::version_6::only_a_step_that_closes_the_due_day_makes_the_due_test stdout ----
+
+thread 'settle::tests::payments::version_6::only_a_step_that_closes_the_due_day_makes_the_due_test' (3124735) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:728:9:
+the days after it:
+LEDGER(1) byte 56: got 1, want 0
+
+---- settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year stdout ----
+
+thread 'settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year' (3124733) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:612:13:
+assertion `left == right` failed: day 21086, 0
+  left: 10006000
+ right: 10003000
+
+
+failures:
+    settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought
+    settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none
+    settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year
+    settle::tests::payments::version_6::only_a_step_that_closes_the_due_day_makes_the_due_test
+
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 191 filtered out; finished in 0.00s
+

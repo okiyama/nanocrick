@@ -1,0 +1,33 @@
+plant standin082-waits, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+282c282
+<     let waits = of_the_network && !advised;
+---
+>     let waits = of_the_network;
+== standin barriers:: s45_known_bytes
+
+running 3 tests
+test s45_known_bytes ... ok
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... FAILED
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+
+failures:
+
+---- barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well stdout ----
+
+thread 'barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well' (3124983) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:212:21:
+V16: seed 0, record 41, slot 14: legs 5, state 0, response 6, flags 0, hold 0, posted 0, amount 20000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (3124984) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:212:21:
+V16: seed 60, record 31, slot 54: legs 5, state 0, response 6, flags 0, hold 0, posted 0, amount 20000
+
+
+failures:
+    barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.02s
+

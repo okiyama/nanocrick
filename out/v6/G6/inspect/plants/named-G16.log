@@ -1,0 +1,31 @@
+== lib
+
+running 2 tests
+test world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event ... FAILED
+test world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot ... FAILED
+
+failures:
+
+---- world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event stdout ----
+
+thread 'world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event' (3167469) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: late, event 40
+  left: Want { rank: 7, at_ns: 1830402526155000000, sequence: 31, account: 5, number: 1, value: 9714, cycle_day: 0, merchant: 50, mcc: 5812, answer_ms: 0 }
+ right: Want { rank: 7, at_ns: 1830402526155000000, sequence: 31, account: 1, number: 0, value: 3478, cycle_day: 0, merchant: 115, mcc: 5541, answer_ms: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot stdout ----
+
+thread 'world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot' (3167470) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: one second, event 390
+  left: Want { rank: 7, at_ns: 1830299265446000000, sequence: 389, account: 8, number: 0, value: 1643, cycle_day: 0, merchant: 0, mcc: 4899, answer_ms: 0 }
+ right: Want { rank: 7, at_ns: 1830299265446000000, sequence: 389, account: 0, number: 0, value: 2813, cycle_day: 0, merchant: 0, mcc: 4899, answer_ms: 0 }
+
+
+failures:
+    world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event
+    world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1001 filtered out; finished in 0.06s
+
+== exit 101

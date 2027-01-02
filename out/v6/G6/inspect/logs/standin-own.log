@@ -1,0 +1,21 @@
+
+running 1 test
+standin: sha256 8f1fdab0b469cd6de60a3253cd110334e809b11fa0b3ae7109ed77e17949215b
+standin: records RecordCounts { total: 4349, account_open: 16, auth_decide: 1530, auth_record: 1530, clearing: 802, payment: 36, limit_set: 8, advice: 199, tick: 151, checkpoint: 76, end_of_stream: 1, other: 0 }
+standin: world WorldCounts { requests: 1530, requests_expected_approved: 949, requests_expected_declined: 581, clearings: 802, clearings_beyond_range: 18, payments: 36, payments_beyond_range: 18, approvals_never_cleared: 129, limits_beyond_range: 0, advices: 199, advices_beyond_range: 8 }
+standin: check Ok([])
+standin: advice_lost x 199: ok, 4150 records
+standin: advice_lost x 200: exit 64
+standin: advice_late x 76: ok, 4349 records
+standin: advice_late x 77: exit 64
+standin: answer_legs_differ x 1530: ok, 4349 records
+standin: answer_legs_differ x 1531: exit 64
+standin: late_request_answered x 262: ok, 4873 records
+standin: late_request_answered x 263: exit 64
+standin: answered_request_late x 1268: ok, 6885 records
+standin: answered_request_late x 1269: exit 64
+test the_set_standin_as_this_generator_makes_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+exit 0

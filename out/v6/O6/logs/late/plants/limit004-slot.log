@@ -1,0 +1,45 @@
+plant limit004-slot, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/record.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/record.rs
+256c256
+<         plan.account_of_auth(slot).filter(|_| plan.request_limits)?;
+---
+>         plan.account_of_ledger(slot).filter(|_| plan.request_limits)?;
+== request_limit version_6::k28_nine_records_that_are_dead_lettered version_6::only_an_auth_slot_takes_a_limit version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1
+
+running 3 tests
+test version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1 ... FAILED
+test version_6::only_an_auth_slot_takes_a_limit ... FAILED
+test version_6::k28_nine_records_that_are_dead_lettered ... FAILED
+
+failures:
+
+---- version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1 stdout ----
+
+thread 'version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1' (3120433) panicked at gym/card-year/oracle/tests/request_limit.rs:367:5:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::only_an_auth_slot_takes_a_limit stdout ----
+
+thread 'version_6::only_an_auth_slot_takes_a_limit' (3120432) panicked at gym/card-year/oracle/tests/request_limit.rs:413:9:
+assertion `left == right` failed: slot 1
+  left: (Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }, [])
+ right: (Outcome { egress: false, dead_letter: None, checkpoint: false }, [(1, 40)])
+
+---- version_6::k28_nine_records_that_are_dead_lettered stdout ----
+
+thread 'version_6::k28_nine_records_that_are_dead_lettered' (3120431) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K28, record 293: DeadLettered
+  left: Said { egress: false, dead_letter: None, checkpoint: false }
+ right: Said { egress: false, dead_letter: Some((11, 0)), checkpoint: false }
+
+
+failures:
+    version_6::k28_nine_records_that_are_dead_lettered
+    version_6::only_an_auth_slot_takes_a_limit
+    version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 93 filtered out; finished in 0.01s
+

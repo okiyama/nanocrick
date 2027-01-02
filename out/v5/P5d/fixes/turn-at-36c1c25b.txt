@@ -1,0 +1,12 @@
+start leg 2027-01-02T04:39:03-06:00 head 36c1c25bdef39008629e9074e21175af4c479e59 status [] load 25.14 28.71 22.99 clock 2027-01-02T04:39:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 25.14
+exit 101 after 1092.99 s
+end leg 2027-01-02T04:57:16-06:00 head 36c1c25bdef39008629e9074e21175af4c479e59 status [] load 4.41 11.84 17.10 clock 2027-01-02T04:57:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 4.74
+start leg-settle 2027-01-02T04:57:16-06:00 head 36c1c25bdef39008629e9074e21175af4c479e59 status [] load 4.41 11.84 17.10 clock 2027-01-02T04:57:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 4.74
+exit 0 after 3.05 s
+end leg-settle 2027-01-02T04:57:19-06:00 head 36c1c25bdef39008629e9074e21175af4c479e59 status [] load 4.41 11.84 17.10 clock 2027-01-02T04:57:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 4.74
+start suite-fast 2027-01-02T04:59:30-06:00 head 36c1c25bdef39008629e9074e21175af4c479e59 status [] load 9.69 10.42 15.79 clock 2027-01-02T04:59:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 7.08
+exit 0 after 26.48 s
+end suite-fast 2027-01-02T04:59:56-06:00 head 36c1c25bdef39008629e9074e21175af4c479e59 status [] load 12.31 10.98 15.84 clock 2027-01-02T04:59:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 7.08
+start suite-release 2027-01-02T04:59:56-06:00 head 36c1c25bdef39008629e9074e21175af4c479e59 status [] load 12.31 10.98 15.84 clock 2027-01-02T04:59:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 7.08
+exit 0 after 47.94 s
+end suite-release 2027-01-02T05:00:44-06:00 head 36c1c25bdef39008629e9074e21175af4c479e59 status [] load 13.53 11.46 15.77 clock 2027-01-02T05:00:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.48

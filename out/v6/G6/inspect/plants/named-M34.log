@@ -1,0 +1,13 @@
+== world_params
+
+running 6 tests
+test standin::an_advice_is_counted_in_its_own_line_and_in_the_total ... ok
+test standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more ... ok
+test standin::a_manifest_that_says_version_6_with_the_lines_of_a_lower_version_alone_is_exit_65 ... ok
+test standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 ... ok
+test pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another ... ok
+test standin::every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 174 filtered out; finished in 10.14s
+
+== exit 0

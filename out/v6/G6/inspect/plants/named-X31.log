@@ -1,0 +1,40 @@
+== lib
+
+running 13 tests
+test world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well ... FAILED
+test world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone ... FAILED
+test world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names ... ok
+test world::mutate::tests::standin::advice_lost_removes_the_advice ... ok
+test world::mutate::tests::standin::answered_request_late_inserts_a_copy_of_both_legs_that_is_never_answered ... ok
+test world::mutate::tests::standin::advice_bad_timestamp_gives_the_advice_one_of_four_times_outside_the_range ... ok
+test world::mutate::tests::standin::advice_changed_gives_the_advice_the_amount_1_or_2 ... ok
+test world::mutate::tests::standin::advice_late_moves_the_advice_to_directly_after_the_first_tick_after_the_clearing_that_follows_it ... ok
+test world::mutate::tests::standin::late_request_answered_inserts_a_copy_of_both_legs_that_is_answered_at_once ... ok
+test world::mutate::tests::standin::advice_repeated_inserts_a_copy_directly_after_the_next_tick ... ok
+test world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both ... ok
+test world::mutate::tests::standin::late_and_in_time_go_by_the_timer_of_the_base ... ok
+test world::mutate::tests::standin::advice_payload_nonzero_sets_one_payload_byte_from_16_on_to_1 ... ok
+
+failures:
+
+---- world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well stdout ----
+
+thread 'world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well' (3184072) panicked at gym/card-year/src/world/mutate/tests/standin.rs:324:17:
+seed 0, kinds [(62, 8)]: WorldError { exit: 64, code: None, message: "answer_legs_differ: 8 applications requested, and no target is left for number 3" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone stdout ----
+
+thread 'world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone' (3184081) panicked at gym/card-year/src/world/mutate/tests/standin.rs:279:5:
+assertion `left == right` failed: seed 0, kinds [(62, 1)]
+  left: [Applied { kind: "answer_legs_differ", application: 0, position: 35 }]
+ right: [Applied { kind: "answer_legs_differ", application: 0, position: 7 }]
+
+
+failures:
+    world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well
+    world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone
+
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 990 filtered out; finished in 0.07s
+
+== exit 101

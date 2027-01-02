@@ -1,0 +1,1 @@
+start leg 2027-01-02T05:15:33-06:00 head e3b990eea2a813a42a63ba2f90f5c92560de5f87 status [] load 3.69 2.97 7.86 clock 2027-01-02T05:15:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 1.95

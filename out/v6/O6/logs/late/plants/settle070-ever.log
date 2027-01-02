@@ -1,0 +1,42 @@
+plant settle070-ever, head eddd4645, 2027-01-02T04:19:00 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+414c414
+<     let repeated = (current.saturating_sub(REPEAT_CYCLES)..current)
+---
+>     let repeated = (0..current)
+== late_fee version_6::f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it
+
+running 1 test
+test version_6::f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.05s
+
+== nc_gym_card_oracle version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year version_6::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement version_6::the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance
+
+running 5 tests
+test settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement ... ok
+test settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less ... FAILED
+test settle::tests::late_fee::version_6::the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance ... ok
+test settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year ... ok
+test settle::tests::late_fee::version_6::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts ... ok
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less' (3124665) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:376:9:
+seven cycles ago:
+AUTH(1) byte 8: got 228, want 48
+AUTH(1) byte 9: got 71, want 76
+LEDGER(1) byte 0: got 164, want 88
+LEDGER(1) byte 1: got 203, want 199
+LEDGER(1) byte 58: got 4, want 184
+LEDGER(1) byte 59: got 16, want 11
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 192 filtered out; finished in 0.31s
+

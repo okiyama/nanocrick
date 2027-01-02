@@ -1,0 +1,31 @@
+== lib
+
+running 2 tests
+test world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two ... FAILED
+test world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event ... FAILED
+
+failures:
+
+---- world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two stdout ----
+
+thread 'world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two' (3163028) panicked at gym/card-year/src/world/standin_tests.rs:246:13:
+assertion `left == right` failed: day 21196: 1831372709923 and 1831383069844
+  left: Answer { answer_ms: 4294967295, told_ms: 1831372709923 }
+ right: Answer { answer_ms: 4294967295, told_ms: 1831383069844 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event stdout ----
+
+thread 'world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event' (3163029) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: the set, event 1583
+  left: Want { rank: 7, at_ns: 1833855200634000000, sequence: 1459, account: 14, number: 60, value: 7166, cycle_day: 0, merchant: 314, mcc: 5812, answer_ms: 0 }
+ right: Want { rank: 4, at_ns: 1833856200000000000, sequence: 1459, account: 14, number: 60, value: 7166, cycle_day: 0, merchant: 314, mcc: 5812, answer_ms: 0 }
+
+
+failures:
+    world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two
+    world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1001 filtered out; finished in 0.03s
+
+== exit 101

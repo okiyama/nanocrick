@@ -1,0 +1,51 @@
+plant life001-top, head eddd4645, 2027-01-02T04:17:00 back 0
+diff -r src/plan.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/plan.rs
+102c102
+<         if params.rules_version >= 4 && !(1..=3_660).contains(&params.hold_days) {
+---
+>         if params.rules_version >= 4 && !(1..=3_661).contains(&params.hold_days) {
+== approval_life version_6::at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name version_6::x2_run_parameters_at_their_bounds
+
+running 2 tests
+test version_6::x2_run_parameters_at_their_bounds ... FAILED
+test version_6::at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name ... FAILED
+
+failures:
+
+---- version_6::x2_run_parameters_at_their_bounds stdout ----
+
+thread 'version_6::x2_run_parameters_at_their_bounds' (3119504) panicked at gym/card-year/oracle/tests/approval_life.rs:1495:28:
+accepted Params { accounts: 2, start_day: 21184, days: 31, approvals: 4, issuers: 4, rules_version: 4, run_tag: 18369338455114121220, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 3661, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name stdout ----
+
+thread 'version_6::at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name' (3119503) panicked at gym/card-year/oracle/tests/approval_life.rs:1495:28:
+accepted Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 4, run_tag: 18369338455114121220, late_fee_first: 0, late_fee_repeat: 0, hold_days: 3661, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+
+
+failures:
+    version_6::at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name
+    version_6::x2_run_parameters_at_their_bounds
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.00s
+
+== request_limit version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does
+
+running 1 test
+test version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does ... FAILED
+
+failures:
+
+---- version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does stdout ----
+
+thread 'version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does' (3119507) panicked at gym/card-year/oracle/tests/request_limit.rs:312:17:
+accepted Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 5, run_tag: 77, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 3661, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.07s
+

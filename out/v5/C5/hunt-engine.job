@@ -1,12 +1,12 @@
 #!/bin/bash
 # hunt-engine.job REPO : the short reproductions of the break hunt that are the engine's (H-1 to H-6 of
-# NOTES/out/main-pc/hunt/HUNT.md), with the release programs of REPO. The scripts are copied, their `--core=1:1` removed,
-# and all run under `ulimit -c 0`, so that no abort leaves a dump; their temporary directories are made under my scratch
+# NOTES/out/main-pc/hunt/HUNT.md), with the release programs of REPO. The scripts are copied as they are: their
+# `prlimit --core=1:1` is what keeps WSL from capturing a dump (`ulimit -c 0` does not: four dumps on C: on 2027-01-02, removed); temporary directories under my scratch
 # (TMPDIR) and removed. H-7 and H-8 need a test file built into the tree and H-15 runs five minutes and writes 21 GB: not run.
 H=~/projects/nanocrick-notes/out/main-pc/hunt; S=~/projects/cy-scratch/c5.zBDt/hunt; R="$1"
-T=$(mktemp -d "$S/engine.XXXXXX"); export TMPDIR="$T" HUNT_TMP="$T"; ulimit -c 0
+T=$(mktemp -d "$S/engine.XXXXXX"); export TMPDIR="$T" HUNT_TMP="$T"
 echo "head $(git -C "$R" rev-parse HEAD) programs $(sha256sum "$R"/target/release/{nc-rust,nc-ingest,nc-datagen} | cut -c1-12 | tr '\n' ' ')"; echo "clock $(tail -1 ~/projects/clock.log)"
-for h in h1 h2 h3 h4 h5 h6; do sed 's/--core=1:1 //' "$H/$h/repro.sh" > "$T/$h.sh"; done
+for h in h1 h2 h3 h4 h5 h6; do cp "$H/$h/repro.sh" "$T/$h.sh"; done
 grep -c 'core=' "$T"/*.sh | tr '\n' ' '; echo
 run() { echo "=== $*"; timeout 150 bash "$@" 2>&1 | cut -c1-360 | head -60; echo "script exit ${PIPESTATUS[0]}"; }
 run "$T/h1.sh" "$R" 20000; run "$T/h1.sh" "$R" 1000

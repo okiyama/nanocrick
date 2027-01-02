@@ -1,0 +1,24 @@
+== world_check
+
+running 3 tests
+test standin::the_clean_hand_written_stream_with_advices_breaks_no_property ... ok
+test standin::w9_is_reported_for_legs_of_two_answer_times_and_for_an_advice_that_shares_its_message ... FAILED
+test standin::w3_is_reported_for_a_field_no_advice_has_and_for_a_category_above_7 ... ok
+
+failures:
+
+---- standin::w9_is_reported_for_legs_of_two_answer_times_and_for_an_advice_that_shares_its_message stdout ----
+
+thread 'standin::w9_is_reported_for_legs_of_two_answer_times_and_for_an_advice_that_shares_its_message' (3485737) panicked at gym/card-year/tests/world-check/standin.rs:206:9:
+assertion `left == right` failed: 6
+  left: []
+ right: [(9, Some(6))]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standin::w9_is_reported_for_legs_of_two_answer_times_and_for_an_advice_that_shares_its_message
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.00s
+
+== exit 101
