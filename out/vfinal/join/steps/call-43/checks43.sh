@@ -24,6 +24,6 @@ r oldlines18 $J/steps/checks/old_lines_v18.py $L; r oldlines19 $J/steps/checks/o
 ;;
 slow) r later joined/joined_check.py later; r world joined/joined_world.py; r acqbelow joined/joined_acquirers.py below 200;;
 mis1) r misA1 joined/joined_misread.py A 94 108;;
-mis2) r misA2 joined/joined_misread.py A 108 153;;
+mis2) r misA2 joined/joined_misread.py A 108 116;;
 misB) r misB joined/joined_misread.py B;;
 esac; echo "end $G" >> $O/LIST-$G

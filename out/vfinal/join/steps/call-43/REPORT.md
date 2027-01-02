@@ -68,7 +68,57 @@ So `PAY-219` explains all 171 cents, and nothing of them is `PAY-201`. But `paym
 
 ## 4. Fresh runs
 
-*Not filled in yet.*
+21,100 runs on seeds from 4300000 to 4395299, which no page names. Each job's output is kept in `~/projects/cy-scratch/call43.xOXn/out/` (scratch, not in NOTES).
+
+| Runs | Script | Versions and seeds | Checked | Wrong |
+|---|---|---|---|---|
+| 7,700 | `fresh43.py pay` (`joined_payouts.one`) | 14: 4300000–4300599, 4301000–4302499 (2,100). 15: 4310000–4310799, 4311000–4312999 (2,800). 16: 4350000–4350299, 4351000–4351499 (800). 19: 4360000–4360299, 4361000–4361499 (800). 21: 4370000–4370399, 4371000–4371799 (1,200) | A and B equal after every TICK; a stop and a start from the table; the invariants of `joined_payouts.broken`; DV8, VR1, VR7 and VC10 as the lines now stand (`lines43.py`) at every TICK | **0**; no line named |
+| 3,500 | `dense43.py dense` | 14: 4320000–4321999 a step after each record, 4322000–4323499 one step a day | A and B equal; the lines at every TICK; the balance against the same records without the refunds that were taken back | **0** |
+| 3,000 | `dense43.py late` | 14: 4330000–4331999 a step after each record, 4332000–4332999 one step a day | the same | **13**, all with a step after each record; below |
+| 5,100 | `fresh43.py without` (`joined_payouts.without`) | 15: 4380000–4381499, 4382000–4384499, and 4385000–4385399 with a late fee of 3,000. 21: 4387000–4387299. 16: 4388000–4388199. 19: 4389000–4389199 | model A against the same records without the payments that came back (`PAY-213`) | **0**; 13 runs under `PAY-219`, below |
+| 1,000 | `again.py`, `feeab.py` (call 42's) | 15: 4340000–4340399; 21: 4341000–4341199; 15 with a fee: 4342000–4342399 | a fee charged again; A against B | **0** |
+| 800 | `joined_rate.py runs`, `joined_acquirers.py` | 16: 4390000–4390299; 21: 4391000–4391199; banks: 4395000–4395299 | offers beside refunds; positions of banks | **0** |
+
+In 5,303 of the 6,500 runs on one purchase the balance could be compared. 598 have nothing taken back, and in 599 a refund had cut a claim, so that the run without the refund has another claim; the seeded check cannot judge those, and CD28 is such a case.
+
+**The 13 wrong runs, each read in its records cut down** (`out/024-late.txt`).
+
+*Twelve are CD20, the named limit:* a verdict and then a refund on one day, in two steps, and the play again takes the refund first. Every one has that pair in its cut-down records, and the copy of model A that is told the order of the steps (`cure43.py`, S) ends right. All go against the issuer.
+
+| Seed | Cents | The verdict and the refund of one day |
+|---|---|---|
+| 4330135 | −50,000 | day 5: verdict 0 at 01:10, refunds at 03:10 and 07:10 |
+| 4330232 | −100,000 (−50,000 cut down) | day 5: verdict 1 at 05:10, refunds at 07:10 and 17:10 |
+| 4330444 | −10,000 | day 4: verdict 0 at 01:10, refund at 03:10 |
+| 4330480 | −50,000 | day 5: verdict 0 at 03:10, refund at 13:10 |
+| 4330580 | −10,000 | day 5: verdict 1 at 01:10, refunds at 05:10 and 09:10 |
+| 4330658 | −10,000 | day 5: verdict 1 at 03:10, refunds at 05:10 and 09:10 |
+| 4330664 | −10,000 | day 5: verdict 1 at 05:10, two refunds at 15:10 |
+| 4330672 | −10,000 | day 4: verdict 0 at 05:10, refund at 13:10 |
+| 4330695 | −50,000 | day 4: verdict 1 at 03:10, refunds at 13:10 and 17:10 |
+| 4330986 | −50,000 | day 4: verdict 1 at 11:10, refund at 17:10 |
+| 4331494 | −50,000 | day 3: verdict 0 at 13:10, refund at 15:10 |
+| 4331659 | −50,000 | day 4: verdict 1 at 07:10, refund at 17:10 |
+
+None is CD26 or CD27: no drawn run has two verdicts before a later part with no refund after them, and the draw has no lapse.
+
+*One has a cause that nobody had named: seed 4331031, +50,000, against the cardholder. It is B-138.* No copy of `cure43.py` ends right on it. Cut down: 200,000 posted; claims of 100,000 and of 200,000, which is cut to 100,000; a refund of 50,000; the first claim won; a refund of 10,000; 200,000 more posted; the second claim won; the 10,000 taken back. Worked by hand before `cap43.py` was played (`HAND.md`, last section but two) and played as forecast:
+
+| | Owed | Second claim |
+|---|---|---|
+| the refund of 10,000 is taken back | 200,000 | `refunded` 60,000, credited 40,000, and 10,000 stay of the refund |
+| it stands | 200,000 | the same, nothing stays |
+| it never comes | 150,000 | `refunded` 0, credited 100,000 |
+| a refund of 1 cent, taken back | 200,000 | `refunded` 50,001, credited 49,999, 1 stays |
+| taken back, on a copy where what stays has no upper bound | 150,000 | 60,000 stay |
+
+The play again finds the right figure: 60,000 are missing of the second claim. `PAYOUT-143` lets at most the refund's own amount stay. The refund of 50,000 had raised no `refunded`, because each claim alone still fits into what it left (`disputes-design.md`, *The refund that came first*: "T7 looks at each dispute by itself ... in the cardholder's favour"). The next refund, of any size, fixes what is missing then, and its take-back cannot unfix more than its amount. With one step a day the take-back of a day comes before the verdict of that day and finds the claim open, so the case needs a step between them (`cap43d.py`: four orders with one step a day, none wrong by the take-back). In the text: `credit-balance-design.md` §17, item 13, with the price and no example. The reader's plant 5 ("more can stay than the refund takes off") is this bound; no example notices it, and this case would.
+
+**The 13 runs under `PAY-219`.** The check calls a run so when model A equals, at every TICK after the return, the comparison account whose sum at the credit is formed from the days. Read record by record (`trace.py`): 703099 (section 3), 4380578 (−45: the other direction again, by another way; `HAND.md`, last section), 4380991 (+260) and 4380023 (+101), both the direction the text gives, the stop at 0 for the whole sum. Taken by their sign and not read: 4380078 (+20), 4380961 (+98), 4381486 (0), 4382095 (+109), 4382320 (+103), 4382462 (+151), 4383118 (+59), 4383120 (+56), 4384016 (+140), 4384277 (+35).
+
+**The lines.** `lines43.py self` plants ten kinds of wrong table and each is named; no right table of 60 runs is named. On the 136 examples and cases of version 14 or higher and on the 7,700 + 6,500 fresh runs the lines as they now stand name nothing. Read from the slots alone, the sum clause of VR1 fails on CD19 and BQ3 and on 46 of the 6,500 runs on one purchase (B-137). The lines as they stood at `495191fe` (`OLD=1`) name CD2, CD17, CD18, CD23, PB17 and PB19 (B-128, B-134).
+
+**Seeds 520824 and 521030** (`rlate.py old 520000 3000`): played by the numbers they end 100,000 and 10,000 cents away; played as `PAYOUT-146` now says they are the same as without the refund, and no other seed of the 3,000 ends otherwise than before.
 
 ## 5. Where I had to choose, and what I found on the way
 
@@ -78,7 +128,7 @@ Each choice is the reading that is cheaper to take back. Nothing here is ruled.
 
 - *The case it mends* (PB21): 438 cents against the issuer before, right now.
 - *The case it breaks* (`twosteps.py`, worked by hand first, then played; both models equal). 30,000 and 20,000 bought on 1 and 10 January. Payment 0, 30,000 on 20 January, in time. The 30,000 claimed on 26 January, while nothing runs: `SET_ASIDE` set. Payment 1, 15,000 on 27 January. 15,000 found wrong on the 28th. Payment 0 comes back on the 29th: the test of 24 January does not fail, since the late 15,000 cover what the credit left of the statement (`PAY-197`). Payment 1 comes back on the 30th: now the test fails, and the claim is older than *this* payment, so it keeps what it found. `SET_ASIDE` stays set; 37,644 owed on 2 April. Without both payments, with both returns in one step, and on model A without the condition: `SET_ASIDE` clear, 38,111. **467 cents for the cardholder, against the issuer** (105 on 2 February, 453 on 2 March).
-- *The other reading:* the least `credited_day` of all payments of the account that have come back by now, this step's and earlier ones. Tried on a copy of model A (`since43.py`): @SINCE@
+- *The other reading:* the least `credited_day` of all payments of the account that have come back by now, this step's and earlier ones. Tried on a copy of model A (`since43.py`), not built: the two-step case ends at 38,111 with `SET_ASIDE` clear; PB21 has one payment, so the two readings are the same condition there; 0 wrong of 1,500 fresh runs of the `without` check (seeds 4380000 on) and of the reader's 3,300 (700000 on), with the same runs under `PAY-219` as the built models. Model B has no such copy, and I know of no case in which the wider reading is wrong; I did not look for one beyond these runs.
 - Why the ruled one stands: it is the ruling, it is a condition of one clause in one line, and the wider reading needs nothing that the slots do not have (a returned payment keeps its `credited_day`). The case, its price and the cure are in `payments-design.md` §19, item 7; `PAY-213` says nothing there yet and does not hold in this case.
 
 **2. The reason given for the cut claim.** Item 43 says of finding 8 that it is "not cured, because what was asked for is not kept". `DISPUTE.claim_amount` (bytes 8 to 11) keeps it. I left the limit uncured, as ruled, and gave the reasons that hold: the `disputed` of an open dispute never changes (`DISP-131`), and a second claim after a take-back would change what version 11 takes for a duplicate (`DISP-049`). If the ruling rested on the missing field, a cure is nearer than it assumed: raise `disputed` to the lesser of `claim_amount` and what is left when the refund goes. CD28: 60,000 against the cardholder either way until then.

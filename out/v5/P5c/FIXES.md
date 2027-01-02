@@ -26,7 +26,7 @@ Each test was green without the plant and red under it, in a debug build. The me
 
 ## Left
 
-The three plants in the allocation harness at four operators only (`card.issuer`, the record count, the chunk length not judged) stay green; I left them. PROOF-1315 asks for D35 and D36 and exactly their findings, no more. The run over `limits` that PROOF-1314 asks for does not go through this harness: its test checks allocations, records and the longest call of all four operators itself. AT-THREE-RESULT
+The three plants in the allocation harness at four operators only (`card.issuer`, the record count, the chunk length not judged) stay green; I left them. PROOF-1315 asks for D35 and D36 and exactly their findings, no more. The run over `limits` that PROOF-1314 asks for does not go through this harness: its test checks allocations, records and the longest call of all four operators itself. The same three judgements left out at three operators, in the same code, turn the test of the defective subjects red (D3, D7 and D34; D12 and D14; D17: `plants-3.log`).
 
 ## The runs
 

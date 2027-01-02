@@ -1,0 +1,23 @@
+
+running 1 test
+test each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row ... FAILED
+
+failures:
+
+---- each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row stdout ----
+
+thread 'each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row' (4163767) panicked at gym/card-year/tests/alloc.rs:1005:5:
+
+D3 Shape { partition: [3], verify: true }: expected ["card.issuer made 1 allocation, the first at ingress position 0"], found []
+D3 Shape { partition: [1, 1, 1], verify: true }: expected ["card.issuer made 1 allocation, the first at ingress position 0"], found []
+D7 Shape { partition: [3], verify: true }: expected ["card.issuer made 1 allocation, the first at ingress position 105"], found []
+D7 Shape { partition: [1, 1, 1], verify: true }: expected ["card.issuer made 1 allocation, the first at ingress position 105"], found []
+D34 Shape { partition: [3], verify: true }: expected ["card.issuer made 1 allocation, the first at ingress position 0", "ended with an error"], found [Finding { case: Some((0, Shape { partition: [3], verify: true })), what: "ended with an error", detail: "NC-E-OPERATOR-PROTOCOL (exit 70): operator 2: bad_verdict on sequence_id 63 [op_index 2, sequence_id 63, violation bad_verdict]" }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 37.19s
+
