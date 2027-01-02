@@ -272,6 +272,8 @@ for case in range(FIRST, FIRST + CASES):
                 if rc != rc0:
                     problems.append(f"chain {c}: kill step {kill} {cfg} exit {rc} {j} vs reference {rc0}")
                     ok = False
+                for k in COUNTERS:
+                    sums[k] += j.get(k, 0)
                 done = True
                 break
             rc, j, cmd = run(d, chain, slots, stop=stop, **cfg)

@@ -1,0 +1,35 @@
+LIFE: run parameter	refusal of `HOLD_DAYS` outside its range
+LIFE: the APPROVAL slot	values of `state` and `flags`
+LIFE: the expiry rule	slot bytes after a step that closes a day
+LIFE: a clearing after the expiry	slot bytes when a clearing is posted after the expiry
+LIFE: what does not change	bytes a step leaves as they are
+LIFE: invariants	relation at every barrier
+LIMIT: run parameters and earlier versions	two streams with equal output
+LIMIT: the record `LIMIT_SET`	kind 6: acceptance and dead letter
+LIMIT: slots and codes	bytes never written
+LIMIT: setting the limit	AUTH bytes at a `LIMIT_SET`
+LIMIT: the limit test	AUTH bytes 42 to 45 at an `AUTH_DECIDE`
+LIMIT: the decision	response code and egress of a request
+LIMIT: settlement	slot bytes at a step
+LIMIT: invariants	relation at every barrier
+WIRE: run parameters	refusal of a parameter set
+WIRE: time and money	range of a sum
+WIRE: identifiers	`slot_count`
+WIRE: records	kind and payload of a record
+WIRE: application checks	dead letter with reason 11
+WIRE: slots	layout of a slot
+AUTH: the clearing leg	APPROVAL bytes at a `CLEARING`
+AUTH: the payment leg	LEDGER bytes at a `PAYMENT`
+SETTLE: effective and ignored TICKs	order of a step
+SETTLE: window close	`recon_breaks` at a step
+SETTLE: the confirm rule	a cleared approval stays as it is
+SETTLE: the post rule	slot bytes when a clearing is posted
+SETTLE: open-to-buy	`open_to_buy` after a step
+SETTLE: the credit of payments	LEDGER bytes when payments are credited
+SETTLE: the late fee	late fee at a failed due test
+STMT: cycle close	cycle close on a closed day
+STMT: statement content	STATEMENT bytes at a cycle close
+STMT: payments and the minimum payment on a statement	STATEMENT and LEDGER bytes at a cycle close
+STMT: due test	`past_due` at a due test
+INV: invariants V1 to V25	relation at every barrier
+INV: scope and consequences	what a checker reports

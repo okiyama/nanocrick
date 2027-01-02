@@ -1,0 +1,5 @@
+diff -r a/settle.rs b/settle.rs
+200c200
+<         if plan.standin && closes_a_day {
+---
+>         if plan.standin {

@@ -1,0 +1,23 @@
+
+running 1 test
+test limits::two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail ... FAILED
+
+failures:
+
+---- limits::two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail stdout ----
+
+thread 'limits::two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail' (3315344) panicked at gym/card-year/tests/proof-matrix/limits.rs:242:9:
+assertion `left == right` failed: suite determinism, scale release: passed
+  cases: 1 passed, 0 failed
+  assertion runs-agree: evaluated in 1 cases, no floor for a single case, failed in 0
+
+  left: (1, 0)
+ right: (0, 1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    limits::two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 128 filtered out; finished in 59.91s
+

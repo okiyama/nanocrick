@@ -1,0 +1,5 @@
+diff -r a/plan.rs b/plan.rs
+118c118
+<                 if value > largest {
+---
+>                 if value > largest || value == 0 {

@@ -1,0 +1,420 @@
+RULES-LIFE-001	approval-life	LIFE: run parameter		no end	J6a	O6	W6	-	both	11
+RULES-LIFE-003	approval-life	LIFE: run parameter (no oracle)		no end	J6a	-	G6	J6a	command	13
+RULES-LIFE-004	approval-life	LIFE: run parameter		no end	E6	-	E6	-	manifest	14
+RULES-LIFE-007	approval-life	LIFE: the APPROVAL slot		6	J6a	O6	W6	-	both	20
+RULES-LIFE-008	approval-life	LIFE: the APPROVAL slot		12	J6a	O6	W6	-	both	21
+RULES-LIFE-009	approval-life	LIFE: the expiry rule		6	J6a	O6	E6	-	both	25
+RULES-LIFE-010	approval-life	LIFE: the expiry rule		6	J6a	O6	E6	-	both	26
+RULES-LIFE-011	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	27
+RULES-LIFE-012	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	28
+RULES-LIFE-013	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	29
+RULES-LIFE-014	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	30
+RULES-LIFE-015	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	31
+RULES-LIFE-016	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	32
+RULES-LIFE-017	approval-life	LIFE: the expiry rule		6	J6a	O6	E6	-	both	33
+RULES-LIFE-018	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	34
+RULES-LIFE-019	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	35
+RULES-LIFE-020	approval-life	LIFE: the expiry rule		no end	J6a	O6	E6	-	both	36
+RULES-LIFE-021	approval-life	LIFE: a clearing after the expiry		6	J6a	O6	E6	-	both	40
+RULES-LIFE-022	approval-life	LIFE: a clearing after the expiry		no end	J6a	O6	E6	-	both	41
+RULES-LIFE-023	approval-life	LIFE: a clearing after the expiry		6	J6a	O6	E6	-	both	42
+RULES-LIFE-024	approval-life	LIFE: a clearing after the expiry		no end	J6a	O6	E6	-	both	43
+RULES-LIFE-025	approval-life	LIFE: what does not change		6	J6a	O6	E6	-	both	47
+RULES-LIFE-026	approval-life	LIFE: what does not change		6	J6a	O6	E6	-	both	48
+RULES-LIFE-028	approval-life	LIFE: invariants		6	J6b	O6	E6	C6	invariant	53
+RULES-LIFE-029	approval-life	LIFE: invariants		12	J6b	O6	E6	C6	invariant	54
+RULES-LIFE-030	approval-life	LIFE: invariants		6	J6b	O6	E6	C6	invariant	55
+RULES-LIFE-032	approval-life	LIFE: invariants		12	J6b	O6	E6	C6	invariant	57
+RULES-LIFE-033	approval-life	LIFE: invariants		12	J6b	O6	E6	C6	invariant	58
+ENGINE-OPS-003	engine	Operators: declarations		9	E6	-	E6	-		13
+ENGINE-OPS-004	engine	Operators: declarations		11	E6	-	E6	-		14
+ENGINE-OPS-005	engine	Operators: declarations		11	E6	-	E6	-		15
+ENGINE-OPS-006	engine	Operators: `card.edge`		see text	E6	-	E6	-		19
+ENGINE-OPS-007	engine	Operators: `card.edge`		see text	E6	-	E6	-		20
+ENGINE-OPS-008	engine	Operators: `card.edge`		9	E6	-	E6	-		21
+ENGINE-OPS-049	engine	Operators: `card.edge`		14	E6	-	E6	-		24
+ENGINE-OPS-046	engine	Operators: `card.edge`		14	E6	-	E6	-		25
+ENGINE-OPS-013	engine	Operators: `card.network`		19	E6	-	E6	-		32
+ENGINE-OPS-039	engine	Operators: `card.network`		14	E6	-	E6	-		35
+ENGINE-OPS-041	engine	Operators: `card.network`		14	E6	-	E6	-		36
+ENGINE-OPS-045	engine	Operators: `card.network`		14	E6	-	E6	-		37
+ENGINE-OPS-047	engine	Operators: `card.network`		14	E6	-	E6	-		38
+ENGINE-OPS-051	engine	Operators: `card.network`		14	E6	-	E6	-		39
+ENGINE-OPS-052	engine	Operators: `card.network`		14	E6	-	E6	-		40
+ENGINE-OPS-053	engine	Operators: `card.network`		14	E6	-	E6	-		41
+ENGINE-OPS-054	engine	Operators: `card.network`		14	E6	-	E6	-		42
+ENGINE-OPS-016	engine	Operators: `card.issuer`		7	E6	-	E6	-		48
+ENGINE-OPS-021	engine	Operators: `card.issuer`		6	E6	-	E6	-		53
+ENGINE-OPS-042	engine	Operators: `card.issuer`		no end	E6	-	E6	-		59
+ENGINE-OPS-043	engine	Operators: `card.issuer`		14	E6	-	E6	-		60
+ENGINE-OPS-025	engine	Operators: `card.issuer`		11	E6	-	E6	-		61
+ENGINE-OPS-026	engine	Operators: `card.issuer`		11	E6	-	E6	-		62
+ENGINE-OPS-028	engine	Operators: obligations of all three		9	E6	-	E6	-		68
+ENGINE-OPS-030	engine	Operators: obligations of all three		14	E6	-	E6	-		72
+ENGINE-OPS-048	engine	Operators: obligations of all three		14	E6	-	E6	-		77
+ENGINE-OPS-056	engine	Operators: `card.limit`, and what version 5 changes in the others		no end	E6	-	E6	-		81
+ENGINE-OPS-070	engine	Operators: `card.limit`, and what version 5 changes in the others		no end	E6	-	E6	-		95
+ENGINE-OPS-072	engine	Operators: `card.limit`, and what version 5 changes in the others		no end	E6	-	E6	-		97
+ENGINE-OPS-073	engine	Operators: `card.limit`, and what version 5 changes in the others		no end	E6	-	E6	-		98
+ENGINE-OPS-074	engine	Operators: `card.limit`, and what version 5 changes in the others		no end	E6	-	E6	-		99
+ENGINE-TICK-020	engine	Settlement: effect of a TICK		14	E6	-	E6	-		136
+ENGINE-TICK-021	engine	Settlement: effect of a TICK		14	E6	-	E6	-		137
+ENGINE-TICK-022	engine	Settlement: effect of a TICK		7	E6	-	E6	-		138
+ENGINE-TICK-023	engine	Settlement: effect of a TICK		14	E6	-	E6	-		139
+ENGINE-TICK-026	engine	Settlement: bounds		8	E6	-	E6	-		155
+ENGINE-TICK-027	engine	Settlement: bounds		8	E6	-	E6	-		156
+ENGINE-TICK-028	engine	Settlement: bounds		7	E6	-	E6	-		157
+ENGINE-TICK-029	engine	Settlement: bounds		14	E6	-	E6	-		158
+ENGINE-TICK-030	engine	Settlement: bounds		14	E6	-	E6	-		159
+ENGINE-TICK-032	engine	Settlement: bounds		no end	E6	-	E6	-		161
+ENGINE-TICK-033	engine	Settlement: bounds		12	E6	-	E6	-		162
+ENGINE-TICK-015	engine	Settlement: bounds		no end	E6	-	E6	-		167
+ENGINE-TICK-035	engine	Settlement: what version 5 adds		no end	E6	-	E6	-		174
+ENGINE-TICK-037	engine	Settlement: what version 5 adds		17	E6	-	E6	-		176
+ENGINE-SETTLE-070	engine	Settlement: which approvals a step visits		12	E6	-	E6	-		201
+ENGINE-SETTLE-076	engine	Settlement: which approvals a step visits		12	E6	-	E6	-		207
+ENGINE-SETTLE-078	engine	Settlement: which approvals a step visits		20	E6	-	E6	-		209
+ENGINE-SETTLE-080	engine	Settlement: what a late fee reads		no end	E6	-	E6	-		216
+ENGINE-SETTLE-081	engine	Settlement: what a late fee reads		no end	E6	-	E6	-		217
+ENGINE-SETTLE-082	engine	Settlement: what a late fee reads		no end	E6	-	E6	-		218
+ENGINE-SETTLE-083	engine	Settlement: what a late fee reads		14	E6	-	E6	-		219
+ENGINE-SETTLE-084	engine	Settlement: what a late fee reads		no end	E6	-	E6	-		220
+ENGINE-SETTLE-085	engine	Settlement: what a late fee reads		no end	E6	-	E6	-		221
+ENGINE-SETTLE-087	engine	Settlement: what a late fee reads		12	E6	-	E6	-		223
+ENGINE-SETTLE-088	engine	Settlement: what a late fee reads		no end	E6	-	E6	-		224
+ENGINE-RUN-144	engine	The rules version of a run		21	E6	-	E6	-		233
+ENGINE-RUN-145	engine	The rules version of a run		21	W6	-	W6	-		234
+ENGINE-RUN-146	engine	The rules version of a run		21	W6	-	W6	-		235
+ENGINE-RUN-148	engine	The rules version of a run		21	W6	-	W6	-		238
+ENGINE-RUN-200	engine	The rules version of a run		no end	E6	-	E6	-		239
+ENGINE-RUN-201	engine	The rules version of a run		no end	E6	-	E6	-		240
+ENGINE-RUN-202	engine	The rules version of a run		no end	W6	-	W6	-		241
+ENGINE-RUN-205	engine	The rules version of a run		no end	E6	-	E6	-		244
+ENGINE-RUN-206	engine	The rules version of a run		no end	E6	-	E6	-		245
+ENGINE-RUN-207	engine	The rules version of a run		no end	W6	-	W6	-		246
+ENGINE-RUN-209	engine	The rules version of a run		see text	W6	-	W6	-		248
+ENGINE-RUN-210	engine	A process that applies the version before		no end	E6	-	E6	-		252
+ENGINE-RUN-225	engine	A process that applies the version before		no end	E6	-	E6	-		268
+ENGINE-RUN-226	engine	A process that applies the version before		no end	E6	-	E6	-		269
+ENGINE-RUN-004	engine	Assembly: `assemble`		see text	E6	-	E6	-		311
+ENGINE-RUN-036	engine	Start: checks of options, manifest and stream		21	W6	-	W6	-		365
+ENGINE-RUN-069	engine	Start: running		20	E6	-	E6	-		447
+ENGINE-RUN-121	engine	Start: running		20	E6	-	E6	-		450
+ENGINE-RUN-129	engine	Outcome: resume point		20	E6	-	E6	-		469
+RULES-LIMIT-003	mid-year-rule	LIMIT: run parameters and earlier versions		no end	J6a	O6	E6	-	both	19
+RULES-LIMIT-004	mid-year-rule	LIMIT: the record `LIMIT_SET`		no end	J6a	O6	W6	-	both	23
+RULES-LIMIT-005	mid-year-rule	LIMIT: the record `LIMIT_SET`		no end	J6a	O6	W6	-	both	24
+RULES-LIMIT-007	mid-year-rule	LIMIT: the record `LIMIT_SET`		no end	J6a	O6	E6	-	both	26
+RULES-LIMIT-008	mid-year-rule	LIMIT: the record `LIMIT_SET`		no end	J6a	O6	E6	-	both	27
+RULES-LIMIT-009	mid-year-rule	LIMIT: the record `LIMIT_SET`		no end	J6a	O6	E6	-	both	28
+RULES-LIMIT-010	mid-year-rule	LIMIT: the record `LIMIT_SET`		no end	J6a	O6	E6	-	both	29
+RULES-LIMIT-015	mid-year-rule	LIMIT: slots and codes		no end	J6a	O6	E6	-	both	37
+RULES-LIMIT-016	mid-year-rule	LIMIT: setting the limit		no end	J6a	O6	E6	-	both	41
+RULES-LIMIT-017	mid-year-rule	LIMIT: setting the limit		no end	J6a	O6	E6	-	both	42
+RULES-LIMIT-018	mid-year-rule	LIMIT: setting the limit		no end	J6a	O6	E6	-	both	43
+RULES-LIMIT-019	mid-year-rule	LIMIT: setting the limit		no end	J6a	O6	E6	-	both	44
+RULES-LIMIT-020	mid-year-rule	LIMIT: the limit test		no end	J6a	O6	E6	-	both	48
+RULES-LIMIT-021	mid-year-rule	LIMIT: the limit test		no end	J6a	O6	E6	-	both	49
+RULES-LIMIT-022	mid-year-rule	LIMIT: the limit test		no end	J6a	O6	E6	-	both	50
+RULES-LIMIT-023	mid-year-rule	LIMIT: the limit test		no end	J6a	O6	E6	-	both	51
+RULES-LIMIT-024	mid-year-rule	LIMIT: the limit test		no end	J6a	O6	E6	-	both	52
+RULES-LIMIT-025	mid-year-rule	LIMIT: the limit test		no end	J6a	O6	E6	-	both	53
+RULES-LIMIT-026	mid-year-rule	LIMIT: the limit test		no end	J6a	O6	E6	-	both	54
+RULES-LIMIT-027	mid-year-rule	LIMIT: the limit test		no end	J6a	O6	E6	-	both	55
+RULES-LIMIT-028	mid-year-rule	LIMIT: the decision		no end	J6a	O6	E6	-	both	59
+RULES-LIMIT-029	mid-year-rule	LIMIT: the decision		no end	J6a	O6	E6	-	both	60
+RULES-LIMIT-030	mid-year-rule	LIMIT: the decision		no end	J6a	O6	E6	-	both	61
+RULES-LIMIT-031	mid-year-rule	LIMIT: the decision		no end	J6a	O6	E6	-	both	62
+RULES-LIMIT-033	mid-year-rule	LIMIT: the decision		no end	J6a	O6	E6	-	both	64
+RULES-LIMIT-034	mid-year-rule	LIMIT: the decision		no end	J6a	O6	E6	-	both	65
+RULES-LIMIT-035	mid-year-rule	LIMIT: the decision		no end	J6a	O6	E6	-	both	66
+RULES-LIMIT-038	mid-year-rule	LIMIT: settlement		no end	J6a	O6	E6	-	both	72
+RULES-LIMIT-039	mid-year-rule	LIMIT: settlement		no end	J6a	O6	E6	-	both	73
+RULES-LIMIT-040	mid-year-rule	LIMIT: settlement		no end	J6a	O6	E6	-	both	74
+RULES-LIMIT-041	mid-year-rule	LIMIT: settlement		no end	J6a	O6	E6	-	both	75
+RULES-LIMIT-043	mid-year-rule	LIMIT: invariants		no end	J6b	O6	E6	C6	invariant	80
+RULES-LIMIT-044	mid-year-rule	LIMIT: invariants		no end	J6b	O6	E6	C6	invariant	81
+RULES-LIMIT-045	mid-year-rule	LIMIT: invariants		no end	J6b	O6	E6	C6	invariant	82
+RULES-LIMIT-046	mid-year-rule	LIMIT: invariants		no end	J6b	O6	E6	C6	invariant	83
+RULES-LIMIT-047	mid-year-rule	LIMIT: invariants		no end	J6b	O6	E6	C6	invariant	84
+PROOF-575	proof	1. Commands, run directory, digest and the checks of `run`	Commands	21	J6a	-	-	-		35
+PROOF-577	proof	1. Commands, run directory, digest and the checks of `run`	Commands	21	J6a	-	-	-		37
+PROOF-646	proof	1. Commands, run directory, digest and the checks of `run`	Commands	21	J6a	-	-	-		40
+PROOF-004	proof	1. Commands, run directory, digest and the checks of `run`	Commands	no end	J6a	-	-	-		43
+PROOF-579	proof	1. Commands, run directory, digest and the checks of `run`	Commands	no end	C6	-	-	-		80
+PROOF-580	proof	1. Commands, run directory, digest and the checks of `run`	Commands	no end	C6	-	-	-		81
+PROOF-666	proof	1. Commands, run directory, digest and the checks of `run`	Commands	21	J6a	-	-	-		88
+PROOF-582	proof	1. Commands, run directory, digest and the checks of `run`	Digest	no end	C6	-	-	-		164
+PROOF-583	proof	1. Commands, run directory, digest and the checks of `run`	Digest	14	C6	-	-	-		165
+PROOF-584	proof	1. Commands, run directory, digest and the checks of `run`	Digest	no end	C6	-	-	-		166
+PROOF-585	proof	1. Commands, run directory, digest and the checks of `run`	Digest	no end	C6	-	-	-		167
+PROOF-050	proof	1. Commands, run directory, digest and the checks of `run`	What `run` checks	20	J6a	-	-	-		179
+PROOF-435	proof	2. Kill schedule	Probe	20	S6	-	-	-		240
+PROOF-083	proof	2. Kill schedule	From seed to plan	20	S6	-	-	-		245
+PROOF-088	proof	2. Kill schedule	From seed to plan	20	S6	-	-	-		248
+PROOF-175	proof	3. Topology, invariants, oracle, determinism	Invariants	14	C6	-	-	-		442
+PROOF-586	proof	3. Topology, invariants, oracle, determinism	Invariants	14	C6	-	-	-		443
+PROOF-587	proof	3. Topology, invariants, oracle, determinism	Invariants	14	C6	-	-	-		444
+PROOF-588	proof	3. Topology, invariants, oracle, determinism	Invariants	14	C6	-	-	-		445
+PROOF-589	proof	3. Topology, invariants, oracle, determinism	Invariants	14	C6	-	-	-		446
+PROOF-590	proof	3. Topology, invariants, oracle, determinism	Invariants	see text	C6	-	-	-		447
+PROOF-591	proof	3. Topology, invariants, oracle, determinism	Invariants	14	C6	-	-	-		450
+PROOF-644	proof	3. Topology, invariants, oracle, determinism	Invariants	no end	C6	-	-	-		456
+PROOF-176	proof	3. Topology, invariants, oracle, determinism	Invariants	14	C6	-	-	-		458
+PROOF-182	proof	3. Topology, invariants, oracle, determinism	Invariants	14	C6	-	-	-		464
+PROOF-206	proof	3. Topology, invariants, oracle, determinism	Interface of the oracle	no end	O6	-	-	-		518
+PROOF-597	proof	3. Topology, invariants, oracle, determinism	Interface of the oracle	21	O6	-	-	-		520
+PROOF-639	proof	4. Fixtures and coverage floor		no end	X6	-	-	-		699
+PROOF-397	proof	6. Lost writes, external kills, mutants, measurements, evidence, tiers	Measurements	see text	S6	-	-	-		964
+PROOF-642	proof	6. Lost writes, external kills, mutants, measurements, evidence, tiers	Evidence files	no end	S6	-	-	-		983
+PROOF-1052	proof	7. The late fee (rules version 3)	Commands and texts	no end	C6	-	-	-		1038
+PROOF-1053	proof	7. The late fee (rules version 3)	Commands and texts	no end	C6	-	-	-		1039
+PROOF-1170	proof	7. The late fee (rules version 3)	Commands and texts	no end	C6	-	-	-		1040
+PROOF-1055	proof	7. The late fee (rules version 3)	Commands and texts	no end	C6	-	-	-		1042
+PROOF-1056	proof	7. The late fee (rules version 3)	Invariants	14	C6	-	-	-		1046
+PROOF-1171	proof	7. The late fee (rules version 3)	Invariants	14	C6	-	-	-		1051
+PROOF-1174	proof	7. The late fee (rules version 3)	Invariants	14	C6	-	-	-		1054
+PROOF-1065	proof	7. The late fee (rules version 3)	Interface of the oracle and comparison	no end	O6	-	-	-		1064
+PROOF-1067	proof	7. The late fee (rules version 3)	Interface of the oracle and comparison	no end	O6	-	-	-		1066
+PROOF-1068	proof	7. The late fee (rules version 3)	Interface of the oracle and comparison	no end	X6	-	-	-		1067
+PROOF-1177	proof	7. The late fee (rules version 3)	Interface of the oracle and comparison	14	X6	-	-	-		1068
+PROOF-1194	proof	8. The expiry of an approval (rules version 4)	Commands and texts	12	C6	-	-	-		1141
+PROOF-1196	proof	8. The expiry of an approval (rules version 4)	Commands and texts	7	C6	-	-	-		1143
+PROOF-1197	proof	8. The expiry of an approval (rules version 4)	The invariants	no end	C6	-	-	-		1147
+PROOF-1198	proof	8. The expiry of an approval (rules version 4)	The invariants	no end	C6	-	-	-		1148
+PROOF-1200	proof	8. The expiry of an approval (rules version 4)	The invariants	no end	C6	-	-	-		1150
+PROOF-1205	proof	8. The expiry of an approval (rules version 4)	The oracle and the expiry cases	no end	O6	-	-	-		1160
+PROOF-1234	proof	8. The expiry of an approval (rules version 4)	The oracle and the expiry cases	no end	X6	-	-	-		1162
+PROOF-1240	proof	9. The request limit and the change of version (rules version 5)	Commands and texts	no end	C6	-	-	-		1211
+PROOF-1242	proof	9. The request limit and the change of version (rules version 5)	Commands and texts	7	C6	-	-	-		1213
+PROOF-1243	proof	9. The request limit and the change of version (rules version 5)	Commands and texts	no end	C6	-	-	-		1214
+PROOF-1253	proof	9. The request limit and the change of version (rules version 5)	Topology	no end	S6	-	-	-		1227
+PROOF-1270	proof	9. The request limit and the change of version (rules version 5)	The invariants	no end	C6	-	-	-		1250
+PROOF-1271	proof	9. The request limit and the change of version (rules version 5)	The invariants	no end	C6	-	-	-		1251
+PROOF-1272	proof	9. The request limit and the change of version (rules version 5)	The invariants	no end	C6	-	-	-		1252
+PROOF-1278	proof	9. The request limit and the change of version (rules version 5)	The invariants	no end	C6	-	-	-		1260
+RULES-WIRE-007	rules	WIRE: run parameters		8	J6a	O6	W6	-	both	57
+RULES-WIRE-124	rules	WIRE: run parameters		21	J6a	O6	W6	-	both	63
+RULES-WIRE-141	rules	WIRE: run parameters		no end	J6a	O6	W6	-	both	65
+RULES-WIRE-142	rules	WIRE: run parameters		no end	J6a	O6	W6	-	both	66
+RULES-WIRE-143	rules	WIRE: run parameters (no oracle)		no end	J6a	-	G6	J6a	command	67
+RULES-WIRE-013	rules	WIRE: run parameters (no oracle)		21	J6a	-	W6	J6a	command	72
+RULES-WIRE-017	rules	WIRE: time and money		10	J6a	O6	E6	-	both	79
+RULES-WIRE-023	rules	WIRE: time and money		see text	J6a	O6	E6	-	both	86
+RULES-WIRE-126	rules	WIRE: time and money		14	J6a	O6	E6	-	both	88
+RULES-WIRE-030	rules	WIRE: identifiers		8	J6a	O6	W6	-	both	97
+RULES-WIRE-038	rules	WIRE: records		6	J6a	O6	W6	-	both	110
+RULES-WIRE-127	rules	WIRE: records		14	J6a	O6	W6	-	both	111
+RULES-WIRE-039	rules	WIRE: records		7	J6a	O6	W6	-	both	112
+RULES-WIRE-128	rules	WIRE: records		no end	J6a	O6	W6	-	both	114
+RULES-WIRE-074	rules	WIRE: application checks		11	J6a	O6	E6	-	both	158
+RULES-WIRE-076	rules	WIRE: application checks		7	J6a	O6	E6	-	both	160
+RULES-WIRE-130	rules	WIRE: application checks		14	J6a	O6	E6	-	both	167
+RULES-WIRE-131	rules	WIRE: application checks		14	J6a	O6	E6	-	both	168
+RULES-WIRE-132	rules	WIRE: application checks		14	J6a	O6	E6	-	both	169
+RULES-WIRE-133	rules	WIRE: application checks		no end	J6a	O6	E6	-	both	170
+RULES-WIRE-134	rules	WIRE: application checks		14	J6a	O6	E6	-	both	172
+RULES-WIRE-102	rules	WIRE: slots		16	J6a	O6	W6	-	both	204
+RULES-WIRE-104	rules	WIRE: slots		7	J6a	O6	W6	-	both	206
+RULES-WIRE-105	rules	WIRE: slots		7	J6a	O6	W6	-	both	207
+RULES-WIRE-106	rules	WIRE: slots		9	J6a	O6	W6	-	both	208
+RULES-WIRE-148	rules	WIRE: slots		14	J6a	O6	W6	-	both	216
+RULES-WIRE-149	rules	WIRE: slots		14	J6a	O6	E6	-	both	217
+RULES-WIRE-139	rules	WIRE: slots		7	J6a	O6	W6	-	both	218
+RULES-WIRE-114	rules	WIRE: slots		no end	J6a	O6	E6	-	both	223
+RULES-AUTH-042	rules	AUTH: the clearing leg		6	J6a	O6	E6	-	both	280
+RULES-AUTH-046	rules	AUTH: the clearing leg		6	J6a	O6	E6	-	both	284
+RULES-AUTH-049	rules	AUTH: the payment leg		14	J6a	O6	E6	-	both	289
+RULES-AUTH-050	rules	AUTH: the payment leg		14	J6a	O6	E6	-	both	290
+RULES-AUTH-052	rules	AUTH: the payment leg		no end	J6a	O6	E6	-	both	292
+RULES-AUTH-053	rules	AUTH: the payment leg		14	J6a	O6	E6	-	both	293
+RULES-AUTH-054	rules	AUTH: the payment leg		no end	J6a	O6	E6	-	both	294
+RULES-AUTH-055	rules	AUTH: the payment leg		14	J6a	O6	E6	-	both	295
+RULES-AUTH-056	rules	AUTH: the payment leg		14	J6a	O6	E6	-	both	296
+RULES-AUTH-057	rules	AUTH: the payment leg		14	J6a	O6	E6	-	both	297
+RULES-AUTH-073	rules	AUTH: the payment leg		14	J6a	O6	E6	-	both	298
+RULES-AUTH-074	rules	AUTH: the payment leg		14	J6a	O6	E6	-	both	299
+RULES-SETTLE-009	rules	SETTLE: effective and ignored TICKs		no end	J6a	O6	E6	-	both	333
+RULES-SETTLE-017	rules	SETTLE: window close		16	J6a	O6	E6	-	both	344
+RULES-SETTLE-018	rules	SETTLE: window close		16	J6a	O6	E6	-	both	345
+RULES-SETTLE-031	rules	SETTLE: the confirm rule		6	J6a	O6	E6	-	both	362
+RULES-SETTLE-036	rules	SETTLE: the post rule		6	J6a	O6	E6	-	both	370
+RULES-SETTLE-037	rules	SETTLE: the post rule		6	J6a	O6	E6	-	both	371
+RULES-SETTLE-038	rules	SETTLE: the post rule		6	J6a	O6	E6	-	both	372
+RULES-SETTLE-039	rules	SETTLE: the post rule		12	J6a	O6	E6	-	both	373
+RULES-SETTLE-040	rules	SETTLE: the post rule		6	J6a	O6	E6	-	both	374
+RULES-SETTLE-056	rules	SETTLE: the post rule		12	J6a	O6	E6	-	both	380
+RULES-SETTLE-046	rules	SETTLE: the post rule		6	J6a	O6	E6	-	both	381
+RULES-SETTLE-047	rules	SETTLE: the post rule		6	J6a	O6	E6	-	both	382
+RULES-SETTLE-049	rules	SETTLE: the post rule		8	J6a	O6	E6	-	both	384
+RULES-SETTLE-057	rules	SETTLE: the post rule		no end	J6a	O6	E6	-	both	385
+RULES-SETTLE-058	rules	SETTLE: the post rule		no end	J6a	O6	E6	-	both	386
+RULES-SETTLE-060	rules	SETTLE: the credit of payments		14	J6a	O6	E6	-	both	390
+RULES-SETTLE-061	rules	SETTLE: the credit of payments		14	J6a	O6	E6	-	both	391
+RULES-SETTLE-062	rules	SETTLE: the credit of payments		14	J6a	O6	E6	-	both	392
+RULES-SETTLE-063	rules	SETTLE: the credit of payments		14	J6a	O6	E6	-	both	393
+RULES-SETTLE-064	rules	SETTLE: the credit of payments		14	J6a	O6	E6	-	both	394
+RULES-SETTLE-065	rules	SETTLE: the credit of payments		no end	J6a	O6	E6	-	both	395
+RULES-SETTLE-092	rules	SETTLE: the credit of payments		14	J6a	O6	E6	-	both	396
+RULES-SETTLE-093	rules	SETTLE: the credit of payments		14	J6a	O6	E6	-	both	397
+RULES-SETTLE-069	rules	SETTLE: the late fee		8	J6a	O6	E6	-	both	401
+RULES-SETTLE-070	rules	SETTLE: the late fee		8	J6a	O6	E6	-	both	402
+RULES-SETTLE-071	rules	SETTLE: the late fee		8	J6a	O6	E6	-	both	403
+RULES-SETTLE-072	rules	SETTLE: the late fee		8	J6a	O6	E6	-	both	404
+RULES-SETTLE-073	rules	SETTLE: the late fee		10	J6a	O6	E6	-	both	405
+RULES-SETTLE-074	rules	SETTLE: the late fee		no end	J6a	O6	E6	-	both	406
+RULES-SETTLE-075	rules	SETTLE: the late fee		no end	J6a	O6	E6	-	both	407
+RULES-SETTLE-076	rules	SETTLE: the late fee		no end	J6a	O6	E6	-	both	408
+RULES-SETTLE-091	rules	SETTLE: the late fee		no end	J6a	O6	E6	-	both	409
+RULES-SETTLE-050	rules	SETTLE: open-to-buy		14	J6a	O6	E6	-	both	413
+RULES-SETTLE-066	rules	SETTLE: open-to-buy		14	J6a	O6	E6	-	both	414
+RULES-STMT-005	rules	STMT: cycle close		17	J6a	O6	E6	-	both	452
+RULES-STMT-008	rules	STMT: cycle close		17	J6a	O6	E6	-	both	455
+RULES-STMT-015	rules	STMT: cycle close		7	J6a	O6	E6	-	both	462
+RULES-STMT-020	rules	STMT: statement content		7	J6a	O6	E6	-	both	470
+RULES-STMT-027	rules	STMT: statement content		6	J6a	O6	E6	-	both	478
+RULES-STMT-036	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	483
+RULES-STMT-037	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	484
+RULES-STMT-040	rules	STMT: payments and the minimum payment on a statement		7	J6a	O6	E6	-	both	487
+RULES-STMT-041	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	488
+RULES-STMT-042	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	489
+RULES-STMT-043	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	490
+RULES-STMT-044	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	491
+RULES-STMT-057	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	492
+RULES-STMT-058	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	493
+RULES-STMT-059	rules	STMT: payments and the minimum payment on a statement		7	J6a	O6	E6	-	both	494
+RULES-STMT-060	rules	STMT: payments and the minimum payment on a statement		7	J6a	O6	E6	-	both	495
+RULES-STMT-061	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	496
+RULES-STMT-062	rules	STMT: payments and the minimum payment on a statement		no end	J6a	O6	E6	-	both	497
+RULES-STMT-063	rules	STMT: payments and the minimum payment on a statement		no end	C6	-	-	C6	text	498
+RULES-STMT-064	rules	STMT: payments and the minimum payment on a statement		no end	C6	-	-	C6	text	499
+RULES-STMT-103	rules	STMT: payments and the minimum payment on a statement		no end	C6	-	-	C6	text	500
+RULES-STMT-045	rules	STMT: due test		8	J6a	O6	E6	-	both	509
+RULES-STMT-046	rules	STMT: due test		10	J6a	O6	E6	-	both	510
+RULES-STMT-047	rules	STMT: due test		no end	J6a	O6	E6	-	both	511
+RULES-STMT-048	rules	STMT: due test		no end	J6a	O6	E6	-	both	512
+RULES-STMT-049	rules	STMT: due test		no end	J6a	O6	E6	-	both	513
+RULES-STMT-050	rules	STMT: due test		no end	J6a	O6	E6	-	both	514
+RULES-STMT-052	rules	STMT: due test		no end	J6a	O6	E6	-	both	516
+RULES-INV-002	rules	INV: invariants V1 to V25		7	J6b	O6	-	C6	invariant	578
+RULES-INV-003	rules	INV: invariants V1 to V25		7	J6b	O6	-	C6	invariant	579
+RULES-INV-004	rules	INV: invariants V1 to V25		8	J6b	O6	-	C6	invariant	580
+RULES-INV-009	rules	INV: invariants V1 to V25		6	J6b	-	-	C6	invariant	585
+RULES-INV-013	rules	INV: invariants V1 to V25		7	J6b	-	W6	C6	invariant	589
+RULES-INV-014	rules	INV: invariants V1 to V25		14	J6b	-	-	C6	invariant	590
+RULES-INV-030	rules	INV: invariants V1 to V25		7	J6b	O6	-	C6	invariant	595
+RULES-INV-031	rules	INV: invariants V1 to V25		7	J6b	O6	-	C6	invariant	596
+RULES-INV-032	rules	INV: invariants V1 to V25		14	J6b	O6	-	C6	invariant	597
+RULES-INV-033	rules	INV: invariants V1 to V25		14	J6b	O6	-	C6	invariant	598
+RULES-INV-034	rules	INV: invariants V1 to V25		no end	J6b	O6	-	C6	invariant	599
+RULES-INV-036	rules	INV: invariants V1 to V25		8	J6b	O6	-	C6	invariant	600
+RULES-INV-037	rules	INV: invariants V1 to V25		8	J6b	O6	-	C6	invariant	601
+RULES-INV-019	rules	INV: scope and consequences		no end	C6	-	-	C6	checker	605
+RULES-INV-020	rules	INV: scope and consequences		no end	C6	-	-	C6	checker	606
+RULES-INV-021	rules	INV: scope and consequences		14	C6	-	-	C6	checker	607
+WORLD-005	world	Parameters and refusals		see text	G6	-	-	-		19
+WORLD-007	world	Parameters and refusals		14	G6	-	-	-		22
+WORLD-243	world	Parameters and refusals		21	G6	-	-	-		37
+WORLD-244	world	Parameters and refusals		21	G6	-	-	-		38
+WORLD-303	world	Parameters and refusals		21	G6	-	-	-		39
+WORLD-304	world	Parameters and refusals		21	G6	-	-	-		40
+WORLD-305	world	Parameters and refusals		21	G6	-	-	-		41
+WORLD-344	world	Parameters and refusals		21	G6	-	-	-		47
+WORLD-345	world	Parameters and refusals		21	G6	-	-	-		48
+WORLD-346	world	Parameters and refusals		21	G6	-	-	-		49
+WORLD-374	world	Parameters and refusals		21	G6	-	-	-		55
+WORLD-375	world	Parameters and refusals		21	G6	-	-	-		56
+WORLD-376	world	Parameters and refusals		21	G6	-	-	-		57
+WORLD-377	world	Parameters and refusals		21	G6	-	-	-		58
+WORLD-409	world	Parameters and refusals		21	G6	-	-	-		63
+WORLD-410	world	Parameters and refusals		21	G6	-	-	-		64
+WORLD-411	world	Parameters and refusals		21	G6	-	-	-		65
+WORLD-412	world	Parameters and refusals		21	G6	-	-	-		66
+WORLD-202	world	Keyed draws		21	G6	-	-	-		93
+WORLD-245	world	Keyed draws		21	G6	-	-	-		98
+WORLD-419	world	Keyed draws		21	G6	-	-	-		108
+WORLD-028	world	Accounts and merchants		17	G6	-	-	-		121
+WORLD-029	world	Accounts and merchants		17	G6	-	-	-		122
+WORLD-056	world	Reference model and clearings		6	G6	-	-	-		159
+WORLD-060	world	Reference model and clearings		6	G6	-	-	-		164
+WORLD-061	world	Reference model and clearings		6	G6	-	-	-		165
+WORLD-062	world	Reference model and clearings		6	G6	-	-	-		166
+WORLD-063	world	Reference model and clearings		6	G6	-	-	-		167
+WORLD-251	world	Cardholder payments		no end	G6	-	-	-		174
+WORLD-252	world	Cardholder payments		no end	G6	-	-	-		175
+WORLD-253	world	Cardholder payments		no end	G6	-	-	-		176
+WORLD-256	world	Cardholder payments		no end	G6	-	-	-		179
+WORLD-257	world	Cardholder payments		7	G6	-	-	-		180
+WORLD-258	world	Cardholder payments		no end	G6	-	-	-		181
+WORLD-259	world	Cardholder payments		no end	G6	-	-	-		182
+WORLD-260	world	Cardholder payments		no end	G6	-	-	-		183
+WORLD-261	world	Cardholder payments		no end	G6	-	-	-		184
+WORLD-262	world	Cardholder payments		no end	G6	-	-	-		185
+WORLD-263	world	Cardholder payments		no end	G6	-	-	-		186
+WORLD-264	world	Cardholder payments		no end	G6	-	-	-		187
+WORLD-265	world	Cardholder payments		no end	G6	-	-	-		188
+WORLD-266	world	Cardholder payments		no end	G6	-	-	-		189
+WORLD-267	world	Cardholder payments		no end	G6	-	-	-		190
+WORLD-268	world	Cardholder payments		no end	G6	-	-	-		191
+WORLD-269	world	Cardholder payments		no end	G6	-	-	-		192
+WORLD-270	world	Cardholder payments		14	G6	-	-	-		193
+WORLD-271	world	Cardholder payments		no end	G6	-	-	-		194
+WORLD-349	world	Cardholder payments		see text	G6	-	-	-		198
+WORLD-378	world	Cardholder payments		no end	G6	-	-	-		209
+WORLD-379	world	Cardholder payments		no end	G6	-	-	-		210
+WORLD-387	world	Cardholder payments		no end	G6	-	-	-		212
+WORLD-414	world	Request limits		no end	G6	-	-	-		224
+WORLD-415	world	Request limits		no end	G6	-	-	-		225
+WORLD-416	world	Request limits		no end	G6	-	-	-		226
+WORLD-417	world	Request limits		no end	G6	-	-	-		227
+WORLD-418	world	Request limits		no end	G6	-	-	-		228
+WORLD-272	world	Stream order and control records		no end	G6	-	-	-		270
+WORLD-085	world	Files and durability		21	G6	-	-	-		283
+WORLD-088	world	Files and durability		21	G6	-	-	-		286
+WORLD-091	world	Manifest		21	G6	-	-	-		298
+WORLD-100	world	Manifest		8	G6	-	-	-		307
+WORLD-216	world	Manifest		see text	G6	-	-	-		316
+WORLD-273	world	Manifest		21	G6	-	-	-		323
+WORLD-276	world	Manifest		21	G6	-	-	-		326
+WORLD-277	world	Manifest		no end	G6	-	-	-		327
+WORLD-279	world	Manifest		21	G6	-	-	-		329
+WORLD-358	world	Manifest		21	G6	-	-	-		330
+WORLD-360	world	Manifest		21	G6	-	-	-		332
+WORLD-361	world	Manifest		21	G6	-	-	-		333
+WORLD-381	world	Manifest		21	G6	-	-	-		334
+WORLD-382	world	Manifest		21	G6	-	-	-		335
+WORLD-384	world	Manifest		21	G6	-	-	-		337
+WORLD-385	world	Manifest		21	G6	-	-	-		338
+WORLD-386	world	Manifest		6	G6	-	-	-		339
+WORLD-423	world	Manifest		21	G6	-	-	-		340
+WORLD-424	world	Manifest		21	G6	-	-	-		341
+WORLD-426	world	Manifest		21	G6	-	-	-		343
+WORLD-427	world	Manifest		21	G6	-	-	-		344
+WORLD-429	world	Manifest		21	G6	-	-	-		346
+WORLD-280	world	Manifest		21	G6	-	-	-		357
+WORLD-313	world	Manifest		21	G6	-	-	-		358
+WORLD-325	world	Manifest		21	G6	-	-	-		363
+WORLD-109	world	The stream checker		21	G6	-	-	-		406
+WORLD-120	world	The stream checker		17	G6	-	-	-		417
+WORLD-281	world	The stream checker		21	G6	-	-	-		431
+WORLD-282	world	The stream checker		21	G6	-	-	-		432
+WORLD-283	world	The stream checker		21	G6	-	-	-		433
+WORLD-284	world	The stream checker		21	G6	-	-	-		434
+WORLD-285	world	The stream checker		21	G6	-	-	-		435
+WORLD-388	world	The stream checker		21	G6	-	-	-		438
+WORLD-437	world	The stream checker		21	G6	-	-	-		445
+WORLD-438	world	The stream checker		21	G6	-	-	-		446
+WORLD-312	world	The stream checker		21	G6	-	-	-		457
+WORLD-132	world	Mutation: request, targets and output		21	G6	-	-	-		463
+WORLD-150	world	Mutation: request, targets and output		21	G6	-	-	-		481
+WORLD-151	world	Mutation: request, targets and output		17	G6	-	-	-		482
+WORLD-287	world	Mutation: request, targets and output		21	G6	-	-	-		490
+WORLD-289	world	Mutation: request, targets and output		21	G6	-	-	-		492
+WORLD-445	world	Mutation: request, targets and output		21	G6	-	-	-		495
+WORLD-364	world	Mutation: request, targets and output		21	G6	-	-	-		497
+WORLD-394	world	Mutation: request, targets and output		21	G6	-	-	-		499
+WORLD-447	world	Mutation: request, targets and output		21	G6	-	-	-		501
+WORLD-164	world	Mutation kinds		21	G6	-	-	-		521
+WORLD-165	world	Mutation kinds		14	G6	-	-	-		522
+WORLD-295	world	Mutation kinds		14	G6	-	-	-		579
+WORLD-194	world	Edited streams		21	G6	-	-	-		600

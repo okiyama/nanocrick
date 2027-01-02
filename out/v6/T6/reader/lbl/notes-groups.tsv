@@ -1,0 +1,56 @@
+O6	proof	3. Topology, invariants, oracle, determinism	Interface of the oracle	code, test	with PROOF-1353 to 1355; X6 reads the signature of `Params`
+O6	proof	7. The late fee (rules version 3)	Interface of the oracle and comparison	test	
+O6	proof	8. The expiry of an approval (rules version 4)	The oracle and the expiry cases	test	
+W6	engine	Start: checks of options, manifest and stream		code, test	edge: tests take 99 as the unknown version. The half "6 is taken" needs `Rules::of(6)` (G6) and is shown by E6 with ENGINE-RUN-144
+W6	engine	The rules version of a run		code, test	145, 146, 148: edge, as ENGINE-RUN-036 below. 202, 207, 209: `RunConstants::new` in `src/wire/plan.rs`; the order of refusals that 202 and 207 name holds at 6
+E6	approval-life	LIFE: run parameter		test	G6 first: the refusal is the manifest reader's (WORLD-384) and `start` passes it on
+E6	engine	Operators: declarations		test	the masks of version 5 hold at 6
+E6	engine	Operators: `card.edge`		test	W6 first (kinds 5 and 6 at version 6). 006, 007: the checks of rules §3.4 for `R` = 6
+E6	engine	Operators: `card.network`		test	W6 first. 041, 051 speak of the LEDGER slot of a `PAYMENT`: the network's new bytes are in AUTH slots
+E6	engine	Operators: `card.issuer`		test	025, 026: the issuer neither reads nor writes bytes 32 to 63, so not the network's counters: prove with every content of 32 to 38. 021 ends at 6
+E6	engine	Operators: obligations of all three		test	030: the sums of version 6 (`standin_sum`) wrap as well. 048: needs `assemble` at 6
+E6	engine	Operators: `card.limit`, and what version 5 changes in the others		test	070: at 6 the issuer reads two scratch bytes (ENGINE-OPS-081, 090); show that they do not mix. 074: needs `assemble` at 6
+E6	engine	Settlement: bounds		test	015: no panic for any table, with any bytes 32 to 38 and responses 6 and 7 in it
+E6	engine	Settlement: effect of a TICK		test	
+E6	engine	Settlement: what version 5 adds		test	037: at 6 the step also writes in AUTH bytes 32 to 38 (the reset of the two counters); what it writes still does not depend on bytes 40 to 47
+E6	engine	Settlement: which approvals a step visits		code, test	with ENGINE-SETTLE-089 to 092: at 6 the wrapper notes an `ADVICE` too, and 070 and 076 are proved with that
+E6	engine	Settlement: what a late fee reads		test	085, 088: resumed runs, need `assemble` at 6
+E6	engine	Assembly: `assemble`		test	G6 first (a `Manifest` of version 6)
+E6	engine	Start: running		test	G6 first
+E6	engine	Outcome: resume point		test	G6 first
+E6	engine	The rules version of a run		test	G6 first. 144 carries the half "6 is taken" of W6's edge lines
+E6	engine	A process that applies the version before		test	G6 first: four operators and eight partitions at 6
+G6	world	Parameters and refusals		code, test	**E6 waits for this group and for "Manifest".** Edge: 243, 244, 304, 305, 344, 374, 409 (tests take 99)
+G6	world	Manifest		code, test	**E6 waits for it.** The lines of versions 2 to 5 stand in a manifest of 6 before those of WORLD-497 to 506. Edge: 280, 313. 386 ends at 6
+G6	world	Keyed draws		test	245, 419: a world of 5 and one of 6 that agree otherwise have the same purchase attempts
+G6	world	Accounts and merchants		test	
+G6	world	Reference model and clearings		test	all five end at 6. At 6 a clearing repeats payload bytes 0 to 15 of its request (WORLD-536 to 538)
+G6	world	Cardholder payments		test	O6 first for 349 and 387 (the model's parameters)
+G6	world	Request limits		test	
+G6	world	Stream order and control records		test	
+G6	world	Files and durability		test	
+G6	world	The stream checker		test	109: every broken property, those of the new lines (W21 on) among them. Edge: 312
+G6	world	Mutation: request, targets and output		code, test	287 (edge): version 6 adds the kinds 54 to 64. Edge: 132
+G6	world	Mutation kinds		code, test	164: the lowest unknown code at 6 is 8
+G6	world	Edited streams		test	
+J6a	proof	1. Commands, run directory, digest and the checks of `run`	Commands	code, test	W6 and G6 first; 577 and 666 are edge lines
+J6a	proof	1. Commands, run directory, digest and the checks of `run`	What `run` checks	test	G6, E6 first
+C6	rules	INV: scope and consequences		code, test	bind the checker alone
+C6	rules	STMT: payments and the minimum payment on a statement		test	`report statements` over a run of version 6; bind no oracle
+X6	proof	4. Fixtures and coverage floor		test	
+X6	proof	7. The late fee (rules version 3)	Interface of the oracle and comparison	test	O6 first (`Params`)
+X6	proof	8. The expiry of an approval (rules version 4)	The oracle and the expiry cases	test	O6 first
+S6	proof	2. Kill schedule	From seed to plan	test	
+S6	proof	2. Kill schedule	Probe	test	
+S6	proof	6. Lost writes, external kills, mutants, measurements, evidence, tiers	Evidence files	test	
+S6	proof	6. Lost writes, external kills, mutants, measurements, evidence, tiers	Measurements	code, test, measurement	last, alone
+S6	proof	9. The request limit and the change of version (rules version 5)	Topology	test	
+C6	proof	1. Commands, run directory, digest and the checks of `run`	Commands	test	J6a first (a run of version 6 to report)
+C6	proof	1. Commands, run directory, digest and the checks of `run`	Digest	test	J6a first (a run of version 6). The sums of `payments`, `minimums` are worked out by hand
+C6	proof	3. Topology, invariants, oracle, determinism	Invariants	code, test	J6a first (a run of version 6 to judge). The code is `FOLLOWED = 6`, once for all of them; PROOF-590 also needs the kind table of W6
+C6	proof	7. The late fee (rules version 3)	Commands and texts	test	J6a first (a run of version 6 to report)
+C6	proof	7. The late fee (rules version 3)	Invariants	code, test	J6a first (a run of version 6 to judge). The code is `FOLLOWED = 6`, once for all of them
+C6	proof	8. The expiry of an approval (rules version 4)	Commands and texts	test	J6a first (a run of version 6 to report)
+C6	proof	8. The expiry of an approval (rules version 4)	The invariants	code, test	J6a first (a run of version 6 to judge). The code is `FOLLOWED = 6`, once for all of them
+C6	proof	9. The request limit and the change of version (rules version 5)	Commands and texts	test	J6a first (a run of version 6 to report)
+C6	proof	9. The request limit and the change of version (rules version 5)	The invariants	code, test	J6a first (a run of version 6 to judge). The code is `FOLLOWED = 6`, once for all of them

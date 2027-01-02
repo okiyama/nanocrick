@@ -1,0 +1,5 @@
+diff -r a/legs.rs b/legs.rs
+247c247
+<             let approved = request >= u64::from(network_next)
+---
+>             let approved = slot.0[0] == 1 && request >= u64::from(network_next)

@@ -6,3 +6,5 @@ test result: ok. 123 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; fi
 == proof-core (machine alone)
 test result: ok. 300 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.44s
 == proof-change (shared slot)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 196.85s
+clock: 2027-01-01T22:56:57 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 41.32

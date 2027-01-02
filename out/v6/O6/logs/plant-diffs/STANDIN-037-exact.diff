@@ -1,0 +1,5 @@
+diff -r a/legs.rs b/legs.rs
+249c249
+<                 && sum + amount <= limits.day_sum
+---
+>                 && u64::from((sum as u32).wrapping_add(amount as u32)) <= limits.day_sum

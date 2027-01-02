@@ -1,0 +1,20 @@
+
+running 1 test
+test proof::kills::tests::the_floors_of_every_scale_are_half_of_what_the_suite_evaluates_there ... FAILED
+
+failures:
+
+---- proof::kills::tests::the_floors_of_every_scale_are_half_of_what_the_suite_evaluates_there stdout ----
+
+thread 'proof::kills::tests::the_floors_of_every_scale_are_half_of_what_the_suite_evaluates_there' (3338043) panicked at gym/card-year/src/proof/kills/tests.rs:63:5:
+assertion `left == right` failed
+  left: [("survivor's ingress offset", [86, 1, 1]), ("survivor's header equals the reference", [86, 1, 1]), ("no image for survivor 0", [14, 1, 1]), ("resumed at the survivor's offset", [84, 1, 1]), ("first epoch after the survivor", [39, 1, 1]), ("a life resumed above record 0", [5, 1, 1])]
+ right: [("survivor's ingress offset", [86, 1152, 5212]), ("survivor's header equals the reference", [86, 1152, 5212]), ("no image for survivor 0", [14, 66, 207]), ("resumed at the survivor's offset", [84, 1002, 4440]), ("first epoch after the survivor", [39, 581, 2247]), ("a life resumed above record 0", [5, 50, 211])]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::kills::tests::the_floors_of_every_scale_are_half_of_what_the_suite_evaluates_there
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 970 filtered out; finished in 0.00s
+

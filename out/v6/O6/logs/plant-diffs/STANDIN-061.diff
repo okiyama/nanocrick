@@ -1,0 +1,3 @@
+diff -r a/settle.rs b/settle.rs
+294a295
+>         let settled_s = if of_the_network { t.u32(slot, 8) } else { settled_s };

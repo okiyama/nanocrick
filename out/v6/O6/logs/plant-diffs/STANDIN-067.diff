@@ -1,0 +1,5 @@
+diff -r a/settle.rs b/settle.rs
+337c337
+<     if t.u8(slot, approval::STATE) != OPEN || i64::from(now) - i64::from(confirmed_s) < term_s {
+---
+>     if t.u8(slot, approval::STATE) != OPEN || t.u8(slot, approval::RESPONSE) == STANDIN_APPROVED || i64::from(now) - i64::from(confirmed_s) < term_s {

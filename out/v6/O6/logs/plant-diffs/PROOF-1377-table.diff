@@ -1,0 +1,3 @@
+diff -r a/lib.rs b/lib.rs
+146a147
+>         model.table[64 + 38] = 0;

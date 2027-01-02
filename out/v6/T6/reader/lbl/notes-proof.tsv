@@ -1,0 +1,56 @@
+004	the default directory name hashes the parameter lines of the manifest, `rules_version` among them	G6 (manifest of 6)	test
+050	`run` gives `start` the expected values of the manifest (20 or lower)	G6, E6	test
+575	`--rules-version` 1 to 18, 20, 21 gives a stream of that version	W6, G6	code, test: 6 is taken; with PROOF-1318
+577	any other `--rules-version` exits 64 (edge)	W6	code, test: 99 is the refused value; 6 no longer
+646	`--rules-version` beside a directory whose manifest has another stream: `CARD-E-STREAM-DIFFERS`	G6	test
+666	a manifest with its own hash and an unknown version: `CARD-E-MANIFEST` in `run`, `compare`, `report`, `check` (edge)	W6, G6 (`is_followed`)	code, test: 99 refused, 6 read
+579	`report statements`: payments and minimum payment on each line	J6a	test over a run of version 6
+580	`report statements`: the word `PAST_DUE`	J6a	test over a run of version 6
+582	`run` prints the line `rules`	J6a	test
+583	`run` prints the line `payments` (lower than 15)	J6a	test, sums worked out by hand
+584	`run` prints the line `minimums`	J6a	test, sums worked out by hand
+585	the digest is computed as for version 1	J6a	test; the digest of `standin` that J6a hands on is its first use
+175	V14 to V16 evaluated at a clean barrier (V14 lower than 15)	J6a	code (`FOLLOWED = 6`), test
+176	V14 to V16 skipped at a barrier that is not clean	J6a	code, test
+182	V14 to V17 skipped for an image outside a run directory	J6a	code, test
+586	V19 and V20 evaluated	J6a	code, test
+587	V21 evaluated at a clean barrier	J6a	code, test
+588	V21 skipped at a barrier that is not clean	J6a	code, test
+589	V22 from the accepted `PAYMENT` records of the ingress	J6a	code, test
+590	which `PAYMENT` the checker takes as accepted: the checks of rules §3.3 and §3.4 for the version of the manifest	W6 (kind table at 6), J6a	code, test: at 6 kind 5 is still a `PAYMENT`, kind 7 is none
+591	V21 and V22 skipped outside a run directory	J6a	code, test
+644	V23 evaluated with V18 between two images	J6a	code, test
+206	`Model::new` returns a model for accepted values; from 6 on the four stand-in parameters are among them		code (`Params` has four more fields), test; with PROOF-1353
+597	`Model::new` refuses every other rules version (edge)		code (`oracle/src/plan.rs:47` says `1..=5`), test: 7 and 99 refused, 6 taken
+639	no fixture of version 2 or higher has committed goldens, none of 3 or higher committed texts	J6a	test: holds for `standin` and the fixtures of PROOF-1326 to 1329
+397	`measure` reports as P6 the latency of late and of timely decisions of `standin`	J6b	code, test, then the measurement alone on a quiet machine (P6: last)
+642	`measure --results` writes the rules version where it is 2 or higher	J6b	test at 6
+1052	`report statements`: `late fee`	J6a	test over a run of version 6
+1053	`report statements`: `fees this year`	J6a	test over a run of version 6
+1170	`report statements`: `late fee up to`	J6a	test over a run of version 6
+1055	`run` prints the line `fees`	J6a	test, sums worked out by hand
+1056	V24 and V25 evaluated	J6a	code, test
+1171	V22 with overtaken payments and the bits of `payments_owed`	J6a	code, test
+1174	V21 reports nothing for a slot with `payments_window` 0 and `payments_owed` not 0	J6a	code, test
+1065	`Model::new` refuses a late fee above 65,535, the first of the two		test at 6
+1067	`Model::last_statement`: the minimum payment with the late fee		test at 6
+1068	`compare` gives the model the late fees of the manifest	O6, J6a	test at 6
+1177	`compare` names `payments_window` or `payments_owed` for a difference in LEDGER bytes 32 to 37	J6a	test at 6
+1194	`run` prints `EXPIRED` on the line `states` and `AFTER_END` on the line `flags` (4 to 12)	J6a	test at 6
+1196	`report statements` at 4 to 7 prints as at 3 (ends at 7)	J6a	test at 6
+1197	V26 evaluated; V27 at 4, 5 and 6; V28 at 4 and 5 only	J6a	code, test: at 6 this line asks for V26 and V27; V28 at 6 is PROOF-1345
+1198	V29 and V30 evaluated with V18	J6a	code, test
+1200	V29 and V30 named as skipped without an earlier image	J6a	code, test
+1205	`Model::new` refuses `hold_days` outside its range		test at 6
+1234	`compare` gives the model the `hold_days` of the manifest	O6, J6a	test at 6
+1240	`run` prints `DECLINED_LIMIT` on the line `responses`	J6a	test at 6; PROOF-1321 puts the two new names after it
+1242	`report statements` at 5, 6 and 7 prints as at 4 (ends at 7)	J6a	test at 6
+1243	`report decisions` prints code 5 as `DECLINED_LIMIT`	J6a	test at 6; with PROOF-1322
+1253	a planned life takes its partition from the eight of four operators	J6b	test: a kill plan over a stream of version 6
+1270	VL1 to VL3 evaluated	J6a	code, test
+1271	VL4 evaluated with V18	J6a	code, test
+1272	VL5 from the accepted records before the barrier	J6a	code, test
+1278	VL4 and VL5 named as skipped	J6a	code, test
+083	the kill schedule maps `d0 mod 16` to the kill class (20 or lower)	J6b	test: a kill plan over a stream of version 6
+088	the index of a `restore` kill (20 or lower)	J6b	test: a kill plan over a stream of version 6
+435	the calls the probe sees at a restore with two images, one, none (20 or lower)	J6b	test: a restore of a run of version 6

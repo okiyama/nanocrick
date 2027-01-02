@@ -1,0 +1,6 @@
+diff -r a/legs.rs b/legs.rs
+247,248c247
+<             let approved = request >= u64::from(network_next)
+<                 && amount <= limits.max_amount
+---
+>             let approved = amount <= limits.max_amount

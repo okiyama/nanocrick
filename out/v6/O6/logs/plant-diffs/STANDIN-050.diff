@@ -1,0 +1,5 @@
+diff -r a/legs.rs b/legs.rs
+199c199
+<     let window_next = u16::from_le_bytes(slot.read(4)).max((request + 1) as u16);
+---
+>     let window_next = if of_the_network.is_some() { u16::from_le_bytes(slot.read(4)) } else { u16::from_le_bytes(slot.read(4)).max((request + 1) as u16) };

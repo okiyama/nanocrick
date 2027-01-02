@@ -1,0 +1,5 @@
+diff -r a/plan.rs b/plan.rs
+115c115
+<                 ("STANDIN_DAY_COUNT", params.standin_day_count, 255),
+---
+>                 ("STANDIN_DAY_COUNT", params.standin_day_count, 256),

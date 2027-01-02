@@ -1,0 +1,5 @@
+diff -r a/legs.rs b/legs.rs
+56c56
+< const STANDIN_DECLINED: u64 = 7;
+---
+> const STANDIN_DECLINED: u64 = 8;

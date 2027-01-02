@@ -1,0 +1,20 @@
+
+running 1 test
+test proof::kills::tests::a_killed_run_of_y1_with_a_dead_letter_fails ... FAILED
+
+failures:
+
+---- proof::kills::tests::a_killed_run_of_y1_with_a_dead_letter_fails stdout ----
+
+thread 'proof::kills::tests::a_killed_run_of_y1_with_a_dead_letter_fails' (3336524) panicked at gym/card-year/src/proof/kills/tests.rs:731:5:
+assertion `left == right` failed
+  left: ([(1, 0)], [(1, 0)], false)
+ right: ([(1, 0)], [(1, 1)], true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::kills::tests::a_killed_run_of_y1_with_a_dead_letter_fails
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 970 filtered out; finished in 2.15s
+

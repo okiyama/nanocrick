@@ -1,0 +1,5 @@
+diff -r a/settle.rs b/settle.rs
+280c280
+<     let of_the_network = standin && response == STANDIN_APPROVED;
+---
+>     let of_the_network = standin && (response == STANDIN_APPROVED || response == 7);

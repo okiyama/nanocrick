@@ -1,0 +1,5 @@
+diff -r a/lib.rs b/lib.rs
+147c147
+<         model.last_checkpoint = epoch;
+---
+>         let _ = epoch;

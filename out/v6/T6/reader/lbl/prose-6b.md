@@ -1,0 +1,7 @@
+- **The checker's lines stay `[x]` between J6a and C6.** For that stretch proof-design §8 ("A rules version the checker does not follow") defines what the checker does at 6: it evaluates nothing, names everything as skipped with the version as the reason, and `check` and `run --check-invariants` exit 2. That is a refusal that says so, and C6 is the lane that makes the checker follow 6. `T6/REOPENED.md` recommends the other way (J6a opens, C6 closes). Cheaper to reverse: leaving them, since opening is one commit at any time.
+- **`PROOF-427` is different:** from J6a on a run of version 6 prints its output without the lines of version 6, and nothing says so. Open it now, or give `PROOF-1321` and `PROOF-1323` to J6a.
+- **`RULES-INV-018`** is in the author's list, but it says "where `R` is 3 or lower". It asks nothing at version 6. Its counterpart from 4 on is `RULES-LIFE-028`, in section 4.
+- **Already opened as lines of the year change** and so not here: `ENGINE-RUN-137`, `ENGINE-RUN-222` (section 8).
+- **The class is not closed.** The lists came from two searches (a cited section that grew; words like "each kind", "an invariant"). `PROOF-216` has neither: it says "the model's parameters", and there are four more of them now. A rule that does not depend on a search: a lane that changes, for version 6, a function whose `@spec` comment cites a version-less `[x]` line proves that line again at 6.
+
+## 7. Decision D-1006: what closes for good and what is opened again

@@ -1,0 +1,5 @@
+diff -r a/plan.rs b/plan.rs
+119c119
+<                     return Err(format!("{name} is {value}, outside 0 ..= {largest}"));
+---
+>                     return Err(format!("a stand-in parameter is {value}, outside 0 ..= {largest}"));

@@ -1,0 +1,5 @@
+diff -r a/legs.rs b/legs.rs
+71c71
+< const ADVICE_RECEIVED: u8 = 0b100;
+---
+> const ADVICE_RECEIVED: u8 = 0b1000;

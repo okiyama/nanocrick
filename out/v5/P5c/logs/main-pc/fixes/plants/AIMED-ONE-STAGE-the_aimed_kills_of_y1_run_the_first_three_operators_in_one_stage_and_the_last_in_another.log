@@ -1,0 +1,20 @@
+
+running 1 test
+test proof::kills::tests::the_aimed_kills_of_y1_run_the_first_three_operators_in_one_stage_and_the_last_in_another ... FAILED
+
+failures:
+
+---- proof::kills::tests::the_aimed_kills_of_y1_run_the_first_three_operators_in_one_stage_and_the_last_in_another stdout ----
+
+thread 'proof::kills::tests::the_aimed_kills_of_y1_run_the_first_three_operators_in_one_stage_and_the_last_in_another' (3338022) panicked at gym/card-year/src/proof/kills/tests.rs:690:5:
+assertion `left == right` failed
+  left: [PlanTopology { partition: [4], batch: 1, ring: 1, verify: false }, PlanTopology { partition: [4], batch: 1, ring: 1, verify: false }, PlanTopology { partition: [4], batch: 1, ring: 1, verify: false }, PlanTopology { partition: [4], batch: 1, ring: 1, verify: false }]
+ right: [PlanTopology { partition: [3, 1], batch: 1, ring: 1, verify: false }, PlanTopology { partition: [3, 1], batch: 1, ring: 1, verify: false }, PlanTopology { partition: [3, 1], batch: 1, ring: 1, verify: false }, PlanTopology { partition: [3, 1], batch: 1, ring: 1, verify: false }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::kills::tests::the_aimed_kills_of_y1_run_the_first_three_operators_in_one_stage_and_the_last_in_another
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 970 filtered out; finished in 0.00s
+

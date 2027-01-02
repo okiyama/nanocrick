@@ -1,0 +1,152 @@
+
+running 84 tests
+test a_model_from_a_table_knows_the_epoch_of_its_barrier ... ok
+test a_rules_version_above_6_is_refused_by_name ... ok
+test a_stand_in_parameter_outside_its_range_is_named ... FAILED
+test s03_an_issuer_that_never_answers ... ok
+test s04_a_timer_of_0 ... ok
+test s01_an_answer_at_the_last_millisecond ... ok
+test s08_a_sum_that_ends_exactly_on_the_limit ... ok
+test s09_a_declined_request_uses_nothing_up ... ok
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test s10_the_fifth_and_the_sixth_approval ... ok
+test s05_a_late_request_with_the_wrong_issuer_number ... ok
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... ok
+test s06_the_answer_time_on_the_record_leg_is_not_read ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+test s13_a_missing_tick_at_midnight ... ok
+test s07_one_amount_on_its_limit_and_one_a_cent_above ... ok
+test s14_a_limit_of_0 ... ok
+test s16_stand_in_has_answered_then_the_same_request_comes_in_time ... ok
+test s17_the_issuer_has_answered_then_the_same_request_comes_late ... ok
+test s15_each_account_has_limits_of_its_own ... ok
+test s12_the_step_at_the_start_of_the_range_closes_no_day ... ok
+test s21_the_issuer_returns_in_the_middle_of_a_burst ... ok
+test s23_stand_in_approves_what_the_issuer_would_have_refused ... ok
+test s20_a_late_request_overtaken_by_a_higher_number ... ok
+test s22_a_request_beyond_the_decision_log ... ok
+test s19_a_late_request_repeated_in_its_own_window_and_in_a_later_one ... ok
+test s24_before_the_advice_the_issuer_lends_the_same_money_again ... ok
+test s18_stand_in_declined_then_the_same_request_comes_in_time ... ok
+test s26_stand_in_declines_what_the_issuer_would_have_approved ... ok
+test s28_repeated_in_the_same_and_in_a_later_window ... ok
+test s30_one_window_after_the_clearing ... ok
+test s32_before_its_own_request ... ok
+test s29_in_the_window_of_the_clearing_after_it ... ok
+test s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline ... ok
+test s36_two_advices_in_reverse_order ... ok
+test s25_stand_in_approves_for_an_account_that_is_not_open ... ok
+test s38_a_clearing_above_the_approved_amount_advised_and_not_advised ... ok
+test s34_for_a_request_that_never_comes ... ok
+test s39_legs_that_disagree_on_the_amount_of_a_stand_in_approval ... ok
+test s35_with_another_amount_than_the_request ... ok
+test s27_lost_the_clearing_is_posted_in_full_and_flagged ... ok
+test s31_one_window_before_the_clearing ... ok
+test s37_a_missing_record_leg ... ok
+test s40_a_silence_across_a_cycle_close ... ok
+test s45_known_bytes ... ok
+test s44_run_parameters ... FAILED
+test s41_a_stop_in_the_middle_of_a_day ... ok
+test s46_two_sets_of_limits_in_one_utc_day ... ok
+test s54_a_request_that_the_network_declines_uses_one_up_as_well ... ok
+test s50_the_last_entry_of_the_log ... ok
+test s53_the_request_is_counted_and_the_networks_answer_stands ... ok
+test s52_an_advised_approval_that_is_cleared_without_its_record_leg ... ok
+test s42_malformed_advices_and_answer_times ... ok
+test s47_a_request_behind_the_tick_that_closed_its_day ... ok
+test s48_an_answer_one_millisecond_before_the_timer ... ok
+test s43_the_same_kinds_of_record_under_rules_version_5 ... ok
+test s51_a_decision_between_the_advice_and_the_step ... ok
+test s49_beyond_the_log_repeats_an_advice_and_a_clearing ... ok
+test s58_an_account_that_is_not_open_over_a_limit_of_the_network ... ok
+test s55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up ... ok
+test s56_the_repeat_of_a_stand_in_approval_from_before_the_limit ... ok
+test s66_the_rows_that_run_parameters_can_state ... ok
+test s57_beyond_the_log_and_under_a_limit ... ok
+test s61_an_advised_hold_that_has_ended_cleared_for_more ... ok
+test s64_a_stop_with_both_parties_books_open ... ok
+test s69_advice_and_smaller_clearing_in_one_window ... ok
+test s70_declined_by_the_network_at_a_request_limit_that_is_used_up ... ok
+test s63_a_payment_out_of_turn_beside_a_stand_in_approval ... ok
+test s68_the_reset_reaches_every_account ... ok
+test s67_the_count_of_the_request_limit_outlives_the_reset ... ok
+test s71_a_clearing_without_an_advice_in_the_last_window_of_a_day ... ok
+test s60_an_advice_after_the_day_on_which_the_hold_would_have_ended ... ok
+test s65_a_request_number_that_needs_two_bytes ... ok
+test s59_an_approval_that_is_never_advised_waits_past_the_end_of_a_hold ... ok
+test s72_a_clearing_that_carries_the_answer_time_of_its_request ... ok
+test s62_a_late_fee_on_a_purchase_the_issuer_was_never_told_of ... ok
+test each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits ... FAILED
+test the_page_is_run_whole ... ok
+test below_version_6_the_four_parameters_are_not_read ... ok
+test the_answer_time_of_a_record_leg_changes_nothing ... ok
+test without_a_late_request_the_four_parameters_change_nothing ... ok
+test a_model_from_the_table_of_a_barrier_goes_on_as_the_first ... ok
+test a_model_from_a_table_goes_on_in_every_example_at_every_record ... ok
+test versions_5_and_6_differ_in_network_next_alone_without_answer_times_and_advices ... ok
+
+failures:
+
+---- a_stand_in_parameter_outside_its_range_is_named stdout ----
+
+thread 'a_stand_in_parameter_outside_its_range_is_named' (3256798) panicked at gym/card-year/oracle/tests/standin.rs:178:28:
+accepted Params { accounts: 2, start_day: 21184, days: 31, approvals: 20, issuers: 4, rules_version: 6, run_tag: 1, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 2000, standin_max_amount: 100000000, standin_day_sum: 50000, standin_day_count: 5 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s44_run_parameters stdout ----
+
+thread 's44_run_parameters' (3256844) panicked at gym/card-year/oracle/tests/standin.rs:209:9:
+assertion `left == right` failed: row 5: [("STANDIN_MAX_AMOUNT", 100000000)]
+  left: true
+ right: false
+
+---- each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits stdout ----
+
+thread 'each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits' (3256800) panicked at gym/card-year/oracle/tests/standin.rs:777:21:
+seed 40, record 220: slot 0, byte 24
+
+
+failures:
+    a_stand_in_parameter_outside_its_range_is_named
+    each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits
+    s44_run_parameters
+
+test result: FAILED. 81 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+
+running 12 tests
+test a_step_that_closes_days_ends_the_networks_day_for_every_account ... FAILED
+test a_model_is_not_made_from_a_table_of_another_size_or_with_parameters_that_are_refused ... ok
+test below_version_6_a_response_of_6_is_declined ... ok
+test an_advice_that_is_not_addressed_to_an_approval_of_its_account_is_refused ... FAILED
+test a_kind_other_than_1_to_7_is_unknown ... ok
+test a_pending_approval_of_the_network_is_confirmed_when_it_is_advised_and_waits_otherwise ... ok
+test an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names ... ok
+test below_version_6_an_answer_time_and_an_advice_are_refused ... ok
+test an_advice_and_a_clearing_are_zero_from_record_byte_80_on ... ok
+test a_leg_of_a_request_is_zero_after_its_answer_time_which_may_be_anything ... ok
+test an_advice_sets_its_bit_whatever_the_slot_holds_and_a_settled_approval_stays_as_it_is ... ok
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... ok
+
+failures:
+
+---- a_step_that_closes_days_ends_the_networks_day_for_every_account stdout ----
+
+thread 'a_step_that_closes_days_ends_the_networks_day_for_every_account' (3257458) panicked at gym/card-year/oracle/tests/standin_lines.rs:667:9:
+assertion failed: model.push(&answered(&leg, 2_001)).egress
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- an_advice_that_is_not_addressed_to_an_approval_of_its_account_is_refused stdout ----
+
+thread 'an_advice_that_is_not_addressed_to_an_approval_of_its_account_is_refused' (3257462) panicked at gym/card-year/oracle/tests/standin_lines.rs:150:9:
+assertion `left == right` failed: 019, with the same approval_slot
+  left: (Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 8, op_index: 255 }), checkpoint: false }, false)
+ right: (Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }, false)
+
+
+failures:
+    a_step_that_closes_days_ends_the_networks_day_for_every_account
+    an_advice_that_is_not_addressed_to_an_approval_of_its_account_is_refused
+
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
+

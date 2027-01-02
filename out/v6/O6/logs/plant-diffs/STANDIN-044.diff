@@ -1,0 +1,5 @@
+diff -r a/legs.rs b/legs.rs
+206c206
+<     let code = of_the_network.unwrap_or_else(|| response_code(slot, amount, routed, within));
+---
+>     let code = of_the_network.filter(|_| within).unwrap_or_else(|| response_code(slot, amount, routed, within));

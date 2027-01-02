@@ -1,0 +1,5 @@
+diff -r a/record.rs b/record.rs
+285c285
+<     let zero_from = if answer_time { 20 } else { 16 };
+---
+>     let zero_from = if answer_time { 24 } else { 16 };

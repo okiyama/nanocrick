@@ -1,0 +1,1014 @@
+
+running 84 tests
+test a_model_from_a_table_knows_the_epoch_of_its_barrier ... ok
+test a_rules_version_above_6_is_refused_by_name ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... FAILED
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test s06_the_answer_time_on_the_record_leg_is_not_read ... FAILED
+test s09_a_declined_request_uses_nothing_up ... FAILED
+test s07_one_amount_on_its_limit_and_one_a_cent_above ... ok
+test a_stand_in_parameter_outside_its_range_is_named ... ok
+test s10_the_fifth_and_the_sixth_approval ... FAILED
+test s08_a_sum_that_ends_exactly_on_the_limit ... FAILED
+test s05_a_late_request_with_the_wrong_issuer_number ... FAILED
+test s13_a_missing_tick_at_midnight ... FAILED
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... FAILED
+test s03_an_issuer_that_never_answers ... FAILED
+test s14_a_limit_of_0 ... FAILED
+test s16_stand_in_has_answered_then_the_same_request_comes_in_time ... FAILED
+test s15_each_account_has_limits_of_its_own ... FAILED
+test s17_the_issuer_has_answered_then_the_same_request_comes_late ... FAILED
+test s19_a_late_request_repeated_in_its_own_window_and_in_a_later_one ... FAILED
+test s18_stand_in_declined_then_the_same_request_comes_in_time ... FAILED
+test s20_a_late_request_overtaken_by_a_higher_number ... FAILED
+test s21_the_issuer_returns_in_the_middle_of_a_burst ... FAILED
+test s01_an_answer_at_the_last_millisecond ... ok
+test s22_a_request_beyond_the_decision_log ... FAILED
+test s04_a_timer_of_0 ... ok
+test s25_stand_in_approves_for_an_account_that_is_not_open ... FAILED
+test s23_stand_in_approves_what_the_issuer_would_have_refused ... FAILED
+test s12_the_step_at_the_start_of_the_range_closes_no_day ... FAILED
+test s24_before_the_advice_the_issuer_lends_the_same_money_again ... FAILED
+test s26_stand_in_declines_what_the_issuer_would_have_approved ... FAILED
+test s28_repeated_in_the_same_and_in_a_later_window ... FAILED
+test s30_one_window_after_the_clearing ... FAILED
+test s31_one_window_before_the_clearing ... FAILED
+test s34_for_a_request_that_never_comes ... ok
+test s29_in_the_window_of_the_clearing_after_it ... FAILED
+test s27_lost_the_clearing_is_posted_in_full_and_flagged ... FAILED
+test s32_before_its_own_request ... FAILED
+test s35_with_another_amount_than_the_request ... FAILED
+test s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline ... FAILED
+test s36_two_advices_in_reverse_order ... FAILED
+test s37_a_missing_record_leg ... FAILED
+test s39_legs_that_disagree_on_the_amount_of_a_stand_in_approval ... FAILED
+test s41_a_stop_in_the_middle_of_a_day ... FAILED
+test s43_the_same_kinds_of_record_under_rules_version_5 ... ok
+test s44_run_parameters ... ok
+test s42_malformed_advices_and_answer_times ... ok
+test s47_a_request_behind_the_tick_that_closed_its_day ... FAILED
+test s45_known_bytes ... ok
+test s38_a_clearing_above_the_approved_amount_advised_and_not_advised ... FAILED
+test s46_two_sets_of_limits_in_one_utc_day ... FAILED
+test s48_an_answer_one_millisecond_before_the_timer ... ok
+test s40_a_silence_across_a_cycle_close ... FAILED
+test s49_beyond_the_log_repeats_an_advice_and_a_clearing ... FAILED
+test s52_an_advised_approval_that_is_cleared_without_its_record_leg ... FAILED
+test s51_a_decision_between_the_advice_and_the_step ... FAILED
+test s54_a_request_that_the_network_declines_uses_one_up_as_well ... FAILED
+test s56_the_repeat_of_a_stand_in_approval_from_before_the_limit ... FAILED
+test s58_an_account_that_is_not_open_over_a_limit_of_the_network ... FAILED
+test s53_the_request_is_counted_and_the_networks_answer_stands ... FAILED
+test s50_the_last_entry_of_the_log ... FAILED
+test s57_beyond_the_log_and_under_a_limit ... FAILED
+test s55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up ... FAILED
+test s64_a_stop_with_both_parties_books_open ... FAILED
+test s66_the_rows_that_run_parameters_can_state ... ok
+test s61_an_advised_hold_that_has_ended_cleared_for_more ... FAILED
+test s67_the_count_of_the_request_limit_outlives_the_reset ... FAILED
+test s69_advice_and_smaller_clearing_in_one_window ... FAILED
+test s68_the_reset_reaches_every_account ... FAILED
+test s65_a_request_number_that_needs_two_bytes ... FAILED
+test s70_declined_by_the_network_at_a_request_limit_that_is_used_up ... FAILED
+test s71_a_clearing_without_an_advice_in_the_last_window_of_a_day ... FAILED
+test s72_a_clearing_that_carries_the_answer_time_of_its_request ... ok
+test the_page_is_run_whole ... FAILED
+test s63_a_payment_out_of_turn_beside_a_stand_in_approval ... FAILED
+test s59_an_approval_that_is_never_advised_waits_past_the_end_of_a_hold ... FAILED
+test s60_an_advice_after_the_day_on_which_the_hold_would_have_ended ... FAILED
+test s62_a_late_fee_on_a_purchase_the_issuer_was_never_told_of ... FAILED
+test the_answer_time_of_a_record_leg_changes_nothing ... FAILED
+test below_version_6_the_four_parameters_are_not_read ... ok
+test without_a_late_request_the_four_parameters_change_nothing ... ok
+test a_model_from_the_table_of_a_barrier_goes_on_as_the_first ... ok
+test a_model_from_a_table_goes_on_in_every_example_at_every_record ... ok
+test each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits ... FAILED
+test versions_5_and_6_differ_in_network_next_alone_without_answer_times_and_advices ... ok
+
+failures:
+
+---- a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise stdout ----
+
+thread 'a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise' (3503728) panicked at gym/card-year/oracle/tests/standin.rs:932:9:
+assertion `left == right` failed: S41
+  left: Err(["S41, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, record 14 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, row 4: AUTH 1 standin_sum is 0, the page says 40000", "S41, row 4: AUTH 1 standin_count is 0, the page says 2", "S41, row 4: AUTH 1 network_next is 0, the page says 2", "S41, row 4: AUTH 1 window_next is 0, the page says 2", "S41, row 4: AUTH 1 window_base is 0, the page says 1", "S41, row 4: AUTH 1 decision_log is 0, the page says 6", "S41, row 4: APPROVAL 7 response is 0, the page says 6", "S41, row 4: APPROVAL 7 legs is 0, the page says 1", "S41, row 4: APPROVAL 8 legs is 0, the page says 1", "S41, row 4: egress so far is [], the page says [(0, 0), (0, 1)]", "S41, record 20 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, record 21 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, record 22 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, row 9: APPROVAL 7 state is 0, the page says 1", "S41, row 9: APPROVAL 7 hold is 0, the page says 20000", "S41, row 9: APPROVAL 8 response is 0, the page says 6", "S41, row 9: APPROVAL 9 state is 0, the page says 3", "S41, row 9: APPROVAL 9 response is 0, the page says 7", "S41, row 9: LEDGER 3 confirmed_holds is 0, the page says 20000", "S41, row 9: AUTH 1 open_to_buy is 100000, the page says 80000", "S41, row 9: AUTH 1 standin_sum is 0, the page says 40000", "S41, row 9: AUTH 1 standin_count is 0, the page says 2", "S41, row 9: egress so far is [], the page says [(0, 0), (0, 1)]"])
+ right: Ok(1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s06_the_answer_time_on_the_record_leg_is_not_read stdout ----
+
+thread 's06_the_answer_time_on_the_record_leg_is_not_read' (3503738) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S06, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S06, row 3: APPROVAL 7 state is 0, the page says 1
+S06, row 3: APPROVAL 7 hold is 0, the page says 100
+
+---- s09_a_declined_request_uses_nothing_up stdout ----
+
+thread 's09_a_declined_request_uses_nothing_up' (3503741) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S09, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S09, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S09, record 13 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S09, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S09, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S09, record 16 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S09, record 17 of the stream: the page says Egress(0, 3), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S09, record 18 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S09, row 5: AUTH 1 decision_log is 0, the page says 26470
+S09, row 5: AUTH 1 standin_sum is 0, the page says 50000
+S09, row 5: AUTH 1 standin_count is 0, the page says 3
+S09, row 5: egress so far is [], the page says [(0, 0), (0, 1), (0, 3)]
+
+---- s10_the_fifth_and_the_sixth_approval stdout ----
+
+thread 's10_the_fifth_and_the_sixth_approval' (3503742) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S10, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 13 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 15 of the stream: the page says Egress(0, 2), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 16 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 17 of the stream: the page says Egress(0, 3), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 18 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 19 of the stream: the page says Egress(0, 4), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 20 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 21 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 22 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, row 7: AUTH 1 decision_log is 0, the page says 7759462
+S10, row 7: AUTH 1 standin_sum is 0, the page says 5000
+S10, row 7: AUTH 1 standin_count is 0, the page says 5
+S10, row 7: egress so far is [], the page says [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4)]
+
+---- s08_a_sum_that_ends_exactly_on_the_limit stdout ----
+
+thread 's08_a_sum_that_ends_exactly_on_the_limit' (3503740) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S08, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S08, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S08, record 13 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S08, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S08, record 15 of the stream: the page says Egress(0, 2), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S08, record 16 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S08, record 17 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S08, record 18 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S08, row 5: AUTH 1 decision_log is 0, the page says 30310
+S08, row 5: AUTH 1 standin_sum is 0, the page says 50000
+S08, row 5: AUTH 1 standin_count is 0, the page says 3
+S08, row 5: egress so far is [], the page says [(0, 0), (0, 1), (0, 2)]
+
+---- s05_a_late_request_with_the_wrong_issuer_number stdout ----
+
+thread 's05_a_late_request_with_the_wrong_issuer_number' (3503737) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S05, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S05, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S05, row 2: AUTH 1 decision_log is 0, the page says 4
+S05, row 2: AUTH 1 network_next is 0, the page says 1
+S05, row 3: APPROVAL 7 state is 0, the page says 3
+S05, row 3: APPROVAL 7 response is 0, the page says 4
+
+---- s13_a_missing_tick_at_midnight stdout ----
+
+thread 's13_a_missing_tick_at_midnight' (3503745) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S13, record 2 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S13, record 3 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S13, record 4 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S13, record 5 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S13, record 7 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S13, record 8 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S13, row 6: AUTH 1 standin_sum is 0, the page says 40000
+S13, row 6: AUTH 1 standin_count is 0, the page says 2
+S13, row 8: AUTH 1 standin_sum is 0, the page says 40000
+S13, row 8: AUTH 1 standin_count is 0, the page says 2
+S13, record 14 of the stream: the page says Egress(0, 3), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S13, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S13, row 12: AUTH 1 standin_sum is 0, the page says 20000
+S13, row 12: AUTH 1 standin_count is 0, the page says 1
+S13, row 12: egress so far is [], the page says [(0, 0), (0, 1), (0, 3)]
+
+---- s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it stdout ----
+
+thread 's11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it' (3503743) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S11, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S11, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S11, record 18 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S11, record 19 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S11, record 29 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S11, record 30 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S11, row 4: AUTH 1 standin_sum is 0, the page says 40000
+S11, row 4: AUTH 1 standin_count is 0, the page says 2
+S11, row 4: AUTH 1 decision_log is 0, the page says 7
+S11, row 4: egress so far is [], the page says [(0, 0), (0, 1)]
+S11, row 5: AUTH 1 network_next is 0, the page says 3
+S11, row 5: AUTH 1 window_next is 0, the page says 3
+S11, row 5: APPROVAL 9 response is 0, the page says 7
+S11, row 5: APPROVAL 9 state is 0, the page says 3
+S11, record 34 of the stream: the page says Egress(0, 3), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S11, record 35 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S11, row 7: AUTH 1 standin_sum is 0, the page says 20000
+S11, row 7: AUTH 1 standin_count is 0, the page says 1
+S11, row 7: AUTH 1 network_next is 0, the page says 4
+S11, row 7: egress so far is [], the page says [(0, 0), (0, 1), (0, 3)]
+
+---- s03_an_issuer_that_never_answers stdout ----
+
+thread 's03_an_issuer_that_never_answers' (3503735) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S03, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S03, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S03, row 2: APPROVAL 7 response is 0, the page says 6
+S03, row 2: APPROVAL 7 legs is 0, the page says 1
+S03, row 2: AUTH 1 standin_sum is 0, the page says 100
+S03, row 2: AUTH 1 standin_count is 0, the page says 1
+S03, row 2: egress so far is [], the page says [(0, 0)]
+
+---- s14_a_limit_of_0 stdout ----
+
+thread 's14_a_limit_of_0' (3503746) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S14, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S14, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S14, row 2: AUTH 1 decision_log is 0, the page says 7
+S14, row 2: AUTH 1 network_next is 0, the page says 1
+
+---- s16_stand_in_has_answered_then_the_same_request_comes_in_time stdout ----
+
+thread 's16_stand_in_has_answered_then_the_same_request_comes_in_time' (3503748) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S16, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S16, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S16, record 13 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S16, row 3: AUTH 1 decision_log is 1, the page says 6
+S16, row 3: AUTH 1 holds_window is 15000, the page says 0
+S16, row 3: AUTH 1 standin_sum is 0, the page says 15000
+S16, row 3: AUTH 1 standin_count is 0, the page says 1
+S16, row 3: egress so far is [(4294967295, 4294967295)], the page says [(0, 0)]
+
+---- s15_each_account_has_limits_of_its_own stdout ----
+
+thread 's15_each_account_has_limits_of_its_own' (3503747) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S15, record 12 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S15, record 13 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S15, record 14 of the stream: the page says Egress(1, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S15, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S15, row 4: AUTH 1 standin_sum is 0, the page says 20000
+S15, row 4: AUTH 1 standin_count is 0, the page says 1
+S15, row 4: AUTH 2 standin_sum is 0, the page says 20000
+S15, row 4: AUTH 2 standin_count is 0, the page says 1
+S15, row 4: AUTH 2 decision_log is 0, the page says 6
+S15, row 4: egress so far is [], the page says [(0, 0), (1, 0)]
+
+---- s17_the_issuer_has_answered_then_the_same_request_comes_late stdout ----
+
+thread 's17_the_issuer_has_answered_then_the_same_request_comes_late' (3503749) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S17, record 13 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S17, record 16 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+
+---- s19_a_late_request_repeated_in_its_own_window_and_in_a_later_one stdout ----
+
+thread 's19_a_late_request_repeated_in_its_own_window_and_in_a_later_one' (3503751) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S19, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S19, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S19, record 13 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S19, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S19, row 4: AUTH 1 standin_sum is 0, the page says 15000
+S19, row 4: AUTH 1 standin_count is 0, the page says 1
+S19, row 4: AUTH 1 network_next is 0, the page says 1
+S19, row 4: AUTH 1 window_next is 0, the page says 1
+S19, row 4: egress so far is [], the page says [(0, 0)]
+
+---- s18_stand_in_declined_then_the_same_request_comes_in_time stdout ----
+
+thread 's18_stand_in_declined_then_the_same_request_comes_in_time' (3503750) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S18, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S18, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S18, record 13 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S18, row 3: AUTH 1 decision_log is 1, the page says 7
+S18, row 3: AUTH 1 holds_window is 20001, the page says 0
+S18, row 3: egress so far is [(4294967295, 4294967295)], the page says []
+S18, row 4: APPROVAL 7 response is 1, the page says 7
+S18, row 4: APPROVAL 7 state is 0, the page says 3
+
+---- s20_a_late_request_overtaken_by_a_higher_number stdout ----
+
+thread 's20_a_late_request_overtaken_by_a_higher_number' (3503752) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S20, record 11 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S20, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S20, record 13 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S20, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S20, row 5: AUTH 1 decision_log is 4352, the page says 4455
+S20, row 5: AUTH 1 standin_sum is 0, the page says 1000
+S20, row 5: AUTH 1 standin_count is 0, the page says 1
+S20, row 5: egress so far is [(0, 3), (0, 2)], the page says [(0, 1), (0, 3), (0, 2)]
+
+---- s21_the_issuer_returns_in_the_middle_of_a_burst stdout ----
+
+thread 's21_the_issuer_returns_in_the_middle_of_a_burst' (3503753) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S21, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S21, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S21, record 17 of the stream: the page says Egress(0, 3), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S21, record 18 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S21, row 6: AUTH 1 decision_log is 131424, the page says 156006
+S21, row 6: AUTH 1 standin_sum is 5000, the page says 15000
+S21, row 6: AUTH 1 standin_count is 1, the page says 3
+S21, row 6: egress so far is [(0, 1), (0, 2)], the page says [(0, 0), (0, 1), (0, 2), (0, 3)]
+S21, row 10: LEDGER 3 confirmed_holds is 65000, the page says 75000
+S21, row 10: AUTH 1 open_to_buy is 35000, the page says 25000
+
+---- s22_a_request_beyond_the_decision_log stdout ----
+
+thread 's22_a_request_beyond_the_decision_log' (3503754) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S22, record 43 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S22, record 44 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S22, row 3: AUTH 1 window_next is 16, the page says 17
+S22, row 3: AUTH 1 network_next is 16, the page says 17
+S22, row 3: AUTH 1 standin_sum is 0, the page says 100
+S22, row 3: AUTH 1 standin_count is 0, the page says 1
+S22, row 4: APPROVAL 23 response is 0, the page says 15
+S22, row 4: APPROVAL 23 state is 0, the page says 3
+S22, row 4: AUTH 1 standin_sum is 0, the page says 100
+
+---- s25_stand_in_approves_for_an_account_that_is_not_open stdout ----
+
+thread 's25_stand_in_approves_for_an_account_that_is_not_open' (3503757) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S25, record 10 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S25, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S25, row 2: APPROVAL 7 state is 0, the page says 1
+S25, row 2: APPROVAL 7 response is 0, the page says 6
+S25, row 2: APPROVAL 7 hold is 0, the page says 15000
+S25, row 2: LEDGER 3 confirmed_holds is 0, the page says 15000
+S25, row 2: AUTH 1 open_to_buy is 0, the page says -15000
+S25, row 2: egress so far is [], the page says [(0, 0)]
+S25, row 3: AUTH 1 network_next is 0, the page says 1
+S25, row 5: AUTH 1 open_to_buy is 50000, the page says 35000
+
+---- s23_stand_in_approves_what_the_issuer_would_have_refused stdout ----
+
+thread 's23_stand_in_approves_what_the_issuer_would_have_refused' (3503755) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S23, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S23, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S23, row 4: APPROVAL 7 state is 0, the page says 1
+S23, row 4: APPROVAL 7 hold is 0, the page says 20000
+S23, row 4: APPROVAL 7 settled_s is 0, the page says 126000
+S23, row 4: LEDGER 3 confirmed_holds is 0, the page says 20000
+S23, row 4: AUTH 1 open_to_buy is 5000, the page says -15000
+S23, record 18 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S23, row 6: AUTH 1 decision_log is 16, the page says 2
+S23, row 6: egress so far is [(4294967295, 4294967295)], the page says [(0, 0)]
+
+---- s12_the_step_at_the_start_of_the_range_closes_no_day stdout ----
+
+thread 's12_the_step_at_the_start_of_the_range_closes_no_day' (3503744) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S12, record 1 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S12, record 2 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S12, record 3 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S12, record 4 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S12, row 3: AUTH 1 standin_sum is 0, the page says 40000
+S12, row 3: AUTH 1 standin_count is 0, the page says 2
+S12, record 16 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S12, record 17 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+
+---- s24_before_the_advice_the_issuer_lends_the_same_money_again stdout ----
+
+thread 's24_before_the_advice_the_issuer_lends_the_same_money_again' (3503756) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S24, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S24, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S24, row 4: AUTH 1 decision_log is 16, the page says 22
+S24, row 4: egress so far is [(0, 1)], the page says [(0, 0), (0, 1)]
+S24, row 5: LEDGER 3 confirmed_holds is 30000, the page says 50000
+S24, row 5: AUTH 1 open_to_buy is 0, the page says -20000
+
+---- s26_stand_in_declines_what_the_issuer_would_have_approved stdout ----
+
+thread 's26_stand_in_declines_what_the_issuer_would_have_approved' (3503758) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S26, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S26, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S26, row 3: APPROVAL 7 state is 0, the page says 3
+S26, row 3: APPROVAL 7 response is 15, the page says 7
+
+---- s28_repeated_in_the_same_and_in_a_later_window stdout ----
+
+thread 's28_repeated_in_the_same_and_in_a_later_window' (3503760) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S28, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S28, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S28, row 4: APPROVAL 7 state is 0, the page says 1
+S28, row 4: APPROVAL 7 hold is 0, the page says 15000
+S28, row 4: APPROVAL 7 settled_s is 0, the page says 122400
+S28, row 4: LEDGER 3 confirmed_holds is 0, the page says 15000
+S28, row 6: APPROVAL 7 state is 0, the page says 1
+S28, row 6: APPROVAL 7 legs is 4, the page says 5
+S28, row 6: APPROVAL 7 hold is 0, the page says 15000
+S28, row 6: APPROVAL 7 settled_s is 0, the page says 122400
+S28, row 6: LEDGER 3 confirmed_holds is 0, the page says 15000
+
+---- s30_one_window_after_the_clearing stdout ----
+
+thread 's30_one_window_after_the_clearing' (3503762) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S30, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S30, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S30, row 5: APPROVAL 7 legs is 6, the page says 7
+
+---- s31_one_window_before_the_clearing stdout ----
+
+thread 's31_one_window_before_the_clearing' (3503763) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S31, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S31, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S31, row 3: APPROVAL 7 state is 0, the page says 1
+S31, row 3: APPROVAL 7 hold is 0, the page says 15000
+S31, row 3: APPROVAL 7 settled_s is 0, the page says 129600
+S31, row 5: APPROVAL 7 flags is 1, the page says 0
+
+---- s29_in_the_window_of_the_clearing_after_it stdout ----
+
+thread 's29_in_the_window_of_the_clearing_after_it' (3503761) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S29, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S29, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S29, row 4: APPROVAL 7 legs is 6, the page says 7
+S29, row 4: APPROVAL 7 flags is 1, the page says 0
+
+---- s27_lost_the_clearing_is_posted_in_full_and_flagged stdout ----
+
+thread 's27_lost_the_clearing_is_posted_in_full_and_flagged' (3503759) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S27, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S27, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S27, row 2: APPROVAL 7 response is 0, the page says 6
+S27, row 2: APPROVAL 7 legs is 0, the page says 1
+S27, row 4: APPROVAL 7 response is 0, the page says 6
+S27, row 4: APPROVAL 7 legs is 2, the page says 3
+
+---- s32_before_its_own_request stdout ----
+
+thread 's32_before_its_own_request' (3503764) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S32, record 14 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S32, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S32, row 4: APPROVAL 7 state is 0, the page says 1
+S32, row 4: APPROVAL 7 legs is 4, the page says 5
+S32, row 4: APPROVAL 7 response is 0, the page says 6
+S32, row 4: APPROVAL 7 hold is 0, the page says 15000
+S32, row 4: APPROVAL 7 settled_s is 0, the page says 126000
+
+---- s35_with_another_amount_than_the_request stdout ----
+
+thread 's35_with_another_amount_than_the_request' (3503767) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S35, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S35, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S35, row 3: APPROVAL 7 state is 0, the page says 1
+S35, row 3: APPROVAL 7 request_amount is 0, the page says 15000
+S35, row 3: APPROVAL 7 hold is 0, the page says 15000
+S35, row 3: LEDGER 3 confirmed_holds is 0, the page says 15000
+
+---- s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline stdout ----
+
+thread 's33_for_requests_the_issuer_decided_and_for_a_stand_in_decline' (3503765) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S33, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S33, record 16 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S33, row 7: APPROVAL 9 state is 0, the page says 3
+S33, row 7: APPROVAL 9 response is 0, the page says 7
+S33, row 7: APPROVAL 9 legs is 4, the page says 5
+
+---- s36_two_advices_in_reverse_order stdout ----
+
+thread 's36_two_advices_in_reverse_order' (3503768) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S36, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S36, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S36, record 13 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S36, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S36, row 4: APPROVAL 8 state is 0, the page says 1
+S36, row 4: APPROVAL 8 hold is 0, the page says 5000
+S36, row 4: LEDGER 3 confirmed_holds is 0, the page says 5000
+S36, row 4: AUTH 1 open_to_buy is 100000, the page says 95000
+S36, row 6: APPROVAL 7 state is 0, the page says 1
+S36, row 6: APPROVAL 7 hold is 0, the page says 15000
+S36, row 6: APPROVAL 7 settled_s is 0, the page says 129600
+S36, row 6: APPROVAL 8 state is 0, the page says 1
+S36, row 6: APPROVAL 8 settled_s is 0, the page says 126000
+S36, row 6: LEDGER 3 confirmed_holds is 0, the page says 20000
+S36, row 6: AUTH 1 open_to_buy is 100000, the page says 80000
+
+---- s37_a_missing_record_leg stdout ----
+
+thread 's37_a_missing_record_leg' (3503769) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S37, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S37, row 3: APPROVAL 7 response is 0, the page says 6
+S37, row 5: APPROVAL 7 state is 0, the page says 1
+S37, row 5: APPROVAL 7 hold is 0, the page says 15000
+S37, row 5: APPROVAL 7 settled_s is 0, the page says 126000
+
+---- s39_legs_that_disagree_on_the_amount_of_a_stand_in_approval stdout ----
+
+thread 's39_legs_that_disagree_on_the_amount_of_a_stand_in_approval' (3503771) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S39, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S39, row 4: APPROVAL 7 state is 0, the page says 1
+S39, row 4: APPROVAL 7 hold is 0, the page says 16000
+S39, row 4: AUTH 1 standin_sum is 0, the page says 15000
+
+---- s41_a_stop_in_the_middle_of_a_day stdout ----
+
+thread 's41_a_stop_in_the_middle_of_a_day' (3503773) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S41, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S41, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S41, record 14 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S41, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S41, row 4: AUTH 1 standin_sum is 0, the page says 40000
+S41, row 4: AUTH 1 standin_count is 0, the page says 2
+S41, row 4: AUTH 1 network_next is 0, the page says 2
+S41, row 4: AUTH 1 window_next is 0, the page says 2
+S41, row 4: AUTH 1 window_base is 0, the page says 1
+S41, row 4: AUTH 1 decision_log is 0, the page says 6
+S41, row 4: APPROVAL 7 response is 0, the page says 6
+S41, row 4: APPROVAL 7 legs is 0, the page says 1
+S41, row 4: APPROVAL 8 legs is 0, the page says 1
+S41, row 4: egress so far is [], the page says [(0, 0), (0, 1)]
+S41, record 20 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S41, record 21 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S41, record 22 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S41, row 9: APPROVAL 7 state is 0, the page says 1
+S41, row 9: APPROVAL 7 hold is 0, the page says 20000
+S41, row 9: APPROVAL 8 response is 0, the page says 6
+S41, row 9: APPROVAL 9 state is 0, the page says 3
+S41, row 9: APPROVAL 9 response is 0, the page says 7
+S41, row 9: LEDGER 3 confirmed_holds is 0, the page says 20000
+S41, row 9: AUTH 1 open_to_buy is 100000, the page says 80000
+S41, row 9: AUTH 1 standin_sum is 0, the page says 40000
+S41, row 9: AUTH 1 standin_count is 0, the page says 2
+S41, row 9: egress so far is [], the page says [(0, 0), (0, 1)]
+
+---- s47_a_request_behind_the_tick_that_closed_its_day stdout ----
+
+thread 's47_a_request_behind_the_tick_that_closed_its_day' (3503779) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S47, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S47, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S47, row 2: AUTH 1 network_next is 0, the page says 1
+S47, row 2: APPROVAL 7 response is 0, the page says 6
+S47, row 2: APPROVAL 7 request_s is 0, the page says 120600
+S47, record 29 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S47, record 30 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S47, row 4: AUTH 1 standin_sum is 0, the page says 1000
+S47, row 4: AUTH 1 standin_count is 0, the page says 1
+S47, row 4: APPROVAL 8 response is 0, the page says 6
+S47, row 4: APPROVAL 8 request_s is 0, the page says 172799
+S47, row 4: egress so far is [], the page says [(0, 0), (0, 1)]
+
+---- s38_a_clearing_above_the_approved_amount_advised_and_not_advised stdout ----
+
+thread 's38_a_clearing_above_the_approved_amount_advised_and_not_advised' (3503770) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S38, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S38, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S38, record 13 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S38, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S38, row 6: APPROVAL 7 flags is 1, the page says 2
+
+---- s46_two_sets_of_limits_in_one_utc_day stdout ----
+
+thread 's46_two_sets_of_limits_in_one_utc_day' (3503778) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S46, record 3 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S46, record 4 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S46, record 5 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S46, record 6 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S46, record 9 of the stream: the page says Egress(0, 2), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S46, record 10 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S46, row 9: APPROVAL 7 response is 0, the page says 6
+S46, row 9: APPROVAL 7 request_s is 0, the page says 173400
+S46, row 9: APPROVAL 8 response is 0, the page says 7
+S46, row 9: APPROVAL 9 response is 0, the page says 6
+S46, row 9: APPROVAL 9 request_s is 0, the page says 178200
+S46, row 9: AUTH 1 standin_sum is 0, the page says 1000
+S46, row 9: AUTH 1 standin_count is 0, the page says 1
+S46, row 9: egress so far is [], the page says [(0, 0), (0, 2)]
+
+---- s40_a_silence_across_a_cycle_close stdout ----
+
+thread 's40_a_silence_across_a_cycle_close' (3503772) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S40, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S40, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S40, record 13 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S40, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S40, row 4: APPROVAL 8 response is 0, the page says 6
+S40, row 6: APPROVAL 8 state is 0, the page says 1
+S40, row 6: APPROVAL 8 hold is 0, the page says 20000
+S40, row 6: APPROVAL 8 settled_s is 0, the page says 468000
+S40, row 6: LEDGER 3 confirmed_holds is 0, the page says 20000
+S40, row 6: AUTH 1 open_to_buy is 85000, the page says 65000
+
+---- s49_beyond_the_log_repeats_an_advice_and_a_clearing stdout ----
+
+thread 's49_beyond_the_log_repeats_an_advice_and_a_clearing' (3503781) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S49, record 43 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S49, record 44 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S49, record 45 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S49, record 46 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S49, record 49 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S49, record 50 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S49, row 7: AUTH 1 standin_sum is 0, the page says 100
+S49, row 7: AUTH 1 standin_count is 0, the page says 1
+S49, row 8: APPROVAL 23 state is 0, the page says 3
+S49, row 8: APPROVAL 23 legs is 4, the page says 5
+S49, row 8: APPROVAL 23 settled_s is 0, the page says 122400
+S49, row 10: APPROVAL 23 state is 2, the page says 3
+S49, row 10: APPROVAL 23 legs is 6, the page says 7
+
+---- s52_an_advised_approval_that_is_cleared_without_its_record_leg stdout ----
+
+thread 's52_an_advised_approval_that_is_cleared_without_its_record_leg' (3503784) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S52, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S52, row 4: APPROVAL 7 response is 0, the page says 6
+
+---- s51_a_decision_between_the_advice_and_the_step stdout ----
+
+thread 's51_a_decision_between_the_advice_and_the_step' (3503783) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S51, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S51, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S51, row 4: LEDGER 3 confirmed_holds is 30000, the page says 50000
+S51, row 4: AUTH 1 open_to_buy is 0, the page says -20000
+S51, row 6: egress so far is [(0, 1)], the page says [(0, 0), (0, 1)]
+
+---- s54_a_request_that_the_network_declines_uses_one_up_as_well stdout ----
+
+thread 's54_a_request_that_the_network_declines_uses_one_up_as_well' (3503786) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S54, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S54, record 13 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S54, record 14 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S54, row 4: AUTH 1 decision_log is 16, the page says 87
+S54, row 4: egress so far is [(4294967295, 4294967295)], the page says []
+
+---- s56_the_repeat_of_a_stand_in_approval_from_before_the_limit stdout ----
+
+thread 's56_the_repeat_of_a_stand_in_approval_from_before_the_limit' (3503788) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S56, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S56, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S56, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S56, row 4: AUTH 1 decision_log is 0, the page says 6
+S56, row 4: AUTH 1 cycle_requests is 0, the page says 1
+S56, row 4: AUTH 1 limit_next is 0, the page says 1
+S56, row 4: AUTH 1 standin_sum is 0, the page says 1000
+S56, row 4: AUTH 1 standin_count is 0, the page says 1
+S56, row 4: AUTH 1 network_next is 0, the page says 1
+S56, row 4: AUTH 1 window_next is 0, the page says 1
+S56, record 16 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S56, row 6: AUTH 1 decision_log is 16, the page says 86
+S56, row 6: egress so far is [(4294967295, 4294967295)], the page says [(0, 0)]
+
+---- s58_an_account_that_is_not_open_over_a_limit_of_the_network stdout ----
+
+thread 's58_an_account_that_is_not_open_over_a_limit_of_the_network' (3503790) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S58, record 10 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S58, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S58, row 2: AUTH 1 decision_log is 48, the page says 55
+
+---- s53_the_request_is_counted_and_the_networks_answer_stands stdout ----
+
+thread 's53_the_request_is_counted_and_the_networks_answer_stands' (3503785) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S53, record 14 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S53, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S53, row 4: AUTH 1 cycle_requests is 1, the page says 2
+S53, row 4: AUTH 1 limit_next is 1, the page says 2
+S53, row 4: AUTH 1 decision_log is 1, the page says 97
+S53, row 4: AUTH 1 standin_count is 0, the page says 1
+S53, record 17 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S53, record 19 of the stream: the page says Egress(0, 3), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S53, record 20 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S53, row 7: AUTH 1 decision_log is 257, the page says 25953
+S53, row 7: AUTH 1 limit_next is 3, the page says 4
+S53, row 7: AUTH 1 network_next is 3, the page says 4
+S53, row 7: AUTH 1 standin_sum is 0, the page says 2000
+S53, row 7: AUTH 1 standin_count is 0, the page says 2
+S53, row 7: AUTH 1 holds_window is 2000, the page says 1000
+S53, row 7: egress so far is [(0, 0), (4294967295, 4294967295)], the page says [(0, 0), (0, 1), (0, 3)]
+S53, row 9: APPROVAL 8 response is 15, the page says 6
+S53, row 9: APPROVAL 9 state is 1, the page says 3
+S53, row 9: APPROVAL 9 response is 1, the page says 5
+S53, row 9: APPROVAL 10 state is 0, the page says 1
+S53, row 9: APPROVAL 10 response is 0, the page says 6
+S53, row 9: APPROVAL 10 hold is 0, the page says 1000
+
+---- s50_the_last_entry_of_the_log stdout ----
+
+thread 's50_the_last_entry_of_the_log' (3503782) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S50, record 11 of the stream: the page says Egress(0, 15), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S50, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S50, row 2: AUTH 1 decision_log is 0, the page says 6917529027641081856
+S50, row 2: AUTH 1 window_next is 0, the page says 16
+S50, row 2: AUTH 1 network_next is 0, the page says 16
+S50, row 2: AUTH 1 standin_count is 0, the page says 1
+S50, row 2: egress so far is [], the page says [(0, 15)]
+S50, row 3: APPROVAL 22 response is 0, the page says 6
+S50, row 3: APPROVAL 7 response is 0, the page says 15
+S50, row 3: AUTH 1 window_base is 0, the page says 16
+
+---- s57_beyond_the_log_and_under_a_limit stdout ----
+
+thread 's57_beyond_the_log_and_under_a_limit' (3503789) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S57, record 44 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S57, record 45 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S57, row 4: AUTH 1 cycle_requests is 16, the page says 17
+S57, row 4: AUTH 1 limit_next is 16, the page says 17
+S57, row 4: AUTH 1 network_next is 16, the page says 17
+S57, row 4: AUTH 1 standin_sum is 0, the page says 100
+S57, row 4: AUTH 1 standin_count is 0, the page says 1
+
+---- s55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up stdout ----
+
+thread 's55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up' (3503787) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S55, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S55, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S55, row 4: AUTH 1 decision_log is 1, the page says 65
+S55, row 4: AUTH 1 limit_next is 1, the page says 2
+S55, row 4: AUTH 1 network_next is 1, the page says 2
+
+---- s64_a_stop_with_both_parties_books_open stdout ----
+
+thread 's64_a_stop_with_both_parties_books_open' (3503796) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S64, record 12 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S64, record 13 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S64, row 5: AUTH 1 standin_sum is 0, the page says 20000
+S64, row 5: AUTH 1 standin_count is 0, the page says 1
+S64, row 5: AUTH 1 network_next is 0, the page says 1
+S64, row 5: AUTH 1 cycle_requests is 0, the page says 1
+S64, row 5: AUTH 1 limit_next is 0, the page says 1
+S64, row 5: APPROVAL 7 response is 0, the page says 6
+S64, row 5: APPROVAL 7 legs is 0, the page says 1
+S64, record 21 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S64, record 22 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S64, record 23 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S64, row 11: LEDGER 3 confirmed_holds is 100, the page says 20000
+S64, row 11: AUTH 1 open_to_buy is 106900, the page says 87000
+S64, row 11: AUTH 1 cycle_requests is 1, the page says 2
+S64, row 11: AUTH 1 standin_sum is 0, the page says 20000
+S64, row 11: AUTH 1 standin_count is 0, the page says 1
+S64, row 11: APPROVAL 7 state is 0, the page says 1
+S64, row 11: APPROVAL 7 hold is 0, the page says 20000
+S64, row 11: APPROVAL 8 response is 15, the page says 7
+S64, row 11: APPROVAL 9 response is 1, the page says 5
+S64, row 11: egress so far is [(4294967295, 4294967295)], the page says [(0, 0)]
+
+---- s61_an_advised_hold_that_has_ended_cleared_for_more stdout ----
+
+thread 's61_an_advised_hold_that_has_ended_cleared_for_more' (3503793) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S61, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S61, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S61, row 3: APPROVAL 7 state is 0, the page says 4
+S61, row 3: APPROVAL 7 response is 0, the page says 6
+S61, row 5: APPROVAL 7 state is 2, the page says 4
+S61, row 5: APPROVAL 7 flags is 1, the page says 6
+S61, row 5: APPROVAL 7 legs is 6, the page says 7
+
+---- s67_the_count_of_the_request_limit_outlives_the_reset stdout ----
+
+thread 's67_the_count_of_the_request_limit_outlives_the_reset' (3503799) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S67, record 12 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S67, record 13 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S67, row 3: AUTH 1 standin_sum is 0, the page says 1000
+S67, row 3: AUTH 1 standin_count is 0, the page says 1
+S67, row 3: AUTH 1 cycle_requests is 0, the page says 1
+S67, row 3: AUTH 1 limit_next is 0, the page says 1
+S67, row 4: AUTH 1 cycle_requests is 0, the page says 1
+S67, row 4: AUTH 1 limit_next is 0, the page says 1
+S67, record 42 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S67, row 7: AUTH 1 window_base is 0, the page says 1
+S67, row 7: AUTH 1 decision_log is 272, the page says 81
+S67, row 7: egress so far is [(0, 1), (4294967295, 4294967295)], the page says [(0, 0), (0, 1)]
+
+---- s69_advice_and_smaller_clearing_in_one_window stdout ----
+
+thread 's69_advice_and_smaller_clearing_in_one_window' (3503801) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S69, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S69, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S69, record 13 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S69, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S69, row 6: APPROVAL 7 legs is 6, the page says 7
+S69, row 6: APPROVAL 8 legs is 4, the page says 5
+S69, row 7: APPROVAL 7 flags is 1, the page says 0
+S69, row 7: APPROVAL 8 state is 0, the page says 1
+S69, row 7: APPROVAL 8 hold is 0, the page says 9000
+S69, row 7: LEDGER 3 confirmed_holds is 0, the page says 9000
+S69, row 7: AUTH 1 open_to_buy is 88000, the page says 79000
+
+---- s68_the_reset_reaches_every_account stdout ----
+
+thread 's68_the_reset_reaches_every_account' (3503800) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S68, record 13 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S68, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S68, record 15 of the stream: the page says Egress(1, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S68, record 16 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S68, record 17 of the stream: the page says Egress(2, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S68, record 18 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S68, row 6: AUTH 1 standin_sum is 0, the page says 20000
+S68, row 6: AUTH 1 standin_count is 0, the page says 1
+S68, row 6: AUTH 2 standin_sum is 0, the page says 15000
+S68, row 6: AUTH 2 standin_count is 0, the page says 1
+S68, row 6: AUTH 3 standin_sum is 0, the page says 10000
+S68, row 6: AUTH 3 standin_count is 0, the page says 1
+S68, row 7: AUTH 1 network_next is 0, the page says 1
+S68, row 7: AUTH 2 network_next is 0, the page says 1
+S68, row 7: AUTH 3 network_next is 0, the page says 1
+
+---- s65_a_request_number_that_needs_two_bytes stdout ----
+
+thread 's65_a_request_number_that_needs_two_bytes' (3503797) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S65, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S65, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S65, record 13 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S65, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S65, row 3: AUTH 1 network_next is 0, the page says 299
+S65, row 3: AUTH 1 window_next is 0, the page says 299
+S65, row 3: AUTH 1 standin_sum is 0, the page says 100
+S65, row 3: AUTH 1 standin_count is 0, the page says 1
+S65, row 4: AUTH 1 window_base is 0, the page says 299
+S65, row 4: APPROVAL 305 response is 0, the page says 15
+S65, row 4: APPROVAL 305 state is 0, the page says 3
+S65, record 18 of the stream: the page says Egress(0, 299), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S65, record 19 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S65, row 6: AUTH 1 network_next is 0, the page says 300
+S65, row 6: AUTH 1 standin_count is 0, the page says 2
+S65, row 6: AUTH 1 decision_log is 0, the page says 6
+
+---- s70_declined_by_the_network_at_a_request_limit_that_is_used_up stdout ----
+
+thread 's70_declined_by_the_network_at_a_request_limit_that_is_used_up' (3503802) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S70, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S70, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S70, row 4: AUTH 1 decision_log is 1, the page says 113
+S70, row 4: AUTH 1 limit_next is 1, the page says 2
+S70, row 5: APPROVAL 8 response is 0, the page says 7
+S70, row 5: APPROVAL 8 state is 0, the page says 3
+
+---- s71_a_clearing_without_an_advice_in_the_last_window_of_a_day stdout ----
+
+thread 's71_a_clearing_without_an_advice_in_the_last_window_of_a_day' (3503803) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S71, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S71, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S71, row 3: APPROVAL 7 legs is 2, the page says 3
+S71, row 3: AUTH 1 standin_sum is 0, the page says 15000
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (3503806) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S03, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S03, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S03, row 2: APPROVAL 7 response is 0, the page says 6
+S03, row 2: APPROVAL 7 legs is 0, the page says 1
+S03, row 2: AUTH 1 standin_sum is 0, the page says 100
+S03, row 2: AUTH 1 standin_count is 0, the page says 1
+S03, row 2: egress so far is [], the page says [(0, 0)]
+
+---- s63_a_payment_out_of_turn_beside_a_stand_in_approval stdout ----
+
+thread 's63_a_payment_out_of_turn_beside_a_stand_in_approval' (3503795) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S63, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S63, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S63, row 4: AUTH 1 standin_sum is 0, the page says 15000
+S63, row 4: AUTH 1 standin_count is 0, the page says 1
+S63, row 4: AUTH 1 network_next is 0, the page says 1
+S63, row 8: APPROVAL 7 legs is 6, the page says 7
+S63, row 8: AUTH 1 standin_sum is 0, the page says 15000
+S63, row 8: AUTH 1 standin_count is 0, the page says 1
+
+---- s59_an_approval_that_is_never_advised_waits_past_the_end_of_a_hold stdout ----
+
+thread 's59_an_approval_that_is_never_advised_waits_past_the_end_of_a_hold' (3503791) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S59, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S59, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S59, row 4: APPROVAL 7 response is 15, the page says 6
+S59, row 4: APPROVAL 7 legs is 0, the page says 1
+
+---- s60_an_advice_after_the_day_on_which_the_hold_would_have_ended stdout ----
+
+thread 's60_an_advice_after_the_day_on_which_the_hold_would_have_ended' (3503792) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S60, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S60, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S60, row 3: APPROVAL 7 state is 0, the page says 1
+S60, row 3: APPROVAL 7 hold is 0, the page says 5000
+S60, row 3: APPROVAL 7 settled_s is 0, the page says 554400
+S60, row 3: AUTH 1 open_to_buy is 100000, the page says 95000
+S60, row 4: APPROVAL 7 state is 0, the page says 1
+S60, row 4: APPROVAL 7 hold is 0, the page says 5000
+S60, row 5: APPROVAL 7 state is 0, the page says 4
+S60, row 5: APPROVAL 7 response is 0, the page says 6
+S60, row 5: APPROVAL 7 legs is 4, the page says 5
+S60, row 5: APPROVAL 7 settled_s is 0, the page says 777600
+S60, row 7: APPROVAL 7 state is 0, the page says 4
+S60, row 7: APPROVAL 7 settled_s is 0, the page says 777600
+
+---- s62_a_late_fee_on_a_purchase_the_issuer_was_never_told_of stdout ----
+
+thread 's62_a_late_fee_on_a_purchase_the_issuer_was_never_told_of' (3503794) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S62, record 11 of the stream: the page says Egress(0, 0), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S62, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S62, record 13 of the stream: the page says Egress(0, 1), the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S62, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S62, row 7: APPROVAL 10 response is 0, the page says 6
+
+---- the_answer_time_of_a_record_leg_changes_nothing stdout ----
+
+thread 'the_answer_time_of_a_record_leg_changes_nothing' (3503805) panicked at gym/card-year/oracle/tests/standin.rs:685:13:
+assertion `left == right` failed: seed 20, record 7
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits stdout ----
+
+thread 'each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits' (3503732) panicked at gym/card-year/oracle/tests/standin.rs:817:5:
+58 approvals, 37 resets, 450 kept, 465 advices
+
+
+failures:
+    a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise
+    each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits
+    s03_an_issuer_that_never_answers
+    s05_a_late_request_with_the_wrong_issuer_number
+    s06_the_answer_time_on_the_record_leg_is_not_read
+    s08_a_sum_that_ends_exactly_on_the_limit
+    s09_a_declined_request_uses_nothing_up
+    s10_the_fifth_and_the_sixth_approval
+    s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it
+    s12_the_step_at_the_start_of_the_range_closes_no_day
+    s13_a_missing_tick_at_midnight
+    s14_a_limit_of_0
+    s15_each_account_has_limits_of_its_own
+    s16_stand_in_has_answered_then_the_same_request_comes_in_time
+    s17_the_issuer_has_answered_then_the_same_request_comes_late
+    s18_stand_in_declined_then_the_same_request_comes_in_time
+    s19_a_late_request_repeated_in_its_own_window_and_in_a_later_one
+    s20_a_late_request_overtaken_by_a_higher_number
+    s21_the_issuer_returns_in_the_middle_of_a_burst
+    s22_a_request_beyond_the_decision_log
+    s23_stand_in_approves_what_the_issuer_would_have_refused
+    s24_before_the_advice_the_issuer_lends_the_same_money_again
+    s25_stand_in_approves_for_an_account_that_is_not_open
+    s26_stand_in_declines_what_the_issuer_would_have_approved
+    s27_lost_the_clearing_is_posted_in_full_and_flagged
+    s28_repeated_in_the_same_and_in_a_later_window
+    s29_in_the_window_of_the_clearing_after_it
+    s30_one_window_after_the_clearing
+    s31_one_window_before_the_clearing
+    s32_before_its_own_request
+    s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline
+    s35_with_another_amount_than_the_request
+    s36_two_advices_in_reverse_order
+    s37_a_missing_record_leg
+    s38_a_clearing_above_the_approved_amount_advised_and_not_advised
+    s39_legs_that_disagree_on_the_amount_of_a_stand_in_approval
+    s40_a_silence_across_a_cycle_close
+    s41_a_stop_in_the_middle_of_a_day
+    s46_two_sets_of_limits_in_one_utc_day
+    s47_a_request_behind_the_tick_that_closed_its_day
+    s49_beyond_the_log_repeats_an_advice_and_a_clearing
+    s50_the_last_entry_of_the_log
+    s51_a_decision_between_the_advice_and_the_step
+    s52_an_advised_approval_that_is_cleared_without_its_record_leg
+    s53_the_request_is_counted_and_the_networks_answer_stands
+    s54_a_request_that_the_network_declines_uses_one_up_as_well
+    s55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up
+    s56_the_repeat_of_a_stand_in_approval_from_before_the_limit
+    s57_beyond_the_log_and_under_a_limit
+    s58_an_account_that_is_not_open_over_a_limit_of_the_network
+    s59_an_approval_that_is_never_advised_waits_past_the_end_of_a_hold
+    s60_an_advice_after_the_day_on_which_the_hold_would_have_ended
+    s61_an_advised_hold_that_has_ended_cleared_for_more
+    s62_a_late_fee_on_a_purchase_the_issuer_was_never_told_of
+    s63_a_payment_out_of_turn_beside_a_stand_in_approval
+    s64_a_stop_with_both_parties_books_open
+    s65_a_request_number_that_needs_two_bytes
+    s67_the_count_of_the_request_limit_outlives_the_reset
+    s68_the_reset_reaches_every_account
+    s69_advice_and_smaller_clearing_in_one_window
+    s70_declined_by_the_network_at_a_request_limit_that_is_used_up
+    s71_a_clearing_without_an_advice_in_the_last_window_of_a_day
+    the_answer_time_of_a_record_leg_changes_nothing
+    the_page_is_run_whole
+
+test result: FAILED. 20 passed; 64 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+
+running 12 tests
+test a_kind_other_than_1_to_7_is_unknown ... ok
+test a_model_is_not_made_from_a_table_of_another_size_or_with_parameters_that_are_refused ... ok
+test a_step_that_closes_days_ends_the_networks_day_for_every_account ... ok
+test below_version_6_a_response_of_6_is_declined ... ok
+test an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names ... ok
+test a_pending_approval_of_the_network_is_confirmed_when_it_is_advised_and_waits_otherwise ... ok
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... FAILED
+test an_advice_that_is_not_addressed_to_an_approval_of_its_account_is_refused ... ok
+test below_version_6_an_answer_time_and_an_advice_are_refused ... ok
+test a_leg_of_a_request_is_zero_after_its_answer_time_which_may_be_anything ... FAILED
+test an_advice_and_a_clearing_are_zero_from_record_byte_80_on ... ok
+test an_advice_sets_its_bit_whatever_the_slot_holds_and_a_settled_approval_stays_as_it_is ... ok
+
+failures:
+
+---- the_network_answers_from_the_record_its_parameters_and_its_own_bytes stdout ----
+
+thread 'the_network_answers_from_the_record_its_parameters_and_its_own_bytes' (3503909) panicked at gym/card-year/oracle/tests/standin_lines.rs:540:13:
+assertion `left == right` failed: case 3: request 20
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_leg_of_a_request_is_zero_after_its_answer_time_which_may_be_anything stdout ----
+
+thread 'a_leg_of_a_request_is_zero_after_its_answer_time_which_may_be_anything' (3503899) panicked at gym/card-year/oracle/tests/standin_lines.rs:83:13:
+assertion `left == right` failed: kind 2, 4294967295 ms
+  left: Some(DeadLetter { reason: 11, op_index: 0 })
+ right: None
+
+
+failures:
+    a_leg_of_a_request_is_zero_after_its_answer_time_which_may_be_anything
+    the_network_answers_from_the_record_its_parameters_and_its_own_bytes
+
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+

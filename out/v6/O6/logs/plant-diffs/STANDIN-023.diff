@@ -1,0 +1,5 @@
+diff -r a/record.rs b/record.rs
+286c286
+<     if owner != account || !all_zero(&fields.payload()[zero_from..]) {
+---
+>     if owner != account || !all_zero(&fields.payload()[zero_from..]) || (category == 7 && fields.issuer() != 1) {

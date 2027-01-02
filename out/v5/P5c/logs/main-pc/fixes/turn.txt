@@ -1,0 +1,12 @@
+start lib-proof 2027-01-01T23:34:35-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 7.16 24.43 30.66
+  clock: 2027-01-01T23:33:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 8.54
+end lib-proof exit 0 2027-01-01T23:35:05-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 10.82 23.75 30.24
+  clock: 2027-01-01T23:34:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.52
+  636 passed, 0 failed, 2 ignored
+start alloc 2027-01-01T23:35:05-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 10.82 23.75 30.24
+  clock: 2027-01-01T23:34:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.52
+end alloc exit 0 2027-01-01T23:35:50-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 10.00 21.87 29.30
+  clock: 2027-01-01T23:34:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.52
+  8 passed, 0 failed, 1 ignored
+start proof-matrix 2027-01-01T23:35:50-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 10.00 21.87 29.30
+  clock: 2027-01-01T23:34:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.52

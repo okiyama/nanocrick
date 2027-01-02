@@ -41,3 +41,45 @@ program went through `slot.sh`.
   the DLQ offset; `--in X --out X` empties the input; `--out sp.a` exit 0 with the egress gone. `w/e2`.
 - `nc-rust` under `ulimit -n 6..8`: clean `NC-E-IO` exit 74 or success. Nothing.
 - DST property suite, 3,000 cases each: seeds 20270101 and 990001: mismatches 0.
+
+## Update 22:58 (after the first context compaction)
+
+- `HUNT.md` now exists with H-1 to H-5 as proposed entries; each reproduced 3 of 3 with its script (`h1/` … `h5/repro.sh REPO`). H-4 also with a hard link (`h4/repro.sh REPO hard`).
+- New tools beside this page:
+  - `fz/fz.py NC_RUST WORKDIR FIRST_SEED CASES`: differential runs of `nc-rust` over hostile streams (reference run, 4 variants of partition, batch, ring, operator implementation and ownership check, 3 chains of `--stop-at-epoch` restarts; with `FZ_FAULT_BIN=target/fault/release/nc-rust` also kills at the named fault points; with `FZ_BIG=1` tables of 131,072 to 262,145 slots). Case = seed.
+    Running: seeds 52000000.. (plain, log `w/fz/fz-52000000.log`, 100 cases and 1,203 runs without a failure at 22:57), then 53000000.. (kills, `w/fzk/`), then 54000000.. (big, `w/fzb/`), all in the light queue.
+  - `hdr/hdr.py NC_RUST NC_DATAGEN WORKDIR`: savepoint headers with a valid CRC and hostile fields, given to `savepoint verify|inspect|export` and `run`. Running, log `w/hdr.log`.
+  - `h7/hunt_slabdir.rs`: model test of a power cut for the ingress sidecars (copied into the clone as `crates/nanocrick-ingress/tests/hunt_slabdir.rs`, untracked). Queued in a slot, log `w/h6-run1.log`. Expectation from reading: the sidecars are created in `restore_sidecar` and their directory is never synced; beside the savepoint they are covered by the savepoint's own directory sync, elsewhere not.
+  - `h8/hunt_pq.rs`: writes a 100-row Parquet file for damage probes (in the clone as `tests/hunt_pq.rs`, untracked). Queued. Idea from reading `parquet.rs` `load` and `leaf`: a row group whose `num_rows` is larger than a required column's values: `v[i]` panics for unsigned, boolean, float and double columns, and signed and string columns invent null rows.
+- Tried and held: `tried-reserved-key/repro.sh` (a top-level key `nanocrick` beside a value nested 128, 200 and 5,000 deep is still unclaimed as `reserved_key`; `serde_json`'s `IgnoredAny` does not recurse).
+- `w/limits/r1.out` read: `card-year run|check|compare|export --fixture short` under `ulimit -n` 3 to 20: clean `NC-E-IO` exit 74 below the need, right digest from 14 up, and a rerun after every failure gives the reference digest. No break.
+- `w/kills/run.sh`: my script's `check` step names the wrong directory (a killed run keeps only `kill-<seed>-<lives>/`), so its `check exit 66` lines mean nothing. The kill runs themselves: payments 9100017 and 9100018 exit 0 with one digest `9d2750f6…`.
+- Small, seen by accident: `nc-ingest transcode --out` naming its own `--in`, or `--rejects` naming the mapping, replaces that file with exit 0 (same family as H-5).
+- Subagents `sub-check` and `sub-compare` still running; nothing returned yet.
+
+## Update 23:10
+
+- **H-6 confirmed** (3 of 3, `h6/repro.sh`): `nc-rust` aborts with SIGABRT and no stop line when memory is refused, for `--slots 4294967296` and for a sparse 1 TiB file at `B.a` (`run`, `savepoint export`), also beside a valid newer `B.b`; `savepoint verify` refuses cleanly. In `HUNT.md`. Directory numbers moved: `h7/` is now the power-cut model of the sidecars, `h8/` the Parquet damage probe (`hunt_pq.rs`, `damage.py`), both still waiting for a slot.
+- Tried and held (no break):
+  - `hdr/hdr.py`: 2,436 commands over headers with a valid CRC and one hostile field (verify, inspect, export, run; image alone, newer, older): no panic, no signal, no timeout; log `w/hdr.log`. Only oddity: an image forged to `epoch_id` 0 skips the barrier check in `check_ingress` (`if h.epoch_id > 0`); no commit writes such an image.
+  - `w/u/len.py`: 46 image files of odd lengths and slot counts (0 to full+64 KiB; slots 1 to 4,096 with matching and non-matching length): no panic.
+  - `full/full.sh`: sinks and savepoint on a tmpfs of 180 to 660 kB in a private mount namespace (`unshare -rm`), partitions `3` and `1,1,1`: every failure is `NC-E-IO` exit 74 (image at creation, or `o.bin`), and the next run on a grown file system gives the reference egress, dead letters and export. 17 sizes.
+  - `nc-rust` usage edges (`w/u`): `--slots`, `--batch`, `--ring`, `--partition`, `--stop-at-epoch` at 0, maxima and beyond: named refusals. Repeated flags are accepted and the last wins (`--slots 3000 --slots 10` runs with 10).
+  - `nc-rust --out /dev/full`, `/dev/null`: refused with `NC-E-IO` (truncate gives EINVAL).
+  - `nc-ingest` with a FIFO, `<(…)`, `/dev/null` as `--in`: reads them correctly (unlike `nc-rust`, H-3); a directory and a non-Parquet file are named refusals.
+  - `w/ts`: 30 RFC 3339 strings and 36 number spellings through `timestamp: rfc3339`, `epoch_s`, `as: i64`, `as: u16`: every result as `NC-INGRESS-MAP-003` to `-009` say (second 60 is `bad_timestamp` by the requirement's own range).
+  - `fz/fz.py` so far: seeds 52000000.. 200 cases, 2,380 runs, 0 failed; kill mode seeds 53000000.. 75 cases, 903 runs, 0 failed.
+- New tool: `ichain/hunt_ingest_chain.rs` (in the clone as `crates/nanocrick-ingress/tests/hunt_ingest_chain.rs`, untracked): seeded chains of stopped runs of a pipeline fed by `JsonlSource` with coat check, interner and rejects, bytes appended to sidecars and sinks between lives; queued with `HUNT_SEED=71000000 HUNT_CASES=150`, log `w/ichain-71000000.log`.
+
+## Update 23:30
+
+- `HUNT.md` is complete as of now: H-1 to H-8 with proposed entries, suspicions, what held, what was read, seeds. H-7 (sidecars' directory never synced; model test `h7/hunt_slabdir.rs`: other directory → lost and `NC-E-INPUT-MISMATCH`, same directory → fine) and H-8 (one bit in a Parquet footer → panic, exit 70; `h8/repro.sh`, 3 of 3) are new since the last update.
+- The machine is held by an exclusive run (`timeout 3000 cargo test … proof-core proof-errors`), and a second one (`timeout 2h`) waits behind it: nothing in a slot will start for a long time. Waiting in the slot queue, all mine, each writes its own log under `w/`:
+  1. `hunt_pq` writer (→ `w/pq/k100.parquet`), then run by hand `h8/k.sh REPO w/pq/k100.parquet` (second part of H-8);
+  2. `hunt_ingest_chain`, seeds 71000000.., 150 cases → `w/ichain-71000000.log`;
+  3. two repeats of `hunt_slabdir` → `w/h7-run2.log`, `w/h7-run3.log` (then change "1 of 1" in the H-7 row of `HUNT.md`);
+  4. `w/deep.sh` (H-1 inside a pipeline) → `w/deep-run1.log`;
+  5. `w/kills/run.sh` (ten more kill runs) → `w/kills/run.log`.
+- In the light queue: `fz.py` plain (52000000.., 450 cases clean), kills (53000000.., 325 cases clean), then big tables (54000000..).
+- DST property suite: all five seeds passed (numbers in `HUNT.md` §3).
+- To do at the end: fill the counts in `HUNT.md` §3 again, fold in the subagents' results as §5, delete build output in the clone (`cargo clean` in `repo/`, keep `w/` logs), hand back.

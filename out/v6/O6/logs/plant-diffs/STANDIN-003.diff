@@ -1,0 +1,5 @@
+diff -r a/plan.rs b/plan.rs
+114c114
+<                 ("STANDIN_DAY_SUM", params.standin_day_sum, 99_999_999),
+---
+>                 ("STANDIN_DAY_SUM", params.standin_day_sum, 100_000_000),

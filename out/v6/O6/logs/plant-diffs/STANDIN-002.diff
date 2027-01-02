@@ -1,0 +1,5 @@
+diff -r a/plan.rs b/plan.rs
+113c113
+<                 ("STANDIN_MAX_AMOUNT", params.standin_max_amount, 99_999_999),
+---
+>                 ("STANDIN_MAX_AMOUNT", params.standin_max_amount, 100_000_000),

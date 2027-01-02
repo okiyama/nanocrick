@@ -1,0 +1,4 @@
+diff -r a/legs.rs b/legs.rs
+187a188,189
+>     let early = network.and_then(|network| network.answer(slot, amount, request, routed));
+>     let network = if early.is_some() { None } else { network };

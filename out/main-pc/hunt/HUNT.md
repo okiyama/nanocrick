@@ -1,0 +1,176 @@
+# Break hunt, night of 2027-01-01
+
+Revision hunted: `main` at `791b015f`, in a clone of its own (`~/projects/cy-scratch/hunt.nYWK/repo`, detached). Nothing was fixed, committed or pushed. Every command below was run by the hunter on the main PC; `clock.log` said `back 0` at every look.
+
+Reproduction scripts are beside this page (`h1/` … , `fz/`). Each takes the path of a clone in which the named packages are built with `cargo build --release`, makes its own directory with `mktemp -d`, and prints what it saw.
+
+## 1. Confirmed breaks, by weight
+
+| Id | Weight | What | Where | Seed or input | How often | Violates |
+|---|---|---|---|---|---|---|
+| H-1 | high | One JSONL line with 20,000 nested `[` (40 KB) aborts `nc-ingest transcode` with a stack overflow (SIGABRT, 134): no stop line, `.tmp` files left, the unit neither accepted nor rejected | `crates/nanocrick-ingress/src/json.rs`, `parse_unit` and `from_raw` | `h1/repro.sh REPO 20000`; no seed, the input is three lines | 7 of 7 at depth 20,000; 0 of 3 at 1,000, 5,000 and 9,000 | `NC-INGRESS-SRC-003`, `NC-INGRESS-CLI-004`, `NC-INGRESS-CLI-005` |
+| H-4 | high | `nc-rust savepoint export` writes through a link at `OUT.tmp` into a savepoint image, exit 0; the next `run` refuses the savepoint (`.a and .b both hold epoch 4`, exit 70) | `crates/nanocrick-core/src/savepoint.rs`, `export_with` and `write_synced` | `h4/repro.sh REPO` (symbolic link), `h4/repro.sh REPO hard` (hard link); fixture `g1` | 3 of 3, and 1 of 1 with a hard link | `NC-CORE-STATE-045` |
+| H-3 | medium | `nc-rust run --in` a pipe or a FIFO reads no record and exits 0 with `NC-OK`, `records_in` 0; 10,001 records were offered | `crates/nanocrick-core/src/pipeline/io.rs`, `FileSource::open` | `h3/repro.sh REPO`; fixture `g1` | 3 of 3, both forms | `NC-CORE-RT-025` (EOF is reported where none was reached); the order of `NC-CORE-RT-043` refuses nothing but a missing input |
+| H-2 | medium | `nc-ingest transcode` that fails at the moment it publishes has already replaced `--out`, and leaves `.tmp` files, with exit 74 | `crates/nanocrick-ingress/src/cli.rs`, `Outputs::publish` | `h2/repro.sh REPO`, four cases | 3 of 3, every case | `NC-INGRESS-CLI-004` |
+| H-6 | medium | `nc-rust` aborts (SIGABRT, 134, no stop line) when memory is refused: for the table of `--slots 4294967296`, the largest value it accepts, and for a file of 1 TiB (sparse) at `B.a`, in `run` and in `savepoint export`, also when `B.b` is valid and newer | `crates/nanocrick-core/src/savepoint.rs`, `read_through`; the table's allocation in `state.rs` | `h6/repro.sh REPO`; fixture `g1`; every command under `prlimit --as=8000000000` | 3 of 3, every case | `NC-CORE-RT-041` (a stop line on every exit), `NC-CORE-STATE-074` (a failure to read an image is `NC-E-IO`). B-020 and B-082 are this cause in `card-year` |
+| H-7 | low | After a power cut the ingress sidecars (`slab.bin`, `interner.bin`, rejects) can be gone while a savepoint survives that names their bytes, when they lie in another directory than the savepoint; every restart then refuses with `NC-E-INPUT-MISMATCH`. Shown on a model of lost directory entries, not by a real power cut | `crates/nanocrick-ingress/src/engine.rs`, `restore_sidecar` and `sync` | `h7/hunt_slabdir.rs` (a test to copy into a clone); no seed | 1 of 1 on the model (two repeats queued); the control with the sidecars beside the savepoint passes | `ingress-design.md` §5 *Durability* (“a savepoint names only durable slab bytes”). B-010 is this shape for the sinks |
+| H-8 | low | One flipped bit in the footer of a Parquet file (the row group's row count, 100 to 101) makes `nc-ingest transcode` panic (`index out of bounds`), exit 70 `NC-E-INVARIANT`, with a stop line that counts 0 units | `crates/nanocrick-ingress/src/parquet.rs`, `load` and `leaf` (line 298) | `h8/repro.sh REPO rows100.parquet` (the file is written by `h8/hunt_pq.rs`); no seed | 3 of 3; also with 120 and 8,191 rows | `ingress-design.md` §8, order 10 (a read failure is `NC-E-IO`, 74); `NC-INGRESS-CLI-005` (`units_in` is the units read) |
+| H-5 | low | `nc-rust run` accepts one path for two of its files and destroys one of them: egress and dead letters in one file (exit 0, and cut to the dead letters' length by a resume), the input as egress (input emptied, exit 74), a savepoint image as egress or dead letters (exit 0, the sink's records gone) | `crates/nanocrick-cli/src/cli.rs`, `run_timed`; `crates/nanocrick-core/src/pipeline/io.rs` | `h5/repro.sh REPO`; fixture `g1` | 3 of 3, every case | no requirement forbids it: the order of `NC-CORE-RT-043` has no such check. `BREAKS.md` B-021 is the same cause one level up, in `card-year` |
+
+Weights: *high* is a crash or the loss of a savepoint from input or a directory a user can plausibly have; *medium* is a wrong exit status or a broken promise on a failure path; *low* needs an operator's mistake on the command line.
+
+None of these is in `gym/card-year/BREAKS.md` (B-001 to B-107 at `791b015f`, B-108 to B-111 on `cc/v5`). B-076 (`card-year export` writes through a link into a run's file) and B-021 (`card-year` accepts one path twice) are the nearest; H-4 and H-5 are the same shapes in the engine's own command, which the card year's guards do not cover.
+
+## 2. Proposed entries
+
+The entries use the form of `proof-design.md` §12.1. `Claim` is `none` throughout: the card year's claims R1 to R11 rest on `card-year`, not on `nc-ingest` or on `nc-rust` called by hand.
+
+```
+## H-1 One JSONL line of deeply nested brackets aborts `nc-ingest` with a stack overflow
+- Class: engine (ingress)
+- Status: open
+- Claim: none of R1 to R11; `NC-INGRESS-SRC-003`, `NC-INGRESS-CLI-004`, `NC-INGRESS-CLI-005`
+- Found by: the break hunt of 2027-01-01, by reading `json.rs`, at 791b015f
+- Reproduce: `cargo build --release -p nanocrick-ingress`, then
+  `printf 'layout: 1\nfields:\n  category_code: { from: c }\n' > map.yaml`,
+  `python3 -c "n=20000; print('{\"c\":7}'); print('{\"c\":8,\"x\":'+'['*n+']'*n+'}'); print('{\"c\":9}')" > deep.jsonl`,
+  `prlimit --core=1:1 target/release/nc-ingest transcode --mapping map.yaml --in deep.jsonl --format jsonl --out out.bin --rejects rej.jsonl`
+  (`h1/repro.sh REPO 20000` does the same; `prlimit` keeps WSL from writing a 400 MB dump to `C:`)
+- What happened: expected exit 0 with three units read, two or three records and at most one reject `invalid_json`, and one JSON stop line. Observed `thread 'main' has overflowed its stack`, `fatal runtime error: stack overflow`, SIGABRT (exit 134), no stop line, and `out.bin.tmp` and `rej.jsonl.tmp` left beside the outputs. The mapping does not read the nested member. Depth 1,000, 5,000 and 9,000 pass (exit 0, three records); the resident memory grows with the square of the depth (5 MB at 1,000, 31 MB at 5,000, 388 MB at 20,000). A nested object `{"a":{"a":…}}` of the same depth does the same. Seven runs of seven at depth 20,000.
+- Root cause: `parse_unit` reads a unit as a `serde_json` `RawValue`, which has no depth limit, and `from_raw` then converts it by calling itself once for each level, parsing the rest of the text again at each level (`from_str::<Vec<Box<RawValue>>>`). The depth of the recursion is the depth of the input, and the work is quadratic in it.
+- Fix: none yet. One sentence: convert without recursion, or count the depth in `from_raw` and reject a unit beyond a stated depth as `invalid_json`, and state that depth in `ingress-design.md`.
+- Guard: none. Not tested: the same line through `JsonlSource` inside a pipeline, where the parse runs on a stage thread with a smaller stack and a restart reads the same line again.
+```
+
+```
+## H-4 `nc-rust savepoint export` overwrites a savepoint image through a link at `OUT.tmp`
+- Class: engine
+- Status: open
+- Claim: none of R1 to R11; `NC-CORE-STATE-045`. B-076 is this shape in `card-year export`, whose guard does not reach the engine's command
+- Found by: the break hunt of 2027-01-01, by reading `savepoint.rs`, at 791b015f
+- Reproduce: `cargo build --release -p nc-cli -p nanocrick-datagen`, then in an empty directory
+  `nc-datagen emit g1 --out g1.bin`,
+  `nc-rust run --in g1.bin --out o.bin --dlq d.bin --savepoint sp --profile account --layout fraud_auth --slots 3000 --operators fraud.spend,fraud.velocity,fraud.geo --partition 3`,
+  `ln -s sp.a export.bin.tmp` (or `ln sp.a export.bin.tmp`),
+  `nc-rust savepoint export sp --out export.bin`, and the `run` command again (`h4/repro.sh REPO [hard]`)
+- What happened: expected the export to refuse, or to write a file of its own; `NC-CORE-STATE-045` says the command never writes `B.a` or `B.b`. Observed exit 0. Before: `sp.a` holds epoch 3 (SHA-256 `fff3523a…`), `sp.b` epoch 4 (`5ccee3ef…`). After: `sp.a` has the bytes of `sp.b`, and `export.bin` is the link to `sp.a` (or, with a hard link, the same file as `sp.a`). The next `run` ends with `NC-E-INVARIANT (exit 70): sp: .a and .b both hold epoch 4`: the savepoint cannot be restored until a file is removed by hand. Had `sp.a` been the newer image and the export been of an older run, the newest commit would be gone without a word. Three runs of three, and one with a hard link. `nc-ingest` writes its outputs in the same way: with `ln -s victim out.bin.tmp`, `nc-ingest transcode … --out out.bin` exits 0, `victim` holds the records and `out.bin` is the link (once, by hand).
+- Root cause: `export_with` compares the resolved path of `--out` with the four names of `NC-CORE-STATE-046`, and then `write_synced` opens `F.tmp` with create and truncate, which follows a symbolic link and writes into a hard-linked file. The name `F.tmp` is never compared with anything, and the file is not created exclusively.
+- Fix: none yet. One sentence: create the temporary file exclusively under a name of its own (`O_EXCL`, refusing one that exists), as `card-year export` does since B-076, and say so in `NC-CORE-STATE-046`.
+- Guard: none
+```
+
+```
+## H-3 `nc-rust run` reads nothing from a pipe or a FIFO and reports success
+- Class: engine
+- Status: open
+- Claim: none of R1 to R11; `NC-CORE-RT-025` (an end of input is reported that was never reached)
+- Found by: the break hunt of 2027-01-01, by reading `pipeline/io.rs`, at 791b015f
+- Reproduce: `nc-datagen emit g1 --out g1.bin`, then
+  `cat g1.bin | nc-rust run --in /dev/stdin --out o.bin --dlq d.bin --savepoint sp --profile account --layout fraud_auth --slots 3000 --operators fraud.spend,fraud.velocity,fraud.geo --partition 3`;
+  the same with `mkfifo ff; cat g1.bin > ff &` and `--in ff` (`h3/repro.sh REPO`)
+- What happened: expected the 10,001 records to be read (54 out, 10 dead letters, 4 epochs, as from the regular file), or a refusal. Observed exit 0, `{"code":"NC-OK","records_in":0,…,"stop":"end_of_input"}`, empty egress and dead letters, no savepoint. A script that feeds the engine through a pipe sees a clean run that did nothing. Three runs of three for each form.
+- Root cause: `FileSource::open` takes the length of the input from `metadata().len()` at open, which is 0 for a pipe, a FIFO or a character device, and refuses only a directory. The source then reports end of input at record 0 without reading.
+- Fix: none yet. One sentence: refuse an input that is not a regular file with `NC-E-USAGE`, or read such an input to its end instead of trusting its length; either way the order of `NC-CORE-RT-043` and `runtime-design.md` §7 should name the case.
+- Guard: none
+```
+
+```
+## H-2 `nc-ingest transcode` that fails while it publishes has already replaced `--out`
+- Class: engine (ingress)
+- Status: open
+- Claim: none of R1 to R11; `NC-INGRESS-CLI-004`
+- Found by: the break hunt of 2027-01-01, by reading `ingress/cli.rs`, at 791b015f
+- Reproduce: `h2/repro.sh REPO`. Its first case: a mapping with `coat_check: true`, `mkdir -p t1/sdir; printf OLD > t1/out.bin`,
+  `nc-ingest transcode --mapping mapc.yaml --in small.jsonl --format jsonl --out t1/out.bin --rejects t1/rej.jsonl --slab t1/sdir`
+- What happened: expected exit 74 with `t1/out.bin` still holding `OLD` and no `.tmp` file. Observed exit 74 (`t1/sdir: Is a directory`), `t1/out.bin` replaced by the 384 bytes of the new records, and `t1/sdir.tmp` and `t1/rej.jsonl.tmp` left. The other cases give two flags one path: `--out X --rejects X` and `--out X --slab X` exit 74 (`No such file or directory`) with `X` published as the record file; `--slab S --rejects S` exits 74 with `o.bin` published and `S` holding the rejects. Three runs of three, each case.
+- Root cause: `Outputs::publish` takes the list of temporary files out of `self` and renames them one after another. When a rename fails, the earlier ones are already in place and `discard()` finds an empty list, so nothing is removed. Nothing compares the output paths with each other, so two outputs share one `.tmp` and the second rename finds it gone.
+- Fix: none yet. One sentence: check before writing that the output paths are distinct and that none names a directory, and on a failed rename remove the temporary files that remain; a publish of several files cannot be atomic, and `NC-INGRESS-CLI-004` should say which file is renamed last.
+- Guard: none
+```
+
+```
+## H-6 `nc-rust` aborts without a stop line when the memory for the table or for an image file is refused
+- Class: engine
+- Status: open
+- Claim: none of R1 to R11; `NC-CORE-RT-041`, `NC-CORE-STATE-074`. B-020 and B-082 are this cause in `card-year`, which since then asks for its memory in a way that can be refused; the engine's own command does not
+- Found by: the break hunt of 2027-01-01, at 791b015f
+- Reproduce: `h6/repro.sh REPO`. Its cases, each under `prlimit --as=8000000000` so that nothing can be filled or written:
+  `nc-rust run … --slots 4294967296`; and, after a run that left `sp.a` (epoch 3) and `sp.b` (epoch 4),
+  `rm sp.a; truncate -s 1T sp.a`, then `nc-rust savepoint export sp --out x.bin` and the `run` command again
+- What happened: expected a named refusal with the JSON stop line (`NC-CORE-RT-041`: on every process exit), `NC-E-IO` for an image that cannot be read (`NC-CORE-STATE-074`), and a run that resumes from the valid `sp.b`. Observed `memory allocation of 274877906944 bytes failed` for the table and `memory allocation of 1099511627776 bytes failed` for the image, SIGABRT (exit 134), no stop line, in `run` and in `savepoint export`. No file was created or changed. `savepoint verify sp.a` on the same file refuses as asked: `NC-E-IO (exit 74): sp.a: out of memory`. With the file removed the run resumes from `sp.b`. Three runs of three. Not run without the limit: the machine has 26 GB, and a kernel that granted the memory would let the run start to write a 256 GiB image.
+- Root cause: `read_through` reads an image with `vec![0u8; len]`, `len` being the length of the file, before any look at its header, and `StateTable::new` collects the table into one allocation that cannot be refused either; Rust aborts the process when such an allocation fails. `verify` and `inspect` read with `std::fs::read`, which asks in a way that can be refused.
+- Fix: none yet. One sentence: read the header page first and refuse a file whose length differs from the one its header gives, then ask for the image and for the table with `try_reserve_exact` and report a refusal as `NC-E-IO`.
+- Guard: none
+```
+
+```
+## H-7 After a power cut the ingress sidecars can be gone while the savepoint that names their bytes survives
+- Class: engine (ingress)
+- Status: open
+- Claim: none of R1 to R11; the sentence of `ingress-design.md` §5 that a savepoint names only durable slab bytes. B-010 is this shape for the sinks' directory entries
+- Found by: the break hunt of 2027-01-01, by reading `engine.rs`, shown on a model of lost directory entries at 791b015f: not a real power cut
+- Reproduce: copy `h7/hunt_slabdir.rs` to `crates/nanocrick-ingress/tests/`, then
+  `cargo test -p nanocrick-ingress --test hunt_slabdir -- --nocapture --test-threads 1`.
+  The test runs the fraud chain over a `JsonlSource` with coat check, interner and rejects file to epoch 3 through a `Storage` that notes every name created and every directory synced; the cut removes each file whose directory was not synced after its creation; then the run is started again
+- What happened: expected nothing lost and a restart that goes on from epoch 3. With the sidecars in another directory than the savepoint: `lost ["interner.bin", "rejects.jsonl", "slab.bin"]`, restart `NC-E-INPUT-MISMATCH` (the slab holds 0 bytes, the position needs more). The savepoint is valid and cannot be resumed; the blobs its alerts point at are gone. The control, with the sidecars beside the savepoint, loses nothing and restarts (`Ok(6)`): there the directory sync of the savepoint's own creation commit covers the names by accident of place. The sinks were created and their directory synced beforehand, so that B-010 plays no part.
+- Root cause: `restore_sidecar` creates each missing sidecar (`OpenMode::CreateTruncate`) and the adapter `fdatasync`s the files before every CHECKPOINT (`NC-INGRESS-BAR-006`), but nothing ever calls `Storage::sync_dir` on their directory, and no requirement asks for it.
+- Fix: none yet. One sentence: in `restore_sidecar`, after creating a sidecar, sync its parent directory through the `Storage`, and add the requirement beside `NC-INGRESS-RST-007`.
+- Guard: none. `nanocrick-dst` runs no coat-check source under a storage that loses writes (its one slab test flips a bit).
+```
+
+```
+## H-8 One flipped bit in a Parquet footer makes `nc-ingest` panic instead of reporting a damaged file
+- Class: engine (ingress)
+- Status: open
+- Claim: none of R1 to R11; `ingress-design.md` §8 (any read failure is `NC-E-IO`, exit 74), `NC-INGRESS-CLI-005`
+- Found by: the break hunt of 2027-01-01, by reading `parquet.rs`, at 791b015f
+- Reproduce: write the file with `h8/hunt_pq.rs` (`HUNT_PQ_OUT=DIR cargo test -p nanocrick-ingress --test hunt_pq`: 100 rows, four required columns, one of them `INTEGER(32,false)`), then `h8/repro.sh REPO DIR/rows100.parquet`. The script flips bit 1 of footer byte 231, the row count of the row group (zigzag 100, `C8 01`, becomes 101, `CA 01`), and runs
+  `nc-ingest transcode --mapping m.yaml --in flip.parquet --format parquet --out flip.bin --rejects flip.rej`
+- What happened: expected a named error for a file that cannot be decoded (`NC-E-IO`, or `NC-E-INGEST-SCHEMA`), as a damaged footer or a short column chunk gives. Observed `thread 'main' panicked at crates/nanocrick-ingress/src/parquet.rs:298:42: index out of bounds: the len is 100 but the index is 100`, then `NC-E-INVARIANT (exit 70): panic` and a stop line with `"units_in":0,"records_out":0` although 100 rows had been read. The mapping reads only the int64 column `k`; the panic is in the unsigned column `u`, which no field names. No `.tmp` file is left. Three runs of three; the same with the count changed to 120 and to 8,191; changing the other five places of the value 100 in the footer changes nothing. Not tested: the same file under `ParquetSource` in a pipeline, where the panic is on a stage thread.
+- Root cause: `load` takes the number of rows from the row group's metadata and the values from the column chunks, and never compares them (`rows_left = rows` whatever `read_records` returned). `leaf` then indexes `v[i]` for unsigned, boolean, float and double columns; for signed, string and byte columns it uses `.get(i)`, so that a missing value becomes a null and not a panic.
+- Fix: none yet. One sentence: in `load`, refuse a row group whose columns do not hold `num_rows` records with `NC-E-IO` naming the row group.
+- Guard: none
+```
+
+```
+## H-5 `nc-rust run` accepts one path for two of its files and destroys one of them
+- Class: engine
+- Status: open
+- Claim: none of R1 to R11. B-021 is this cause in `card-year`, guarded there; the engine's command has no such check and no requirement asks for one
+- Found by: the break hunt of 2027-01-01, at 791b015f
+- Reproduce: `h5/repro.sh REPO`. Its case A: `nc-rust run --in g1.bin --out x.bin --dlq x.bin --savepoint spA …` twice
+- What happened: A, `--out` and `--dlq` one file: exit 0, `NC-OK`, 54 out and 10 dead letters, and `x.bin` holds 8,192 bytes of both mixed; the same command again (a resume at the last epoch) exits 0 and leaves 1,280 bytes, the dead letters' length. B, `--out` is the input: the input is emptied, exit 74 `failed to fill whole buffer`. C, `--out` is `sp.a` of the run's own savepoint: exit 0, `records_out` 54, and the file is a savepoint image; the egress is gone. D, `--dlq` is `sp.b`: exit 0, the dead letters are gone. Three runs of three. `nc-ingest` has no such check either (each run once, by hand): `transcode --out` naming its own `--in`, and `--rejects` naming the mapping, replace that file with exit 0; `emit --out` naming the egress file or the slab replaces it with exit 0, and the slab's blobs are gone.
+- Root cause: `run_timed` opens `--in`, `--out`, `--dlq` and the savepoint's files without comparing what they name. The sinks are opened for appending and truncated at restore; the savepoint's first commit replaces its file by rename.
+- Fix: none yet. One sentence: compare the files by device and file number at start, as `card-year` does for B-021, and refuse with `NC-E-USAGE`.
+- Guard: none
+```
+
+## 3. Suspicions not confirmed, and what held
+
+Not confirmed, still open:
+
+- **H-1 inside a pipeline.** The same line read by `JsonlSource` as the source of a `Pipeline` overflows the stack of the thread that pulls, and a restart reads the line again. Test written (`h1/hunt_deep.rs`, depths 100 to 20,000, partitions `3` and `1,1,1`), queued behind an exclusive run: see `STATE.md` for its result.
+- **H-8, second part.** With only signed, string or byte columns a row count that is too large should give invented rows of nulls and exit 0, and one that is too small drops rows with exit 0, by reading `leaf`. Probe written (`h8/k.sh` over `k100.parquet`), the file's writer queued: see `STATE.md`.
+- **A header with `epoch_id` 0 and a valid CRC** skips the barrier check of `check_ingress` (`if h.epoch_id > 0`). No commit writes such an image; only a forged file reaches it.
+- **Named kill points are tried in one partition only.** `conformance/runner/src/crash.rs` runs the seven named fault points with `--partition 3` and recovers with `3`; only the random loop changes partition, and a loop in which no kill lands after the first commit still passes. `NC-DST-CONF-023` and `-040` ask for no more, so this is a gap and not a break. `fz.py` with `FZ_FAULT_BIN` covers it (below).
+
+Tried, and the engine held (each run by the hunter; scripts beside this page, logs under the scratch directory `w/`):
+
+- `fz/fz.py`, differential runs of `nc-rust` over hostile streams (malformed and regressing barriers, epochs up to 2^64−1, END_OF_STREAM in the middle, every dead-letter reason, truncated tails; fraud and tally chains; native and C operators; `--verify-ownership`): a reference run, four variants, three chains of `--stop-at-epoch` restarts per case. Seeds 52000000..: 450 cases, 5,485 runs, no failure (at 23:28, still running). With kills at the seven named fault points of the `fault-inject` build, garbage appended to the sinks, and restarts under another partition, seeds 53000000..: 325 cases, 3,945 runs, no failure (at 23:28, still running). No difference in egress, dead letters, export or summed counters.
+- `hdr/hdr.py`: 2,436 commands over savepoint headers with a valid CRC and one hostile field: no panic, signal or timeout. `w/u/len.py`: 46 images of odd length or slot count: no panic.
+- `full/full.sh`: a full disk (tmpfs of 180 to 660 kB in a private mount namespace), 17 sizes, partitions `3` and `1,1,1`: `NC-E-IO` exit 74 every time it does not fit, and the next run on a grown file system gives the reference files.
+- `nc-rust` under `ulimit -n` 6, 7, 8 and `card-year run|check|compare|export --fixture short` under `ulimit -n` 3 to 20: named errors below the need, right digest above, and a rerun after every failure gives the reference digest.
+- `nc-ingest`: 30 RFC 3339 strings and 36 number spellings (every result as `NC-INGRESS-MAP-003` to `-009` say); hostile mapping files (depth 20,000, alias bomb, duplicate keys, tags: all `NC-E-MAPPING`); a FIFO, a process substitution and `/dev/null` as `--in` (read correctly); a top-level key `nanocrick` beside a value 128, 200 and 5,000 deep (still `reserved_key`: `tried-reserved-key/repro.sh`).
+- `nanocrick-dst` property suite, 3,000 cases a seed, seeds 20270101, 990001, 0xC0FFEE11, 31337, 8675309: five passes; 12,054 crashes, 6,243 torn writes, 2,347 bit flips of which 2,347 detected, 0 mismatches.
+- `card-year run --kill-seed` 9100017 and 9100018 on `payments`: exit 0, one digest `9d2750f6…` (26 lives for the first); the other ten runs of the plan wait behind an exclusive run.
+- By reading, no hole found: the commit and restore of the A/B images, `DA`/`DB`, the ring's wake-ups and its one `closed` flag, fault selection, tombstone order across partitions, the order of host validation, the ingress adapter's replay on `seek` and its `restore_sidecar`.
+
+## 4. What was read, what was not, and the seeds used
+
+Read in full: `crates/nanocrick-core/src/{savepoint,state,restore,validate,cadence,forms}.rs`, `pipeline/{exec,io,mod}.rs`, `pipeline/ring.rs` up to its tests; `crates/nanocrick-cli/src/{cli,lib,ffi}.rs`; `crates/nanocrick-ingress/src/{engine,eval,ticket,storage,cli,jsonl,egress,json,mapping}.rs` and the value conversion and row-group loading of `parquet.rs`; `crates/nanocrick-dst/src/seeds.rs` and the judge of `case.rs`; `conformance/runner/src/crash.rs`; `state-specs.md`, `runtime-specs.md`, the ingress specs cited above; `gym/card-year/src/ops/{chain,edge,network,issuer}.rs`; `BREAKS.md` B-001 to B-107, title, class, status and root cause of each, and B-020, B-079 and B-082 in full; `proof-design.md` §12.1 and §13.
+
+Not read: `gym/card-year/src/{proof,run,settle,world}/**` and the oracle (two subagents read the judges `check` and `compare`: their results are in §5 or, if they had not returned, in `STATE.md`); the rules leaf; `proof-design.md` outside §12.1 and §13; the schema part of `parquet.rs`; `nanocrick-dst` `storage.rs`, `world.rs`, `scenario.rs`; `conformance/` outside `crash.rs`; the `nanocrick` facade; `nanocrick-datagen`; `zoo/`; `gym/fraud-velocity/`; the branch `cc/v5`.
+
+Seeds: `fz.py` 52000000.. (plain), 53000000.. (kills), 54000000.. (`FZ_BIG`); `nanocrick-dst` `NC_SIM_SEED` 20270101, 990001, 0xC0FFEE11, 31337, 8675309 with `NC_SIM_CASES=3000`; `card-year run --kill-seed` 9100017 to 9100020 on the worlds `payments`, `fees`, `expiry`; `hunt_ingest_chain` `HUNT_SEED=71000000`.
+
+How the runs were made: every test binary and every `card-year` command went through `~/projects/slot.sh`; the Python drivers through `~/projects/light.sh`; single `nc-rust`, `nc-ingest` and `nc-datagen` commands of under two seconds were run directly under `nice -n 19 timeout`, which is the hunter's own reading of the rule (they are neither tests nor the card year). `clock.log` said `back 0` at every look. Five crash dumps of the hunter's own `nc-ingest` probes (2.8 GB, written by WSL to `C:\Users\Julian\AppData\Local\Temp\wsl-crashes`) were deleted by the hunter; every later crash probe ran under `prlimit --core=1:1`.

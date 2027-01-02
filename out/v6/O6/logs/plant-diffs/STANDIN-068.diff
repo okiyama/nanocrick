@@ -1,0 +1,3 @@
+diff -r a/settle.rs b/settle.rs
+216a217
+>     if t.u8(auth, 0) == 1 { return; }

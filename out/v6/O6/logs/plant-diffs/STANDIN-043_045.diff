@@ -1,0 +1,5 @@
+diff -r a/legs.rs b/legs.rs
+108c108
+<             let within = !plan.request_limits || count_request(&mut slot, request);
+---
+>             let within = !plan.request_limits || (answer_ms > 2_000 && routed) || count_request(&mut slot, request);

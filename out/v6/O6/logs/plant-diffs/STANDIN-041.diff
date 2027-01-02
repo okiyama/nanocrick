@@ -1,0 +1,3 @@
+diff -r a/legs.rs b/legs.rs
+251a252
+>                 slot.0[STANDIN_COUNT] = (count as u8).saturating_add(1);

@@ -1,0 +1,6 @@
+
+running 1 test
+test proof::kills::tests::the_floors_of_every_scale_are_half_of_what_the_suite_evaluates_there ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 970 filtered out; finished in 0.00s
+

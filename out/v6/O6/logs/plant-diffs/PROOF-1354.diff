@@ -1,0 +1,5 @@
+diff -r a/plan.rs b/plan.rs
+117c117
+<             for (name, value, largest) in ranges {
+---
+>             for (name, value, largest) in ranges.into_iter().rev() {

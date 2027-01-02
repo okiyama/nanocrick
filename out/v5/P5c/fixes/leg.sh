@@ -11,7 +11,6 @@ touched)
   run lib-proof cargo test -p nc-gym-card --lib proof::
   for t in alloc proof-matrix proof-kill proof-evidence; do run $t cargo test -p nc-gym-card --test $t; done ;;
 leg)
-  cargo clean >> $L/clean.log 2>&1
   run leg cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast
   run settle cargo test --release -p nc-gym-card --test settle ;;
 esac >> $L/turn.txt 2>&1

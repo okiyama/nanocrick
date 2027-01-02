@@ -1,0 +1,5 @@
+diff -r a/settle.rs b/settle.rs
+291c291
+<             t.add_i64(ledger, ledger::CONFIRMED_HOLDS, i64::from(request_amount));
+---
+>             if !of_the_network { t.add_i64(ledger, ledger::CONFIRMED_HOLDS, i64::from(request_amount)); }

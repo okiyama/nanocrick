@@ -1,0 +1,5 @@
+diff -r a/plan.rs b/plan.rs
+68c68
+<         if !(1..=6).contains(&params.rules_version) {
+---
+>         if !(1..=7).contains(&params.rules_version) {

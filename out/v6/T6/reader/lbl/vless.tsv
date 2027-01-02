@@ -1,0 +1,47 @@
+ENGINE-OPS-023	E6	stays		`DROP` for a request the network declined (code 7) and for a repeat; rules §5.2 now also has the approval by the network, which is emitted
+ENGINE-OPS-059	E6	stays	W6	a `LIMIT_SET` that passes the checks of rules §3.4 for `R` = 6 sets the limit as at 5
+ENGINE-TICK-005	E6	stays		rules §6.3 at 6: an approval with `response` 6 is confirmed only when advised; every other due approval as before, also one no record of the process addressed
+ENGINE-RUN-147	E6	stays	G6	an image of a run at 5 is foreign under the manifest of 6 of the same `ingress.bin`, and the other way round
+WORLD-017	G6	stays		the concerns 14 to 16 of world §3.1, by number, key and draw order
+WORLD-052	G6	stays	O6	the model the generator runs is built with the four stand-in parameters of the set (with WORLD-349, WORLD-387)
+WORLD-075	G6	stays		zero in what rules §3.2 lists as zero for kind 7 and after `answer_ms`
+WORLD-101	G6	stays		`records_advice` in the manifest
+WORLD-111	G6	stays		W1 when the number of `ADVICE` records differs from the manifest
+WORLD-123	G6	stays		W11 for an `ADVICE` with a wrong slot, account or issuer
+WORLD-137	G6	stays		the kinds 54 to 64 in the table order of world §8.3
+WORLD-140	G6	stays		what the column "Touches" names for the kinds 54 to 64
+WORLD-149	G6	stays		`mutate` counts an `ADVICE` under its kind
+WORLD-217	G6	stays		a manifest of 5 that names kind 54 is refused, one of 6 is read
+WORLD-227	G6	stays		step 2 of world §8.1 for a base of version 6
+WORLD-232	G6	stays	O6	with every kind of version 6 applied once, the model dead-letters with each reason 1 to 11
+WORLD-329	J6a	stays	G6	`card-year mutate` over a base of version 6 whose target has lost its stream
+PROOF-007	J6a	stays	G6	`check-stream` prints the ids of the new properties (W21 on) for a stream of version 6 that breaks them
+PROOF-216	J6a	stays	O6, W6	`compare` gives the model the four stand-in parameters of the manifest (`src/proof/predict.rs`, `oracle_params`). No line of version 6 says this but this one, and without it J6a cannot hand on "0 differences over `standin`"
+PROOF-569	J6a	stays	G6	each of the ten stand-in settings as a flag (with PROOF-1318 to 1320)
+PROOF-207	O6	stays		a stand-in parameter the rules do not accept is refused by name (with PROOF-1354)
+PROOF-183	C6	stays	J6a	V18 between `--previous` and the checked image, both of version 6
+PROOF-184	C6	stays	J6a	V17 in the form of version 6 (code 6 counts beside 1) against the egress file
+PROOF-185	C6	stays	J6a	V18 against the latest kept image of a run of version 6
+PROOF-186	C6	stays	J6a	`recon_breaks` and `ticks_ignored` at 6; the clause on flags ends at 5 and PROOF-1376 takes its place
+PROOF-187	C6	stays	J6a	what a report of a violation names, for an image of version 6
+PROOF-188	C6	stays	J6a	VS3 to VS6 named as skipped when they cannot be evaluated (with PROOF-1346)
+PROOF-189	C6	stays	J6a	`check` exits 1 for a violated invariant of version 6
+PROOF-190	C6	stays	J6a	`run --check-invariants` at 6 evaluates on the image read back
+PROOF-191	C6	stays	J6a	the same on a restored image
+PROOF-192	C6	stays	J6a	a run of version 6 goes on after a violation
+PROOF-193	C6	stays	J6a	and exits 1, naming the first violating epoch
+PROOF-545	C6	stays	J6a	`INV-029` evaluated on an image of version 6
+PROOF-559	C6	stays	J6a	the report of V17 at an approval, with an approval of `response` 6
+PROOF-702	C6	stays	J6a	the line `skipped` names VS3, which is evaluated at fewer epochs than are checked
+PROOF-1013	C6	stays	J6a	V17 against a short egress file of a run of version 6
+PROOF-427	C6	open now	J6a	the output of a run of version 6 has the lines that proof §4 gives "from rules version 6 on" (`advices`, two more names on `responses`: PROOF-1321, PROOF-1323). From J6a to C6 a run of `standin` prints without them
+RULES-INV-001	J6b	stays	E6, C6	V1 on the tables of version 6: an unadvised approval has no hold
+RULES-INV-005	J6b	stays	E6, C6	evaluated on images of version 6
+RULES-INV-006	J6b	stays	E6, C6	evaluated on images of version 6
+RULES-INV-007	J6b	stays	E6, C6	evaluated on images of version 6
+RULES-INV-012	J6b	stays	E6, C6	evaluated on images of version 6
+RULES-INV-015	J6b	stays	E6, C6	evaluated at clean barriers of version 6
+RULES-INV-029	J6b	stays	E6, C6	evaluated on images of version 6
+PROOF-196	S6	stays	J6b	a kill run with `--check-invariants` over `standin-noon` counts VS1 to VS6 among what its lives evaluated
+PROOF-274	S6	stays		nothing, unless a sweep gets a stream of version 6: proof §6 names none (searched for `standin` there)
+PROOF-962	S6	stays	J6b	a case of the row `standin` of proof §11.4 without the TICKs that row requires fails the allocation test (with PROOF-1374)

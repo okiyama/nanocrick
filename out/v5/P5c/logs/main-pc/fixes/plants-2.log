@@ -1,0 +1,4 @@
+no plant | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: ok. 1 passed; 0 failed; 0 i | 
+D35-ONE-PARTITION | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: FAILED. 0 passed; 1 failed; | thread 'each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row' (3346704) panicked at gym/card-year/tests/alloc.rs:1016:5: assertion `left == right` failed   left: [Shape { partition: [4], verify: true }]  right: [Shape { partition: [4], verify: true }, Shape { partition: [1, 1, 1, 1], verify: true }] note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace   failures: 
+ISSUER-NOT-JUDGED | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: ok. 1 passed; 0 failed; 0 i | 
+RECORDS-NOT-JUDGED | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: ok. 1 passed; 0 failed; 0 i | 

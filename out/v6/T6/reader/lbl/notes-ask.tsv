@@ -1,0 +1,25 @@
+RULES-LIFE-003	default of `HOLD_DAYS` in a manifest that is made
+RULES-LIFE-004	refusal of a manifest without `hold_days`
+RULES-LIMIT-004	kind 6 is a `LIMIT_SET`
+RULES-LIMIT-005	payload of a `LIMIT_SET`
+RULES-LIMIT-010	acceptance of a `LIMIT_SET`
+RULES-LIMIT-038	`APPROVAL.response` 5 at the window close
+RULES-WIRE-007	refusal when `slot_count` is above `2^32 − 1`
+RULES-WIRE-013	the version a manifest, a report or the output records
+RULES-WIRE-124	refusal of an unknown rules version (edge)
+RULES-WIRE-141	refusal of `LATE_FEE_FIRST` above 65,535
+RULES-WIRE-142	refusal of `LATE_FEE_REPEAT` above 65,535
+RULES-WIRE-143	default late fees in a manifest that is made
+RULES-WIRE-017	two streams that differ in one timestamp
+RULES-WIRE-114	bytes changed only at a TICK
+RULES-WIRE-134	acceptance of a `PAYMENT`
+RULES-WIRE-149	bits of `payments_owed`
+RULES-WIRE-148	the `u48` at LEDGER byte 32
+RULES-AUTH-052	nothing to egress for a `PAYMENT`
+RULES-SETTLE-065	a `PAYMENT` changes no balance before the TICK
+RULES-STMT-063	a statement shown as text: fees of the period
+RULES-STMT-064	a statement shown as text: fees of the year
+RULES-STMT-103	a statement shown as text: the late fee that may come
+RULES-INV-019	V21 at a barrier that is not clean
+RULES-INV-020	a table judged without its stream
+RULES-INV-021	V22 from the ingress

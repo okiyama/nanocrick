@@ -1,0 +1,5 @@
+diff -r a/settle.rs b/settle.rs
+283c283
+<     if t.u8(slot, approval::STATE) == PENDING
+---
+>     if (t.u8(slot, approval::STATE) == PENDING || (advised && t.u8(slot, approval::STATE) == DECLINED))

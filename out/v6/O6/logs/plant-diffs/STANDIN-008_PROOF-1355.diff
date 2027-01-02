@@ -1,0 +1,5 @@
+diff -r a/plan.rs b/plan.rs
+110c110
+<         let standin = if params.rules_version >= 6 {
+---
+>         let standin = if params.rules_version >= 5 {

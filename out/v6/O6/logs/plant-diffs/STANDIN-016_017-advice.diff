@@ -1,0 +1,5 @@
+diff -r a/record.rs b/record.rs
+284c284
+<     let answer_time = plan.standin.is_some() && matches!(category, 2 | 3);
+---
+>     let answer_time = plan.standin.is_some() && matches!(category, 2 | 3 | 7);
