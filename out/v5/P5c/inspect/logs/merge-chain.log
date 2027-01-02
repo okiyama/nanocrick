@@ -1,0 +1,7 @@
+## M-LIMIT-CHAIN-OF-THE-MANIFEST ['change', 'the_assembled_chain_has_three_operators_for_version_4_and_four_for_version_5'] | clean: ok
+   mutated: FAILED panicked at gym/card-year/tests/change.rs:240:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.06s
+## M-LIMIT-CHAIN-OF-THE-MANIFEST ['proof-change', 'a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four'] | clean: ok
+   mutated: FAILED panicked at gym/card-year/tests/proof-change.rs:328:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.32s
+NC-E-PARTITION: partition [1, 1, 1] does not split a chain of 4 operators

@@ -1,0 +1,15 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)
+
+running 8 tests
+test proof::matrix::tests::a_cell_that_ends_with_an_error_fails_with_the_text_of_the_error ... ok
+test proof::matrix::tests::a_cell_fails_for_another_output_another_barrier_or_any_other_topology_than_its_own ... ok
+test proof::matrix::tests::every_cell_runs_once_under_its_own_topology_and_is_judged_by_its_own_outputs ... ok
+test proof::matrix::tests::the_names_of_the_cells_of_a_stream_are_distinct ... ok
+test proof::matrix::tests::a_cell_that_panics_is_a_failed_case_with_the_message_and_the_other_cells_are_judged ... ok
+test proof::matrix::tests::a_cell_over_expiry_whose_export_has_another_second_at_one_expiry_is_a_failed_case ... ok
+test proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case ... ok
+test proof::matrix::tests::a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 959 filtered out; finished in 7.33s
+

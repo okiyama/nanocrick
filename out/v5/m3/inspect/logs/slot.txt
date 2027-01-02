@@ -57,3 +57,6 @@ models exit 0 passed 0 failed 0 ignored 0 compiled 0
 ex 0
 vec 0
 cmp 0
+timing exit 0 passed 1 failed 0 ignored 0 compiled 0
+2027-01-01T21:44:57 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 5.53
+slot-done

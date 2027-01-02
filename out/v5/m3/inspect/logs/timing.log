@@ -4,3 +4,13 @@
 running 1 test
 test scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_look_at_every_approval has been running for over 60 seconds
 version round | first step us | each that closes a day: steps, median us, maximum us, sum us | other: steps, median us, sum us | sum of the commits us | load
+3 1 | 28108 | 366, 227, 445, 88026 | 8418, 173, 1766485 | 75678336 | 26.63 to 13.15
+4 1 | 28174 | 366, 23181, 29648, 8723325 | 8418, 178, 1835507 | 61885004 | 13.15 to 8.79
+3 2 | 33759 | 366, 232, 540, 91951 | 8418, 171, 1786125 | 60772513 | 8.79 to 6.71
+4 2 | 27807 | 366, 23003, 29563, 8677320 | 8418, 186, 1913021 | 60409302 | 6.71 to 5.64
+3 3 | 27951 | 366, 237, 486, 94286 | 8418, 176, 1794084 | 61724435 | 5.64 to 5.87
+4 3 | 27978 | 366, 23224, 29809, 8736355 | 8418, 177, 1818101 | 58333161 | 5.87 to 5.53
+test scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_look_at_every_approval ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 670.22s
+
