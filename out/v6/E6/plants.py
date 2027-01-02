@@ -36,8 +36,8 @@ P = {
  'ADVICE-AT-VERSION-5': (W+'record.rs', '7 if rules_version == 6 =>', '7 if rules_version >= 5 =>', 'ops stand-in wire', 'OPS-097 SETTLE-089', 'below_version_6_category_code_7|s43_|version_6_knows_seven'),
  'ANSWER-IS-RESERVED': (W+'layout.rs', 'let answers = rules_version == 6', 'let answers = rules_version == 66', 'ops stand-in wire', 'STANDIN-011 STANDIN-013', 'an_authorization_leg_may_carry|s02_|the_reserved_bytes_of_a_leg'),
  'ANSWER-ON-ANY-LEG': (W+'layout.rs', 'rules_version == 6 && matches!(kind, crate::wire::RecordKind::AuthDecide | crate::wire::RecordKind::AuthRecord)', 'rules_version == 6', 'ops stand-in wire', 'STANDIN-017', 'an_authorization_leg_may_carry|s72_|the_reserved_bytes_of_a_leg'),
- 'LATE-SUM-NOT-IN-THE-IMAGE': (N, '    auth.set_standin_sum(sum as u32);\n', '    auth.set_standin_sum(if auth.window_next() > 0 { 0 } else { sum as u32 });\n', 'stand-in', 'OPS-098', 'a_stop_in_the_middle|s41_'),
- 'COUNTERS-OF-THE-PROCESS': (N, 'pub fn new(constants: RunConstants) -> CardNetwork {\n        CardNetwork { constants }', 'pub fn new(constants: RunConstants) -> CardNetwork {\n        FRESH.store(true, std::sync::atomic::Ordering::Relaxed);\n        CardNetwork { constants }', 'stand-in', 'OPS-099', 'a_stop_in_the_middle|a_stop_with_the_books'),
+ 'COUNT-HELD-BACK': (N, '            let next = auth.network_next();\n', '            if let Some((d, c)) = self.held.take() {\n                if d == rec.domain_id {\n                    auth.set_standin_count(c);\n                }\n            }\n            let next = auth.network_next();\n', 'stand-in', 'OPS-098', 'a_stop_|s41_|s64_'),
+ 'COUNTERS-OF-THE-PROCESS': (N, '            let next = auth.network_next();\n', '            if self.fresh.replace(false) {\n                auth.set_standin_sum(0);\n                auth.set_standin_count(0);\n            }\n            let next = auth.network_next();\n', 'stand-in', 'OPS-099', 'a_stop_|s41_|s64_'),
  'RESET-SKIPS-CLOSED-ACCOUNTS': (S, '            auth.set_standin_sum(0);\n', '            if auth.status() == 0 {\n                continue;\n            }\n            auth.set_standin_sum(0);\n', 'settle stand-in', 'TICK-040', 'ends_the_counters_of_every_account|s25_'),
  'RESET-OF-THE-FIRST-ACCOUNTS': (S, 'fn end_standin_day(&self) {\n        for account in 0..self.k.accounts() {', 'fn end_standin_day(&self) {\n        for account in 0..self.k.accounts().min(2) {', 'settle stand-in', 'TICK-040', 'ends_the_counters_of_every_account|s68_'),
  'RESET-AT-EVERY-STEP': (S, 'if !closed.is_empty() && self.k.standin()', 'if self.k.standin()', 'settle stand-in', 'TICK-041', 'ends_the_counters_of_every_account|s11_'),
@@ -52,7 +52,7 @@ P = {
  'ADVICE-NOTED-AT-5': (A, 'advised: constants.standin().is_some()', 'advised: true', 'settle', 'SETTLE-089', 'an_advice_is_noted'),
  'OPENS-WITHOUT-ADVICE': (S, '=> approval.legs() & legs::ADVICE != 0,', '=> true,', 'settle stand-in', 'SETTLE-091', 'opens_with_its_record_and_its_advice|s03_|is_visited_in_the_window'),
  'WAITING-IS-DUE': (S, 'fn is_due(approval: &ApprovalSlot<SlotRef<\'_>>, rules_version: u32) -> bool {\n', 'fn is_due(approval: &ApprovalSlot<SlotRef<\'_>>, rules_version: u32) -> bool {\n    if approval.response() == response::STANDIN_APPROVED && approval.state() == state::PENDING && approval.legs() & 1 != 0 {\n        return true;\n    }\n', 'settle stand-in', 'SETTLE-091', 'is_visited_in_the_window|s27_|s40_'),
- 'NO-FIRST-SCAN': (A, 'scan_next: true }', 'scan_next: false }', 'stand-in settle', 'SETTLE-092', 'a_stop_|a_run_resumed'),
+ 'RESUMED-AS-ADVISED': (S, '            let settled = step.settle(last, self.visits.take());\n', '            if !core::mem::replace(&mut self.begun, true) && last != 0 {\n                for (a, n) in (0..step.k.accounts()).flat_map(|a| (0..step.k.params().approvals).map(move |n| (a, n))) {\n                    let mut p = step.approval(a, n);\n                    if p.response() == 6 && p.state() == state::PENDING {\n                        p.set_legs(p.legs() | legs::ADVICE);\n                    }\n                }\n            }\n            let settled = step.settle(last, self.visits.take());\n', 'stand-in', 'SETTLE-092', 'a_stop_|s41_|s64_'),
  'TIMER-RANGE': (W+'consts.rs', '0..=4_294_967_294;', '0..=4_294_967_295;', 'wire stand-in', 'RUN-229 STANDIN-001', 'version_6_accepts_each|s44_'),
  'COUNT-RANGE': (W+'consts.rs', 'STANDIN_DAY_COUNT_RANGE: core::ops::RangeInclusive<u32> = 0..=255;', 'STANDIN_DAY_COUNT_RANGE: core::ops::RangeInclusive<u32> = 0..=256;', 'wire stand-in', 'RUN-229 STANDIN-004', 'version_6_accepts_each|s44_'),
  'SUM-BEFORE-MAX': (W+'plan.rs', '("STANDIN_MAX_AMOUNT", standin[1], STANDIN_AMOUNT_RANGE),\n            ("STANDIN_DAY_SUM", standin[2], STANDIN_AMOUNT_RANGE),', '("STANDIN_DAY_SUM", standin[2], STANDIN_AMOUNT_RANGE),\n            ("STANDIN_MAX_AMOUNT", standin[1], STANDIN_AMOUNT_RANGE),', 'wire', 'RUN-229', 'are_refused_in_their_order'),
@@ -63,9 +63,13 @@ P = {
  'LEDGER-OF-VERSION-1': (W+'layout.rs', '        3..=6 => 2,', '        3..=5 => 2,', 'wire', 'STANDIN-026 (layout)', 'the_slots_other_than_auth'),
  'AUTH-OF-VERSION-1': (W+'layout.rs', '        6 => 2,\n        _ => 0,', '        _ => 0,', 'wire', 'STANDIN-026 (layout)', 'an_auth_slot_of_version_6'),
 }
-# The plant of OPS-099 needs a static beside its first edit: a new process begins with the counters at 0.
-MORE = {'COUNTERS-OF-THE-PROCESS': [(N, '            let next = auth.network_next();\n', '            if FRESH.swap(false, std::sync::atomic::Ordering::Relaxed) {\n                auth.set_standin_sum(0);\n                auth.set_standin_count(0);\n            }\n            let next = auth.network_next();\n'),
-  (N, 'impl CardNetwork {\n', 'static FRESH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);\n\nimpl CardNetwork {\n')]}
+# State that a process holds and an image does not.
+def field(name, ty, init): return [(N, '    constants: RunConstants,\n}', f'    constants: RunConstants,\n    {name}: {ty},\n}}'), (N, 'CardNetwork { constants }', f'CardNetwork {{ constants, {name}: {init} }}')]
+MORE = {
+ 'COUNT-HELD-BACK': field('held', 'core::cell::Cell<Option<(u32, u8)>>', 'core::cell::Cell::new(None)') + [(N, '            if n >= next {\n', '            if approved {\n                self.held.set(Some((rec.domain_id, auth.standin_count())));\n                auth.set_standin_count(auth.standin_count() - 1);\n            }\n            if n >= next {\n')],
+ 'COUNTERS-OF-THE-PROCESS': field('fresh', 'core::cell::Cell<bool>', 'core::cell::Cell::new(true)'),
+ 'RESUMED-AS-ADVISED': [(S, '    visited: u64,\n}\n\nimpl Settlement {', '    visited: u64,\n    begun: bool,\n}\n\nimpl Settlement {'), (S, 'visits: Visits::everything(), visited: 0 }', 'visits: Visits::everything(), visited: 0, begun: false }'), (S, 'constants, visits, visited: 0 }', 'constants, visits, visited: 0, begun: false }')],
+}
 del P['FEES-STOP-AT-5']
 
 def edit(repo, f, a, b):

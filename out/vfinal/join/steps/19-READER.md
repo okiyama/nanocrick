@@ -83,7 +83,7 @@ Who is hurt: nobody, 0 cents. No check reads these lines. *Read.* The first two 
 ### 7. Two small things on the author's page
 
 - **Choice 3.** The page says a late answer "names no merchant, so no bank". The record has a merchant at byte 72 (`STANDIN-111`), and the rules ignore it. The result is right: the bank's bytes must be zero there (`STANDIN-104`), and nothing asks for a bank.
-- **Choice 5** is priced at 0, since such a request can never be approved. But the other reading would spend points, and a later true purchase would miss them. With three points, a keyed purchase through the wrong bank and the same from the right one: taken, the second is approved; the other way it is refused, **10,000** not spent by the cardholder (by hand, H14; played @@H14@@).
+- **Choice 5** is priced at 0, since such a request can never be approved. But the other reading would spend points, and a later true purchase would miss them. With three points, a keyed purchase through the wrong bank and the same from the right one: taken, the second is approved; the other way it is refused, **10,000** not spent by the cardholder (by hand, H14; played on both models: the taken reading).
 
 ### 8. Older sentences that 19 makes stale
 
@@ -142,11 +142,11 @@ The models give the two columns "taken". The last row is new: under the other re
 
 **Choice 2 by hand (H7, and BQ8).** 20,000 are approved by the network, the issuer is told by an advice, and the charge comes before the record. Unassigned +20,000, bank 3 nothing, issuer −20,000. Then the record comes, and a refund of 20,000. Now bank 3 stands at −20,000 and the unassigned bank at +20,000 for good. The cardholder is right in both readings. Played: the same.
 
-**The case that no drawn stream had.** I wrote a generator for it (`stays.py`): wrong banks beside refunds that are taken back while a dispute of the same purchase is won. H6 is the smallest by hand: 60,000 bought, 45,000 claimed, 60,000 refunded through bank 1, the claim won, the refund taken back. 45,000 stay, the cardholder owes 15,000, bank 3 has its 60,000 again, bank 1 nothing, and the issuer stands at −60,000. Both models say so. Drawn: 2,000 runs from seed 900000, 2,914 take-backs with an amount that stays, 1,430 take-backs of marked refunds, 0 wrong. @@COUNT@@
+**The case that no drawn stream had.** I wrote a generator for it (`stays.py`): wrong banks beside refunds that are taken back while a dispute of the same purchase is won. H6 is the smallest by hand: 60,000 bought, 45,000 claimed, 60,000 refunded through bank 1, the claim won, the refund taken back. 45,000 stay, the cardholder owes 15,000, bank 3 has its 60,000 again, bank 1 nothing, and the issuer stands at −60,000. Both models say so. Drawn: 2,000 runs from seed 900000, 2,914 take-backs with an amount that stays, 1,430 take-backs of marked refunds, 0 wrong. Among the first 600 of these runs, 186 hold a take-back of a marked refund where something stays, 3,910,000 cents in all. The first at version 19 is **seed 900003**: 60,000 taken back, 30,000 stay. So the case that the page says no drawn stream has is now drawn.
 
 ## Question 4: cases by hand, and misreadings
 
-Sixteen cases, worked from `acquirers-specs.md` before a model ran (`hand19.py`). @@HAND@@
+Sixteen cases, worked from `acquirers-specs.md` before a model ran (`hand19.py`). All are right on both models. Fifteen were so at their first play (H5b was written after the models had refused my first H5). H5 was wrong twice, both times by my slip (below).
 
 | Case | What it asks |
 |---|---|
@@ -162,7 +162,7 @@ Sixteen cases, worked from `acquirers-specs.md` before a model ran (`hand19.py`)
 | H11 | At version 18 the two bytes are refused |
 | H12, H13 | The request limit; three accounts, two issuers, one bank |
 
-My first H5 had the take-back on the second day after the refund. Both models refused it, and they were right (`PAYOUT-038` and after): my slip. It became H5b.
+My first H5 had the take-back on the second day after the refund. Both models refused it, and they were right (`ACQUIRER-063`). It became H5b. My second H5 forgot that the TICK of the 6th closes the 5th, so that `last_net` of bank 1 is −30,000 (`ACQUIRER-040`). I had it right in H6. I changed my figure after the models differed from it, so H5 is weaker evidence than the others.
 
 @@PLANTS@@
 
@@ -198,13 +198,13 @@ None is changed, and none gets worse. Version 19 takes bytes that the play again
 
 ## Question 10: the rule documents
 
-Checked against Mastercard's *Transaction Processing Rules*, 9 June 2026, sections 2.11.2, 2.13.1, 2.13.2, 2.18.1, 2.20 and 3.15.1, and the *Mastercard Rules*, 1 December 2026, sections 5.4.1, 5.13, 8.2, 8.2.3 and 8.3. `acquirers-design.md` §12 contradicts none of them, and says itself that a claim by a wrong bank is covered by no source. One thing is left out: section 2.13.2 lets an issuer hold the money of a refund for a while when the history of the account gives cause. The design posts at once, which is allowed. 12 CFR 1026.12(e) was not at hand as text.
+Checked against Mastercard's *Transaction Processing Rules*, 9 June 2026, sections 2.11.2, 2.13.1, 2.13.2, 2.18.1, 2.20 and 3.15.1, and the *Mastercard Rules*, 1 December 2026, sections 5.4.1, 5.13, 8.2, 8.2.3 and 8.3. `acquirers-design.md` §12 contradicts none of them, and says itself that a claim by a wrong bank is covered by no source. One thing is left out: section 2.13.2 lets an issuer hold the money of a refund for a while when the history of the account gives cause. The design posts at once, which is allowed. 12 CFR 1026.12(e)(1) and (e)(2) and comment 12(e)(2)-1 (eCFR, issue of 30 December 2026) say what `refunds-design.md` §12 and `acquirers-design.md` §12 say of them.
 
 ## Checks run
 
 @@CHECKS@@
 
-**Rust.** @@RUST@@
+**Rust.** Under the exclusive lock, once, at `495191fe`, in a new target directory, `CARGO_BUILD_JOBS=4`: `proof-core` 234 passed, 0 failed; `proof-errors` 74 passed, 0 failed, 2 ignored. The page has the same, at `e996d56f`. The clock log before the run (23:21:57) says back 0, load 58; after it (23:29:58) back 0, load 33. The light queue ran beside it, so no time of this run means anything.
 
 `acquirers_check.py dropped` names two rows of RQ37. The author's reason is right. By hand: with 65,441 accounts, 60 days and the parameters of the page the table of version 19 has 1 + 65,441 × 65,631 + 4 + `Q` + 1 slots, which is 4,294,967,295 at `Q` = 9,018, exactly the most there can be. The folder's own models have the smaller table of version 9, so for them both rows are accepted.
 

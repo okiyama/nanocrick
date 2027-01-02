@@ -9,13 +9,13 @@ DAY = 24 * jc.HOUR
 
 def drawn(seed):
     r = random.Random(113 * 10**9 + seed)
-    R = 16 + seed % 6
-    par = dict(R=R, A=1, START_DAY=21_184 + r.randrange(30), DAYS=r.choice((95, 130, 190)), N=8, I=1, F=6, D=0, OFFERS=1, LATE_FEE_FIRST=0, LATE_FEE_REPEAT=0)
+    R = (16, 17, 18, 20, 21)[seed % 5] if os.environ.get('BEFORE19') else 16 + seed % 6
+    par = dict(R=R, A=1, START_DAY=21_184 + r.randrange(30), DAYS=r.choice((95, 130, 190)), N=8, I=4, F=6, D=0, OFFERS=1, LATE_FEE_FIRST=0, LATE_FEE_REPEAT=0)
     if R >= 20: par.update(jc.ENTRY_OFF)
     k = jc.Records(par); g = k.g; out = []
     put = lambda t, x: out.append((t, seal(x[:8] + t.to_bytes(8, 'little') + x[16:])))
     put(g.START_NS - jc.HOUR, k.open(0, 500_000, r.choice((1, 15, 28)), r.choice((2_400, 3_650))))
-    put(g.START_NS - jc.HOUR // 2, k.offer(0, r.choice((1, 1, 2)), r.choice((0, 900)), 0, r.choice((1, 2, 3)), r.choice((1, 3, 6))))
+    put(g.START_NS - jc.HOUR // 2, k.offer(0, *r.choice(((1, 0), (1, 730), (2, 0))), 1, r.choice((1, 2)), 6))
     f = 0
     for n in range(r.randint(1, 5)):
         t = g.START_NS + r.randrange(0, par['DAYS'] - 10) * DAY + 11 * jc.HOUR
@@ -47,6 +47,7 @@ if __name__ == '__main__':
             seen['steps that close two cycles or more'] += a.ledger(0).cycles_closed > c + 1
             if a.t != b.t:
                 wrong.append((s, par['R'], i, a.ledger(0).interest_sum, joined_a.Slot(b.t, a.L0, 'LEDGER').interest_sum)); break
-        seen['offers run'] += a.at(a.O0).offer_purchases > 0 or a.at(a.O0).offer_balance > 0
+        seen['offers run'] += a.offer(0).state in (1, 2)
+        seen['dead letters'] += len(a.dlq)
         seen['refunds credited'] += sum(a.at(h).state > 0 for h in range(a.Q0, a.D0))
     print('b123: runs', n, 'from', first, 'differ', len(wrong), wrong[:8], dict(seen))

@@ -44,6 +44,9 @@ def hand(make):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['hand']:
+        for p in P: print(p[0], '|', ' '.join(n.split()[0] for n, c in hand19.CASES.items() if jc.play(jm.planted('A', p[3:]), c)[1]) or '-', flush=True)
+        sys.exit()
     lo, hi = map(int, sys.argv[1:3]) if sys.argv[1:] else (0, 99)
     for p in P: jm.planted('A', p[3:])
     streams = jm.Streams(joined_b)

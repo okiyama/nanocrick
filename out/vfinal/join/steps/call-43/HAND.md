@@ -137,3 +137,56 @@ Added before any play: in PB21 `grace` after the return is 2 (the cycle did not 
 | without the condition (the rule before) | the second return turns the test and judges the claim again: `marks` 0, as without the payments |
 
 If played so, the condition of item 43 mends PB21 and is wrong here: it asks which payments *this step* takes back, and what the claim found depended on a payment that an earlier step took back.
+
+## The wrong run of the fresh draw that no copy names (seed 4331031 of `dense43.py late`), by hand before `cap43.py` was played
+
+Cut down by the script: 200,000 posted; claim 1 of 100,000 and claim 0 of 200,000, cut to 100,000 (`DISP-053`); a refund of 50,000; claim 0 won; a refund of 10,000; 200,000 more posted; claim 1 won; the refund of 10,000 taken back. A step after each record.
+
+Live, by the lines:
+
+| What comes | `posted` | refunds | credited | left | claim 0 | claim 1 |
+|---|---|---|---|---|---|---|
+| refund of 50,000 | 200,000 | 50,000 | 0 | 150,000 | `refunded` max(0, 100,000 − 150,000) = 0 | 0 |
+| claim 0 won | | | 100,000 | 50,000 | credited 100,000 | |
+| refund of 10,000 | 200,000 | 60,000 | 100,000 | 40,000 | | `refunded` 100,000 − 40,000 = **60,000** |
+| 200,000 more | 400,000 | | | 240,000 | | |
+| claim 1 won | | | 140,000 | | | credited least of 100,000, 100,000 − 60,000, 240,000 = **40,000** |
+
+Owed before the take-back: 400,000 − 60,000 − 140,000 = 200,000.
+
+The play again without the refund of 10,000 (`PAYOUT-146`): the refund of 50,000: `T′` 50,000, left 150,000, `r′` 0 and 0. Claim 0: `p` is 400,000 (the judged refund has the same `credited_day` as the verdict, not a later one), `c′` 100,000, `N′` 100,000. Claim 1: `c′` = least of 100,000, 100,000 − 0, 400,000 − 50,000 − 100,000 = 100,000, `N′` 200,000. `PAYOUT-143`: 200,000 − 140,000 credited = 60,000, **but no more than what the refund takes off: `stays` 10,000**. `PAYOUT-147`: `refunded` of claim 1 = 0 + 100,000 − 40,000 = 60,000. The take-back puts on 10,000 − 10,000 = 0.
+
+Forecast: **200,000 owed** with the refund taken back; 200,000 with the refund standing; **150,000** where it never came (claim 1 then has `refunded` 0 and is credited 100,000 after the later part). 50,000 against the cardholder, and the play again has the right figure (60,000 for the disputes) before the bound cuts it to 10,000. With a refund of 1 cent in place of the 10,000: `refunded` 50,001, credited 49,999, `stays` 1, 200,000 owed against 150,000.
+
+Without the later part: claim 1 is credited 40,000 live; the play again has `c′` = 200,000 − 50,000 − 100,000 = 50,000, 10,000 stay, 0 owed, as where the refund never came (50,000 credited, 0 owed). So the later part is needed.
+
+What it is: the refund of 50,000 raised no `refunded`, since each claim alone fits into the 150,000 that it left; once claim 0 has taken 100,000 of them, 50,000 are left for the 100,000 of claim 1. Where nothing fixes that, a part that is posted later fills it up, and claim 1 is credited in full. Any refund that comes in between, of any size, fixes `refunded` at what is missing then. Its take-back gives back at most its own amount.
+
+## The 171 cents of seed 703099, by hand from `trace.py full 703099 15`
+
+Rate 2,400, cycle day 1. Statement 1 (cut 1 February, due 24 February) asks 65,647: 30,000 + 15,000 + 60,000 bought, 40,000 paid late on 26 January, 647 of interest.
+
+Cycle 2 on the account without the payment of 26 February, day by day, while it begins charged:
+
+| Days | Owed | Days | Cent-days |
+|---|---|---|---|
+| 2 to 6 February | 65,647 | 5 | 328,235 |
+| 7 to 14 (15,000 more posted on the 7th) | 80,647 | 8 | 645,176 |
+| 15 to 26 (a refund of 20,000, credited by the step of the 17th for the 15th) | 60,647 | 12 | 727,764 |
+| | | 25 | 1,701,175 |
+
+The credit of 26 February: 15,000 found wrong and 647 of interest back, 15,647. `DISP-092`: `1,701,175 − 15,647 × 25 = 1,310,000`, which is `50,000 × 5 + 65,000 × 8 + 45,000 × 12`.
+
+Formed from the days (`PAY-219`), with January's grace back, so that the cycle does not begin charged, and its test of 24 February failed: what is missing on the statement, `65,647 − 15,647 − 20,000 = 30,000`, on the 23 days from 2 to 24 February; the 15,000 of 7 February on the 18 days from the 7th to the 24th; and the balance, 45,000, on the 25th and 26th: `690,000 + 270,000 + 90,000 = 1,050,000`.
+
+`1,310,000 − 1,050,000 = 260,000 = 20,000 × 13`: the refund on the days from 2 to 14 February, before the day on which it was credited. The days from the 15th on are equal (45,000 each way).
+
+At the cut of 1 March both accounts have 180,000 more (45,000 on four more days): 1,490,000 and 1,230,000. `1,490,000 × 2,400 / 3,650,000 = 979`, `1,230,000 × 2,400 / 3,650,000 = 808`. **171 cents**, and all of them from this one difference; the models have 45,979 and 45,808 on 1 March and the same 171 at the end.
+
+## Seed 4380578 of the fresh runs (`trace.py days 4380578 15`), the same difference by another way
+
+Cut down: 10,000 bought on day 5 and 6,000 on day 28, refunded on day 32 (on statement 1, which asks 10,000) and taken back on day 33; the 6,000 claimed on day 49; 40,000 paid on day 52; nobody pays statement 1 in the account without that payment, so its test of day 54 fails; 3,000 found wrong on day 57; the 40,000 come back on day 114.
+
+Without the payment, the sum after the credit of day 57 is 250,000: 10,000 × 23 for what is missing from the cut to the due day, and 10,000 on days 55 and 56; the credit takes nothing off it. Formed from the days it is 181,000: 7,000 × 23 + 10,000 × 2. `250,000 − 181,000 = 69,000 = 3,000 × 23`. At 24% that is 45 cents on the statement of day 61 (`69,000 × 2,400 / 3,650,000`), and the account with the return owes 46 and then 47 cents less to the end (13,630 against 13,677).
+
+Why `DISP-092` takes nothing off here I have not worked out from its terms (`W`, `E`, `G`); both joined models have it so.

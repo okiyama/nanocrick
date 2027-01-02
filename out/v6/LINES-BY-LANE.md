@@ -2,7 +2,7 @@
 
 Work list for the lanes of `P6.md`: the 420 lines that were marked `[x]` when version 5 was built and are open on `cc/v6` because their words claim rules version 6, and 47 lines that are still `[x]`, name no version, and are reached by what version 6 adds. The 264 new lines of version 6 have their lanes in `P6.md` §1.1 and are not repeated.
 
-Made on 1 January 2027 from `cc/v6` at `a3964d8f` by reading the lines and by scripts over the specs files and the `@spec` citations of the source (`T6/reader/lbl/`). Nothing was compiled or run for it. `lines_by_lane_check.py` beside this page checks it against the specs files.
+Made on 1 January 2027 from `cc/v6` at `a3964d8f` by reading the lines and by scripts over the specs files and the `@spec` citations of the source (`T6/reader/lbl/`). Nothing was compiled or run for it. `lines_by_lane_check.sh` beside this page checks it against the specs files.
 
 The 420 are the rows of `T6/reopened.txt` with first version 6: the 418 of the merge and the two opened after the reader's report (`RULES-AUTH-052`, `RULES-AUTH-054`). An id is written with its leaf, because the rules leaf and the engine leaf both have a `SETTLE-070`: `RULES-LIFE-011` is `NC-GYM-CARD-RULES-LIFE-011`.
 
@@ -603,7 +603,7 @@ For O6 the same list holds for the rules lines. `Model::from_table` (`PROOF-1377
 ## 11. How this was made, and what was not verified
 
 - `T6/reader/lbl/build.sh` (shell and `awk`) gives each of the 420 its lane by the rules of section 2 and writes this page from the files beside it: `info.tsv` is every line of the specs files at `a3964d8f` with its section and marker; `cites.tsv` is a `grep` of every `NC-GYM-CARD-…` id in `gym/card-year` at `2af7f04b` (the two commits after it changed no Rust file), by source area; `lines-by-lane.tsv` is the result, one row a line.
-- `lines_by_lane_check.py` shares no code and no table with `build.sh`. It reads this page, `T6/reopened.txt` and the specs files of `cc/v6`.
+- `lines_by_lane_check.sh` (shell, `grep` and `awk`; a quarter of a second) shares no code and no table with `build.sh`. It reads this page, `T6/reopened.txt` and the specs files of `cc/v6` and of `e09a6038`, the commit version 5 was built at. It passes on this page and fails on each of ten copies broken in one place (an id dropped, an id in two lanes, a line of the year change placed, another marker lane, a row dropped, an open line given as "stays", "(to 6)" dropped, an id missing in section 8, a lane that is none, a two-program row without the oracle).
 - I read every one of the 420 lines in a shortened form and the 47 of section 6 in full. The notes of sections 3, 5 and 6 are mine, not a script's.
 - **"test" is an estimate.** I did not open the tests. Where I wrote "code" I saw the place in the source or the line names a list that must change; where I wrote "test" there may still be code to change.
 - **The pipeline lane of a two-program line** (W6 or E6) follows where the line is cited today. A line cited in `src/wire` and in `src/ops` went to E6, but for `RULES-LIMIT-004` and `RULES-LIMIT-005`, which I gave to W6 by hand (the kind table).

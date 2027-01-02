@@ -133,3 +133,13 @@ test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary has be
 test the_matrix_without_write_golden_leaves_the_committed_goldens_alone has been running for over 60 seconds
 test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried ... ok
 test a_missing_golden_fails_every_case_of_its_stream_and_no_other ... ok
+test limits::two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail ... ok
+test limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail ... ok
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary ... ok
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone ... ok
+test a_run_of_slice_of_payments_of_fees_and_of_limits_prints_the_digests_the_readme_shows ... ok
+test fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release ... ok
+test limits::a_cell_and_a_process_and_two_processes_over_limits_pass ... ok
+
+test result: ok. 129 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 178.94s
+

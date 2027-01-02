@@ -83,3 +83,16 @@ program went through `slot.sh`.
 - In the light queue: `fz.py` plain (52000000.., 450 cases clean), kills (53000000.., 325 cases clean), then big tables (54000000..).
 - DST property suite: all five seeds passed (numbers in `HUNT.md` §3).
 - To do at the end: fill the counts in `HUNT.md` §3 again, fold in the subagents' results as §5, delete build output in the clone (`cargo clean` in `repo/`, keep `w/` logs), hand back.
+
+## Update 23:40: the slot queue (coordinator's message, RULES-main-pc.md line 42)
+
+- Rule: at most two runs of one lane wait or run in `slot.sh`. My lane had 19 waiting (mine and the two subagents'). I stopped 17 waiting ones by process id (none had started) and the drivers that would have resubmitted them; the two oldest stayed: sub-compare's `drive.sh queue2.txt` and my `hunt_ingest_chain`.
+- From now on everything of this lane enters through `w/lane.sh CMD…` (two places, `w/lane/place{1,2}.lock`; two holder processes keep the places for the two runs that were already in the queue). Both subagents were told (SendMessage) to use `lane.sh`, one run at a time each, Python through `light.sh`.
+- My remaining runs are fed one at a time by `w/drive-hunt.sh` (log `w/drive-hunt.log`): kill runs fees 9100017, expiry 9100017, payments 9100019 (the other kill seeds of the first plan are dropped); `deep.sh`; two repeats of `hunt_slabdir`; the `hunt_pq` writer. The old `w/kills/run.sh` is stopped.
+- In the light queue: `race/race.py` (does `savepoint export` beside a committing run ever say "no valid savepoint"?), log `w/race-run1.log`.
+
+## Update 23:54
+
+- The `compare` subagent returned: two findings, written into `HUNT.md` as H-9 (foreign image at the last epoch's name passes the lost-final-state check) and H-10 (relative link at `ingress.bin`), with `h9/repro.sh REPO` and `h10/repro.sh REPO`. I read both places in the code; my own run of the two scripts, three times each, is first in `w/drive-hunt.sh` (`w/verify-compare.sh` → `w/verify-compare.log`). Placeholders in `HUNT.md` to replace when it has run: `HUNTER_H9`, `HUNTER_H10`, `HUNTER_RERUN`; and `CHECK_SUBAGENT` in §5 when the `check` subagent returns.
+- Trap: a waiting `slot.sh` that is killed leaves its child `flock 6` alive, and that child keeps the file descriptors it inherited, among them a place of `lane.sh`. After stopping a waiting run, look for `flock` processes whose parent is `init` and whose working directory is under `hunt.nYWK`, and stop them too.
+- Lane now: in `slot.sh` my `hunt_ingest_chain` (has a slot, waits at the turnstile behind exclusive runs of 2 h and 3 h) and the check subagent's `run1.sh`; at the lane gate my `verify-compare.sh`.

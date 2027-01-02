@@ -48,7 +48,7 @@ CASES = {
     ('5 Jan 10:10', lambda k: k.via(2, of(k, 78, k.refund(0, 0, 0, 30_000))), DROPPED),
     ('5 Jan 11:10', {R('wrong_bank'): 1, L: 0, B(0): 0, B(6): 30_000, B(4): -30_000, B(4, 'day_net'): -30_000, B(5): 0}),
     ('6 Jan 10:10', lambda k: k.take_back(0, 0, 30_000, 2), DROPPED),
-    ('6 Jan 11:10', {R('state'): 2, R('wrong_bank'): 1, L: 30_000, B(0): -30_000, B(6): 30_000, B(4): 0, B(4, 'day_net'): 30_000, B(4, 'last_net'): 0, B(5): 0})]),
+    ('6 Jan 11:10', {R('state'): 2, R('wrong_bank'): 1, L: 30_000, B(0): -30_000, B(6): 30_000, B(4): 0, B(4, 'day_net'): 30_000, B(4, 'last_net'): -30_000, B(5): 0})]),
  'H5b the same taken back a day later: refused, no bank moves (ACQUIRER-063)': (dict(R=19, F=1), None, [OPEN,
     ('1 Jan 10:10', lambda k: k.buy(0, 0, 30_000), EMITTED),
     ('5 Jan 10:10', lambda k: k.via(2, of(k, 78, k.refund(0, 0, 0, 30_000))), DROPPED),

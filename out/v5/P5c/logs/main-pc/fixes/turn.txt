@@ -10,3 +10,26 @@ end alloc exit 0 2027-01-01T23:35:50-06:00 head fb17d0e46ea0a8f4b07bd1476aab7890
   8 passed, 0 failed, 1 ignored
 start proof-matrix 2027-01-01T23:35:50-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 10.00 21.87 29.30
   clock: 2027-01-01T23:34:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.52
+end proof-matrix exit 0 2027-01-01T23:38:49-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 18.25 24.23 29.21
+  clock: 2027-01-01T23:37:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 29.29
+  129 passed, 0 failed, 0 ignored
+start proof-kill 2027-01-01T23:38:49-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 18.25 24.23 29.21
+  clock: 2027-01-01T23:37:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 29.29
+end proof-kill exit 0 2027-01-01T23:39:53-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 13.43 21.95 28.10
+  clock: 2027-01-01T23:38:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 18.51
+  20 passed, 0 failed, 0 ignored
+start proof-evidence 2027-01-01T23:39:53-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 13.43 21.95 28.10
+  clock: 2027-01-01T23:38:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 18.51
+end proof-evidence exit 0 2027-01-01T23:40:00-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 14.67 21.95 28.03
+  clock: 2027-01-01T23:39:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 15.16
+  123 passed, 0 failed, 6 ignored
+start leg 2027-01-01T23:40:00-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 14.67 21.95 28.03
+  clock: 2027-01-01T23:39:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 15.16
+end leg exit 0 2027-01-01T23:58:12-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 9.29 16.05 21.24
+  clock: 2027-01-01T23:57:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 10.04
+  3676 passed, 0 failed, 20 ignored
+start settle 2027-01-01T23:58:12-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 9.29 16.05 21.24
+  clock: 2027-01-01T23:57:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 10.04
+end settle exit 0 2027-01-01T23:58:15-06:00 head fb17d0e46ea0a8f4b07bd1476aab78903a4a9d4d status [] load 8.95 15.87 21.16
+  clock: 2027-01-01T23:57:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 10.04
+  208 passed, 0 failed, 0 ignored

@@ -2,7 +2,7 @@
 
 Work list for the lanes of `P6.md`: the 420 lines that were marked `[x]` when version 5 was built and are open on `cc/v6` because their words claim rules version 6, and 47 lines that are still `[x]`, name no version, and are reached by what version 6 adds. The 264 new lines of version 6 have their lanes in `P6.md` §1.1 and are not repeated.
 
-Made on 1 January 2027 from `cc/v6` at `a3964d8f` by reading the lines and by scripts over the specs files and the `@spec` citations of the source (`T6/reader/lbl/`). Nothing was compiled or run for it. `lines_by_lane_check.py` beside this page checks it against the specs files.
+Made on 1 January 2027 from `cc/v6` at `a3964d8f` by reading the lines and by scripts over the specs files and the `@spec` citations of the source (`T6/reader/lbl/`). Nothing was compiled or run for it. `lines_by_lane_check.sh` beside this page checks it against the specs files.
 
 The 420 are the rows of `T6/reopened.txt` with first version 6: the 418 of the merge and the two opened after the reader's report (`RULES-AUTH-052`, `RULES-AUTH-054`). An id is written with its leaf, because the rules leaf and the engine leaf both have a `SETTLE-070`: `RULES-LIFE-011` is `NC-GYM-CARD-RULES-LIFE-011`.
 
