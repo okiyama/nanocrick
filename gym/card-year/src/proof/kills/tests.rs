@@ -41,6 +41,40 @@ fn each_scale_runs_its_number_of_seeded_schedules_over_each_of_its_streams() {
     }
 }
 
+/// The floors of every scale are half of what the suite evaluates there, rounded down. At `fast` and `release` the counts are
+/// those that `card-year attack kills` prints at that scale. At `long` they are computed, as the comment on the table says, from
+/// these parts, in this order: the streams of rules version 1, the cases of version 2 that `release` has too, the schedule over
+/// `year`, the two cases over each of F0, L26 and Y1, those over `expiry` and those over `limits`. Each kill leaves an image or
+/// none, so the second row and the third together are the kills that the cases of the scale plan.
+// @spec NC-GYM-CARD-PROOF-143
+#[test]
+fn the_floors_of_every_scale_are_half_of_what_the_suite_evaluates_there() {
+    let images = [9_919, 245, 100, 4, 4, 4, 73, 75];
+    let evaluated: [(&str, u64, u64, [u64; 8]); 6] = [
+        (assertion::SURVIVOR_INGRESS, 173, 2_305, images),
+        (assertion::SURVIVOR_HEADER, 173, 2_305, images),
+        (assertion::NO_IMAGE, 29, 132, [391, 12, 0, 2, 2, 2, 4, 2]),
+        (assertion::RESUMED_AT, 169, 2_005, [8_415, 222, 86, 6, 6, 6, 69, 70]),
+        (assertion::FIRST_EPOCH, 78, 1_163, [4_104, 182, 71, 4, 5, 5, 58, 65]),
+        (assertion::RESUMED_ABOVE_0, 11, 100, [401, 11, 1, 1, 1, 1, 3, 3]),
+    ];
+    let evaluated = evaluated.map(|(name, fast, release, long)| (name, [fast, release, long.iter().sum()]));
+    let rows: Vec<_> = super::super::scale::FLOORS.iter().filter(|f| f.suite == Suite::Kills).map(|f| (f.assertion, f.floors)).collect();
+    assert_eq!(rows, evaluated.map(|(name, counts)| (name, counts.map(|n| n / 2))));
+
+    let planned = [Scale::Fast, Scale::Release, Scale::Long].map(|scale| {
+        let kills = cases(scale).into_iter().map(|c| match c.schedule {
+            Schedule::Seeded { kills, .. } => u64::from(kills),
+            Schedule::Survivor0 => 2,
+            Schedule::Uncredited => 1,
+            Schedule::Fees | Schedule::Expiries | Schedule::Limits => 4,
+        });
+        kills.sum::<u64>()
+    });
+    let (with_an_image, without) = (evaluated[1].1, evaluated[2].1);
+    assert_eq!([0, 1, 2].map(|scale| with_an_image[scale] + without[scale]), planned);
+}
+
 /// The streams of rules version 2.
 const VERSION_2: [&str; 4] = ["payments", "hostile-payments", "year", "P2"];
 /// The stream of rules version 3.
