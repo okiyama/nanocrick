@@ -1,0 +1,104 @@
+== RESUMED-AS-ADVISED stand_in-4fda92e78f220877
+
+running 5 tests
+test examples::a_process_that_resumes_windows_before_the_advice_places_the_hold_at_the_step_that_has_it ... FAILED
+test examples::a_stop_with_the_books_of_both_parties_open_changes_nothing ... ok
+test examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back ... ok
+test examples::s64_a_stop_with_both_parties_books_open ... ok
+test examples::s41_a_stop_in_the_middle_of_a_day ... ok
+
+failures:
+
+---- examples::a_process_that_resumes_windows_before_the_advice_places_the_hold_at_the_step_that_has_it stdout ----
+
+thread 'examples::a_process_that_resumes_windows_before_the_advice_places_the_hold_at_the_step_that_has_it' (242420) panicked at gym/card-year/tests/stand-in/examples.rs:338:17:
+restarts before the advice, [4]: the image of epoch 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    examples::a_process_that_resumes_windows_before_the_advice_places_the_hold_at_the_step_that_has_it
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.03s
+
+== GREEN stand_in
+
+running 75 tests
+test examples::every_example_of_the_page_is_run_or_named_as_one_apart ... ok
+test examples::s07_one_amount_on_its_limit_and_one_a_cent_above ... ok
+test examples::s13_a_missing_tick_at_midnight ... ok
+test examples::s03_an_issuer_that_never_answers ... ok
+test examples::s06_the_answer_time_on_the_record_leg_is_not_read ... ok
+test examples::s09_a_declined_request_uses_nothing_up ... ok
+test examples::a_stop_with_the_books_of_both_parties_open_changes_nothing ... ok
+test examples::s01_an_answer_at_the_last_millisecond ... ok
+test examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back ... ok
+test examples::s04_a_timer_of_0 ... ok
+test examples::s08_a_sum_that_ends_exactly_on_the_limit ... ok
+test examples::s12_the_step_at_the_start_of_the_range_closes_no_day ... ok
+test examples::s10_the_fifth_and_the_sixth_approval ... ok
+test examples::s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test examples::s05_a_late_request_with_the_wrong_issuer_number ... ok
+test examples::a_process_that_resumes_windows_before_the_advice_places_the_hold_at_the_step_that_has_it ... ok
+test examples::s14_a_limit_of_0 ... ok
+test examples::s21_the_issuer_returns_in_the_middle_of_a_burst ... ok
+test examples::s16_stand_in_has_answered_then_the_same_request_comes_with_an_answer_in_time ... ok
+test examples::s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... ok
+test examples::s22_a_request_beyond_the_decision_log ... ok
+test examples::s19_a_late_request_repeated_in_its_own_window_and_in_a_later_one ... ok
+test examples::s17_the_issuer_has_answered_then_the_same_request_comes_late ... ok
+test examples::s18_stand_in_declined_then_the_same_request_comes_in_time ... ok
+test examples::s15_each_account_has_limits_of_its_own ... ok
+test examples::s23_stand_in_approves_what_the_issuer_would_have_refused_for_lack_of_credit ... ok
+test examples::s26_stand_in_declines_what_the_issuer_would_have_approved ... ok
+test examples::s24_before_the_advice_the_issuer_lends_the_same_money_again ... ok
+test examples::s28_repeated_in_the_same_and_in_a_later_window ... ok
+test examples::s34_for_a_request_that_never_comes ... ok
+test examples::s42_malformed_advices_and_answer_times_are_dead_letters ... ok
+test examples::s29_in_the_window_of_the_clearing_after_it ... ok
+test examples::s44_the_run_parameters_are_accepted_or_refused_as_the_page_says ... ok
+test examples::s31_one_window_before_the_clearing ... ok
+test examples::s25_stand_in_approves_for_an_account_that_is_not_open ... ok
+test examples::s45_the_known_bytes_of_a_late_request_of_its_egress_record_and_of_its_advice ... ok
+test examples::s32_before_its_own_request ... ok
+test examples::s35_with_another_amount_than_the_request ... ok
+test examples::s27_lost_the_clearing_is_posted_in_full_and_flagged ... ok
+test examples::s37_a_missing_record_leg ... ok
+test examples::s20_a_late_request_overtaken_by_a_higher_number ... ok
+test examples::s30_one_window_after_the_clearing ... ok
+test examples::s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline ... ok
+test examples::s46_two_sets_of_limits_in_one_utc_day ... ok
+test examples::s38_a_clearing_above_the_approved_amount_advised_and_not_advised ... ok
+test examples::s41_a_stop_in_the_middle_of_a_day ... ok
+test examples::s36_two_advices_in_reverse_order ... ok
+test examples::s43_the_same_kinds_of_record_under_rules_version_5 ... ok
+test examples::s39_legs_that_disagree_on_the_amount_of_a_stand_in_approval ... ok
+test examples::s52_an_advised_approval_that_is_cleared_without_its_record_leg ... ok
+test examples::s50_the_last_entry_of_the_log ... ok
+test examples::s47_a_request_behind_the_tick_that_closed_its_day ... ok
+test examples::s48_an_answer_one_millisecond_before_the_timer ... ok
+test examples::s40_a_silence_across_a_cycle_close ... ok
+test examples::s49_beyond_the_log_repeats_an_advice_and_a_clearing ... ok
+test examples::s55_a_late_request_with_the_wrong_issuer_number_at_a_limit_that_is_used_up ... ok
+test examples::s51_a_decision_between_the_advice_and_the_step ... ok
+test examples::s54_a_request_that_the_network_declines_uses_one_up_as_well ... ok
+test examples::s56_the_repeat_of_a_stand_in_approval_from_before_the_limit ... ok
+test examples::s57_beyond_the_log_and_under_a_limit ... ok
+test examples::s53_the_request_is_counted_and_the_network_s_answer_stands ... ok
+test examples::s58_an_account_that_is_not_open_over_a_limit_of_the_network ... ok
+test examples::s63_a_payment_out_of_turn_beside_a_stand_in_approval ... ok
+test examples::s68_the_reset_reaches_every_account ... ok
+test examples::s64_a_stop_with_both_parties_books_open ... ok
+test examples::s70_declined_by_the_network_at_a_request_limit_that_is_used_up ... ok
+test examples::s67_the_count_of_the_request_limit_outlives_the_reset ... ok
+test examples::s69_advice_and_smaller_clearing_in_one_window ... ok
+test examples::s71_a_clearing_without_an_advice_in_the_last_window_of_a_day ... ok
+test examples::s72_a_clearing_that_carries_the_answer_time_of_its_request ... ok
+test examples::s61_an_advised_hold_that_has_ended_cleared_for_more ... ok
+test examples::s65_a_request_number_that_needs_two_bytes ... ok
+test examples::s60_an_advice_after_the_day_on_which_the_hold_would_have_ended ... ok
+test examples::s59_an_approval_that_is_never_advised_waits_past_the_day_on_which_its_hold_would_have_ended ... ok
+test examples::s62_a_late_fee_on_a_purchase_the_issuer_was_never_told_of ... ok
+
+test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+

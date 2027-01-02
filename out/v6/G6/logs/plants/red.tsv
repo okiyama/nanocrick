@@ -1,0 +1,291 @@
+005	world_params	a_parameter_outside_its_accepted_values_is_exit_64_and_named	case 0 at version 6: "a parameter is refused" does not name accounts
+005	world_params	holds::a_hold_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds	a parameter is refused
+005	world_params	limits::a_limit_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds	a parameter is refused
+005	world_params	pay::a_payment_setting_outside_its_accepted_values_is_exit_64_and_named_by_validate_and_generate	case 0: "a parameter is refused" does not name payer_classes
+005	world_params	fees::an_amount_above_65535_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds	late_fee_first = 65536: a parameter is refused
+005	world_params	standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds	a parameter is refused
+085	world_params	generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file	version 6: another seed: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 
+088	world_params	pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_4_or_5	assertion `left == right` failed: version 6
+091	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+091	world_params	pay::a_manifest_of_version_2_to_5_and_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text	called `Result::unwrap()` on an `Err` value: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: it is not the text
+109	world_check	payments::a_stream_that_breaks_every_property_of_its_version_is_reported_with_all_of_them	assertion `left == right` failed: version 6 is judged otherwise than version 5
+111	world_check	limits::a_data_record_of_category_6_is_counted_as_a_limit_at_version_5_and_as_other_elsewhere	assertion `left == right` failed: version 6 is judged otherwise than version 5
+111	world_check	standin::a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere	assertion `left == right` failed: RecordCounts { total: 28, account_open: 3, auth_decide: 5, auth_record: 5, clearing: 3, payment: 0, limit_set: 1, advice: 1, t
+111	world_check	w1_is_reported_for_a_length_a_hash_or_any_record_count_that_is_not_the_manifests	assertion `left == right` failed: version 6 is judged otherwise than version 5
+111	world_check	payments::a_data_record_of_category_5_is_counted_as_a_payment_at_versions_2_to_5_and_as_other_elsewhere	assertion `left == right` failed: version 6 is judged otherwise than version 5
+120	world_check	w8_is_reported_for_openings_missing_misstamped_or_out_of_account_order	assertion `left == right` failed: version 6 is judged otherwise than version 5
+123	world_check	w11_is_reported_for_slots_of_two_accounts_and_for_another_accounts_issuer	assertion `left == right` failed: version 6 is judged otherwise than version 5
+123	world_check	w11_is_reported_for_a_domain_id_that_is_not_the_slot_of_the_records_kind	assertion `left == right` failed: version 6 is judged otherwise than version 5
+123	world_check	w11_w12_and_w13_judge_the_auth_record_leg_by_itself	assertion `left == right` failed: version 6 is judged otherwise than version 5
+137	lib	world::mutate::tests::payments::requests_of_several_kinds_of_version_2_give_exactly_the_stream_the_design_prescribes	version 6 is mutated otherwise: MutationRequest { seed: 2, kinds: [("wrong_account", 2), ("control_nonzero", 3), ("payment_numbers_exchanged", 1), ("payment_num
+140	lib	world::mutate::tests::payments::payment_kinds_touch_the_opening_or_the_other_payment_they_change	version 6 is mutated otherwise: MutationRequest { seed: 0, kinds: [("payment_without_opening", 3)] }
+149	lib	world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world	assertion `left == right` failed: [(54, 2)]
+151	world_mutate	each_kind_alone_breaks_on_the_set_standin_what_the_design_names	advice_before_request, seed 1: [] without [4, 21]
+151	lib	world::mutate::tests::standin::each_kind_breaks_at_version_6_what_the_design_names	kind 57, seed 0: []
+164	world_mutate	an_unknown_kind_of_a_version_6_stream_is_0_or_8_or_65535	assertion `left == right` failed
+164	lib	world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too	seed 3, kinds [(13, 1)]: record 27 is
+164	lib	world::mutate::tests::payments::an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind	seed 3, kinds [(13, 1)]: record 0 is
+165	lib	world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot	assertion `left == right` failed: every slot below the approvals, which are the last block
+194	lib	world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_is_written_beside_the_stream_and_read_again	assertion `left == right` failed
+194	lib	world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_copies_every_count_of_the_world_and_the_parameters	assertion `left == right` failed
+216	world_params	standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65	standin_timer_ms = 4294967295: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, we
+216	world_params	pay::a_manifest_of_version_2_to_5_with_a_parameter_outside_its_accepted_values_is_exit_65	payer_classes: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, Paye
+217	world_params	limits::a_mutated_manifest_may_name_the_kinds_of_version_5_at_version_5_only	
+217	world_params	holds::a_mutated_manifest_may_name_the_kind_of_version_4_at_versions_4_and_5_only	
+243	world_params	pay::any_other_rules_version_is_exit_64_and_changes_nothing	assertion `left == right` failed: 7
+244	world_params	standin::at_version_6_every_setting_of_every_version_can_be_set_each_alone	assertion `left == right` failed: payer_classes
+245	lib	world::generate::tests::payments::the_rules_version_and_every_setting_of_versions_2_to_5_leave_each_purchase_attempt_as_it_was	version 6 tells another world than version 5
+251	lib	world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+251	lib	world::generate::tests::payments::an_account_pays_like_the_payer_class_its_first_payer_draw_chooses	version 6 tells another world than version 5
+252	lib	world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+252	lib	world::generate::tests::payments::a_payer_who_stops_pays_the_balance_of_the_drawn_number_of_first_statements_and_then_nothing	version 6 tells another world than version 5
+253	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed
+253	lib	world::generate::tests::payments::a_statement_is_asked_for_once_directly_after_the_tick_that_ends_the_closing_day_in_account_order	version 6 tells another world than version 5
+256	lib	world::generate::tests::payments::a_statement_without_a_balance_above_zero_is_answered_by_no_payment_whoever_receives_it	version 6 tells another world than version 5
+257	lib	world::generate::tests::payments::full_and_late_payers_pay_the_balance_up_to_the_largest_payment	version 6 tells another world than version 5
+258	lib	world::generate::tests::payments::a_minimum_payer_pays_the_minimum_the_statement_asks_for_up_to_the_largest_payment	version 6 tells another world than version 5
+259	lib	world::generate::tests::payments::a_part_payer_pays_one_cent_up_to_the_balance_by_the_first_draw_of_the_statement	version 6 tells another world than version 5
+260	lib	world::generate::tests::payments::a_short_payer_pays_one_cent_less_than_the_minimum_and_nothing_when_that_is_zero	version 6 tells another world than version 5
+261	lib	world::generate::tests::payments::a_payer_who_stops_pays_the_balance_of_the_drawn_number_of_first_statements_and_then_nothing	version 6 tells another world than version 5
+262	lib	world::generate::tests::payments::a_payer_who_stops_pays_the_balance_of_the_drawn_number_of_first_statements_and_then_nothing	version 6 tells another world than version 5
+263	lib	world::generate::tests::payments::an_over_payer_pays_the_balance_and_one_cent_up_to_the_most_beyond_it_without_overflow	version 6 tells another world than version 5
+264	lib	world::generate::tests::payments::a_payment_away_from_the_edges_has_the_drawn_day_hour_and_millisecond	version 6 tells another world than version 5
+265	lib	world::generate::tests::payments::a_payment_away_from_the_edges_has_the_drawn_day_hour_and_millisecond	version 6 tells another world than version 5
+266	lib	world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+266	lib	world::generate::tests::payments::a_payment_at_an_edge_stands_on_one_of_the_four_milliseconds_around_the_due_day_and_the_next_closing_day	version 6 tells another world than version 5
+267	lib	world::generate::tests::payments::a_payment_away_from_the_edges_has_the_drawn_day_hour_and_millisecond	version 6 tells another world than version 5
+267	lib	world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+268	lib	world::generate::tests::payments::a_split_payment_is_two_at_one_instant_the_first_of_half_the_cents_truncated	version 6 tells another world than version 5
+269	lib	world::generate::tests::payments::a_payment_at_or_after_the_end_of_the_range_is_not_written_and_each_half_is_counted	version 6 tells another world than version 5
+270	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed: record 726
+271	lib	world::generate::tests::payments::payments_are_numbered_from_zero_in_stream_order_also_when_a_late_one_is_overtaken	version 6 tells another world than version 5
+271	lib	world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+271	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed: record 1587
+272	lib	world::generate::tests::payments::payments_of_one_instant_stand_by_account_with_the_first_half_before_the_second	[Want { rank: 5, at_ns: 1832889599999000000, sequence: 66, account: 55, number: 0, value: 50276, cycle_day: 0, merchant: 0, mcc: 0, answer_ms: 0 }, Want { rank:
+272	lib	world::generate::tests::payments::a_split_payment_is_two_at_one_instant_the_first_of_half_the_cents_truncated	assertion `left == right` failed: balance 3, account 8
+273	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+276	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+277	lib	world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+277	lib	world::generate::tests::payments::a_payment_at_or_after_the_end_of_the_range_is_not_written_and_each_half_is_counted	version 6 tells another world than version 5
+277	world_params	pay::a_generated_manifest_of_version_2_to_5_counts_the_payments_written_and_those_beyond_the_range	assertion `left == right` failed: payments_beyond_range at version 6
+277	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed
+279	world_params	standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65	without payer_classes: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35
+280	world_params	pay::a_manifest_of_an_unknown_rules_version_with_the_lines_of_version_1_is_read_and_keeps_its_number	7, well-formed: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: another rules version" }
+281	world_check	payments::w11_is_reported_for_a_payment_whose_slots_are_not_the_ledger_and_auth_slots_of_one_account	assertion `left == right` failed: version 6 is judged otherwise than version 5
+282	world_check	payments::w16_is_reported_when_payments_is_not_the_number_of_payment_legs	assertion `left == right` failed: version 6 is judged otherwise than version 5
+283	world_check	payments::w17_does_not_start_again_at_0_when_the_numbers_are_used_up	assertion `left == right` failed: version 6 is judged otherwise than version 5
+283	world_check	payments::w17_counts_every_leg_that_names_the_account_whatever_its_address_and_message	assertion `left == right` failed: version 6 is judged otherwise than version 5
+283	world_check	payments::w17_is_reported_for_a_payment_number_that_does_not_follow_in_its_account	assertion `left == right` failed: version 6 is judged otherwise than version 5
+284	world_check	payments::w18_is_reported_for_a_payment_before_its_accounts_opening	assertion `left == right` failed: version 6 is judged otherwise than version 5
+284	world_check	payments::w18_is_reported_for_a_payment_of_an_account_that_never_opens	assertion `left == right` failed: version 6 is judged otherwise than version 5
+285	world_check	payments::w18_finds_the_tick_by_its_number_in_the_file_and_not_by_its_stamp	assertion `left == right` failed: version 6 is judged otherwise than version 5
+285	world_check	payments::w18_is_reported_for_a_payment_before_the_tick_that_ends_the_first_closing_day	assertion `left == right` failed: version 6 is judged otherwise than version 5
+285	world_check	payments::w18_goes_by_the_first_of_several_closing_days_in_the_range	assertion `left == right` failed: version 6 is judged otherwise than version 5
+287	lib	world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any	version 7
+289	lib	world::mutate::tests::payments::an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind	assertion `left == right` failed: seed 0, kinds [(13, 1)]
+289	lib	world::mutate::tests::payments::kinds_that_choose_any_message_or_a_data_record_choose_payments_too	version 6 is mutated otherwise: MutationRequest { seed: 0, kinds: [("duplicate_leg", 1)] }
+289	lib	world::mutate::tests::payments::a_payment_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_a_ledger_slot	version 6 is mutated otherwise: MutationRequest { seed: 0, kinds: [("wrong_slot_kind", 1)] }
+295	lib	world::mutate::tests::payments::payment_wrong_account_addresses_another_accounts_ledger_slot_and_keeps_the_payload	version 6 is mutated otherwise: MutationRequest { seed: 0, kinds: [("payment_wrong_account", 1)] }
+303	world_params	pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another	assertion `left == right` failed: records_payment under V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: M
+304	world_params	pay::rules_of_a_number_are_version_1_a_version_from_2_to_5_with_the_defaults_or_unknown_with_that_number	0
+305	world_params	pay::parameters_of_an_unknown_rules_version_are_refused_by_validate_and_generate_with_exit_64	validate at version 0: ()
+312	world_check	payments::a_payment_is_a_record_of_no_known_kind_at_every_version_but_2_to_5	called `Result::unwrap()` on an `Err` value: WorldError { exit: 65, code: None, message: "the manifest's parameters are not accepted ones: HOLD_DAYS must lie in
+312	world_check	payments::a_stream_of_an_unknown_rules_version_is_judged_as_one_of_version_1	called `Result::unwrap()` on an `Err` value: WorldError { exit: 65, code: None, message: "the manifest's parameters are not accepted ones: HOLD_DAYS must lie in
+312	world_check	holds::w19_is_not_reported_at_another_rules_version_than_4_and_5	called `Result::unwrap()` on an `Err` value: WorldError { exit: 65, code: None, message: "the manifest's parameters are not accepted ones: HOLD_DAYS must lie in
+313	world_params	pay::a_manifest_of_version_2_to_5_with_a_parameter_outside_its_accepted_values_is_exit_65	payer_classes: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, Paye
+325	world_params	a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65	a scoped thread panicked
+344	world_params	standin::at_version_6_every_setting_of_every_version_can_be_set_each_alone	assertion `left == right` failed: late_fee_first
+345	world_params	fees::an_amount_above_65535_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds	late_fee_first = 65536: ()
+346	world_params	fees::any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_larger	assertion `left == right` failed: 1, 0
+349	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	the file is not the expected stream
+358	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+360	world_params	standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65	without late_fee_first: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 3
+361	world_params	standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65	standin_timer_ms = 4294967295: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, we
+364	lib	world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_copies_every_count_of_the_world_and_the_parameters	assertion `left == right` failed
+374	world_params	standin::at_version_6_every_setting_of_every_version_can_be_set_each_alone	assertion `left == right` failed: hold_days
+375	world_params	holds::a_hold_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds	V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weig
+376	world_params	holds::a_term_shorter_than_the_longest_clearing_lag_is_exit_64_and_named	V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weig
+377	world_params	holds::hold_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back	assertion `left == right` failed: 5 days, 5 lags, 0
+378	lib	world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+379	lib	world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+381	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+382	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+384	world_params	standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65	without hold_days: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, 
+385	world_params	standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65	standin_timer_ms = 4294967295: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, we
+387	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	the file is not the expected stream
+388	world_check	holds::w19_is_reported_for_a_clearing_behind_the_tick_that_ends_its_term_and_not_before_it	assertion `left == right` failed: version 6 is judged otherwise than version 5
+388	world_check	holds::w19_goes_by_the_number_of_the_ticks_and_not_by_a_stamp	assertion `left == right` failed: version 6 is judged otherwise than version 5
+388	world_check	holds::w19_is_reported_at_the_first_late_clearing_also_when_an_earlier_one_was_in_time	assertion `left == right` failed: version 6 is judged otherwise than version 5
+388	world_check	holds::w19_follows_the_term_of_the_manifest	assertion `left == right` failed: version 6 is judged otherwise than version 5
+388	world_check	holds::w19_is_reported_beside_w14_for_a_late_clearing_that_does_not_match_its_request	assertion `left == right` failed: version 6 is judged otherwise than version 5
+388	world_check	holds::a_term_that_ends_with_the_range_is_judged_and_one_that_ends_after_it_is_not	assertion `left == right` failed: version 6 is judged otherwise than version 5
+388	world_check	holds::w19_counts_the_term_from_the_nearest_earlier_request	assertion `left == right` failed: version 6 is judged otherwise than version 5
+394b	lib	world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_copies_every_count_of_the_world_and_the_parameters	assertion `left == right` failed
+409	world_params	standin::at_version_6_every_setting_of_every_version_can_be_set_each_alone	assertion `left == right` failed: request_limit_permille
+410	world_params	limits::a_limit_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds	V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weig
+411	world_params	limits::a_lowest_limit_above_the_highest_is_exit_64_and_named	V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weig
+412	world_params	limits::limit_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back	assertion `left == right` failed: Some(LimitParams { request_limit_permille: 500, request_limit_min: 1, request_limit_max: 1, request_limit_first_day: 14, reque
+414	lib	world::generate::tests::payments::limits::a_share_of_0_gives_no_account_a_limit_and_one_of_1000_every_account_whatever_the_first_draw_is	version 6 tells another world than version 5
+414	lib	world::generate::tests::payments::limits::who_is_given_a_limit_how_high_and_when_are_the_four_draws_of_the_accounts_own_stream_in_order	version 6 tells another world than version 5
+414	lib	world::generate::tests::payments::limits::more_accounts_and_other_settings_leave_the_limits_of_the_existing_accounts_as_they_were	version 6 tells another world than version 5
+414	lib	world::generate::tests::payments::limits::the_share_the_range_and_the_spread_change_only_what_their_own_draw_decides	version 6 tells another world than version 5
+414	lib	world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+415	lib	world::generate::tests::payments::limits::a_first_day_and_a_spread_above_255_days_time_the_limits_as_the_draws_say	version 6 tells another world than version 5
+415	lib	world::generate::tests::payments::limits::who_is_given_a_limit_how_high_and_when_are_the_four_draws_of_the_accounts_own_stream_in_order	version 6 tells another world than version 5
+415	lib	world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+416	lib	world::generate::tests::payments::limits::who_is_given_a_limit_how_high_and_when_are_the_four_draws_of_the_accounts_own_stream_in_order	version 6 tells another world than version 5
+416	lib	world::generate::tests::payments::limits::a_limit_is_a_message_of_its_own_in_the_one_count_of_the_messages	version 6 tells another world than version 5
+416	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed: record 563
+416	lib	world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+417	lib	world::generate::tests::payments::limits::a_limit_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_not_written	version 6 tells another world than version 5
+417	lib	world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event	version 6 tells another world than version 5
+418	lib	world::generate::tests::payments::limits::a_limit_stands_behind_every_other_message_of_its_instant_and_limits_of_one_instant_by_account	another world than the one told a second time
+423	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+424	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+426	world_params	standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65	without request_limit_permille: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, w
+427	world_params	standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65	standin_timer_ms = 4294967295: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, we
+429	world_params	pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another	assertion `left == right` failed: records_limit_set under V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour:
+437	world_check	limits::w11_is_reported_for_a_limit_not_addressed_to_an_auth_slot_and_w20_does_not_judge_it	assertion `left == right` failed: version 6 is judged otherwise than version 5
+438	world_check	limits::w20_is_reported_for_a_second_limit_of_an_account_wherever_and_whatever_it_is	assertion `left == right` failed: version 6 is judged otherwise than version 5
+445	lib	world::mutate::tests::limits::a_limit_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_auth_slot	version 6 is mutated otherwise: MutationRequest { seed: 0, kinds: [("wrong_slot_kind", 1)] }
+445	lib	world::mutate::tests::limits::kinds_that_choose_any_message_or_a_data_record_choose_limits_too	version 6 is mutated otherwise: MutationRequest { seed: 0, kinds: [("duplicate_leg", 1)] }
+447b	lib	world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_copies_every_count_of_the_world_and_the_parameters	assertion `left == right` failed
+465	world_params	standin::the_set_standin_is_the_set_limits_with_the_changes_that_the_design_lists	assertion `left == right` failed
+466	world_params	standin::rules_version_6_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else	assertion `left == right` failed
+467	world_params	standin::rules_version_6_changes_nothing_of_parameters_that_have_it	assertion `left == right` failed
+468	world_params	standin::a_lower_rules_version_removes_the_stand_in_settings_and_what_it_does_not_have_and_keeps_the_rest	assertion `left == right` failed: version 5
+469	world_params	standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing	standin_timer_ms: ()
+470	world_params	standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds	V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weig
+471	world_params	standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back	assertion `left == right` failed: Some(StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_u
+472	world_params	standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in	assertion `left == right` failed
+475	lib	world::generate::tests::payments::standin::the_stand_in_settings_and_version_six_itself_change_no_attempt_and_no_request_number	settings 0
+475	world_gen	standin::every_purchase_is_attempted_alike_under_any_stand_in_settings_and_at_version_5	5
+476	world_gen	standin::with_every_issuer_in_time_a_version_6_file_is_that_of_version_5_but_for_the_answer_times	world 0
+477a	lib	world::model::tests::the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world	assertion `left == right` failed
+477b	lib	world::model::tests::the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world	assertion `left == right` failed
+477b	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	the file is not the expected stream
+477c	lib	world::model::tests::the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world	assertion `left == right` failed
+477c	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	the file is not the expected stream
+477d	lib	world::model::tests::the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world	assertion `left == right` failed
+477d	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	the file is not the expected stream
+478	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 44
+478	lib	world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order	assertion `left == right` failed: issuer 1, day 21184, draw 224
+479	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 18
+479	lib	world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream	assertion `left == right` failed: candidate 0
+480	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 84
+480	lib	world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it	assertion `left == right` failed: one day, event 12
+480	lib	world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began	assertion `left == right` failed: 1833419569979 in 1833338782980..1833419569980
+481	world_gen	standin::with_every_issuer_in_time_a_version_6_file_is_that_of_version_5_but_for_the_answer_times	world 0
+481	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed: record 14
+482	lib	world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer	assertion `left == right` failed: short answers, event 113
+483	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 44
+483	lib	world::generate::tests::payments::standin::an_advice_comes_whole_seconds_after_the_silence_or_after_a_request_that_was_merely_slow	assertion `left == right` failed: 1830305952926 in 1830305952925..1830379215925
+484	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 1583
+484	lib	world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two	assertion `left == right` failed: day 21196: 1831372709923 and 1831383069844
+485	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	the file is not the expected stream
+485	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed: record 613
+486	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set
+486	lib	world::generate::tests::payments::standin::an_advice_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_one_second_before_it_written	assertion `left == right` failed: at the end
+487	lib	world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot	assertion `left == right` failed: one second, event 13
+488	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 2773
+488	lib	world::generate::tests::payments::standin::the_clearing_of_a_request_that_the_network_approved_is_drawn_as_at_version_five_whether_its_advice_comes_or_not	assertion `left == right` failed
+489	world_gen	standin::the_set_standin_holds_an_approval_of_the_network_above_what_the_account_had_left	the set does not show this: approved by the network above what was left
+490	world_gen	standin::the_set_standin_holds_an_approval_of_the_network_for_an_account_whose_request_limit_is_used_up	the set does not show this: approved by the network at a request limit used up
+491	world_gen	standin::the_set_standin_holds_for_each_limit_of_the_network_a_refusal_for_that_one_alone	the set does not show this: declined by the network for the amount alone
+492	world_gen	standin::the_set_standin_holds_a_checkpoint_with_an_approval_of_the_network_that_waits_and_one_that_is_open	the set does not show this: checkpoints with both
+493	world_gen	standin::the_set_standin_ends_with_an_approval_of_the_network_in_each_of_four_states	the set does not show this: expired
+497	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+498	world_params	standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more	assertion `left == right` failed
+499	world_params	standin::a_manifest_of_another_version_with_a_line_of_version_6_is_exit_65_whatever_its_value	"standin_timer_ms = 0\n" at version 1: Manifest { generator_version: 1, params: WorldParams { rules: V1, seed: 4846245127536329042, accounts: 1000, start_date: 
+500	world_params	standin::a_manifest_that_says_version_6_with_the_lines_of_a_lower_version_alone_is_exit_65	the lines of version 5: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 3
+500	world_params	standin::every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file	called `Result::unwrap_err()` on an `Ok` value: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { be
+500	world_params	standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65	without standin_timer_ms: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight:
+501	world_params	standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65	standin_timer_ms = 4294967295: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, we
+502	world_params	standin::the_parameter_lines_of_version_6_go_on_to_the_delay_of_an_advice	assertion `left == right` failed
+504	world_params	standin::a_manifest_that_says_version_6_with_the_lines_of_a_lower_version_alone_is_exit_65	the lines of version 1: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "damaged or incomplete manifest: the SHA-256 in its last line is not that
+504	world_params	standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65	without payer_classes: damaged or incomplete manifest: the SHA-256 in its last line is not that of the lines before, so it was changed after it was written; gen
+504	world_params	standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65	standin_timer_ms = 4294967295: damaged or incomplete manifest: the SHA-256 in its last line is not that of the lines before, so it was changed after it was writ
+505	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	assertion `left == right` failed
+505	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed
+507	world_check	standin::w3_is_reported_for_a_field_no_advice_has_and_for_a_category_above_7	assertion `left == right` failed: status
+507	world_check	standin::the_clean_hand_written_stream_with_advices_breaks_no_property	assertion `left == right` failed
+507	world_check	standin::w3_lets_an_authorization_leg_alone_carry_an_answer_time_and_nothing_behind_it	assertion `left == right` failed: request, payload byte 16
+508	world_check	standin::w9_is_reported_for_legs_of_two_answer_times_and_for_an_advice_that_shares_its_message	assertion `left == right` failed: 6
+509	world_check	standin::w15_places_advices_after_every_other_message_and_before_the_end_by_approval_slot	assertion `left == right` failed: a limit, then an advice
+510	world_check	standin::a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere	assertion `left == right` failed
+511	world_check	standin::w11_w13_w14_w20_and_w21_pass_over_a_record_of_no_known_kind_at_version_6	assertion `left == right` failed: category 0 at 21
+512	world_check	standin::w11_is_reported_for_an_advice_whose_slots_or_issuer_do_not_agree	assertion `left == right` failed: domain_id 0
+513	world_check	standin::w16_is_reported_for_a_number_of_advices_that_is_not_the_files	assertion `left == right` failed: 0
+514a	world_check	standin::w21_looks_at_the_first_request_of_the_approval_slot_and_at_no_later_one	attempt to add with overflow
+514a	world_check	standin::w21_is_reported_for_an_advice_of_a_request_that_is_in_time_by_the_manifests_timer	attempt to add with overflow
+514a	world_check	standin::the_clean_hand_written_stream_with_advices_breaks_no_property	attempt to add with overflow
+514a	world_check	standin::w21_is_reported_for_an_advice_of_another_amount_a_second_one_and_one_without_a_request_before_it	attempt to add with overflow
+514b	world_check	standin::w21_is_reported_for_an_advice_of_another_amount_a_second_one_and_one_without_a_request_before_it	assertion `left == right` failed
+514c	world_check	standin::w21_is_reported_for_an_advice_of_another_amount_a_second_one_and_one_without_a_request_before_it	assertion `left == right` failed
+514d	world_check	standin::w21_looks_at_the_first_request_of_the_approval_slot_and_at_no_later_one	assertion `left == right` failed: the earlier one has another amount
+514d	world_check	standin::w21_is_reported_for_an_advice_of_another_amount_a_second_one_and_one_without_a_request_before_it	assertion `left == right` failed: 1
+514e	world_check	standin::w21_looks_at_the_first_request_of_the_approval_slot_and_at_no_later_one	assertion `left == right` failed: the later one is in time
+515	world_check	standin::w21_is_not_reported_at_another_rules_version_than_6	assertion `left == right` failed: version 5 is judged otherwise than version 4
+515	world_check	standin::a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere	assertion `left == right` failed: V5(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_lead_weights: [1], payment_late_max_day
+516	lib	world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any	assertion `left == right` failed
+517	lib	world::mutate::tests::standin::a_kind_of_version_6_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged	a refusal: Manifest { generator_version: 1, params: WorldParams { rules: V1, seed: 7, accounts: 3, start_date: 21184, end_date: 21185, settlement_period_s: 2880
+518	lib	world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot	assertion `left == right` failed: every slot below the approvals, which are the last block
+518	lib	world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too	assertion `left == right` failed: seed 0, kinds [(1, 1)]
+519a	world_mutate	every_kind_once_breaks_on_a_version_6_stream_what_the_design_names_and_draws_every_reason	assertion `left == right` failed: limits
+519a	lib	world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world	assertion `left == right` failed
+519b	lib	world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_is_written_beside_the_stream_and_read_again	format = 1
+519b	lib	world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_copies_every_count_of_the_world_and_the_parameters	assertion `left == right` failed
+520	lib	world::mutate::tests::standin::advice_lost_removes_the_advice	seed 0, kinds [(54, 1)]: record 15 is
+521	lib	world::mutate::tests::standin::advice_repeated_inserts_a_copy_directly_after_the_next_tick	seed 0, kinds [(55, 1)]: record 13 is
+522	lib	world::mutate::tests::standin::advice_late_moves_the_advice_to_directly_after_the_first_tick_after_the_clearing_that_follows_it	seed 0, kinds [(56, 1)]: record 20 is
+522	lib	world::mutate::tests::standin::advice_late_takes_the_first_of_two_clearings_behind_the_advice_and_none_before_it	assertion `left == right` failed
+523	lib	world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names	seed 0, kinds [(57, 1)]: record 11 is
+524	lib	world::mutate::tests::standin::advice_changed_gives_the_advice_the_amount_1_or_2	seed 1, kinds [(58, 1)]: record 23 is
+525	lib	world::mutate::tests::standin::advice_payload_nonzero_sets_one_payload_byte_from_16_on_to_1	seed 0, kinds [(59, 1)]: record 10 is
+526	lib	world::mutate::tests::standin::advice_bad_timestamp_gives_the_advice_one_of_four_times_outside_the_range	seed 5, kinds [(60, 1)]: record 23 is
+527	lib	world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both	seed 0, kinds [(61, 1)]: record 25 is
+528	lib	world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone	seed 1, kinds [(62, 1)]: record 6 is
+529	lib	world::mutate::tests::standin::late_request_answered_inserts_a_copy_of_both_legs_that_is_answered_at_once	seed 0, kinds [(63, 1)]: record 13 is
+530	lib	world::mutate::tests::standin::answered_request_late_inserts_a_copy_of_both_legs_that_is_never_answered	seed 0, kinds [(64, 1)]: record 7 is
+532	world_mutate	a_repeated_or_changed_advice_and_a_second_answer_time_leave_every_table_and_the_egress_as_they_were	advice_changed, seed 1
+533	world_mutate	a_damaged_advice_is_the_one_dead_letter_and_its_reason_is_11	assertion `left == right` failed: advice_payload_nonzero, seed 0
+533	lib	world::mutate::tests::standin::of_the_kinds_of_version_6_only_two_make_a_dead_letter_and_it_is_the_damaged_advice	assertion `left == right` failed: kind 59, seed 0
+534	world_mutate	an_approval_whose_advice_is_lost_ends_pending_or_cleared_without_an_approval	seed 0
+535	lib	world::edited::tests::file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind	assertion `left == right` failed
+536	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	called `Result::unwrap()` on an `Err` value: WorldError { exit: 70, code: None, message: "the reference model dead-letters the record at position 49" }
+536	world_gen	a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick	assertion `left == right` failed: record 33
+537a	world_check	standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request	assertion `left == right` failed
+537a	world_check	standin::the_clean_hand_written_stream_with_advices_breaks_no_property	assertion `left == right` failed
+537b	world_check	standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request	payload byte 12: [(13, Some(21))]
+537c	world_check	standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request	assertion `left == right` failed: no smaller timestamp
+537d	world_check	standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request	assertion `left == right` failed
+537e	world_check	standin::w14_compares_the_amount_and_the_first_sixteen_payload_bytes_of_a_clearing_with_its_request	assertion `left == right` failed: a second clearing
+538	lib	world::mutate::tests::standin::every_other_kind_of_the_lower_versions_leaves_advices_alone_and_looks_past_them	seed 0, kinds [(20, 1)]: record 44 is
+538	lib	world::mutate::tests::standin::an_orphan_clearing_repeats_the_first_sixteen_payload_bytes_of_its_request_and_not_its_answer_time	assertion `left == right` failed
+531-54	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(54, 5)]: WorldError { exit: 64, code: None, message: "advice_lost: 5 applications requested, and no target is left for number 4" }
+531-54	lib	world::mutate::tests::standin::advice_lost_removes_the_advice	assertion `left == right` failed: seed 0, kinds [(54, 1)]
+531-55	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(55, 5)]: WorldError { exit: 64, code: None, message: "advice_repeated: 5 applications requested, and no target is left for number 4" }
+531-55	lib	world::mutate::tests::standin::advice_repeated_inserts_a_copy_directly_after_the_next_tick	assertion `left == right` failed: seed 0, kinds [(55, 1)]
+531-56	lib	world::mutate::tests::standin::advice_late_moves_the_advice_to_directly_after_the_first_tick_after_the_clearing_that_follows_it	assertion `left == right` failed: seed 0, kinds [(56, 1)]
+531-56	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(56, 3)]: WorldError { exit: 64, code: None, message: "advice_late: 3 applications requested, and no target is left for number 2" }
+531-57	lib	world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names	assertion `left == right` failed: seed 0, kinds [(57, 1)]
+531-57	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(57, 5)]: WorldError { exit: 64, code: None, message: "advice_before_request: 5 applications requested, and no target is left for number 4" }
+531-58	lib	world::mutate::tests::standin::advice_changed_gives_the_advice_the_amount_1_or_2	assertion `left == right` failed: seed 2, kinds [(58, 1)]
+531-58	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(58, 5)]: WorldError { exit: 64, code: None, message: "advice_changed: 5 applications requested, and no target is left for number 4" }
+531-59	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(59, 5)]: WorldError { exit: 64, code: None, message: "advice_payload_nonzero: 5 applications requested, and no target is left for number 4" }
+531-59	lib	world::mutate::tests::standin::advice_payload_nonzero_sets_one_payload_byte_from_16_on_to_1	assertion `left == right` failed: seed 0, kinds [(59, 1)]
+531-60	lib	world::mutate::tests::standin::advice_bad_timestamp_gives_the_advice_one_of_four_times_outside_the_range	assertion `left == right` failed: seed 0, kinds [(60, 1)]
+531-60	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(60, 5)]: WorldError { exit: 64, code: None, message: "advice_bad_timestamp: 5 applications requested, and no target is left for number 4" }
+531-61	lib	world::mutate::tests::standin::late_and_in_time_go_by_the_timer_of_the_base	assertion `left == right` failed
+531-61	lib	world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both	assertion `left == right` failed: seed 1, kinds [(61, 1)]
+531-61	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	assertion `left == right` failed: seed 1, kinds [(61, 2)]
+531-62	lib	world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone	assertion `left == right` failed: seed 0, kinds [(62, 1)]
+531-62	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(62, 8)]: WorldError { exit: 64, code: None, message: "answer_legs_differ: 8 applications requested, and no target is left for number 7" }
+531-63	lib	world::mutate::tests::standin::late_and_in_time_go_by_the_timer_of_the_base	assertion `left == right` failed
+531-63	lib	world::mutate::tests::standin::late_request_answered_inserts_a_copy_of_both_legs_that_is_answered_at_once	assertion `left == right` failed: seed 0, kinds [(63, 1)]
+531-63	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(63, 5), (64, 3)]: WorldError { exit: 64, code: None, message: "late_request_answered: 5 applications requested, and no target is left for number
+531-64	lib	world::mutate::tests::standin::late_and_in_time_go_by_the_timer_of_the_base	assertion `left == right` failed
+531-64	lib	world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well	seed 0, kinds [(63, 5), (64, 3)]: WorldError { exit: 64, code: None, message: "answered_request_late: 3 applications requested, and no target is left for number
+531-64	lib	world::mutate::tests::standin::answered_request_late_inserts_a_copy_of_both_legs_that_is_never_answered	assertion `left == right` failed: seed 2, kinds [(64, 1)]
+143	world_params	standin::rules_version_6_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else	assertion `left == right` failed
+003	world_params	standin::rules_version_6_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else	assertion `left == right` failed

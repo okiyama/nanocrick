@@ -1,0 +1,748 @@
+== I-WRITES-BYTE-36 ops-77e0d543ac10426b
+
+running 186 tests
+test declarations::at_version_5_card_limit_stands_before_the_issuer_and_the_others_declare_what_they_always_do ... ok
+test declarations::a_batch_through_card_edge_stops_at_the_first_rejection_as_the_engine_s_default_does ... ok
+test declarations::card_issuer_declares_slot_bytes_0_to_31_and_no_scratch_byte ... ok
+test declarations::no_operator_source_mentions_apply_batch ... ok
+test declarations::every_operator_declares_abi_version_1_layout_a0_and_profile_8020 ... ok
+test edge::a_payment_leg_whose_approval_slot_is_no_approval_slot_is_rejected ... ok
+test declarations::card_network_declares_slot_bytes_32_to_39_and_scratch_byte_1 ... ok
+test declarations::card_edge_declares_no_slot_byte_and_no_scratch_byte ... ok
+test declarations::the_allocation_scan_finds_a_planted_call_and_a_planted_word ... ok
+test edge::a_record_without_crc_present_is_rejected_whatever_its_crc_field_holds ... ok
+test edge::a_decision_leg_addressed_to_another_account_than_it_names_is_rejected ... ok
+test declarations::the_chain_is_edge_then_network_then_issuer ... ok
+test edge::a_record_leg_or_a_clearing_addressed_to_another_approval_than_it_names_is_rejected ... ok
+test edge::a_record_stamped_before_open_ns_or_from_end_ns_on_is_rejected ... ok
+test edge::an_amount_or_limit_below_1_or_above_99_999_999_is_rejected ... ok
+test edge::a_record_leg_or_a_clearing_addressed_to_any_slot_that_is_no_approval_slot_is_rejected ... ok
+test edge::a_payment_leg_whose_account_slot_is_no_auth_slot_is_rejected ... ok
+test declarations::neither_an_operator_nor_a_function_it_calls_names_a_way_to_allocate ... ok
+test edge::a_payment_leg_is_accepted_exactly_when_its_approval_slot_lies_in_the_block_of_its_account ... ok
+test edge::an_opening_with_a_cycle_day_of_0_or_above_28_is_rejected ... ok
+test edge::any_bit_in_secondary_value_is_rejected ... ok
+test edge::an_opening_or_a_decision_leg_addressed_to_any_slot_that_is_no_auth_slot_is_rejected ... ok
+test edge::a_well_addressed_record_is_accepted_at_every_bound_of_every_field ... ok
+test edge::an_opening_with_any_bit_set_in_record_bytes_65_to_127_is_rejected ... ok
+test edge::a_payment_leg_with_any_bit_set_in_record_bytes_80_to_127_is_rejected ... ok
+test edge::slot_ids_close_to_2_to_the_32_are_judged_without_a_wrap ... ok
+test edge::the_known_answer_record_is_accepted_in_the_world_of_the_slice ... ok
+test intake::a_decided_request_moves_window_next_to_the_greater_of_its_value_and_n_plus_1_whatever_the_code ... FAILED
+test edge::the_smallest_world_has_one_acceptable_address_per_kind ... ok
+test edge::the_time_bounds_hold_at_the_least_and_the_greatest_accepted_range ... ok
+test intake::a_repeated_opening_changes_nothing_whatever_its_limit_and_cycle_day ... ok
+test intake::a_closed_account_gives_code_3_also_above_what_is_left ... FAILED
+test intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again ... FAILED
+test intake::a_request_number_below_window_base_changes_nothing_and_is_not_emitted ... FAILED
+test intake::a_negative_open_to_buy_declines_every_amount ... FAILED
+test intake::a_request_beyond_the_sixteen_log_entries_only_moves_window_next_and_is_not_emitted ... FAILED
+test intake::a_record_leg_with_another_issuer_is_applied_as_if_the_issuer_matched ... ok
+test intake::a_wrong_issuer_gives_code_4_also_on_a_closed_account_and_above_what_is_left ... FAILED
+test intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind ... FAILED
+test intake::an_account_that_is_not_open_logs_requests_by_the_same_table ... FAILED
+test intake::a_first_clearing_writes_its_fields_whatever_the_state_the_response_and_the_record_bit ... ok
+test intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window ... FAILED
+test intake::an_approval_adds_its_amount_to_the_holds_and_is_emitted_and_a_decline_does_neither ... FAILED
+test intake::an_approval_holds_the_whole_amount_and_a_decline_holds_no_part_of_it ... FAILED
+test intake::an_amount_is_approved_up_to_and_including_what_is_left_and_declined_with_code_2_above ... FAILED
+test intake::an_opening_leaves_the_window_the_log_and_the_holds_as_they_are ... ok
+test intake::a_second_record_leg_changes_nothing_whatever_it_carries ... ok
+test intake::no_decision_leaves_a_log_entry_other_than_0_to_4 ... FAILED
+test intake::neither_sequence_id_nor_timestamp_changes_what_a_decision_leg_or_an_opening_does ... FAILED
+test intake::an_opening_sets_status_cycle_day_and_limit_and_is_not_emitted ... ok
+test intake::the_order_of_the_two_legs_of_a_request_changes_neither_the_answer_nor_the_slots ... FAILED
+test intake::a_first_record_leg_writes_its_fields_whatever_the_state_the_response_and_the_clearing_bit ... ok
+test intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit ... FAILED
+test issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot ... FAILED
+test intake::the_request_number_comes_from_the_approval_slot_id_for_every_request_of_every_account ... FAILED
+test intake::an_opening_adds_the_limit_to_the_open_to_buy_the_account_already_has ... ok
+test intake::the_response_code_goes_into_the_request_s_own_log_entry_and_into_no_other ... FAILED
+test intake::the_stored_second_counts_whole_seconds_from_open_ns_and_is_truncated ... ok
+test issuer::card_issuer_ignores_the_issuer_field_of_a_decision_leg ... FAILED
+test issuer::slot_bytes_32_to_63_neither_matter_nor_change ... FAILED
+test issuer::sums_wrap_at_the_width_of_the_field_they_are_stored_in ... FAILED
+test issuer::the_routing_test_passes_on_scratch_value_1_and_fails_on_every_other ... FAILED
+test issuer::the_window_of_the_decision_log_is_not_cut_off_where_window_base_plus_16_passes_65_535 ... FAILED
+test issuer::what_is_left_is_an_exact_difference_even_next_to_the_least_open_to_buy ... FAILED
+test intake::a_second_presentment_changes_nothing_whatever_its_amount ... ok
+test limit::a_leg_that_names_no_request_of_the_account_changes_no_field_of_the_limit ... ok
+test limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot ... FAILED
+test limit::a_limit_addressed_to_any_slot_that_is_no_auth_slot_is_rejected ... ok
+test limit::a_limit_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds ... ok
+test limit::a_limit_is_accepted_for_an_account_that_is_not_open_or_already_limited_and_a_refused_one_sets_none ... ok
+test limit::a_limit_out_of_the_range_of_time_without_a_crc_or_with_a_secondary_value_is_rejected ... ok
+test limit::a_limit_below_1_or_above_65535_is_rejected ... ok
+test limit::a_limit_with_any_bit_set_in_its_payload_is_rejected ... ok
+test limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does ... FAILED
+test issuer::openings_record_legs_and_clearings_are_dropped_whether_or_not_they_change_the_slot ... ok
+test issuer::a_record_leg_writes_its_five_fields_once_for_any_slot ... ok
+test issuer::a_clearing_writes_its_three_fields_once_for_any_slot ... ok
+test issuer::an_opening_writes_status_cycle_day_limit_and_open_to_buy_of_a_closed_account_and_nothing_else ... ok
+test edge::card_edge_changes_no_byte_of_record_or_slot_whichever_verdict_it_returns ... ok
+test edge::the_verdict_of_card_edge_does_not_depend_on_the_slot ... ok
+test limit::below_version_5_the_issuer_does_not_look_at_scratch_byte_2 ... FAILED
+test limit::a_request_is_tested_against_the_limit_by_the_first_row_of_the_table_that_applies ... ok
+test limit::card_network_notes_nothing_and_writes_nothing_for_a_limit ... ok
+test limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind ... FAILED
+test limit::a_stream_without_an_accepted_limit_leaves_at_version_5_what_it_leaves_at_version_4 ... ok
+test limit::request_number_65535_on_a_direct_call_wraps_limit_next_to_0_without_a_panic ... ok
+test limit::the_first_limit_of_an_account_is_set_and_a_later_one_changes_nothing ... ok
+test limit::in_the_engine_a_limit_reaches_its_slot_or_the_dead_letters_in_every_partition_of_four ... ok
+test limit::the_issuer_tests_route_account_limit_and_amount_in_this_order ... FAILED
+test limit::the_known_answer_limit_is_accepted_in_the_world_of_the_examples ... ok
+test limit::on_a_slot_that_is_no_auth_slot_card_limit_changes_nothing_whatever_the_record ... ok
+test limit::the_result_replaces_what_scratch_byte_2_held_and_no_other_record_byte_changes ... ok
+test expiry::any_record_on_any_slot_does_at_version_4_what_it_does_at_version_3_whatever_the_term ... FAILED
+test network::a_decision_leg_with_the_account_s_issuer_gets_route_result_1 ... ok
+test limit::below_version_5_category_code_6_is_rejected_whatever_the_rest_of_the_record_holds ... ok
+test issuer::a_record_of_no_known_kind_is_dropped_and_changes_nothing ... ok
+test limit::the_limit_test_reads_the_request_number_and_bytes_40_to_45_and_nothing_else ... ok
+test network::the_route_result_replaces_whatever_the_scratch_byte_held ... ok
+test network::the_route_result_does_not_depend_on_the_slot ... ok
+test network::card_network_passes_every_record_and_changes_no_slot_byte ... ok
+test obligations::no_operator_depends_on_the_epoch ... FAILED
+test obligations::an_operator_that_has_handled_records_answers_as_a_new_one ... FAILED
+test obligations::no_operator_changes_a_record_byte_except_the_result_of_its_own_test ... FAILED
+test overtaken::a_first_payment_owes_the_numbers_from_0_on_and_none_below ... ok
+test overtaken::a_full_window_wraps_at_43_bits_and_carries_nothing_into_the_owed_numbers ... ok
+test overtaken::a_window_of_43_payments_of_the_greatest_amount_beside_owed_numbers_is_their_sum ... ok
+test edge::a_payment_leg_whose_address_agrees_with_itself_is_accepted_only_on_real_auth_and_approval_slots ... ok
+test edge::no_merchant_and_no_merchant_category_is_a_reason_to_reject ... ok
+test edge::every_category_code_but_1_to_4_is_rejected ... ok
+test overtaken::any_owed_marks_move_with_the_number_and_the_other_bytes_of_the_slot_count_for_nothing ... ok
+test obligations::no_operator_panics_when_every_field_of_a_leg_is_at_an_extreme ... FAILED
+test network::a_record_that_is_no_decision_leg_keeps_its_scratch_byte_whatever_its_category ... ok
+test overtaken::the_greatest_numbers_neither_panic_nor_leave_the_eight_bytes_of_the_payments ... ok
+test edge::no_issuer_is_a_reason_to_reject ... ok
+test payments::a_direct_call_with_a_payment_that_fails_a_check_does_not_panic_and_stays_inside_bytes_32_to_39 ... ok
+test payments::a_direct_call_with_number_65_535_neither_panics_nor_stores_a_saturated_successor ... ok
+test payments::a_number_below_payment_next_changes_nothing_whatever_its_amount_and_the_number_itself_is_taken ... ok
+test expiry::in_the_engine_a_stream_leaves_the_outputs_and_the_slots_of_version_3 ... ok
+test payments::a_payment_that_fails_any_one_check_is_rejected_though_the_unbroken_one_is_accepted ... ok
+test payments::a_payment_to_a_slot_that_is_no_ledger_slot_is_rejected_also_when_its_account_slot_agrees ... ok
+test payments::a_payment_to_an_account_that_is_not_open_or_has_no_statement_is_taken_like_any_other ... ok
+test payments::a_payment_whose_account_slot_plus_a_is_not_its_domain_is_rejected_also_where_the_sum_passes_32_bits ... ok
+test obligations::no_operator_panics_on_any_record_and_any_slot ... FAILED
+test payments::a_payment_with_any_bit_set_in_record_bytes_70_to_127_is_rejected ... ok
+test payments::a_well_addressed_payment_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds ... ok
+test limit::a_record_of_any_other_category_code_leaves_slot_and_scratch_as_they_are ... ok
+test payments::at_version_1_card_network_called_directly_changes_no_slot_byte_for_category_code_5 ... ok
+test overtaken::at_version_3_no_operator_panics_or_depends_on_the_epoch_or_on_earlier_records ... FAILED
+test overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says ... ok
+test payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record ... FAILED
+test payments::card_issuer_drops_category_code_5_and_changes_no_slot_byte_at_either_version ... ok
+test payments::card_network_passes_a_payment_on_and_leaves_its_scratch_byte_as_it_was ... ok
+test overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says ... ok
+test payments::forty_three_payments_of_the_greatest_amount_leave_their_sum_above_2_to_the_32 ... ok
+test payments::in_the_engine_a_payment_reaches_its_ledger_slot_or_the_dead_letters_with_reason_11_and_never_egress ... ok
+test payments::in_the_engine_at_version_1_every_payment_is_a_dead_letter_with_reason_11_and_no_ledger_slot_changes ... ok
+test limit::at_version_5_every_category_code_but_1_to_6_is_rejected ... ok
+test payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change ... FAILED
+test payments::card_network_takes_a_payment_in_exactly_as_the_table_says_for_any_slot ... ok
+test payments::an_account_can_make_65_535_payments_and_after_the_last_none_is_taken ... ok
+test network::a_decision_leg_with_any_other_issuer_gets_route_result_2 ... ok
+test payments::card_network_changes_no_slot_byte_for_any_category_code_but_5_at_version_2 ... ok
+test payments::payments_of_one_window_add_up_in_ascending_order_also_with_gaps_and_equal_timestamps ... ok
+test payments::the_known_payment_record_is_what_these_tests_build_and_card_edge_accepts_it ... ok
+test payments::the_payment_counters_of_two_accounts_do_not_touch_each_other ... ok
+test payments::the_sum_of_a_window_wraps_at_48_bits_and_leaves_the_number_beside_it_alone ... ok
+test payments::a_payment_changes_bytes_32_to_39_of_its_slot_and_no_others_and_is_never_emitted ... ok
+test payments::version_1_rejects_category_code_5_whatever_the_rest_of_the_record_holds ... ok
+test overtaken::in_the_engine_every_partition_leaves_the_table_of_the_rules_and_ownership_holds ... ok
+test pipeline::egress_holds_each_approved_decision_leg_once_in_stream_order_and_nothing_else ... ok
+test payments::what_card_network_writes_for_a_payment_does_not_depend_on_the_other_bytes_of_the_slot ... ok
+test pipeline::the_approved_known_answer_record_reaches_egress_with_the_known_status_and_crc ... ok
+test expiry::every_category_code_is_judged_at_version_4_as_at_version_3 ... FAILED
+test pipeline::the_dead_letters_hold_each_rejected_record_with_reason_11_and_index_0_and_no_accepted_one ... ok
+test stand_in::a_leg_that_is_not_addressed_to_an_auth_slot_changes_no_byte ... ok
+test stand_in::an_accepted_record_changes_no_byte_beyond_those_of_its_kind ... FAILED
+test stand_in::an_advice_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds ... ok
+test stand_in::an_advice_is_rejected_unless_its_three_ids_name_one_approval_of_one_account ... ok
+test pipeline::the_table_after_the_stream_holds_the_accepted_legs_and_no_trace_of_the_rejected_ones ... ok
+test stand_in::an_answer_of_the_network_to_a_request_that_is_not_logged_is_dropped ... FAILED
+test stand_in::an_authorization_leg_may_carry_any_answer_time_and_nothing_after_it_and_no_other_leg_may_carry_one ... ok
+test pipeline::no_approval_slot_is_named_by_two_egress_records_over_a_stream_with_repeats_and_windows ... ok
+test stand_in::an_advice_sets_one_bit_of_any_slot_and_is_dropped ... ok
+test payments::no_operator_panics_on_any_record_and_any_slot_at_version_2 ... FAILED
+test payments::a_record_of_no_known_kind_is_dropped_by_card_issuer_and_changes_nothing_at_version_2 ... ok
+test limit::the_issuer_drops_a_limit_and_every_unknown_kind_and_changes_no_slot_byte ... ok
+test stand_in::request_number_65535_wraps_the_next_number_to_0_and_a_greater_one_changes_nothing ... ok
+test stand_in::the_chain_of_version_6_declares_what_that_of_version_5_does ... ok
+test stand_in::the_issuer_logs_the_answer_of_whoever_gave_it_and_sends_an_approval ... FAILED
+test payments::every_category_code_but_1_to_5_is_rejected_at_version_2 ... ok
+test stand_in::the_network_answers_by_the_first_row_of_the_table_that_applies ... ok
+test payments::of_all_addresses_and_account_slots_exactly_one_pair_per_account_is_accepted ... ok
+test overtaken::numbers_in_order_never_set_a_mark_and_leave_the_bytes_of_version_2 ... ok
+test stand_in::below_version_6_category_code_7_is_rejected_whatever_the_rest_of_the_record_holds ... ok
+test payments::payment_number_65_535_is_rejected_and_every_lower_one_is_accepted ... ok
+test stand_in::card_edge_judges_every_record_without_a_late_answer_or_an_advice_as_at_version_5 ... ok
+test limit::at_version_5_ownership_verification_reports_nothing_and_every_partition_leaves_the_same ... ok
+test payments::ownership_verification_reports_nothing_over_any_stream_with_payments_in_any_partition ... ok
+test pipeline::ownership_verification_reports_nothing_over_any_stream_in_any_partition ... ok
+test stand_in::card_network_treats_every_record_but_a_decision_as_at_version_5_and_writes_for_a_payment_alone ... ok
+test overtaken::the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn ... FAILED
+test stand_in::at_version_6_every_category_code_but_1_to_7_is_rejected ... ok
+test stand_in::card_limit_treats_every_record_as_at_version_5_whoever_answers ... ok
+test stand_in::the_network_reads_its_own_bytes_and_the_record_alone_and_counters_above_a_limit_decline ... ok
+test payments::no_operator_treats_a_record_of_another_category_differently_at_version_2 ... FAILED
+test limit::card_edge_and_card_network_treat_every_other_category_code_at_version_5_as_at_version_4 ... ok
+
+failures:
+
+---- intake::a_decided_request_moves_window_next_to_the_greater_of_its_value_and_n_plus_1_whatever_the_code stdout ----
+
+thread 'intake::a_decided_request_moves_window_next_to_the_greater_of_its_value_and_n_plus_1_whatever_the_code' (937848) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- intake::a_closed_account_gives_code_3_also_above_what_is_left stdout ----
+
+thread 'intake::a_closed_account_gives_code_3_also_above_what_is_left' (937847) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again stdout ----
+
+thread 'intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again' (937857) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::a_request_number_below_window_base_changes_nothing_and_is_not_emitted stdout ----
+
+thread 'intake::a_request_number_below_window_base_changes_nothing_and_is_not_emitted' (937856) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::a_negative_open_to_buy_declines_every_amount stdout ----
+
+thread 'intake::a_negative_open_to_buy_declines_every_amount' (937851) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::a_request_beyond_the_sixteen_log_entries_only_moves_window_next_and_is_not_emitted stdout ----
+
+thread 'intake::a_request_beyond_the_sixteen_log_entries_only_moves_window_next_and_is_not_emitted' (937854) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::a_wrong_issuer_gives_code_4_also_on_a_closed_account_and_above_what_is_left stdout ----
+
+thread 'intake::a_wrong_issuer_gives_code_4_also_on_a_closed_account_and_above_what_is_left' (937861) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind stdout ----
+
+thread 'intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind' (937862) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::an_account_that_is_not_open_logs_requests_by_the_same_table stdout ----
+
+thread 'intake::an_account_that_is_not_open_logs_requests_by_the_same_table' (937863) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window stdout ----
+
+thread 'intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window' (937868) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::an_approval_adds_its_amount_to_the_holds_and_is_emitted_and_a_decline_does_neither stdout ----
+
+thread 'intake::an_approval_adds_its_amount_to_the_holds_and_is_emitted_and_a_decline_does_neither' (937866) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::an_approval_holds_the_whole_amount_and_a_decline_holds_no_part_of_it stdout ----
+
+thread 'intake::an_approval_holds_the_whole_amount_and_a_decline_holds_no_part_of_it' (937867) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::an_amount_is_approved_up_to_and_including_what_is_left_and_declined_with_code_2_above stdout ----
+
+thread 'intake::an_amount_is_approved_up_to_and_including_what_is_left_and_declined_with_code_2_above' (937865) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::no_decision_leaves_a_log_entry_other_than_0_to_4 stdout ----
+
+thread 'intake::no_decision_leaves_a_log_entry_other_than_0_to_4' (937878) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::neither_sequence_id_nor_timestamp_changes_what_a_decision_leg_or_an_opening_does stdout ----
+
+thread 'intake::neither_sequence_id_nor_timestamp_changes_what_a_decision_leg_or_an_opening_does' (937877) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::the_order_of_the_two_legs_of_a_request_changes_neither_the_answer_nor_the_slots stdout ----
+
+thread 'intake::the_order_of_the_two_legs_of_a_request_changes_neither_the_answer_nor_the_slots' (937884) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit stdout ----
+
+thread 'intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit' (937883) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot stdout ----
+
+thread 'issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot' (937890) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::the_request_number_comes_from_the_approval_slot_id_for_every_request_of_every_account stdout ----
+
+thread 'intake::the_request_number_comes_from_the_approval_slot_id_for_every_request_of_every_account' (937885) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- intake::the_response_code_goes_into_the_request_s_own_log_entry_and_into_no_other stdout ----
+
+thread 'intake::the_response_code_goes_into_the_request_s_own_log_entry_and_into_no_other' (937887) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- issuer::card_issuer_ignores_the_issuer_field_of_a_decision_leg stdout ----
+
+thread 'issuer::card_issuer_ignores_the_issuer_field_of_a_decision_leg' (937894) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- issuer::slot_bytes_32_to_63_neither_matter_nor_change stdout ----
+
+thread 'issuer::slot_bytes_32_to_63_neither_matter_nor_change' (937898) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- issuer::sums_wrap_at_the_width_of_the_field_they_are_stored_in stdout ----
+
+thread 'issuer::sums_wrap_at_the_width_of_the_field_they_are_stored_in' (937899) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- issuer::the_routing_test_passes_on_scratch_value_1_and_fails_on_every_other stdout ----
+
+thread 'issuer::the_routing_test_passes_on_scratch_value_1_and_fails_on_every_other' (937913) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- issuer::the_window_of_the_decision_log_is_not_cut_off_where_window_base_plus_16_passes_65_535 stdout ----
+
+thread 'issuer::the_window_of_the_decision_log_is_not_cut_off_where_window_base_plus_16_passes_65_535' (937914) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- issuer::what_is_left_is_an_exact_difference_even_next_to_the_least_open_to_buy stdout ----
+
+thread 'issuer::what_is_left_is_an_exact_difference_even_next_to_the_least_open_to_buy' (937915) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot stdout ----
+
+thread 'limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot' (937916) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does stdout ----
+
+thread 'limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does' (937927) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- limit::below_version_5_the_issuer_does_not_look_at_scratch_byte_2 stdout ----
+
+thread 'limit::below_version_5_the_issuer_does_not_look_at_scratch_byte_2' (938010) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind stdout ----
+
+thread 'limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind' (938064) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- limit::the_issuer_tests_route_account_limit_and_amount_in_this_order stdout ----
+
+thread 'limit::the_issuer_tests_route_account_limit_and_amount_in_this_order' (938129) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- expiry::any_record_on_any_slot_does_at_version_4_what_it_does_at_version_3_whatever_the_term stdout ----
+
+thread 'expiry::any_record_on_any_slot_does_at_version_4_what_it_does_at_version_3_whatever_the_term' (937844) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- obligations::no_operator_depends_on_the_epoch stdout ----
+
+thread 'obligations::no_operator_depends_on_the_epoch' (938220) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- obligations::an_operator_that_has_handled_records_answers_as_a_new_one stdout ----
+
+thread 'obligations::an_operator_that_has_handled_records_answers_as_a_new_one' (938206) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- obligations::no_operator_changes_a_record_byte_except_the_result_of_its_own_test stdout ----
+
+thread 'obligations::no_operator_changes_a_record_byte_except_the_result_of_its_own_test' (938211) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- obligations::no_operator_panics_when_every_field_of_a_leg_is_at_an_extreme stdout ----
+
+thread 'obligations::no_operator_panics_when_every_field_of_a_leg_is_at_an_extreme' (938307) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- obligations::no_operator_panics_on_any_record_and_any_slot stdout ----
+
+thread 'obligations::no_operator_panics_on_any_record_and_any_slot' (938276) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- overtaken::at_version_3_no_operator_panics_or_depends_on_the_epoch_or_on_earlier_records stdout ----
+
+thread 'overtaken::at_version_3_no_operator_panics_or_depends_on_the_epoch_or_on_earlier_records' (938364) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record stdout ----
+
+thread 'payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record' (938770) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change stdout ----
+
+thread 'payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change' (939108) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- expiry::every_category_code_is_judged_at_version_4_as_at_version_3 stdout ----
+
+thread 'expiry::every_category_code_is_judged_at_version_4_as_at_version_3' (937845) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- stand_in::an_accepted_record_changes_no_byte_beyond_those_of_its_kind stdout ----
+
+thread 'stand_in::an_accepted_record_changes_no_byte_beyond_those_of_its_kind' (939577) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- stand_in::an_answer_of_the_network_to_a_request_that_is_not_logged_is_dropped stdout ----
+
+thread 'stand_in::an_answer_of_the_network_to_a_request_that_is_not_logged_is_dropped' (939604) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- payments::no_operator_panics_on_any_record_and_any_slot_at_version_2 stdout ----
+
+thread 'payments::no_operator_panics_on_any_record_and_any_slot_at_version_2' (939109) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- stand_in::the_issuer_logs_the_answer_of_whoever_gave_it_and_sends_an_approval stdout ----
+
+thread 'stand_in::the_issuer_logs_the_answer_of_whoever_gave_it_and_sends_an_approval' (939780) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- overtaken::the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn stdout ----
+
+thread 'overtaken::the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn' (938487) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- payments::no_operator_treats_a_record_of_another_category_differently_at_version_2 stdout ----
+
+thread 'payments::no_operator_treats_a_record_of_another_category_differently_at_version_2' (939110) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+
+failures:
+    expiry::any_record_on_any_slot_does_at_version_4_what_it_does_at_version_3_whatever_the_term
+    expiry::every_category_code_is_judged_at_version_4_as_at_version_3
+    intake::a_closed_account_gives_code_3_also_above_what_is_left
+    intake::a_decided_request_moves_window_next_to_the_greater_of_its_value_and_n_plus_1_whatever_the_code
+    intake::a_negative_open_to_buy_declines_every_amount
+    intake::a_request_beyond_the_sixteen_log_entries_only_moves_window_next_and_is_not_emitted
+    intake::a_request_number_below_window_base_changes_nothing_and_is_not_emitted
+    intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again
+    intake::a_wrong_issuer_gives_code_4_also_on_a_closed_account_and_above_what_is_left
+    intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind
+    intake::an_account_that_is_not_open_logs_requests_by_the_same_table
+    intake::an_amount_is_approved_up_to_and_including_what_is_left_and_declined_with_code_2_above
+    intake::an_approval_adds_its_amount_to_the_holds_and_is_emitted_and_a_decline_does_neither
+    intake::an_approval_holds_the_whole_amount_and_a_decline_holds_no_part_of_it
+    intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window
+    intake::neither_sequence_id_nor_timestamp_changes_what_a_decision_leg_or_an_opening_does
+    intake::no_decision_leaves_a_log_entry_other_than_0_to_4
+    intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit
+    intake::the_order_of_the_two_legs_of_a_request_changes_neither_the_answer_nor_the_slots
+    intake::the_request_number_comes_from_the_approval_slot_id_for_every_request_of_every_account
+    intake::the_response_code_goes_into_the_request_s_own_log_entry_and_into_no_other
+    issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot
+    issuer::card_issuer_ignores_the_issuer_field_of_a_decision_leg
+    issuer::slot_bytes_32_to_63_neither_matter_nor_change
+    issuer::sums_wrap_at_the_width_of_the_field_they_are_stored_in
+    issuer::the_routing_test_passes_on_scratch_value_1_and_fails_on_every_other
+    issuer::the_window_of_the_decision_log_is_not_cut_off_where_window_base_plus_16_passes_65_535
+    issuer::what_is_left_is_an_exact_difference_even_next_to_the_least_open_to_buy
+    limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot
+    limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does
+    limit::below_version_5_the_issuer_does_not_look_at_scratch_byte_2
+    limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind
+    limit::the_issuer_tests_route_account_limit_and_amount_in_this_order
+    obligations::an_operator_that_has_handled_records_answers_as_a_new_one
+    obligations::no_operator_changes_a_record_byte_except_the_result_of_its_own_test
+    obligations::no_operator_depends_on_the_epoch
+    obligations::no_operator_panics_on_any_record_and_any_slot
+    obligations::no_operator_panics_when_every_field_of_a_leg_is_at_an_extreme
+    overtaken::at_version_3_no_operator_panics_or_depends_on_the_epoch_or_on_earlier_records
+    overtaken::the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn
+    payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record
+    payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change
+    payments::no_operator_panics_on_any_record_and_any_slot_at_version_2
+    payments::no_operator_treats_a_record_of_another_category_differently_at_version_2
+    stand_in::an_accepted_record_changes_no_byte_beyond_those_of_its_kind
+    stand_in::an_answer_of_the_network_to_a_request_that_is_not_logged_is_dropped
+    stand_in::the_issuer_logs_the_answer_of_whoever_gave_it_and_sends_an_approval
+
+test result: FAILED. 139 passed; 47 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.58s
+
+== I-WRITES-BYTE-36 request_limit-9be781e345bfc208
+
+running 40 tests
+test examples::every_example_of_the_page_with_a_limit_is_run ... ok
+test examples::k13_the_greatest_limit ... FAILED
+test examples::k10_a_leg_repeated_after_the_limit_was_set_counts ... FAILED
+test examples::k17_a_leg_beyond_the_log_is_counted_for_the_next_window ... FAILED
+test examples::k15_repeated_legs_use_a_limit_up ... FAILED
+test examples::k1_a_limit_is_used_up_and_the_next_request_refused ... FAILED
+test examples::k11_a_request_beyond_the_log_counts ... FAILED
+test examples::k20_a_clearing_for_a_refused_request_is_posted_in_full ... FAILED
+test examples::k16_a_request_overtaken_after_the_window_closed_gets_no_code ... FAILED
+test examples::k2_an_account_without_a_limit_is_as_before ... FAILED
+test examples::k24_two_cycle_closes_in_one_step ... FAILED
+test examples::k18_a_leg_repeated_in_later_windows_is_not_counted_again ... FAILED
+test examples::k14_a_leg_repeated_after_its_window_closed_and_the_limit_was_set_counts ... FAILED
+test examples::k30_an_expiry_gives_no_place_back ... FAILED
+test examples::k31_a_request_is_overtaken_across_the_cycle_close ... FAILED
+test examples::k19_a_limit_is_set_once ... FAILED
+test examples::k21_the_limit_is_free_again_after_the_cycle_close ... FAILED
+test examples::k26_an_account_that_is_not_open_is_not_reset ... FAILED
+test examples::k12_limit_and_log_are_full_at_once ... FAILED
+test examples::k32_a_limit_may_be_set_on_the_day_before_the_range ... FAILED
+test examples::k22_one_second_before_and_after_the_close ... FAILED
+test examples::k25_each_account_has_its_own_cycle ... FAILED
+test examples::k3_a_request_declined_for_another_reason_is_counted ... FAILED
+test examples::k8_an_overtaken_request_is_refused ... FAILED
+test examples::k9_numbers_left_out_are_not_counted ... FAILED
+test examples::k7_a_leg_repeated_in_its_window_counts_once ... FAILED
+test examples::k6_an_account_is_opened_after_its_limit_was_set ... FAILED
+test examples::k23_the_place_in_the_stream_and_not_the_timestamp_decides_the_cycle ... FAILED
+test examples::k5_a_limit_holds_from_the_next_record_on ... FAILED
+test examples::k27_after_the_last_close_the_count_runs_to_the_end_of_the_range ... FAILED
+test examples::k4_the_limit_is_tested_after_the_route_and_before_the_amount ... FAILED
+test numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers ... FAILED
+test examples::k33_request_numbers_above_255 ... FAILED
+test vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier ... FAILED
+test invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone ... FAILED
+test invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4 ... FAILED
+test vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model ... FAILED
+test examples::k29_at_version_4_the_kind_is_unknown ... ok
+test vectors::version_5_goes_on_from_the_table_version_4_left_before_the_first_limit ... ok
+test examples::k28_records_that_are_refused ... ok
+
+failures:
+
+---- examples::k13_the_greatest_limit stdout ----
+
+thread 'examples::k13_the_greatest_limit' (941770) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- examples::k10_a_leg_repeated_after_the_limit_was_set_counts stdout ----
+
+thread 'examples::k10_a_leg_repeated_after_the_limit_was_set_counts' (941766) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k17_a_leg_beyond_the_log_is_counted_for_the_next_window stdout ----
+
+thread 'examples::k17_a_leg_beyond_the_log_is_counted_for_the_next_window' (941774) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k15_repeated_legs_use_a_limit_up stdout ----
+
+thread 'examples::k15_repeated_legs_use_a_limit_up' (941772) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k1_a_limit_is_used_up_and_the_next_request_refused stdout ----
+
+thread 'examples::k1_a_limit_is_used_up_and_the_next_request_refused' (941777) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k11_a_request_beyond_the_log_counts stdout ----
+
+thread 'examples::k11_a_request_beyond_the_log_counts' (941768) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k20_a_clearing_for_a_refused_request_is_posted_in_full stdout ----
+
+thread 'examples::k20_a_clearing_for_a_refused_request_is_posted_in_full' (941778) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k16_a_request_overtaken_after_the_window_closed_gets_no_code stdout ----
+
+thread 'examples::k16_a_request_overtaken_after_the_window_closed_gets_no_code' (941773) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k2_an_account_without_a_limit_is_as_before stdout ----
+
+thread 'examples::k2_an_account_without_a_limit_is_as_before' (941795) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k24_two_cycle_closes_in_one_step stdout ----
+
+thread 'examples::k24_two_cycle_closes_in_one_step' (941787) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k18_a_leg_repeated_in_later_windows_is_not_counted_again stdout ----
+
+thread 'examples::k18_a_leg_repeated_in_later_windows_is_not_counted_again' (941775) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k14_a_leg_repeated_after_its_window_closed_and_the_limit_was_set_counts stdout ----
+
+thread 'examples::k14_a_leg_repeated_after_its_window_closed_and_the_limit_was_set_counts' (941771) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k30_an_expiry_gives_no_place_back stdout ----
+
+thread 'examples::k30_an_expiry_gives_no_place_back' (941796) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k31_a_request_is_overtaken_across_the_cycle_close stdout ----
+
+thread 'examples::k31_a_request_is_overtaken_across_the_cycle_close' (941798) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k19_a_limit_is_set_once stdout ----
+
+thread 'examples::k19_a_limit_is_set_once' (941776) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k21_the_limit_is_free_again_after_the_cycle_close stdout ----
+
+thread 'examples::k21_the_limit_is_free_again_after_the_cycle_close' (941784) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k26_an_account_that_is_not_open_is_not_reset stdout ----
+
+thread 'examples::k26_an_account_that_is_not_open_is_not_reset' (941789) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k12_limit_and_log_are_full_at_once stdout ----
+
+thread 'examples::k12_limit_and_log_are_full_at_once' (941769) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k32_a_limit_may_be_set_on_the_day_before_the_range stdout ----
+
+thread 'examples::k32_a_limit_may_be_set_on_the_day_before_the_range' (941800) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k22_one_second_before_and_after_the_close stdout ----
+
+thread 'examples::k22_one_second_before_and_after_the_close' (941785) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k25_each_account_has_its_own_cycle stdout ----
+
+thread 'examples::k25_each_account_has_its_own_cycle' (941788) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k3_a_request_declined_for_another_reason_is_counted stdout ----
+
+thread 'examples::k3_a_request_declined_for_another_reason_is_counted' (941802) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k8_an_overtaken_request_is_refused stdout ----
+
+thread 'examples::k8_an_overtaken_request_is_refused' (941808) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k9_numbers_left_out_are_not_counted stdout ----
+
+thread 'examples::k9_numbers_left_out_are_not_counted' (941809) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k7_a_leg_repeated_in_its_window_counts_once stdout ----
+
+thread 'examples::k7_a_leg_repeated_in_its_window_counts_once' (941807) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k6_an_account_is_opened_after_its_limit_was_set stdout ----
+
+thread 'examples::k6_an_account_is_opened_after_its_limit_was_set' (941806) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k23_the_place_in_the_stream_and_not_the_timestamp_decides_the_cycle stdout ----
+
+thread 'examples::k23_the_place_in_the_stream_and_not_the_timestamp_decides_the_cycle' (941786) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k5_a_limit_holds_from_the_next_record_on stdout ----
+
+thread 'examples::k5_a_limit_holds_from_the_next_record_on' (941805) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k27_after_the_last_close_the_count_runs_to_the_end_of_the_range stdout ----
+
+thread 'examples::k27_after_the_last_close_the_count_runs_to_the_end_of_the_range' (941790) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k4_the_limit_is_tested_after_the_route_and_before_the_amount stdout ----
+
+thread 'examples::k4_the_limit_is_tested_after_the_route_and_before_the_amount' (941804) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers stdout ----
+
+thread 'numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers' (941812) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- examples::k33_request_numbers_above_255 stdout ----
+
+thread 'examples::k33_request_numbers_above_255' (941801) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier stdout ----
+
+thread 'vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier' (941818) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone stdout ----
+
+thread 'invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone' (941810) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4 stdout ----
+
+thread 'invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4' (941811) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+---- vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model stdout ----
+
+thread 'vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model' (941814) panicked at crates/nanocrick-core/src/pipeline/mod.rs:158:9:
+write of slot bytes 36..38 outside the owned mask 0x00000000ffffffff
+
+
+failures:
+    examples::k10_a_leg_repeated_after_the_limit_was_set_counts
+    examples::k11_a_request_beyond_the_log_counts
+    examples::k12_limit_and_log_are_full_at_once
+    examples::k13_the_greatest_limit
+    examples::k14_a_leg_repeated_after_its_window_closed_and_the_limit_was_set_counts
+    examples::k15_repeated_legs_use_a_limit_up
+    examples::k16_a_request_overtaken_after_the_window_closed_gets_no_code
+    examples::k17_a_leg_beyond_the_log_is_counted_for_the_next_window
+    examples::k18_a_leg_repeated_in_later_windows_is_not_counted_again
+    examples::k19_a_limit_is_set_once
+    examples::k1_a_limit_is_used_up_and_the_next_request_refused
+    examples::k20_a_clearing_for_a_refused_request_is_posted_in_full
+    examples::k21_the_limit_is_free_again_after_the_cycle_close
+    examples::k22_one_second_before_and_after_the_close
+    examples::k23_the_place_in_the_stream_and_not_the_timestamp_decides_the_cycle
+    examples::k24_two_cycle_closes_in_one_step
+    examples::k25_each_account_has_its_own_cycle
+    examples::k26_an_account_that_is_not_open_is_not_reset
+    examples::k27_after_the_last_close_the_count_runs_to_the_end_of_the_range
+    examples::k2_an_account_without_a_limit_is_as_before
+    examples::k30_an_expiry_gives_no_place_back
+    examples::k31_a_request_is_overtaken_across_the_cycle_close
+    examples::k32_a_limit_may_be_set_on_the_day_before_the_range
+    examples::k33_request_numbers_above_255
+    examples::k3_a_request_declined_for_another_reason_is_counted
+    examples::k4_the_limit_is_tested_after_the_route_and_before_the_amount
+    examples::k5_a_limit_holds_from_the_next_record_on
+    examples::k6_an_account_is_opened_after_its_limit_was_set
+    examples::k7_a_leg_repeated_in_its_window_counts_once
+    examples::k8_an_overtaken_request_is_refused
+    examples::k9_numbers_left_out_are_not_counted
+    invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone
+    invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4
+    numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers
+    vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model
+    vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier
+
+test result: FAILED. 4 passed; 36 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+

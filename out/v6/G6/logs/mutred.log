@@ -1,0 +1,328 @@
+
+running 165 tests
+test world::edited::tests::file_counts_take_every_complete_record_by_status_then_by_category_whatever_its_crc ... ok
+test world::edited::tests::an_empty_edited_stream_counts_nothing ... ok
+test world::edited::tests::file_counts_of_a_version_2_3_or_4_base_take_code_5_for_a_payment_and_6_for_no_kind ... ok
+test world::edited::tests::a_bad_label_is_refused_with_64_before_an_edited_base_is_with_65 ... ok
+test world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_copies_every_count_of_the_world_and_the_parameters ... ok
+test world::edited::tests::an_edited_manifest_is_the_bases_with_the_files_length_and_hash_and_three_further_lines ... ok
+test world::edited::tests::file_counts_do_not_depend_on_how_many_bytes_a_read_returns ... ok
+test world::edited::tests::file_counts_of_a_version_5_base_take_code_6_for_a_limit_whatever_its_crc_and_7_for_no_kind ... ok
+test world::mutate::tests::a_base_whose_manifest_vouches_for_a_stream_of_another_structure_is_refused_with_65 ... ok
+test world::mutate::tests::a_bad_request_is_refused_before_base_and_target_are_looked_at ... ok
+test world::mutate::tests::a_mutated_manifest_ends_with_its_base_its_request_one_line_per_application_and_its_identity ... ok
+test world::edited::tests::file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind ... ok
+test world::mutate::tests::a_mutated_manifest_keeps_versions_parameters_slot_plan_and_world_counts_of_its_base ... ok
+test world::mutate::tests::a_manifest_is_the_requested_one_by_kind_base_versions_parameters_seed_kinds_and_counts_alone ... ok
+test world::mutate::tests::a_request_that_is_empty_or_names_an_unknown_kind_a_kind_twice_or_a_count_of_0_is_refused_with_64 ... ok
+test world::mutate::tests::a_request_with_more_applications_than_targets_is_refused_with_64 ... ok
+test world::edited::tests::a_refused_label_or_base_changes_no_file ... ok
+test world::edited::tests::a_missing_or_unreadable_stream_keeps_the_older_manifest ... ok
+test world::mutate::tests::a_control_record_that_marks_a_place_can_still_be_a_target ... ok
+test world::mutate::tests::a_kind_that_touches_two_messages_takes_both_from_every_later_application ... ok
+test world::mutate::tests::an_orphan_clearing_carries_the_ticks_base_timestamp_even_when_that_tick_is_corrupted ... ok
+test world::mutate::tests::amount_out_of_range_sets_the_drawn_amount_on_every_leg ... ok
+test world::mutate::tests::checkpoint_repeated_inserts_a_copy_of_a_checkpoint_directly_after_the_next_tick ... ok
+test world::mutate::tests::clearing_above_approval_raises_a_clearing_that_stays_within_the_greatest_amount ... ok
+test world::mutate::tests::clear_crc_flag_zeroes_the_flags_and_the_crc_of_a_data_record ... ok
+test world::mutate::tests::bad_timestamp_stamps_every_leg_outside_the_accepted_range ... ok
+test world::mutate::tests::control_nonzero_sets_one_zero_field_of_a_control_record ... ok
+test world::mutate::tests::corrupt_checkpoint_flips_one_bit_of_a_checkpoint_other_than_the_last ... ok
+test world::edited::tests::a_failure_before_the_rename_keeps_the_older_manifest_and_leaves_no_temporary_file ... ok
+test world::mutate::tests::corrupt_tick_flips_one_bit_of_a_tick_other_than_the_first ... ok
+test world::mutate::tests::corrupt_record_flips_one_bit_of_a_data_record_and_leaves_its_crc ... ok
+test world::mutate::tests::drop_leg_removes_the_drawn_leg_of_a_request ... ok
+test world::mutate::tests::drop_opening_removes_an_account_open_leg ... ok
+test world::mutate::tests::duplicate_leg_writes_the_drawn_leg_a_second_time_directly_after_itself ... ok
+test world::mutate::tests::holds::a_base_with_a_term_that_no_manifest_can_state_is_refused ... ok
+test world::mutate::tests::early_clearing_moves_a_clearing_to_directly_before_the_request_it_names ... ok
+test world::mutate::tests::duplicate_message_inserts_a_copy_of_all_legs_directly_after_the_next_tick ... ok
+test world::mutate::tests::holds::clearing_after_expiry_draws_its_targets_under_its_number_46 ... ok
+test world::mutate::tests::holds::clearing_after_expiry_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged ... ok
+test world::edited::tests::a_directory_sync_that_fails_after_the_rename_removes_the_manifest_that_was_written ... ok
+test world::edited::tests::the_manifest_is_written_beside_the_stream_and_replaces_an_older_one ... ok
+test world::mutate::tests::holds::the_hand_built_base_of_version_4_is_well_formed_and_the_oracle_takes_it ... ok
+test world::mutate::tests::a_finished_target_is_left_alone_and_a_damaged_one_is_refused_with_65 ... ok
+test world::mutate::tests::holds::the_targets_of_clearing_after_expiry_follow_the_term_of_the_manifest ... ok
+test world::mutate::tests::holds::clearing_after_expiry_moves_a_clearing_unchanged_between_the_tick_that_ends_its_term_and_the_checkpoint ... ok
+test world::mutate::tests::a_target_that_holds_another_manifest_is_refused_with_64 ... ok
+test world::mutate::tests::layout_catalogue_sets_a_layout_of_the_engines_catalogue ... ok
+test world::mutate::tests::a_stream_with_every_kind_applied_holds_a_dead_letter_of_each_reason_from_1_to_11 ... ok
+test world::mutate::tests::layout_unknown_sets_a_layout_nobody_defines ... ok
+test world::mutate::tests::limits::a_version_5_base_with_a_limit_of_no_account_or_without_an_opening_is_refused_with_65 ... ok
+test world::mutate::tests::holds::a_finished_target_that_differs_in_one_setting_of_versions_3_and_4_alone_is_refused_with_64 ... ok
+test world::mutate::tests::holds::clearing_after_expiry_touches_the_clearing_alone ... ok
+test world::mutate::tests::holds::clearing_after_expiry_breaks_what_the_design_names_and_nothing_else ... ok
+test world::mutate::tests::limits::a_limit_kind_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged ... ok
+test world::mutate::tests::a_position_is_the_messages_first_leg_or_the_single_record_itself ... ok
+test world::mutate::tests::every_record_has_a_valid_crc_unless_a_kind_is_aimed_at_the_crc ... ok
+test world::mutate::tests::limits::a_limit_kind_touches_its_limit_and_two_of_them_the_opening_or_the_request_as_well ... ok
+test world::mutate::tests::limits::a_mutated_manifest_of_version_5_counts_the_limits_of_the_base_and_the_copies ... ok
+test world::mutate::tests::limits::limit_bad_timestamp_gives_the_limit_one_of_four_times_outside_the_range ... ok
+test world::mutate::tests::limits::a_finished_target_that_differs_in_one_limit_setting_alone_is_refused_with_64 ... ok
+test world::mutate::tests::limits::limit_out_of_range_gives_the_limit_one_of_five_amounts_that_no_limit_can_have ... ok
+test world::mutate::tests::limits::limit_changed_steps_over_the_limits_own_amount ... ok
+test world::mutate::tests::limits::limit_before_opening_moves_the_limit_unchanged_to_directly_before_its_accounts_opening ... ok
+test world::mutate::tests::limits::request_repeated_after_limit_copies_the_accounts_last_request_before_the_limit_behind_the_next_tick_after_it ... ok
+test world::mutate::tests::limits::limit_repeated_inserts_a_copy_directly_after_the_next_tick ... ok
+test world::mutate::tests::limits::a_limit_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_auth_slot ... ok
+test world::mutate::tests::payments::a_base_of_a_rules_version_other_than_1_to_5_is_refused_with_65 ... ok
+test world::mutate::tests::payments::a_mutated_version_2_3_or_4_manifest_copies_every_count_of_the_world_and_counts_the_records_anew ... ok
+test world::mutate::tests::limits::the_hand_built_bases_of_version_5_are_well_formed_and_the_oracle_takes_them ... ok
+test world::mutate::tests::limits::what_limit_kinds_insert_behind_one_tick_stands_in_the_order_of_the_applications ... ok
+test world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_is_written_beside_the_stream_and_read_again ... ok
+test world::mutate::tests::payments::a_version_2_base_with_a_payment_of_no_account_or_without_an_opening_is_refused_with_65 ... ok
+test world::mutate::tests::orphan_clearing_inserts_a_clearing_of_a_never_cleared_request_after_the_next_tick ... ok
+test world::mutate::tests::all_kinds_together_on_one_base_touch_no_message_twice ... ok
+test world::mutate::tests::payments::a_payment_kind_over_a_version_1_base_is_refused_with_64_after_base_and_target_were_judged ... ok
+test world::mutate::tests::payments::at_version_2_the_order_of_the_requested_kinds_changes_no_byte ... ok
+test world::mutate::tests::limits::limit_payload_nonzero_sets_one_payload_byte_to_1 ... ok
+test world::mutate::tests::mutate_writes_syncs_and_renames_the_stream_and_then_the_manifest ... ok
+test world::mutate::tests::limits::each_limit_kind_breaks_what_the_design_names_and_the_rules_reject_the_damaged_limit_alone ... ok
+test world::mutate::tests::payments::an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind ... FAILED
+test world::mutate::tests::payments::payment_amount_out_of_range_sets_the_drawn_amount ... ok
+test world::mutate::tests::payments::payment_after_tick_moves_a_payment_between_the_next_tick_and_a_checkpoint_there ... ok
+test world::mutate::tests::payments::payment_bad_timestamp_stamps_the_payment_outside_the_accepted_range ... ok
+test world::mutate::tests::limits::limit_changed_inserts_a_copy_with_any_other_amount_directly_after_the_next_tick ... ok
+test world::mutate::tests::mutate_writes_stream_and_manifest_and_leaves_the_base_alone ... ok
+test world::mutate::tests::limits::kinds_that_choose_any_message_or_a_data_record_choose_limits_too ... ok
+test world::mutate::tests::payments::payment_before_opening_moves_an_accounts_first_payment_to_directly_before_its_opening ... ok
+test world::mutate::tests::payments::payment_before_statement_moves_an_accounts_first_payment_to_directly_after_the_first_checkpoint ... ok
+test world::mutate::tests::payments::payment_number_unusable_sets_65535 ... ok
+test world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65 ... ok
+test world::mutate::tests::payments::payment_repeated_inserts_a_copy_directly_after_the_next_tick ... ok
+test world::mutate::tests::payments::payment_kinds_touch_the_opening_or_the_other_payment_they_change ... ok
+test world::mutate::tests::payments::payment_number_ahead_jumps_1_to_16_numbers_and_never_past_65534 ... ok
+test world::mutate::tests::payments::payment_without_opening_removes_the_opening_of_the_payments_account ... ok
+test world::mutate::tests::payments::payment_wrong_account_addresses_another_accounts_ledger_slot_and_keeps_the_payload ... ok
+test world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any ... FAILED
+test world::mutate::tests::payments::payment_numbers_exchanged_takes_the_accounts_next_payment_by_position_whatever_the_timestamps ... ok
+test world::mutate::tests::payments::with_one_account_no_payment_can_go_to_another_account ... ok
+test world::mutate::tests::records_are_counted_under_their_base_kind_and_copies_under_the_kind_they_copy ... ok
+test world::mutate::tests::payments::the_oracle_takes_every_record_of_the_hand_built_bases ... ok
+test world::mutate::tests::records_that_land_in_one_gap_stand_in_table_order_and_then_by_application ... ok
+test world::mutate::tests::request_number_beyond_log_moves_a_request_16_to_31_numbers_on_within_its_block ... ok
+test world::mutate::tests::payments::payment_flood_inserts_43_payments_of_the_greatest_amount_with_the_following_numbers ... ok
+test world::mutate::tests::request_number_foreign_gives_a_request_the_approval_slot_of_another_account ... ok
+test world::mutate::tests::request_number_repeated_gives_a_request_the_number_of_the_accounts_previous_one ... ok
+test world::mutate::tests::reserved_nonzero_sets_one_reserved_field_and_draws_a_scratch_byte_only_for_that_offer ... ok
+test world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_to_5_and_writes_its_stream_and_manifest ... ok
+test world::mutate::tests::slot_out_of_plan_addresses_the_drawn_leg_past_the_table ... ok
+test world::mutate::tests::standin::a_finished_target_that_differs_in_one_stand_in_setting_alone_is_refused_with_64 ... FAILED
+test world::mutate::tests::standin::a_kind_of_version_6_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged ... FAILED
+test world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well ... FAILED
+test world::mutate::tests::split_by_tick_moves_the_auth_record_leg_of_a_windows_last_request_to_directly_after_the_next_tick ... ok
+test world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world ... FAILED
+test world::mutate::tests::standin::a_version_6_base_with_an_advice_of_no_account_or_with_legs_of_two_answer_times_is_refused_with_65 ... ok
+test world::mutate::tests::standin::advice_bad_timestamp_gives_the_advice_one_of_four_times_outside_the_range ... FAILED
+test world::mutate::tests::standin::advice_changed_gives_the_advice_the_amount_1_or_2 ... FAILED
+test world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names ... FAILED
+test world::mutate::tests::standin::advice_late_moves_the_advice_to_directly_after_the_first_tick_after_the_clearing_that_follows_it ... FAILED
+test world::mutate::tests::standin::advice_late_takes_the_first_of_two_clearings_behind_the_advice_and_none_before_it ... FAILED
+test world::mutate::tests::standin::advice_lost_removes_the_advice ... FAILED
+test world::mutate::tests::standin::advice_payload_nonzero_sets_one_payload_byte_from_16_on_to_1 ... FAILED
+test world::mutate::tests::standin::advice_repeated_inserts_a_copy_directly_after_the_next_tick ... FAILED
+test world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both ... FAILED
+test world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot ... FAILED
+test world::mutate::tests::standin::an_orphan_clearing_repeats_the_first_sixteen_payload_bytes_of_its_request_and_not_its_answer_time ... FAILED
+test world::mutate::tests::split_by_checkpoint_moves_the_auth_record_leg_of_a_days_last_request_behind_the_checkpoint ... ok
+test world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone ... FAILED
+test world::mutate::tests::standin::answered_request_late_inserts_a_copy_of_both_legs_that_is_never_answered ... FAILED
+test world::mutate::tests::standin::every_other_kind_of_the_lower_versions_leaves_advices_alone_and_looks_past_them ... FAILED
+test world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too ... FAILED
+test world::mutate::tests::standin::each_kind_breaks_at_version_6_what_the_design_names ... FAILED
+test world::mutate::tests::standin::late_and_in_time_go_by_the_timer_of_the_base ... FAILED
+test world::mutate::tests::standin::what_kinds_of_version_6_insert_at_one_place_stands_in_the_order_of_the_applications ... FAILED
+test world::mutate::tests::standin::late_request_answered_inserts_a_copy_of_both_legs_that_is_answered_at_once ... FAILED
+test world::mutate::tests::standin::the_hand_built_base_of_version_6_is_well_formed ... ok
+test world::mutate::tests::status_alert_sets_status_02_on_a_data_record ... ok
+test world::mutate::tests::swap_legs_writes_the_auth_record_leg_before_the_auth_decide_leg ... ok
+test world::mutate::tests::status_unknown_sets_a_status_the_engine_does_not_define ... ok
+test world::mutate::tests::status_poison_sets_status_ee_on_a_data_record ... ok
+test world::mutate::tests::payments::the_kinds_for_requests_and_clearings_leave_payments_alone_and_look_past_them ... ok
+test world::mutate::tests::the_base_is_judged_before_the_target_and_the_target_before_the_number_of_targets ... ok
+test world::mutate::tests::the_draws_of_one_application_do_not_shift_those_of_the_next ... ok
+test world::mutate::tests::swap_messages_exchanges_a_message_with_its_accounts_next_later_one_and_skips_equal_timestamps ... ok
+test world::mutate::tests::too_few_targets_leave_no_target_directory_behind ... ok
+test world::mutate::tests::the_same_request_gives_the_same_bytes_in_any_order_of_its_kinds ... ok
+test world::mutate::tests::with_one_account_no_request_can_go_to_another_account ... ok
+test world::mutate::tests::unknown_kind_sets_a_category_code_the_rules_do_not_define ... ok
+test world::mutate::tests::wrong_issuer_sets_the_drawn_issuer_on_both_legs ... ok
+test world::mutate::tests::wrong_issuer_wraps_the_greatest_issuer_to_1 ... ok
+test world::mutate::tests::wrong_account_addresses_the_auth_decide_leg_to_another_account_and_keeps_the_payload ... ok
+test world::mutate::tests::payments::a_version_2_3_or_4_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11 ... ok
+test world::mutate::tests::wrong_slot_kind_addresses_the_drawn_leg_to_a_slot_of_another_kind ... ok
+test world::mutate::tests::requests_of_several_kinds_and_counts_give_exactly_the_stream_the_design_prescribes ... ok
+test world::mutate::tests::payments::kinds_that_choose_any_message_or_a_data_record_choose_payments_too ... ok
+test world::mutate::tests::the_first_tick_and_the_last_checkpoint_survive_every_kind_even_when_all_others_are_hit ... ok
+test world::mutate::tests::a_mutate_whose_write_fails_anywhere_gives_74_and_leaves_no_manifest_and_no_temporary_file ... ok
+test world::mutate::tests::limits::every_other_kind_of_the_lower_versions_leaves_limits_alone_and_looks_past_them ... ok
+test world::mutate::tests::payments::a_payment_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_a_ledger_slot ... ok
+test world::mutate::tests::payments::all_45_kinds_together_touch_no_message_twice_and_spare_the_first_tick_and_the_last_checkpoint ... ok
+test world::mutate::tests::payments::requests_of_several_kinds_of_version_2_give_exactly_the_stream_the_design_prescribes ... ok
+test world::mutate::tests::payments::the_other_kinds_of_version_1_choose_and_edit_at_version_2_as_before ... ok
+test world::mutate::tests::check_reports_the_property_each_kind_is_said_to_break ... ok
+test world::mutate::tests::payments::with_all_kinds_in_one_stream_each_shows_its_property_and_its_reason_at_its_own_record ... ok
+test world::mutate::tests::payments::check_reports_the_property_each_kind_of_versions_2_4_and_5_is_said_to_break ... ok
+test world::mutate::tests::the_corrupting_kinds_flip_any_bit_but_the_crc_present_flag ... ok
+
+failures:
+
+---- world::mutate::tests::payments::an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind stdout ----
+
+thread 'world::mutate::tests::payments::an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind' (69113) panicked at gym/card-year/src/world/mutate/tests/payments.rs:250:5:
+seed 0, kinds [(13, 1)]: WorldError { exit: 65, code: None, message: "the base is not well formed at record 10" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any stdout ----
+
+thread 'world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any' (69144) panicked at gym/card-year/src/world/mutate/tests/payments.rs:227:5:
+assertion `left == right` failed
+  left: ["duplicate_leg", "duplicate_message", "drop_leg", "swap_legs", "swap_messages", "split_by_tick", "split_by_checkpoint", "corrupt_record", "corrupt_tick", "corrupt_checkpoint", "clear_crc_flag", "amount_out_of_range", "unknown_kind", "wrong_slot_kind", "slot_out_of_plan", "wrong_account", "request_number_repeated", "request_number_beyond_log", "request_number_foreign", "orphan_clearing", "early_clearing", "bad_timestamp", "status_alert", "status_poison", "status_unknown", "reserved_nonzero", "layout_unknown", "layout_catalogue", "checkpoint_repeated", "control_nonzero", "wrong_issuer", "clearing_above_approval", "drop_opening", "payment_repeated", "payment_numbers_exchanged", "payment_number_ahead", "payment_number_unusable", "payment_amount_out_of_range", "payment_wrong_account", "payment_bad_timestamp", "payment_after_tick", "payment_before_opening", "payment_without_opening", "payment_before_statement", "payment_flood", "clearing_after_expiry", "limit_repeated", "limit_changed", "limit_out_of_range", "limit_bad_timestamp", "limit_payload_nonzero", "limit_before_opening", "request_repeated_after_limit"]
+ right: ["duplicate_leg", "duplicate_message", "drop_leg", "swap_legs", "swap_messages", "split_by_tick", "split_by_checkpoint", "corrupt_record", "corrupt_tick", "corrupt_checkpoint", "clear_crc_flag", "amount_out_of_range", "unknown_kind", "wrong_slot_kind", "slot_out_of_plan", "wrong_account", "request_number_repeated", "request_number_beyond_log", "request_number_foreign", "orphan_clearing", "early_clearing", "bad_timestamp", "status_alert", "status_poison", "status_unknown", "reserved_nonzero", "layout_unknown", "layout_catalogue", "checkpoint_repeated", "control_nonzero", "wrong_issuer", "clearing_above_approval", "drop_opening", "payment_repeated", "payment_numbers_exchanged", "payment_number_ahead", "payment_number_unusable", "payment_amount_out_of_range", "payment_wrong_account", "payment_bad_timestamp", "payment_after_tick", "payment_before_opening", "payment_without_opening", "payment_before_statement", "payment_flood", "clearing_after_expiry", "limit_repeated", "limit_changed", "limit_out_of_range", "limit_bad_timestamp", "limit_payload_nonzero", "limit_before_opening", "request_repeated_after_limit", "advice_lost", "advice_repeated", "advice_late", "advice_before_request", "advice_changed", "advice_payload_nonzero", "advice_bad_timestamp", "advice_stray", "answer_legs_differ", "late_request_answered", "answered_request_late"]
+
+---- world::mutate::tests::standin::a_finished_target_that_differs_in_one_stand_in_setting_alone_is_refused_with_64 stdout ----
+
+thread 'world::mutate::tests::standin::a_finished_target_that_differs_in_one_stand_in_setting_alone_is_refused_with_64' (69159) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 54
+
+---- world::mutate::tests::standin::a_kind_of_version_6_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged stdout ----
+
+thread 'world::mutate::tests::standin::a_kind_of_version_6_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged' (69160) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 53
+
+---- world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well stdout ----
+
+thread 'world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well' (69161) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 53
+
+---- world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world stdout ----
+
+thread 'world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world' (69162) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 53
+
+---- world::mutate::tests::standin::advice_bad_timestamp_gives_the_advice_one_of_four_times_outside_the_range stdout ----
+
+thread 'world::mutate::tests::standin::advice_bad_timestamp_gives_the_advice_one_of_four_times_outside_the_range' (69164) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 59
+
+---- world::mutate::tests::standin::advice_changed_gives_the_advice_the_amount_1_or_2 stdout ----
+
+thread 'world::mutate::tests::standin::advice_changed_gives_the_advice_the_amount_1_or_2' (69166) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 57
+
+---- world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names stdout ----
+
+thread 'world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names' (69165) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 56
+
+---- world::mutate::tests::standin::advice_late_moves_the_advice_to_directly_after_the_first_tick_after_the_clearing_that_follows_it stdout ----
+
+thread 'world::mutate::tests::standin::advice_late_moves_the_advice_to_directly_after_the_first_tick_after_the_clearing_that_follows_it' (69167) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 55
+
+---- world::mutate::tests::standin::advice_late_takes_the_first_of_two_clearings_behind_the_advice_and_none_before_it stdout ----
+
+thread 'world::mutate::tests::standin::advice_late_takes_the_first_of_two_clearings_behind_the_advice_and_none_before_it' (69168) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 55
+
+---- world::mutate::tests::standin::advice_lost_removes_the_advice stdout ----
+
+thread 'world::mutate::tests::standin::advice_lost_removes_the_advice' (69169) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 53
+
+---- world::mutate::tests::standin::advice_payload_nonzero_sets_one_payload_byte_from_16_on_to_1 stdout ----
+
+thread 'world::mutate::tests::standin::advice_payload_nonzero_sets_one_payload_byte_from_16_on_to_1' (69170) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 58
+
+---- world::mutate::tests::standin::advice_repeated_inserts_a_copy_directly_after_the_next_tick stdout ----
+
+thread 'world::mutate::tests::standin::advice_repeated_inserts_a_copy_directly_after_the_next_tick' (69171) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 54
+
+---- world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both stdout ----
+
+thread 'world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both' (69172) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 60
+
+---- world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot stdout ----
+
+thread 'world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot' (69173) panicked at gym/card-year/src/world/mutate/tests/standin.rs:164:21:
+the request can be met: WorldError { exit: 65, code: None, message: "the base is not well formed at record 10" }
+
+---- world::mutate::tests::standin::an_orphan_clearing_repeats_the_first_sixteen_payload_bytes_of_its_request_and_not_its_answer_time stdout ----
+
+thread 'world::mutate::tests::standin::an_orphan_clearing_repeats_the_first_sixteen_payload_bytes_of_its_request_and_not_its_answer_time' (69174) panicked at gym/card-year/src/world/mutate/tests/standin.rs:187:17:
+the request can be met: WorldError { exit: 65, code: None, message: "the base is not well formed at record 10" }
+
+---- world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone stdout ----
+
+thread 'world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone' (69175) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 61
+
+---- world::mutate::tests::standin::answered_request_late_inserts_a_copy_of_both_legs_that_is_never_answered stdout ----
+
+thread 'world::mutate::tests::standin::answered_request_late_inserts_a_copy_of_both_legs_that_is_never_answered' (69176) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 63
+
+---- world::mutate::tests::standin::every_other_kind_of_the_lower_versions_leaves_advices_alone_and_looks_past_them stdout ----
+
+thread 'world::mutate::tests::standin::every_other_kind_of_the_lower_versions_leaves_advices_alone_and_looks_past_them' (69178) panicked at gym/card-year/src/world/mutate/tests/standin.rs:178:9:
+seed 0, kinds [(2, 1)]: WorldError { exit: 65, code: None, message: "the base is not well formed at record 10" }
+
+---- world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too stdout ----
+
+thread 'world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too' (69179) panicked at gym/card-year/src/world/mutate/tests/standin.rs:154:9:
+seed 0, kinds [(1, 1)]: WorldError { exit: 65, code: None, message: "the base is not well formed at record 10" }
+
+---- world::mutate::tests::standin::each_kind_breaks_at_version_6_what_the_design_names stdout ----
+
+thread 'world::mutate::tests::standin::each_kind_breaks_at_version_6_what_the_design_names' (69177) panicked at gym/card-year/src/world/mutate/tests/standin.rs:130:18:
+the request can be met: WorldError { exit: 65, code: None, message: "the base is not well formed at record 10" }
+
+---- world::mutate::tests::standin::late_and_in_time_go_by_the_timer_of_the_base stdout ----
+
+thread 'world::mutate::tests::standin::late_and_in_time_go_by_the_timer_of_the_base' (69180) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 62
+
+---- world::mutate::tests::standin::what_kinds_of_version_6_insert_at_one_place_stands_in_the_order_of_the_applications stdout ----
+
+thread 'world::mutate::tests::standin::what_kinds_of_version_6_insert_at_one_place_stands_in_the_order_of_the_applications' (69183) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 54
+
+---- world::mutate::tests::standin::late_request_answered_inserts_a_copy_of_both_legs_that_is_answered_at_once stdout ----
+
+thread 'world::mutate::tests::standin::late_request_answered_inserts_a_copy_of_both_legs_that_is_answered_at_once' (69181) panicked at gym/card-year/src/world/mutate/tests.rs:370:64:
+index out of bounds: the len is 53 but the index is 62
+
+
+failures:
+    world::mutate::tests::payments::an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind
+    world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any
+    world::mutate::tests::standin::a_finished_target_that_differs_in_one_stand_in_setting_alone_is_refused_with_64
+    world::mutate::tests::standin::a_kind_of_version_6_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged
+    world::mutate::tests::standin::a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well
+    world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world
+    world::mutate::tests::standin::advice_bad_timestamp_gives_the_advice_one_of_four_times_outside_the_range
+    world::mutate::tests::standin::advice_before_request_moves_the_advice_to_directly_before_the_request_it_names
+    world::mutate::tests::standin::advice_changed_gives_the_advice_the_amount_1_or_2
+    world::mutate::tests::standin::advice_late_moves_the_advice_to_directly_after_the_first_tick_after_the_clearing_that_follows_it
+    world::mutate::tests::standin::advice_late_takes_the_first_of_two_clearings_behind_the_advice_and_none_before_it
+    world::mutate::tests::standin::advice_lost_removes_the_advice
+    world::mutate::tests::standin::advice_payload_nonzero_sets_one_payload_byte_from_16_on_to_1
+    world::mutate::tests::standin::advice_repeated_inserts_a_copy_directly_after_the_next_tick
+    world::mutate::tests::standin::advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both
+    world::mutate::tests::standin::an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot
+    world::mutate::tests::standin::an_orphan_clearing_repeats_the_first_sixteen_payload_bytes_of_its_request_and_not_its_answer_time
+    world::mutate::tests::standin::answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone
+    world::mutate::tests::standin::answered_request_late_inserts_a_copy_of_both_legs_that_is_never_answered
+    world::mutate::tests::standin::each_kind_breaks_at_version_6_what_the_design_names
+    world::mutate::tests::standin::every_other_kind_of_the_lower_versions_leaves_advices_alone_and_looks_past_them
+    world::mutate::tests::standin::kinds_that_choose_any_message_or_a_data_record_choose_advices_too
+    world::mutate::tests::standin::late_and_in_time_go_by_the_timer_of_the_base
+    world::mutate::tests::standin::late_request_answered_inserts_a_copy_of_both_legs_that_is_answered_at_once
+    world::mutate::tests::standin::what_kinds_of_version_6_insert_at_one_place_stands_in_the_order_of_the_applications
+
+test result: FAILED. 140 passed; 25 failed; 0 ignored; 0 measured; 835 filtered out; finished in 6.59s
+

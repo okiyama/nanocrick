@@ -1,0 +1,99 @@
+fd97f63c card-year wire: failing tests of rules version 6: ADVICE, answer_ms, two codes, the AUTH slot, the four parameters
+   Compiling nc-gym-card v0.1.0 (/home/julian/projects/cy-scratch/e6.V0PS/repo/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.74s
+== wire.t
+
+running 12 tests
+test stand_in::a_leg_with_an_answer_time_differs_in_record_bytes_80_to_83_and_in_its_checksum_alone ... FAILED
+test stand_in::at_version_6_the_run_constants_give_the_four_parameters_and_all_that_version_5_gives ... FAILED
+test stand_in::the_parameters_of_stand_in_are_refused_in_their_order_after_the_term_and_before_the_run_tag_and_the_slot_count ... FAILED
+test stand_in::the_reserved_bytes_of_a_leg_follow_from_its_kind_and_the_rules_version ... FAILED
+test stand_in::an_auth_slot_of_version_6_is_laid_out_as_the_rules_say ... FAILED
+test stand_in::the_known_answer_advice_is_encoded_byte_for_byte ... FAILED
+test stand_in::the_slots_other_than_auth_have_at_version_6_the_layout_of_version_5 ... FAILED
+test stand_in::version_6_accepts_each_parameter_of_stand_in_over_its_range_and_refuses_it_outside_by_name ... FAILED
+test stand_in::below_version_6_any_values_of_stand_in_are_accepted_and_none_exist ... ok
+test stand_in::version_6_knows_seven_kinds_and_no_other_version_knows_the_seventh ... FAILED
+test the_payments_of_a_window_stand_in_six_bytes_and_may_exceed_32_bits ... ok
+test stand_in::the_codes_and_bits_of_version_6_are_those_of_the_rules ... FAILED
+
+failures:
+
+---- stand_in::a_leg_with_an_answer_time_differs_in_record_bytes_80_to_83_and_in_its_checksum_alone stdout ----
+
+thread 'stand_in::a_leg_with_an_answer_time_differs_in_record_bytes_80_to_83_and_in_its_checksum_alone' (3229979) panicked at gym/card-year/tests/wire/stand_in.rs:170:13:
+assertion `left == right` failed: 1
+  left: "f00300000000000000f0191813a566192a000000020001a039300000000000000000000000000000b42caaa501000000000000000000000000000000000000002a000000c03400004d00000023150200010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+ right: "f00300000000000000f0191813a566192a000000020001a03930000000000000000000000000000068c01b9801000000000000000000000000000000000000002a000000c03400004d00000023150200010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- stand_in::at_version_6_the_run_constants_give_the_four_parameters_and_all_that_version_5_gives stdout ----
+
+thread 'stand_in::at_version_6_the_run_constants_give_the_four_parameters_and_all_that_version_5_gives' (3229981) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 2, start_day: 21184, days: 31, approvals: 4, issuers: 4, rules_version: 6, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, run_tag: 1 } refused: R must lie in 1 ..= 5, got 6
+
+---- stand_in::the_parameters_of_stand_in_are_refused_in_their_order_after_the_term_and_before_the_run_tag_and_the_slot_count stdout ----
+
+thread 'stand_in::the_parameters_of_stand_in_are_refused_in_their_order_after_the_term_and_before_the_run_tag_and_the_slot_count' (3229985) panicked at gym/card-year/tests/wire/stand_in.rs:87:9:
+assertion `left == right` failed
+  left: "R"
+ right: "STANDIN_TIMER_MS"
+
+---- stand_in::the_reserved_bytes_of_a_leg_follow_from_its_kind_and_the_rules_version stdout ----
+
+thread 'stand_in::the_reserved_bytes_of_a_leg_follow_from_its_kind_and_the_rules_version' (3229986) panicked at gym/card-year/tests/wire/stand_in.rs:196:13:
+assertion `left == right` failed: byte 16 of AuthDecide at version 6
+  left: false
+ right: true
+
+---- stand_in::an_auth_slot_of_version_6_is_laid_out_as_the_rules_say stdout ----
+
+thread 'stand_in::an_auth_slot_of_version_6_is_laid_out_as_the_rules_say' (3229980) panicked at gym/card-year/tests/wire/stand_in.rs:229:5:
+assertion `left == right` failed
+  left: ["status", "cycle_day", "window_base", "window_next", "open_to_buy", "decision_log", "credit_limit", "holds_window"]
+ right: ["status", "cycle_day", "window_base", "window_next", "open_to_buy", "decision_log", "credit_limit", "holds_window", "standin_sum", "network_next", "standin_count", "request_limit", "cycle_requests", "limit_next"]
+
+---- stand_in::the_known_answer_advice_is_encoded_byte_for_byte stdout ----
+
+thread 'stand_in::the_known_answer_advice_is_encoded_byte_for_byte' (3229984) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 2, start_day: 21184, days: 31, approvals: 4, issuers: 4, rules_version: 6, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, run_tag: 1 } refused: R must lie in 1 ..= 5, got 6
+
+---- stand_in::the_slots_other_than_auth_have_at_version_6_the_layout_of_version_5 stdout ----
+
+thread 'stand_in::the_slots_other_than_auth_have_at_version_6_the_layout_of_version_5' (3229988) panicked at gym/card-year/tests/wire/stand_in.rs:242:9:
+assertion `left == right` failed: Ledger
+  left: ([Field { name: "posted_balance", offset: 0, width: 8, signed: true, bits: 0..64 }, Field { name: "confirmed_holds", offset: 8, width: 8, signed: true, bits: 0..64 }, Field { name: "cycle_purchases", offset: 16, width: 8, signed: true, bits: 0..64 }, Field { name: "cycles_closed", offset: 24, width: 2, signed: false, bits: 0..16 }, Field { name: "cycle_purchase_count", offset: 26, width: 2, signed: false, bits: 0..16 }], [28..64])
+ right: ([Field { name: "posted_balance", offset: 0, width: 8, signed: true, bits: 0..64 }, Field { name: "confirmed_holds", offset: 8, width: 8, signed: true, bits: 0..64 }, Field { name: "cycle_purchases", offset: 16, width: 8, signed: true, bits: 0..64 }, Field { name: "cycles_closed", offset: 24, width: 2, signed: false, bits: 0..16 }, Field { name: "cycle_purchase_count", offset: 26, width: 2, signed: false, bits: 0..16 }, Field { name: "payments_window", offset: 32, width: 6, signed: false, bits: 0..43 }, Field { name: "payments_owed", offset: 32, width: 6, signed: false, bits: 43..48 }, Field { name: "payment_next", offset: 38, width: 2, signed: false, bits: 0..16 }, Field { name: "cycle_payments", offset: 48, width: 8, signed: true, bits: 0..64 }, Field { name: "past_due", offset: 56, width: 1, signed: false, bits: 0..8 }, Field { name: "cycle_late_fee", offset: 58, width: 2, signed: false, bits: 0..16 }], [28..32, 40..48, 57..58, 60..64])
+
+---- stand_in::version_6_accepts_each_parameter_of_stand_in_over_its_range_and_refuses_it_outside_by_name stdout ----
+
+thread 'stand_in::version_6_accepts_each_parameter_of_stand_in_over_its_range_and_refuses_it_outside_by_name' (3229989) panicked at gym/card-year/tests/wire/stand_in.rs:64:5:
+assertion failed: RULES_VERSIONS.contains(&6)
+
+---- stand_in::version_6_knows_seven_kinds_and_no_other_version_knows_the_seventh stdout ----
+
+thread 'stand_in::version_6_knows_seven_kinds_and_no_other_version_knows_the_seventh' (3229990) panicked at gym/card-year/tests/wire/stand_in.rs:134:52:
+index out of bounds: the len is 4 but the index is 4
+
+---- stand_in::the_codes_and_bits_of_version_6_are_those_of_the_rules stdout ----
+
+thread 'stand_in::the_codes_and_bits_of_version_6_are_those_of_the_rules' (3229983) panicked at gym/card-year/tests/wire/stand_in.rs:251:5:
+assertion `left == right` failed
+  left: ["?", "?"]
+ right: ["STANDIN_APPROVED", "STANDIN_DECLINED"]
+
+
+failures:
+    stand_in::a_leg_with_an_answer_time_differs_in_record_bytes_80_to_83_and_in_its_checksum_alone
+    stand_in::an_auth_slot_of_version_6_is_laid_out_as_the_rules_say
+    stand_in::at_version_6_the_run_constants_give_the_four_parameters_and_all_that_version_5_gives
+    stand_in::the_codes_and_bits_of_version_6_are_those_of_the_rules
+    stand_in::the_known_answer_advice_is_encoded_byte_for_byte
+    stand_in::the_parameters_of_stand_in_are_refused_in_their_order_after_the_term_and_before_the_run_tag_and_the_slot_count
+    stand_in::the_reserved_bytes_of_a_leg_follow_from_its_kind_and_the_rules_version
+    stand_in::the_slots_other_than_auth_have_at_version_6_the_layout_of_version_5
+    stand_in::version_6_accepts_each_parameter_of_stand_in_over_its_range_and_refuses_it_outside_by_name
+    stand_in::version_6_knows_seven_kinds_and_no_other_version_knows_the_seventh
+
+test result: FAILED. 2 passed; 10 failed; 0 ignored; 0 measured; 95 filtered out; finished in 0.01s
+

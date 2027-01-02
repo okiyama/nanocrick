@@ -1,0 +1,454 @@
+== change-9706054980d3f633
+
+running 17 tests
+test a_process_told_to_apply_version_4_to_a_stream_of_version_5_gets_the_constants_of_its_manifest_with_another_r_alone ... ok
+test assemble_refuses_a_version_that_the_manifest_does_not_admit_before_it_calls_the_tick_function ... ok
+test the_version_before_is_admitted_for_a_manifest_of_version_5_alone ... ok
+test start_refuses_a_partition_that_does_not_split_the_operators_of_the_version_it_applies ... ok
+test a_run_of_version_5_with_a_parameter_outside_the_rules_is_refused_and_changes_no_file ... ok
+test the_assembled_chain_has_three_operators_for_version_4_and_four_for_version_5 ... ok
+test version_4_without_an_epoch_to_stop_at_is_refused ... ok
+test a_version_that_the_manifest_does_not_admit_is_refused_whatever_else_is_asked ... ok
+test stands_at_stop_answers_yes_at_the_newest_image_alone_and_changes_nothing ... ok
+test a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is ... FAILED
+test a_first_part_tags_its_image_for_the_run_of_the_manifest_and_leaves_the_bytes_of_the_limits_alone ... ok
+test a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed ... FAILED
+test a_change_behind_refused_limits_alone_leaves_every_byte_of_the_run_of_version_5 ... ok
+test start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 ... FAILED
+test a_change_at_a_barrier_that_is_not_clean_leaves_every_byte_of_the_run_of_version_5 ... ok
+test a_stream_of_version_5_runs_to_the_same_end_in_every_partition_of_four_operators ... ok
+test a_run_that_changes_from_4_to_5_at_any_offered_barrier_leaves_every_byte_of_the_run_of_version_5 ... ok
+
+failures:
+
+---- a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is stdout ----
+
+thread 'a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is' (925330) panicked at gym/card-year/tests/change.rs:305:9:
+0 approvals of the network
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed stdout ----
+
+thread 'a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed' (925333) panicked at gym/card-year/tests/change.rs:305:9:
+0 approvals of the network
+
+---- start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 stdout ----
+
+thread 'start_refuses_a_partition_that_does_not_split_the_operators_of_version_6' (925341) panicked at gym/card-year/tests/change.rs:305:9:
+0 approvals of the network
+
+
+failures:
+    a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is
+    a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed
+    start_refuses_a_partition_that_does_not_split_the_operators_of_version_6
+
+test result: FAILED. 14 passed; 3 failed; 0 ignored; 0 measured; 10 filtered out; finished in 28.16s
+
+== nc_gym_card-1923926283a9704f
+
+running 275 tests
+test proof::check::tests::payments::one_version_2_table_is_enough_for_v1_to_v13_v19_and_v20_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::one_table_and_the_run_parameters_are_enough_for_v1_to_v13_whether_or_not_the_stream_is_well_formed ... ok
+test proof::check::tests::release_and_long_add_one_fixture_for_each_kind_that_only_version_5_has ... ok
+test proof::check::tests::an_image_that_no_invariant_judged_fails_the_suite ... ok
+test proof::check::tests::payments::at_version_1_none_of_v19_to_v23_is_evaluated_or_skipped ... ok
+test proof::check::tests::the_checker_follows_versions_1_to_5_and_says_why_it_judges_nothing_at_the_next ... ok
+test proof::check::tests::v17_reports_an_egress_file_that_ends_before_the_images_offset ... ok
+test proof::check::tests::v17_reads_the_egress_file_only_up_to_the_images_offset ... ok
+test proof::check::tests::v18_allows_the_transitions_of_the_rules_and_reports_every_other_one ... ok
+test proof::check::tests::payments::a_version_2_table_of_arbitrary_bytes_is_reported_and_never_panics ... ok
+test proof::check::tests::payments::at_version_1_a_byte_of_a_payment_field_breaks_v13_alone_and_is_named_as_reserved ... ok
+test proof::check::tests::the_checker_names_neither_the_oracle_nor_the_pipelines_own_rules ... ok
+test proof::check_cmd::tests::a_version_2_image_outside_a_run_directory_is_judged_by_v19_and_v20_with_v21_to_v23_named_as_skipped ... ok
+test proof::check::tests::payments::the_notes_hold_the_barriers_as_well_and_version_1_has_no_payment ... ok
+test proof::check_cmd::tests::an_image_outside_a_run_directory_passes_with_v14_to_v17_named_as_skipped ... ok
+test proof::check_cmd::tests::a_version_1_check_names_none_of_v19_to_v23_whatever_it_is_given ... ok
+test proof::check_cmd::tests::an_image_that_names_no_barrier_of_the_ingress_fails_in_a_run_directory_and_not_outside_one ... ok
+test proof::check_cmd::tests::a_previous_image_that_is_not_of_an_earlier_epoch_is_a_usage_error ... ok
+test proof::check::tests::payments::v20_judges_the_mark_on_the_ledger_exactly_after_the_due_day_and_by_what_the_table_shows_later ... ok
+test proof::check_cmd::tests::a_violation_against_both_earlier_images_is_reported_once_and_one_against_either_is_not_lost ... ok
+test proof::check::tests::payments::v19_reports_a_minimum_that_is_not_the_one_the_rules_give_for_the_new_balance ... ok
+test proof::check::tests::payments::a_version_2_ledger_that_claims_more_statements_than_exist_breaks_v3_alone ... ok
+test proof::check::tests::payments::the_larger_scales_add_a_payment_fixture_for_each_kind_that_only_version_2_has ... ok
+test proof::check_cmd::tests::in_a_run_directory_v17_is_evaluated_and_v14_to_v16_as_the_images_own_barrier_allows ... ok
+test proof::check_cmd::tests::v18_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names ... ok
+test proof::check_cmd::tests::v23_uses_the_latest_earlier_image_of_the_directory_and_the_one_the_user_names ... ok
+test proof::check_cmd::tests::in_a_version_2_run_directory_v22_is_judged_at_every_barrier_and_v21_at_a_clean_one ... ok
+test proof::check::tests::payments::v13_leaves_the_payment_fields_out_at_version_2_and_reports_every_byte_that_is_still_reserved ... ok
+test proof::check_cmd::tests::the_previous_image_makes_v18_part_of_the_check ... ok
+test proof::check::tests::payments::a_mark_lost_after_a_late_payment_is_found_by_v23_alone ... ok
+test proof::barriers::tests::restore_calls_covered_with_two_valid_images_are_printed_apart_from_those_with_a_damaged_one ... ok
+test proof::barriers::tests::a_commit_that_leaves_out_the_sync_of_the_dlq_or_a_page_of_its_image_fails_the_suite_although_every_check_holds ... ok
+test proof::compare::payments::tests::every_payment_stands_where_the_table_says_with_the_bytes_of_the_rules ... ok
+test proof::compare::payments::tests::a_stream_with_payments_is_written_with_a_manifest_of_rules_version_2 ... ok
+test proof::compare::payments::tests::expiry::both_programs_accept_and_refuse_the_run_parameters_of_x2 ... ok
+test proof::compare::payments::tests::a_model_that_differs_between_the_versions_in_an_outcome_or_another_field_is_found ... ok
+test proof::compare::payments::tests::a_stream_of_version_4_is_written_with_its_amounts_and_its_term_and_no_share_of_uncleared_purchases ... ok
+test proof::compare::payments::tests::at_rules_version_1_the_payment_of_p1_is_the_rejected_record ... ok
+test proof::compare::payments::tests::a_difference_between_two_runs_of_version_4_is_named_by_the_fields_of_version_4 ... ok
+test proof::compare::payments::tests::expiry::an_expiry_stream_is_written_with_its_term_and_the_start_checks_accept_it ... ok
+test proof::compare::payments::tests::a_stream_with_other_amounts_of_the_late_fee_stays_at_version_4_and_rises_to_3_from_below ... ok
+test proof::compare::payments::tests::a_difference_between_two_runs_of_version_3_is_named_by_the_fields_of_version_3 ... ok
+test proof::compare::payments::tests::a_violated_invariant_fails_a_payment_case ... ok
+test proof::barriers::tests::the_kills_during_restore_cover_every_call_of_a_restore_that_finds_two_images_at_every_scale ... ok
+test proof::compare::payments::tests::limit::a_stream_of_version_5_is_written_with_its_amounts_its_term_no_uncleared_purchases_and_the_default_limit_settings ... ok
+test proof::compare::payments::tests::expiry::the_cases_of_the_two_versions_run_the_records_of_l1_and_of_f0_with_the_longest_term ... ok
+test proof::compare::payments::tests::p10_a_repeated_payment_counts_once_in_its_own_window_and_a_day_later ... ok
+test proof::compare::payments::tests::p2_the_same_payment_directly_after_that_tick_is_late_and_waits_in_the_image_of_the_checkpoint ... ok
+test proof::compare::payments::tests::the_run_constants_of_a_stream_of_version_4_have_its_amounts_and_its_term ... ok
+test proof::compare::payments::tests::the_outputs_of_a_model_have_the_output_forms_of_the_rules_and_a_table_at_every_barrier ... ok
+test proof::compare::payments::tests::expiry::a_program_that_runs_a_stream_without_an_expiry_otherwise_at_version_4_fails_the_case_of_the_two_versions ... ok
+test proof::compare::payments::tests::a_violated_invariant_in_a_run_of_any_other_case_fails_that_case_too ... ok
+test proof::compare::payments::tests::the_payments_the_table_puts_into_one_window_stand_in_one ... ok
+test proof::compare::payments::tests::worked::a_stream_of_version_3_is_written_with_the_amounts_of_its_case ... ok
+test proof::compare::payments::tests::worked::a_line_with_the_lesser_amount_or_without_the_possible_late_fee_or_with_another_end_fails_the_case ... ok
+test proof::compare::payments::tests::expiry::a_hold_that_ends_fails_the_comparison_of_the_versions_3_and_4 ... ok
+test proof::compare::payments::tests::worked::a_run_of_version_3_that_differs_from_the_oracle_fails_its_case ... ok
+test proof::compare::payments::tests::worked::a_program_that_runs_a_stream_otherwise_at_version_3_fails_the_case_of_the_two_versions ... ok
+test proof::compare::payments::tests::worked::one_cent_more_for_a_late_account_or_for_one_that_pays_in_time_fails_the_calendar_with_fees ... ok
+test proof::compare::payments::tests::limit::every_limit_stream_is_written_with_the_term_of_its_example_and_the_start_checks_accept_it ... ok
+test proof::compare::payments::tests::expiry::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_an_expiry_case ... ok
+test proof::compare::payments::tests::worked::the_savepoint_of_t8_holds_the_sum_and_the_owed_number_in_the_bytes_of_the_rules ... ok
+test proof::compare::tests::a_barrier_timestamp_that_is_not_the_checkpoints_is_a_difference_although_image_and_line_agree ... ok
+test proof::compare::payments::tests::worked::every_worked_example_is_the_stream_the_rules_describe ... ok
+test proof::compare::tests::a_file_that_is_no_valid_image_of_its_epoch_is_a_difference_that_names_it ... ok
+test proof::compare::tests::a_sink_that_ends_early_or_late_is_printed_as_such ... ok
+test proof::compare::tests::an_epoch_that_was_not_committed_is_named_also_when_a_later_epoch_or_a_sink_differs ... ok
+test proof::compare::tests::an_epoch_whose_image_could_not_be_read_is_not_listed_as_compared ... ok
+test proof::compare::tests::an_image_of_another_epoch_is_a_difference ... ok
+test proof::compare::tests::an_image_with_another_slot_count_or_profile_is_refused_and_is_no_difference ... ok
+test proof::compare::tests::an_offset_in_the_header_that_is_not_the_oracles_is_a_difference_although_image_and_line_agree ... ok
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_expiries_and_release_and_long_those_of_the_late_clearings ... ok
+test proof::compare::tests::every_scale_compares_every_barrier_of_the_two_streams_with_late_fees ... ok
+test proof::compare::tests::the_bytes_of_the_payment_fields_are_reserved_at_version_1_and_named_at_version_2 ... ok
+test proof::compare::tests::after_a_difference_no_later_epoch_and_no_sink_is_compared ... ok
+test proof::compare::tests::the_long_scale_adds_ten_streams_with_the_parameters_of_golden_and_ten_different_seeds ... ok
+test proof::compare::tests::the_expected_sinks_have_the_output_forms_of_the_rules_and_the_crc_of_the_oracle ... ok
+test proof::compare::tests::the_release_and_long_scales_add_one_stream_for_each_mutation_kind_of_version_2_alone ... ok
+test proof::compare::tests::the_report_names_a_payment_at_version_2_and_an_unknown_code_at_version_1 ... ok
+test proof::compare::tests::the_six_bytes_of_the_open_window_are_one_field_at_version_2 ... ok
+test proof::compare::tests::the_long_scale_adds_ten_streams_with_the_parameters_of_payments_and_ten_different_seeds ... ok
+test proof::compare::tests::the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_4 ... ok
+test proof::compare::tests::the_six_bytes_of_the_open_window_are_the_same_two_fields_at_version_5 ... ok
+test proof::compare::tests::the_six_bytes_of_the_open_window_are_two_fields_at_version_3_named_by_the_bit_that_differs ... ok
+test proof::compare::payments::tests::worked::the_savepoint_of_t8_is_judged_in_the_run_in_the_oracle_and_in_the_image_the_stop_leaves ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_year_to_date_totals_of_the_rules_and_no_other ... ok
+test proof::compare::payments::tests::a_model_of_the_oracle_that_runs_a_stream_otherwise_at_version_2_fails_the_same_cases ... ok
+test proof::compare::worlds::tests::an_image_that_is_not_valid_fails_the_case_with_its_epoch ... ok
+test proof::compare::worlds::tests::the_gauge_shows_images_that_are_kept_after_their_comparison ... ok
+test proof::compare::worlds::tests::a_case_copies_no_image_of_the_first_run_and_holds_one_of_the_second_at_a_time ... ok
+test proof::kills::tests::at_every_scale_a_kill_is_aimed_right_after_the_commit_of_an_image_that_holds_an_uncredited_payment ... ok
+test proof::kills::tests::each_scale_adds_its_schedules_over_the_streams_of_rules_version_2 ... ok
+test proof::kills::tests::the_cases_over_streams_of_rules_version_1_keep_their_seeds_their_kills_and_their_order ... ok
+test proof::kills::tests::the_kills_over_each_stream_of_rules_version_4_are_on_its_lines_and_on_those_of_no_other_version ... ok
+test proof::kills::tests::the_stream_year_is_the_world_parameter_set_of_that_name_at_rules_version_2_and_every_other_is_its_fixture ... ok
+test proof::kills::tests::where_the_kills_over_streams_of_rules_version_2_and_of_version_3_landed_is_told_apart_from_the_sums_over_all ... ok
+test proof::compare::payments::tests::worked::the_module_holds_the_lines_of_the_rules_and_no_other ... ok
+test proof::measure::tests::a_run_that_resumed_or_did_not_reach_the_last_epoch_is_no_whole_run ... ok
+test proof::measure::tests::every_table_says_from_which_event_to_which_and_the_latencies_at_batch_1_that_they_are_service_times ... ok
+test proof::measure::tests::stand_in_latency_is_said_to_be_unmeasured_while_the_rules_define_no_stand_in ... ok
+test proof::measure::tests::the_answer_latency_at_the_default_batch_stands_under_what_it_is_and_what_it_is_not ... ok
+test proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term ... ok
+test proof::measure::tests::the_stream_of_the_year_is_the_world_set_year_at_rules_version_2_and_that_of_the_slice_is_at_version_1 ... ok
+test proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte ... ok
+test proof::memory::tests::a_run_in_memory_records_every_commit_once_in_order_with_the_image_it_installed ... ok
+test proof::memory::tests::images_are_kept_only_when_asked_for ... ok
+test proof::parent::tests::a_restore_kill_before_the_first_image_names_epoch_0 ... ok
+test proof::parent::tests::the_image_on_disk_must_be_the_predicted_survivor_at_its_checkpoint_with_the_references_header ... ok
+test proof::parent::tests::when_some_survivor_was_at_least_1_a_life_must_have_resumed_above_record_0 ... ok
+test proof::parent::tests::with_survivor_0_no_image_file_may_exist_not_even_an_invalid_one ... ok
+test proof::compare::payments::tests::two_models_of_the_oracle_run_golden_and_p0_alike_under_both_versions_but_for_minimum_and_marks ... ok
+test proof::predict::tests::the_model_has_the_parameters_and_the_run_tag_of_the_manifest ... ok
+test proof::predict::tests::the_model_of_a_manifest_of_version_2_takes_payments ... ok
+test proof::parent::tests::a_damaged_image_file_after_a_kill_with_survivor_0_fails_the_run ... ok
+test proof::predict::tests::the_oracle_is_given_every_parameter_the_rules_version_among_them ... ok
+test proof::compare::worlds::tests::the_second_run_stands_still_until_the_next_image_is_asked_for ... ok
+test proof::probe::tests::an_image_is_copied_under_another_name_first_and_a_failed_copy_leaves_no_file_of_the_final_name ... ok
+test proof::compare_cmd::tests::only_requested_epochs_without_an_image_in_the_directory_are_wanted_of_a_run_made_again ... ok
+test proof::probe::tests::every_method_of_the_four_seams_reaches_the_wrapped_object_with_its_arguments_and_returns_its_result ... ok
+test proof::probe::tests::a_life_of_version_5_judges_the_bytes_of_the_image_on_the_disk ... ok
+test proof::compare::payments::tests::a_pipeline_that_runs_a_stream_without_payments_otherwise_at_version_2_fails_the_case ... ok
+test proof::probe::tests::every_call_of_a_restore_and_of_a_commit_reaches_the_wrapped_object_before_the_kill_and_no_later_one_does ... ok
+test proof::compare::payments::tests::worked::a_violated_invariant_fails_every_worked_example_by_its_own_assertion ... ok
+test proof::suite::tests::lives_that_resumed_are_printed_apart_from_lives_that_started_at_record_0 ... ok
+test proof::probe::tests::invariants_are_checked_on_the_image_on_disk_at_each_close_and_at_a_restore_without_a_line_and_a_violation_ends_nothing ... ok
+test proof::probe::tests::the_calls_of_a_restore_from_two_images_from_one_and_from_none_are_those_of_the_restore_table ... ok
+test run::assemble::tests::building_touches_neither_the_storage_nor_the_source ... ok
+test run::assemble::tests::a_partition_that_does_not_split_three_operators_is_the_engines_partition_error ... ok
+test run::assemble::tests::ownership_is_verified_when_asked_for_and_only_then ... ok
+test run::assemble::tests::records_and_savepoints_go_through_the_given_seams_and_the_given_base ... ok
+test run::assemble::tests::every_composition_of_three_is_accepted_and_splits_the_chain_as_it_says ... ok
+test run::assemble::tests::the_chain_of_version_5_is_built_in_each_partition_of_four_and_in_no_other ... ok
+test run::assemble::tests::the_handler_handed_in_is_the_one_the_engine_calls_at_a_tick ... ok
+test run::assemble::tests::the_pipeline_has_the_layout_and_the_profile_of_the_card_year ... ok
+test proof::compare::payments::tests::worked::the_fee_cases_hold_every_value_of_the_other_tables_of_the_late_fees ... ok
+test run::assemble::tests::the_batch_size_is_the_given_one_and_the_engines_own_without_one ... ok
+test run::assemble::tests::the_witnessed_topology_is_what_the_builder_was_given_and_leaves_the_engines_defaults_open ... ok
+test run::assemble::tests::without_a_partition_the_whole_chain_is_one_stage ... ok
+test run::constants::tests::a_stream_of_version_6_is_run_with_version_6_and_no_other_stream_is ... ok
+test run::constants::tests::an_identity_whose_first_eight_bytes_are_zero_gives_the_run_tag_one ... ok
+test run::constants::tests::the_run_tag_is_the_first_eight_bytes_of_the_identity_read_little_endian ... ok
+test run::assemble::tests::the_run_stops_at_the_first_committed_epoch_not_below_the_given_one ... ok
+test run::images::tests::a_source_that_fails_is_an_io_error_whatever_code_it_gives ... ok
+test run::images::tests::a_source_that_reports_its_end_as_a_truncated_input_holds_no_such_record ... ok
+test run::assemble::tests::the_ring_capacity_is_the_given_one_and_the_engines_own_without_one ... ok
+test run::images::tests::an_image_at_offset_zero_is_foreign_and_so_is_one_past_the_end_of_the_ingress ... ok
+test run::images::tests::an_image_that_cannot_be_read_is_an_io_error_whatever_the_other_image_holds ... ok
+test run::images::tests::an_image_too_large_for_the_memory_is_an_io_error_whatever_the_other_image_holds ... ok
+test run::images::tests::an_image_whose_barrier_time_is_not_that_of_the_record_before_its_offset_is_foreign ... ok
+test run::images::tests::an_image_of_epoch_zero_is_foreign_at_every_offset ... ok
+test run::images::tests::an_image_with_another_profile_is_foreign ... ok
+test run::images::tests::an_image_with_the_tag_of_another_run_is_foreign ... ok
+test run::images::tests::an_image_without_a_tag_is_untagged_and_the_message_says_to_start_over_from_the_first_record ... ok
+test run::images::tests::each_image_file_is_read_exactly_once_and_nothing_is_changed ... ok
+test run::images::tests::a_valid_image_beside_a_damaged_file_is_judged_like_one_that_stands_alone ... ok
+test run::images::tests::each_image_file_of_a_pair_that_passes_is_read_exactly_once_and_nothing_is_changed ... ok
+test run::images::tests::files_of_which_none_is_valid_are_invalid_whatever_run_they_name ... ok
+test run::images::tests::no_image_file_is_absent ... ok
+test run::images::tests::images_that_belong_to_the_run_are_valid_alone_as_a_pair_and_beside_a_spoiled_one ... ok
+test run::images::tests::slot_count_profile_and_epoch_are_checked_before_the_barrier_record ... ok
+test run::images::tests::the_first_file_is_judged_completely_before_the_second ... ok
+test run::images::tests::slot_count_profile_epoch_and_barrier_record_are_checked_before_the_tag ... ok
+test run::images::tests::the_older_of_two_valid_images_is_judged_like_the_newer ... ok
+test run::images::tests::when_both_images_fail_the_error_is_that_of_the_first_file_whichever_is_newer ... ok
+test run::images::tests::two_images_of_one_epoch_are_each_judged_and_left_to_the_engine_when_both_belong_to_the_run ... ok
+test run::inputs::tests::a_last_checkpoint_the_host_would_reject_passes_the_check_of_the_streams_end ... ok
+test run::inputs::tests::a_manifest_of_another_rules_version_is_refused ... ok
+test run::inputs::tests::a_manifest_of_a_rules_version_from_1_to_5_passes_the_check_of_its_lines ... ok
+test run::inputs::tests::a_manifest_whose_derived_lines_differ_from_the_derived_values_is_refused_and_an_equal_one_is_not ... ok
+test run::inputs::tests::a_partition_fits_a_rules_version_when_it_splits_the_operators_of_its_chain ... ok
+test run::inputs::tests::a_stream_of_another_length_than_the_manifest_says_is_a_mismatch ... ok
+test run::inputs::tests::a_stream_of_no_record_or_one_is_refused_for_its_end ... ok
+test run::inputs::tests::a_stream_of_the_right_length_with_one_changed_bit_is_a_mismatch_wherever_the_bit_is ... ok
+test run::inputs::tests::a_stream_that_cannot_be_read_is_an_io_error ... ok
+test run::inputs::tests::a_stream_that_is_no_whole_number_of_records_is_refused_for_its_end ... ok
+test run::inputs::tests::a_stream_that_its_manifest_describes_and_that_ends_in_checkpoint_and_end_of_stream_passes ... ok
+test run::inputs::tests::a_wrong_hash_is_reported_before_a_bad_end_of_the_stream ... ok
+test run::inputs::tests::a_wrong_length_is_reported_before_the_hash_that_differs_with_it ... ok
+test run::inputs::tests::any_other_pair_of_last_records_is_refused ... ok
+test run::images::tests::an_image_with_another_slot_count_is_foreign ... ok
+test run::inputs::tests::the_generator_version_is_not_judged ... ok
+test run::lock::tests::dropping_the_lock_releases_it_while_copies_of_its_handles_are_still_open ... ok
+test run::outcome::tests::a_last_epoch_forged_far_ahead_of_the_expected_one_fails_the_last_epoch_check ... ok
+test run::outcome::tests::a_run_given_a_stop_epoch_is_not_asked_for_the_rest_of_the_stream_or_a_last_commit ... ok
+test run::outcome::tests::a_run_given_a_stop_epoch_must_stop_at_that_epoch_or_a_later_one ... ok
+test run::outcome::tests::a_run_that_fails_everything_lists_each_check_once_in_the_fixed_order ... ok
+test run::outcome::tests::a_run_that_leaves_no_valid_image_fails_the_last_commit_check_once ... ok
+test run::outcome::tests::a_run_that_meets_every_check_passes_with_and_without_expectations ... ok
+test run::outcome::tests::a_file_the_end_checks_cannot_read_is_an_io_error ... ok
+test run::outcome::tests::a_run_that_stops_anywhere_but_at_end_of_stream_fails_the_stop_check ... ok
+test run::outcome::tests::a_value_that_is_not_expected_is_not_checked_whatever_was_found ... ok
+test run::outcome::tests::an_image_that_is_not_valid_does_not_count_and_an_absent_one_is_no_failed_read ... ok
+test run::outcome::tests::each_expected_value_that_is_not_met_fails_its_own_check_in_a_full_run_and_in_a_stopped_one ... ok
+test run::outcome::tests::records_before_the_first_one_plus_records_read_must_be_the_length_of_the_ingress ... ok
+test run::outcome::tests::files_that_no_check_of_the_run_needs_are_not_read ... ok
+test run::outcome::tests::the_last_commit_must_cover_everything_before_the_final_end_of_stream ... ok
+test run::start::resume::tests::a_count_beyond_the_buffer_comes_back_unchanged_and_without_a_panic ... ok
+test run::start::resume::tests::a_restored_run_names_the_epoch_of_the_barrier_it_read_and_the_target_of_the_last_seek ... ok
+test run::start::resume::tests::a_run_that_seeks_record_zero_and_pulls_nothing_before_it_is_fresh ... ok
+test run::start::resume::tests::an_error_of_the_wrapped_source_comes_back_unchanged ... ok
+test run::outcome::tests::the_facts_come_from_the_plain_files_and_the_image_with_the_greater_epoch_counts ... ok
+test run::start::resume::tests::every_call_of_the_engine_reaches_the_wrapped_source_and_its_result_comes_back ... ok
+test run::start::resume::tests::the_resume_point_describes_the_engines_calls_and_not_what_the_wrapper_makes_of_them ... ok
+test run::start::tests::a_link_to_a_file_is_a_sink_a_dangling_one_is_none_and_a_loop_is_an_io_error ... ok
+test run::start::tests::a_missing_sink_is_refused_egress_before_dead_letters_and_none_is_created ... ok
+test world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_copies_every_count_of_the_world_and_the_parameters ... ok
+test proof::probe::tests::the_invariants_judge_the_image_a_commit_left_on_disk_and_not_the_table_in_memory ... ok
+test world::edited::tests::file_counts_of_a_version_2_3_or_4_base_take_code_5_for_a_payment_and_6_for_no_kind ... ok
+test world::edited::tests::file_counts_of_a_version_5_base_take_code_6_for_a_limit_whatever_its_crc_and_7_for_no_kind ... ok
+test world::generate::tests::a_later_end_leaves_every_attempt_and_request_number_before_the_old_end_as_it_was ... ok
+test world::generate::tests::a_world_that_starts_later_makes_the_same_purchases_on_the_days_both_worlds_have ... ok
+test world::generate::tests::every_attempt_becomes_a_request_also_the_seventeenth_and_later_ones_of_an_account_in_one_window ... ok
+test world::generate::tests::payments::a_statement_that_the_calendar_or_the_rules_exclude_ends_the_world_with_70 ... ok
+test run::start::resume::tests::behind_the_real_engine_the_observer_reports_a_fresh_start_and_a_resume_across_an_epoch_gap ... ok
+test world::generate::tests::payments::a_version_one_world_has_no_payment_and_asks_for_no_statement ... ok
+test world::generate::tests::payments::full_and_late_payers_pay_the_balance_up_to_the_largest_payment ... ok
+test world::edited::tests::an_edited_manifest_of_a_version_2_to_5_base_is_written_beside_the_stream_and_read_again ... ok
+test world::generate::tests::payments::a_version_four_world_leaves_out_the_clearings_its_own_draw_names_and_counts_them_apart ... ok
+test world::generate::tests::payments::payments_are_numbered_from_zero_in_stream_order_also_when_a_late_one_is_overtaken ... ok
+test world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event ... ok
+test world::generate::tests::payments::the_test_helper_encodes_the_known_payment_of_the_rules ... ok
+test world::generate::tests::the_generator_version_is_one ... ok
+test world::model::tests::parameters_the_oracle_refuses_are_a_disagreement_inside_the_program ... ok
+test world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_world_of_version_three_to_five_and_none_below_it ... ok
+test world::model::tests::the_generators_oracle_ends_a_hold_after_the_term_of_a_world_of_version_four_or_five ... ok
+test world::model::tests::the_generators_oracle_gives_the_last_statement_of_an_account_of_a_version_two_world ... ok
+test world::model::tests::the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one ... ok
+test world::model::tests::the_generators_oracle_refuses_at_a_request_limit_in_a_version_five_world_alone ... ok
+test world::mutate::tests::a_kind_that_touches_two_messages_takes_both_from_every_later_application ... ok
+test world::mutate::tests::a_manifest_is_the_requested_one_by_kind_base_versions_parameters_seed_kinds_and_counts_alone ... ok
+test world::mutate::tests::a_mutated_manifest_keeps_versions_parameters_slot_plan_and_world_counts_of_its_base ... ok
+test world::mutate::tests::holds::a_base_with_a_term_that_no_manifest_can_state_is_refused ... ok
+test world::mutate::tests::holds::a_finished_target_that_differs_in_one_setting_of_versions_3_and_4_alone_is_refused_with_64 ... ok
+test world::mutate::tests::holds::clearing_after_expiry_moves_a_clearing_unchanged_between_the_tick_that_ends_its_term_and_the_checkpoint ... ok
+test run::inputs::tests::a_stream_longer_than_any_read_buffer_is_hashed_whole ... ok
+test world::mutate::tests::holds::the_hand_built_base_of_version_4_is_well_formed_and_the_oracle_takes_it ... ok
+test world::mutate::tests::holds::the_targets_of_clearing_after_expiry_follow_the_term_of_the_manifest ... ok
+test world::mutate::tests::holds::clearing_after_expiry_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged ... ok
+test proof::compare::payments::tests::limit::a_violated_invariant_or_a_barrier_that_was_not_judged_fails_a_limit_case ... ok
+test world::mutate::tests::limits::a_version_5_base_with_a_limit_of_no_account_or_without_an_opening_is_refused_with_65 ... ok
+test world::mutate::tests::limits::a_mutated_manifest_of_version_5_counts_the_limits_of_the_base_and_the_copies ... ok
+test proof::predict::tests::the_model_of_a_manifest_of_version_5_ends_holds_by_the_term_of_the_manifest ... ok
+test world::generate::tests::payments::the_rules_version_and_every_setting_of_versions_2_to_5_leave_each_purchase_attempt_as_it_was ... ok
+test world::mutate::tests::payments::a_base_of_a_rules_version_other_than_1_to_5_is_refused_with_65 ... ok
+test world::mutate::tests::payments::a_mutated_version_2_3_or_4_manifest_copies_every_count_of_the_world_and_counts_the_records_anew ... ok
+test proof::predict::tests::the_model_of_a_manifest_of_version_4_ends_holds_by_the_term_of_the_manifest ... ok
+test world::mutate::tests::limits::the_hand_built_bases_of_version_5_are_well_formed_and_the_oracle_takes_them ... ok
+test world::mutate::tests::payments::a_version_2_base_with_a_payment_of_no_account_or_without_an_opening_is_refused_with_65 ... ok
+test world::mutate::tests::payments::a_payment_kind_over_a_version_1_base_is_refused_with_64_after_base_and_target_were_judged ... ok
+test proof::compare::payments::tests::worked::a_fee_that_is_charged_fails_the_comparison_of_the_versions_2_and_3 ... ok
+test world::mutate::tests::limits::a_limit_kind_over_a_base_of_a_lower_version_is_refused_with_64_after_base_and_target_were_judged ... ok
+test world::mutate::tests::payments::at_version_2_the_order_of_the_requested_kinds_changes_no_byte ... ok
+test world::mutate::tests::payments::an_unknown_kind_is_0_or_65535_or_6_at_versions_2_to_4_and_7_at_version_5_and_never_the_code_of_a_known_kind ... ok
+test world::mutate::tests::payments::mutate_accepts_a_base_of_rules_version_2_to_5_and_writes_its_stream_and_manifest ... ok
+test world::mutate::tests::payments::version_1_has_the_first_33_kinds_versions_2_and_3_the_first_45_version_4_46_version_5_all_53_and_no_other_version_any ... ok
+test proof::compare::payments::tests::limit::a_program_that_runs_a_stream_without_a_limit_otherwise_at_version_5_fails_the_case_of_the_two_versions ... ok
+test world::mutate::tests::request_number_foreign_gives_a_request_the_approval_slot_of_another_account ... ok
+test world::mutate::tests::records_that_land_in_one_gap_stand_in_table_order_and_then_by_application ... ok
+test world::mutate::tests::swap_messages_exchanges_a_message_with_its_accounts_next_later_one_and_skips_equal_timestamps ... ok
+test world::mutate::tests::wrong_issuer_wraps_the_greatest_issuer_to_1 ... ok
+test world::mutate::tests::unknown_kind_sets_a_category_code_the_rules_do_not_define ... ok
+test world::mutate::tests::limits::each_limit_kind_breaks_what_the_design_names_and_the_rules_reject_the_damaged_limit_alone ... ok
+test world::mutate::tests::limits::every_other_kind_of_the_lower_versions_leaves_limits_alone_and_looks_past_them ... ok
+test proof::scan::tests::no_source_file_of_either_package_holds_anything_the_house_rules_forbid ... ok
+test run::assemble::addressed::tests::the_noted_slots_stay_in_the_buffers_they_were_given_also_when_the_queue_overflows ... ok
+test world::mutate::tests::payments::a_version_2_3_or_4_stream_with_all_45_kinds_applied_holds_a_dead_letter_of_each_reason_from_1_to_11 ... ok
+test proof::compare::payments::tests::the_pipeline_runs_a_stream_without_payments_alike_under_both_versions_with_the_same_run_tag ... ok
+test world::mutate::tests::payments::requests_of_several_kinds_of_version_2_give_exactly_the_stream_the_design_prescribes ... ok
+test world::mutate::tests::payments::the_other_kinds_of_version_1_choose_and_edit_at_version_2_as_before ... ok
+test world::generate::tests::payments::late_payers_with_a_month_to_be_late_overtake_themselves_in_the_variant_of_128_accounts ... ok
+test proof::compare::payments::tests::limit::a_limit_that_is_accepted_fails_the_comparison_of_the_versions_4_and_5 ... ok
+test proof::compare_cmd::tests::a_run_made_again_for_many_epochs_holds_at_most_two_images_at_any_time ... ok
+test proof::matrix::tests::a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case ... ok
+test proof::kills::tests::a_run_of_rules_version_2_equals_the_oracle_until_a_sink_or_its_last_barrier_is_changed ... ok
+test world::mutate::tests::payments::check_reports_the_property_each_kind_of_versions_2_4_and_5_is_said_to_break ... ok
+
+test result: ok. 275 passed; 0 failed; 0 ignored; 0 measured; 687 filtered out; finished in 23.66s
+
+== run_assemble-e795a9502fa2bf7a
+
+running 28 tests
+test assemble_returns_the_engines_partition_error ... ok
+test a_rules_version_without_rules_gives_the_manifest_error ... ok
+test an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options ... ok
+test check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_leaf ... ok
+test a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name ... ok
+test the_run_constants_of_the_two_versions_differ_in_the_version_and_the_tag_alone ... ok
+test an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for ... ok
+test the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them ... ok
+test the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines ... ok
+test the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on ... FAILED
+test image_files_the_given_storage_does_not_show_are_not_found ... ok
+test the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given ... FAILED
+test what_start_would_refuse_is_still_assembled_under_version_2_and_a_bad_partition_is_not ... ok
+test under_version_2_the_operators_take_a_payment_in ... ok
+test under_version_1_the_operators_know_no_payment ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term ... FAILED
+test the_tick_function_is_called_once_with_a_settlement_under_version_3_and_its_late_fee_amounts ... ok
+test parameters_the_rules_refuse_give_the_manifest_error ... ok
+test start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream ... ok
+test an_image_of_the_same_stream_under_another_late_fee_is_foreign ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_version_2 ... ok
+test start_refuses_a_valid_image_without_both_sinks ... ok
+test every_manifest_the_reader_accepts_at_a_known_version_gives_run_constants_also_at_the_ends_of_its_ranges ... ok
+test an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign ... ok
+test an_image_of_the_same_stream_with_another_parameter_of_stand_in_is_foreign ... ok
+test without_wrappers_the_run_uses_the_plain_files_and_settlement_itself ... ok
+test an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign ... ok
+test an_image_of_the_same_stream_under_another_rules_version_is_foreign ... ok
+
+failures:
+
+---- the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on stdout ----
+
+thread 'the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on' (938631) panicked at gym/card-year/tests/run-assemble.rs:298:9:
+assertion `left == right` failed
+  left: Some(StandIn { timer_ms: 0, max_amount: 0, day_sum: 0, day_count: 0 })
+ right: Some(StandIn { timer_ms: 1500, max_amount: 7000, day_sum: 9000, day_count: 3 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given stdout ----
+
+thread 'the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given' (938633) panicked at gym/card-year/tests/run-assemble.rs:337:9:
+assertion `left == right` failed: None
+  left: []
+ right: [10, 12, 14, 15, 16, 17, 19]
+
+---- the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term stdout ----
+
+thread 'the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term' (938646) panicked at gym/card-year/tests/run-assemble.rs:674:9:
+assertion `left == right` failed
+  left: "Settlement { constants: RunConstants { params: RunParams { accounts: 3, start_day: 21184, days: 2, approvals: 2, issuers: 2, rules_version: 6, late_fee_first: 1234, late_fee_repeat: 567, hold_days: 1, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0, run_tag: 15083023474666259266 }, statements: 1, slot_count: 16, first_ledger: 4, first_statement: 7, first_approval: 10, open_ns: 1830211200000000000, start_ns: 1830297600000000000, end_ns: 1830470400000000000 }, .. }"
+ right: "Settlement { constants: RunConstants { params: RunParams { accounts: 3, start_day: 21184, days: 2, approvals: 2, issuers: 2, rules_version: 6, late_fee_first: 1234, late_fee_repeat: 567, hold_days: 1, standin_timer_ms: 1500, standin_max_amount: 7000, standin_day_sum: 9000, standin_day_count: 3, run_tag: 15083023474666259266 }, statements: 1, slot_count: 16, first_ledger: 4, first_statement: 7, first_approval: 10, open_ns: 1830211200000000000, start_ns: 1830297600000000000, end_ns: 1830470400000000000 }, .. }"
+
+
+failures:
+    the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on
+    the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given
+    the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+
+test result: FAILED. 25 passed; 3 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.17s
+
+== run_start-c4f01f19600d9926
+
+running 41 tests
+test a_bad_partition_is_reported_before_a_bad_batch_size ... ok
+test a_partition_that_splits_neither_three_nor_four_operators_into_nonempty_stages_is_refused ... ok
+test a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused ... ok
+test a_run_whose_only_checkpoint_is_rejected_ends_with_no_image_as_the_value_found ... ok
+test a_run_of_version_4_whose_manifest_states_no_term_of_a_hold_is_refused_and_changes_no_file ... ok
+test a_partition_of_four_operators_is_refused_below_version_5_when_the_manifest_is_read_and_before_the_stream ... ok
+test a_run_of_version_4_with_a_term_outside_the_rules_is_refused_and_changes_no_file ... ok
+test a_foreign_image_is_reported_before_a_missing_egress_file ... ok
+test a_bad_end_of_the_stream_is_reported_before_a_foreign_image ... ok
+test an_error_of_a_wrapper_comes_back_unchanged_with_no_sink_created_and_no_engine_run ... ok
+test a_manifest_of_rules_version_1_runs_its_stream_under_version_1 ... ok
+test beside_an_image_file_missing_sinks_are_created_empty_and_existing_ones_keep_their_bytes_all_through_the_storage ... ok
+test a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2 ... ok
+test a_manifest_of_rules_version_6_runs_its_stream_under_version_6 ... FAILED
+test beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is ... ok
+test a_start_refused_after_the_manifest_is_read_changes_no_file_and_calls_no_wrapper ... ok
+test a_start_without_an_image_file_gives_the_sinks_an_earlier_one_left_new_files ... ok
+test a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its_version_4 ... ok
+test images_of_which_none_is_valid_are_the_engines_to_refuse_and_the_sinks_keep_their_bytes ... ok
+test a_manifest_of_rules_version_3_or_4_runs_the_same_stream_under_a_version_that_notes_overtaken_payments ... ok
+test the_directory_itself_is_locked_at_every_call_of_a_wrapper_and_the_engine ... ok
+test the_lock_is_held_at_every_call_of_a_wrapper_and_the_engine_and_free_afterwards ... ok
+test an_image_whose_epoch_is_zero_is_refused_as_foreign_at_every_offset ... ok
+test a_sink_that_cannot_be_written_is_refused_before_a_wrapper_is_called_and_before_a_short_one ... ok
+test two_valid_images_of_one_epoch_are_the_engines_to_refuse ... ok
+test without_an_image_file_both_sinks_are_removed_and_created_anew_before_the_directory_is_synced ... ok
+test images_exchanged_after_the_start_checks_end_the_start_with_an_error_and_no_outcome ... ok
+test without_an_image_file_a_linked_sink_is_replaced_by_a_file_and_what_it_pointed_to_stays ... ok
+test an_image_or_a_sink_that_cannot_be_looked_at_is_an_io_error ... ok
+test expected_values_are_compared_with_the_plain_files_and_not_with_what_a_wrapper_says ... ok
+test a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps ... ok
+test the_wrappers_are_called_once_each_in_order_and_the_sinks_are_created_after_them_and_before_the_restore ... ok
+test of_two_refusals_the_kind_of_a_file_comes_before_the_images_and_a_missing_sink_before_the_restore ... ok
+test a_manifest_of_version_3_or_4_with_a_late_fee_out_of_range_is_refused_and_one_at_the_limit_runs ... ok
+test without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_run ... ok
+test what_the_restore_would_refuse_is_refused_before_a_wrapper_is_called_or_a_sink_is_created_or_cut ... ok
+test the_wrapped_seams_get_the_calls_the_bare_engine_makes_and_the_report_is_the_engines ... ok
+test a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term ... ok
+test a_stopped_run_is_not_resumed_under_another_rules_version ... ok
+test a_file_a_run_writes_that_is_no_plain_file_is_refused_before_a_wrapper_is_called ... ok
+test the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended ... ok
+
+failures:
+
+---- a_manifest_of_rules_version_6_runs_its_stream_under_version_6 stdout ----
+
+thread 'a_manifest_of_rules_version_6_runs_its_stream_under_version_6' (938812) panicked at gym/card-year/tests/run-start.rs:1238:9:
+assertion `left == right` failed
+  left: [0, 0]
+ right: [1000, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_manifest_of_rules_version_6_runs_its_stream_under_version_6
+
+test result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 7.21s
+
+== DONE

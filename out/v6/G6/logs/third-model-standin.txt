@@ -1,0 +1,64 @@
+limits at version 5: made as by limit_world.py True 09e71b758550ade4e348a5b7874e45c25383f33392806e00420f5efea64d1556
+standin: records 4349
+standin: advices 199
+standin: advices_beyond_range 8
+standin: approvals_never_cleared 129
+standin: clearings 802
+standin: clearings_beyond_range 18
+standin: limits 8
+standin: payments 36
+standin: payments_beyond_range 18
+standin: requests 1530
+standin: requests_expected_approved 949
+standin: answers {'in time': 1268, 'late': 262}
+standin: codes {'code 1': 742, 'code 6': 207, 'code 7': 55, 'code 2': 442, 'code 5': 84}
+standin: why the network declined {'count': 30, 'amount': 8, 'amount+sum+count': 3, 'amount+sum': 12, 'sum+count': 1, 'sum': 1}
+standin: states of approvals by the network {(0, 0): 6, (1, 0): 3, (2, 0): 85, (2, 1): 86, (4, 0): 27}
+standin: late fees 7
+standin: accounts with a late fee and an approval by the network that is on a statement 7
+standin: approved by the network, refused by the issuer had it been asked: the amount exceeds what is left 81
+standin: a late request counted for a request limit 46
+standin: approved by the network at a request limit that is used up 9
+standin: the issuer answers again on the day of a stand-in approval 31
+standin: at a barrier an approval by the network that waits for its advice 190
+standin: at a barrier an advised hold 78
+standin: cleared before the advice 91
+standin: open-to-buy below 0 after a step 617
+standin: sha256 8f1fdab0b469cd6de60a3253cd110334e809b11fa0b3ae7109ed77e17949215b breaks W21 at []
+after
+    request_limit_spread_days
+    standin_timer_ms = 2000
+    standin_max_amount = 15000
+    standin_day_sum = 20000
+    standin_day_count = 2
+    answer_usual_max_ms = 1000
+    answer_slow_permille = 30
+    answer_slow_max_ms = 10000
+    outage_permille = 400
+    outage_max_s = 86400
+    advice_delay_max_s = 259200
+after
+    records_limit_set
+    records_advice = 199
+after
+    limits_beyond_range
+    advices = 199
+    advices_beyond_range = 8
+no silence and no slow answer: the stream of version 5 but for the answer times True
+standin: clearings 802 zero after the issuer True break W14 at [] dead letters with the whole payload of the request 802 reasons [(4, 11)]
+standin: kind 20 on 9 of 718 requests: dead letters with 16 bytes and with all of the payload [0, 9]
+kind 54 advice_lost  targets 199 of 8: as the base 0 dead letters 0 break W21 0
+kind 55 advice_repeated  targets 199 of 8: as the base 8 dead letters 0 break W21 8
+kind 56 advice_late  targets 76 of 8: as the base 0 dead letters 0 break W21 0
+kind 57 advice_before_request  targets 199 of 8: as the base 1 dead letters 0 break W21 8
+kind 58 advice_changed  targets 199 of 8: as the base 8 dead letters 0 break W21 8
+kind 59 advice_payload_nonzero 0 targets 199 of 8: as the base 0 dead letters 8 break W21 0
+kind 59 advice_payload_nonzero 47 targets 199 of 8: as the base 0 dead letters 8 break W21 0
+kind 60 advice_bad_timestamp 0 targets 199 of 8: as the base 0 dead letters 8 break W21 0
+kind 60 advice_bad_timestamp 1830211199999999999 targets 199 of 8: as the base 0 dead letters 8 break W21 0
+kind 60 advice_bad_timestamp 1836777600000000000 targets 199 of 8: as the base 0 dead letters 8 break W21 0
+kind 60 advice_bad_timestamp 18446744073709551615 targets 199 of 8: as the base 0 dead letters 8 break W21 0
+kind 61 advice_stray  targets 199 of 8: as the base 0 dead letters 0 break W21 8
+kind 62 answer_legs_differ  targets 1530 of 8: as the base 8 dead letters 0 break W21 0
+kind 63 late_request_answered  targets 262 of 8: as the base 8 dead letters 0 break W21 0
+kind 64 answered_request_late  targets 1268 of 8: as the base 8 dead letters 0 break W21 0

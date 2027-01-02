@@ -1,0 +1,2 @@
+473	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	assertion `left == right` failed: raise GENERATOR_VERSION when the bytes change
+474	world_gen	standin::the_set_standin_with_every_mutation_of_version_6_once_has_the_digest_held_for_this_generator_version	assertion `left == right` failed: raise GENERATOR_VERSION when the bytes change

@@ -1,0 +1,242 @@
+
+running 101 tests
+test world::generate::tests::a_burst_has_its_drawn_size_between_the_two_bounds_and_reaches_both ... ok
+test world::generate::tests::a_burst_runs_from_its_drawn_start_by_its_drawn_gaps_at_one_merchant_also_past_midnight ... ok
+test world::generate::tests::a_burst_starts_exactly_on_the_account_days_whose_first_burst_draw_says_so ... ok
+test world::generate::tests::a_candidate_becomes_a_purchase_exactly_when_its_first_draw_is_below_the_class_rate ... ok
+test world::generate::tests::a_world_that_starts_later_makes_the_same_purchases_on_the_days_both_worlds_have ... ok
+test world::generate::tests::an_accounts_attempts_depend_on_no_other_account_period_or_plan ... ok
+test world::generate::tests::a_merchants_category_and_submission_time_are_the_two_draws_of_its_stream ... ok
+test world::generate::tests::a_cycle_day_lies_in_its_range_with_both_ends_reached ... ok
+test world::generate::tests::a_clearing_drawn_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_not_written ... ok
+test world::generate::tests::an_approved_request_is_cleared_once_with_its_own_contents_unless_its_clearing_falls_beyond_the_range ... ok
+test world::generate::tests::below_is_the_remainder_of_one_draw_and_consumes_a_draw_also_when_only_zero_is_possible ... ok
+test world::generate::tests::a_model_that_cannot_be_built_ends_generate_with_70_and_changes_no_file ... ok
+test world::generate::tests::an_error_of_the_listener_ends_the_world_at_that_event ... ok
+test world::generate::tests::an_amount_is_the_smaller_of_two_draws_above_the_category_low_after_a_first_draw_that_a_burst_discards ... ok
+test world::generate::tests::a_prompt_clearing_follows_its_request_by_one_second_to_the_longest_delay ... ok
+test world::generate::tests::a_clearing_with_a_lag_counts_its_days_from_the_requests_own_day_not_from_the_day_its_burst_began ... ok
+test world::generate::tests::a_credit_limit_is_the_bands_low_end_plus_whole_steps_and_never_above_the_band ... ok
+test world::generate::tests::a_draw_stream_is_seeded_by_folding_the_seed_the_concern_and_every_key_component_through_splitmix ... ok
+test world::generate::tests::a_model_that_approves_nothing_gets_no_clearing_and_none_beyond_the_range ... ok
+test world::generate::tests::an_accounts_purchase_rate_is_the_rate_of_its_drawn_activity_class ... ok
+test world::generate::tests::an_ordinary_purchase_has_the_drawn_hour_and_millisecond_of_its_day_and_its_own_merchant ... ok
+test world::generate::tests::chance_is_true_exactly_below_its_permille_and_takes_one_draw_also_when_it_is_certain ... ok
+test world::generate::tests::an_accounts_requests_are_numbered_from_zero_without_a_gap_over_the_whole_run ... ok
+test world::generate::tests::a_later_end_leaves_every_attempt_and_request_number_before_the_old_end_as_it_was ... ok
+test world::generate::tests::limits_cycle_days_and_rates_of_the_default_world_are_the_ones_worked_out_by_hand ... ok
+test world::generate::tests::clearings_of_one_instant_stand_by_account_and_request_number ... ok
+test world::generate::tests::messages_of_every_kind_share_one_count_from_one_in_stream_order ... ok
+test world::generate::tests::more_accounts_leave_the_attempts_and_request_numbers_of_the_existing_accounts_as_they_were ... ok
+test world::generate::tests::payments::a_minimum_payer_pays_the_minimum_the_statement_asks_for_up_to_the_largest_payment ... ok
+test world::generate::tests::every_account_is_opened_once_in_account_order_one_period_before_the_range_and_before_the_first_tick ... ok
+test world::generate::tests::payments::a_payment_is_encoded_as_one_leg_to_the_ledger_slot_with_account_number_amount_and_time ... ok
+test world::generate::tests::payments::a_short_payer_pays_one_cent_less_than_the_minimum_and_nothing_when_that_is_zero ... ok
+test world::generate::tests::payments::a_payment_at_or_after_the_end_of_the_range_is_not_written_and_each_half_is_counted ... ok
+test world::generate::tests::every_attempt_becomes_a_request_also_the_seventeenth_and_later_ones_of_an_account_in_one_window ... ok
+test world::generate::tests::payments::a_statement_that_the_calendar_or_the_rules_exclude_ends_the_world_with_70 ... ok
+test world::generate::tests::payments::a_statement_is_asked_for_once_directly_after_the_tick_that_ends_the_closing_day_in_account_order ... ok
+test world::generate::tests::payments::a_payment_at_an_edge_stands_on_one_of_the_four_milliseconds_around_the_due_day_and_the_next_closing_day ... ok
+test world::generate::tests::payments::a_payer_who_stops_pays_the_balance_of_the_drawn_number_of_first_statements_and_then_nothing ... ok
+test world::generate::tests::payments::a_version_one_world_has_no_payment_and_asks_for_no_statement ... ok
+test world::generate::tests::payments::full_and_late_payers_pay_the_balance_up_to_the_largest_payment ... ok
+test world::generate::tests::payments::a_part_payer_pays_one_cent_up_to_the_balance_by_the_first_draw_of_the_statement ... ok
+test world::generate::tests::payments::a_statement_without_a_balance_above_zero_is_answered_by_no_payment_whoever_receives_it ... ok
+test world::generate::tests::payments::limits::a_limit_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_not_written ... ok
+test world::generate::tests::payments::limits::a_limit_in_the_last_millisecond_of_the_range_is_written ... ok
+test world::generate::tests::payments::an_account_pays_like_the_payer_class_its_first_payer_draw_chooses ... ok
+test world::generate::tests::payments::limits::a_first_day_and_a_spread_above_255_days_time_the_limits_as_the_draws_say ... ok
+test world::generate::tests::payments::a_split_payment_is_two_at_one_instant_the_first_of_half_the_cents_truncated ... ok
+test world::generate::tests::payments::a_purchase_of_a_burst_that_runs_past_midnight_is_never_cleared_by_the_draw_of_its_key_day ... ok
+test world::generate::tests::payments::limits::a_limit_is_a_message_of_its_own_in_the_one_count_of_the_messages ... FAILED
+test world::generate::tests::payments::limits::more_accounts_and_other_settings_leave_the_limits_of_the_existing_accounts_as_they_were ... ok
+test world::generate::tests::payments::limits::a_share_of_0_gives_no_account_a_limit_and_one_of_1000_every_account_whatever_the_first_draw_is ... ok
+test world::generate::tests::payments::a_payment_away_from_the_edges_has_the_drawn_day_hour_and_millisecond ... ok
+test world::generate::tests::payments::more_accounts_leave_time_amount_and_number_of_the_existing_accounts_payments_as_they_were ... FAILED
+test world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event ... FAILED
+test world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two ... FAILED
+test world::generate::tests::payments::limits::the_share_the_range_and_the_spread_change_only_what_their_own_draw_decides ... ok
+test world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order ... FAILED
+test world::generate::tests::payments::payments_of_one_instant_stand_by_account_with_the_first_half_before_the_second ... ok
+test world::generate::tests::payments::standin::an_advice_comes_whole_seconds_after_the_silence_or_after_a_request_that_was_merely_slow ... FAILED
+test world::generate::tests::no_source_file_of_the_module_reads_a_clock_floats_hashes_into_a_map_or_starts_a_thread ... ok
+test world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event ... FAILED
+test world::generate::tests::payments::limits::who_is_given_a_limit_how_high_and_when_are_the_four_draws_of_the_accounts_own_stream_in_order ... ok
+test world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began ... FAILED
+test world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer ... FAILED
+test world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream ... FAILED
+test world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event ... FAILED
+test world::generate::tests::payments::the_place_of_a_payment_goes_by_account_then_closing_day_then_half_behind_every_clearing ... ok
+test world::generate::tests::payments::a_version_four_world_leaves_out_the_clearings_its_own_draw_names_and_counts_them_apart ... ok
+test world::generate::tests::payments::limits::a_limit_stands_behind_every_other_message_of_its_instant_and_limits_of_one_instant_by_account ... FAILED
+test world::generate::tests::payments::standin::the_clearing_of_a_request_that_the_network_approved_is_drawn_as_at_version_five_whether_its_advice_comes_or_not ... FAILED
+test world::generate::tests::payments::the_test_helper_encodes_the_known_payment_of_the_rules ... ok
+test world::generate::tests::payments::standin::the_stand_in_settings_and_version_six_itself_change_no_attempt_and_no_request_number ... ok
+test world::generate::tests::period_approvals_per_account_and_issuers_change_no_attempt_and_no_request_number ... ok
+test world::generate::tests::the_generator_version_is_one ... ok
+test world::generate::tests::generate_writes_syncs_and_renames_the_stream_before_the_manifest_and_a_failure_of_any_step_is_74 ... ok
+test world::generate::tests::the_stream_ends_with_the_last_tick_its_checkpoint_and_one_end_of_stream_at_the_end_of_the_range ... ok
+test world::generate::tests::ticks_stand_on_every_boundary_and_a_checkpoint_directly_after_each_tick_at_midnight ... ok
+test world::generate::tests::too_few_approvals_per_account_are_refused_with_the_number_that_suffices_or_the_news_that_none_does ... ok
+test world::generate::tests::weighted_picks_the_first_row_whose_cumulative_weight_exceeds_one_draw ... ok
+test world::generate::tests::whether_a_clearing_is_prompt_is_decided_by_the_first_draw_of_the_attempts_own_clearing_stream ... ok
+test world::model::tests::parameters_the_oracle_refuses_are_a_disagreement_inside_the_program ... ok
+test world::generate::tests::payments::the_rules_version_and_every_setting_of_versions_2_to_5_leave_each_purchase_attempt_as_it_was ... FAILED
+test world::generate::tests::payments::payments_are_numbered_from_zero_in_stream_order_also_when_a_late_one_is_overtaken ... ok
+test world::model::tests::the_generators_oracle_gives_the_last_statement_of_an_account_of_a_version_two_world ... ok
+test world::model::tests::the_generators_oracle_ends_a_hold_after_the_term_of_a_world_of_version_four_or_five ... ok
+test world::model::tests::the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one ... ok
+test world::model::tests::the_generators_oracle_refuses_at_a_request_limit_in_a_version_five_world_alone ... ok
+test world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it ... FAILED
+test world::model::tests::the_generators_oracle_charges_the_late_fee_amounts_of_a_world_of_version_three_to_five_and_none_below_it ... ok
+test world::generate::tests::payments::an_over_payer_pays_the_balance_and_one_cent_up_to_the_most_beyond_it_without_overflow ... ok
+test world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot ... FAILED
+test world::generate::tests::an_attempt_at_or_after_the_end_of_the_range_does_not_exist_not_even_one_exactly_at_the_end ... ok
+test world::generate::tests::payments::a_payment_on_a_boundary_follows_the_tick_the_checkpoint_the_requests_and_the_clearings_of_its_instant ... FAILED
+test world::generate::tests::the_pre_pass_finds_the_busiest_account_and_counts_no_attempt_beyond_the_range ... ok
+test world::generate::tests::the_default_world_makes_the_number_of_requests_that_the_design_prints_whatever_the_model_answers ... ok
+test world::generate::tests::events_never_step_back_in_time_and_equal_times_follow_the_ranks ... ok
+test world::generate::tests::every_decision_of_the_world_comes_from_the_concern_key_and_draw_the_table_gives ... ok
+test world::generate::tests::requests_of_one_instant_stand_by_account_then_key_day_then_candidate ... ok
+test world::generate::tests::payments::standin::an_advice_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_one_second_before_it_written ... FAILED
+test world::generate::tests::payments::the_set_payments_reaches_a_minimum_above_the_floor_and_a_whole_balance_below_it ... ok
+test world::generate::tests::payments::late_payers_with_a_month_to_be_late_overtake_themselves_in_the_variant_of_128_accounts ... ok
+
+failures:
+
+---- world::generate::tests::payments::limits::a_limit_is_a_message_of_its_own_in_the_one_count_of_the_messages stdout ----
+
+thread 'world::generate::tests::payments::limits::a_limit_is_a_message_of_its_own_in_the_one_count_of_the_messages' (64324) panicked at gym/card-year/src/world/pay_tests.rs:65:13:
+an answer time of 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- world::generate::tests::payments::more_accounts_leave_time_amount_and_number_of_the_existing_accounts_payments_as_they_were stdout ----
+
+thread 'world::generate::tests::payments::more_accounts_leave_time_amount_and_number_of_the_existing_accounts_payments_as_they_were' (64354) panicked at gym/card-year/src/world/pay_tests.rs:65:13:
+an answer time of 0
+
+---- world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event stdout ----
+
+thread 'world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event' (64294) panicked at gym/card-year/src/world/pay_tests.rs:65:13:
+an answer time of 0
+
+---- world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two stdout ----
+
+thread 'world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two' (64362) panicked at gym/card-year/src/world/standin_tests.rs:245:13:
+assertion `left == right` failed: day 21196: 1831372709923 and 1831383069844
+  left: Answer { answer_ms: 0, told_ms: 1831361297844 }
+ right: Answer { answer_ms: 4294967295, told_ms: 1831383069844 }
+
+---- world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order stdout ----
+
+thread 'world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order' (64363) panicked at gym/card-year/src/world/standin_tests.rs:100:17:
+assertion `left == right` failed: issuer 1, day 21184, draw 224
+  left: [false, false]
+ right: [true, true]
+
+---- world::generate::tests::payments::standin::an_advice_comes_whole_seconds_after_the_silence_or_after_a_request_that_was_merely_slow stdout ----
+
+thread 'world::generate::tests::payments::standin::an_advice_comes_whole_seconds_after_the_silence_or_after_a_request_that_was_merely_slow' (64377) panicked at gym/card-year/src/world/standin_tests.rs:227:17:
+assertion `left == right` failed: 1830305952926 in 1830305952925..1830379215925
+  left: (1830305952926, 1830305952926)
+ right: (1830379215925, 1830379219925)
+
+---- world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event stdout ----
+
+thread 'world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event' (64327) panicked at gym/card-year/src/world/pay_tests.rs:65:13:
+an answer time of 0
+
+---- world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began stdout ----
+
+thread 'world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began' (64390) panicked at gym/card-year/src/world/standin_tests.rs:152:13:
+assertion `left == right` failed: 1831201388783 in 1831201388783..1831242422783
+  left: false
+ right: true
+
+---- world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer stdout ----
+
+thread 'world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer' (64386) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: short answers, event 17
+  left: Want { rank: 3, at_ns: 1830319604772000000, sequence: 15, account: 13, number: 0, value: 5084, cycle_day: 0, merchant: 422, mcc: 4899, answer_ms: 0 }
+ right: Want { rank: 3, at_ns: 1830319604772000000, sequence: 15, account: 13, number: 0, value: 5084, cycle_day: 0, merchant: 422, mcc: 4899, answer_ms: 43 }
+
+---- world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream stdout ----
+
+thread 'world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream' (64391) panicked at gym/card-year/src/world/standin_tests.rs:121:9:
+assertion `left == right` failed: candidate 0
+  left: Answer { answer_ms: 0, told_ms: 1830297600005 }
+ right: Answer { answer_ms: 11, told_ms: 1830297600005 }
+
+---- world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event stdout ----
+
+thread 'world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event' (64365) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: the set, event 18
+  left: Want { rank: 3, at_ns: 1830309710340000000, sequence: 17, account: 11, number: 0, value: 1416, cycle_day: 0, merchant: 336, mcc: 5812, answer_ms: 0 }
+ right: Want { rank: 3, at_ns: 1830309710340000000, sequence: 17, account: 11, number: 0, value: 1416, cycle_day: 0, merchant: 336, mcc: 5812, answer_ms: 243 }
+
+---- world::generate::tests::payments::limits::a_limit_stands_behind_every_other_message_of_its_instant_and_limits_of_one_instant_by_account stdout ----
+
+thread 'world::generate::tests::payments::limits::a_limit_stands_behind_every_other_message_of_its_instant_and_limits_of_one_instant_by_account' (64325) panicked at gym/card-year/src/world/pay_tests.rs:65:13:
+an answer time of 0
+
+---- world::generate::tests::payments::standin::the_clearing_of_a_request_that_the_network_approved_is_drawn_as_at_version_five_whether_its_advice_comes_or_not stdout ----
+
+thread 'world::generate::tests::payments::standin::the_clearing_of_a_request_that_the_network_approved_is_drawn_as_at_version_five_whether_its_advice_comes_or_not' (64392) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: every request late, event 16
+  left: Want { rank: 3, at_ns: 1830305025123000000, sequence: 15, account: 5, number: 0, value: 5310, cycle_day: 0, merchant: 454, mcc: 5541, answer_ms: 0 }
+ right: Want { rank: 3, at_ns: 1830305025123000000, sequence: 15, account: 5, number: 0, value: 5310, cycle_day: 0, merchant: 454, mcc: 5541, answer_ms: 4294967295 }
+
+---- world::generate::tests::payments::the_rules_version_and_every_setting_of_versions_2_to_5_leave_each_purchase_attempt_as_it_was stdout ----
+
+thread 'world::generate::tests::payments::the_rules_version_and_every_setting_of_versions_2_to_5_leave_each_purchase_attempt_as_it_was' (64395) panicked at gym/card-year/src/world/pay_tests.rs:65:13:
+an answer time of 0
+
+---- world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it stdout ----
+
+thread 'world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it' (64364) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: one day, event 12
+  left: Want { rank: 3, at_ns: 1830297654789000000, sequence: 11, account: 0, number: 0, value: 689, cycle_day: 0, merchant: 0, mcc: 4111, answer_ms: 0 }
+ right: Want { rank: 3, at_ns: 1830297654789000000, sequence: 11, account: 0, number: 0, value: 689, cycle_day: 0, merchant: 0, mcc: 4111, answer_ms: 4294967295 }
+
+---- world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot stdout ----
+
+thread 'world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot' (64384) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: one second, event 12
+  left: Want { rank: 3, at_ns: 1830297603930000000, sequence: 11, account: 9, number: 0, value: 3993, cycle_day: 0, merchant: 0, mcc: 4899, answer_ms: 0 }
+ right: Want { rank: 3, at_ns: 1830297603930000000, sequence: 11, account: 9, number: 0, value: 3993, cycle_day: 0, merchant: 0, mcc: 4899, answer_ms: 530 }
+
+---- world::generate::tests::payments::a_payment_on_a_boundary_follows_the_tick_the_checkpoint_the_requests_and_the_clearings_of_its_instant stdout ----
+
+thread 'world::generate::tests::payments::a_payment_on_a_boundary_follows_the_tick_the_checkpoint_the_requests_and_the_clearings_of_its_instant' (64272) panicked at gym/card-year/src/world/pay_tests.rs:65:13:
+an answer time of 0
+
+---- world::generate::tests::payments::standin::an_advice_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_one_second_before_it_written stdout ----
+
+thread 'world::generate::tests::payments::standin::an_advice_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_one_second_before_it_written' (64378) panicked at gym/card-year/src/world/standin_tests.rs:35:9:
+assertion `left == right` failed: at the end, event 12
+  left: Want { rank: 3, at_ns: 1830297601748000000, sequence: 11, account: 3, number: 0, value: 7811, cycle_day: 0, merchant: 0, mcc: 5812, answer_ms: 0 }
+ right: Want { rank: 3, at_ns: 1830297601748000000, sequence: 11, account: 3, number: 0, value: 7811, cycle_day: 0, merchant: 0, mcc: 5812, answer_ms: 218 }
+
+
+failures:
+    world::generate::tests::payments::a_payment_on_a_boundary_follows_the_tick_the_checkpoint_the_requests_and_the_clearings_of_its_instant
+    world::generate::tests::payments::a_world_with_payments_is_the_world_told_a_second_time_event_by_event
+    world::generate::tests::payments::limits::a_limit_is_a_message_of_its_own_in_the_one_count_of_the_messages
+    world::generate::tests::payments::limits::a_limit_stands_behind_every_other_message_of_its_instant_and_limits_of_one_instant_by_account
+    world::generate::tests::payments::limits::a_version_five_world_is_the_world_told_a_second_time_event_by_event
+    world::generate::tests::payments::more_accounts_leave_time_amount_and_number_of_the_existing_accounts_payments_as_they_were
+    world::generate::tests::payments::standin::a_request_that_two_silences_cover_waits_for_the_later_end_of_the_two
+    world::generate::tests::payments::standin::a_silence_is_the_three_draws_of_its_issuer_and_day_in_order
+    world::generate::tests::payments::standin::a_silence_that_began_on_the_day_before_the_range_reaches_into_it
+    world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event
+    world::generate::tests::payments::standin::an_advice_comes_whole_seconds_after_the_silence_or_after_a_request_that_was_merely_slow
+    world::generate::tests::payments::standin::an_advice_exactly_at_the_end_of_the_range_is_counted_as_beyond_and_one_second_before_it_written
+    world::generate::tests::payments::standin::an_advice_stands_behind_every_other_message_of_its_instant_and_advices_of_one_instant_by_approval_slot
+    world::generate::tests::payments::standin::an_approved_request_has_one_advice_exactly_when_its_answer_comes_after_the_timer
+    world::generate::tests::payments::standin::an_issuer_is_silent_from_the_first_millisecond_to_the_last_also_on_the_day_after_the_silence_began
+    world::generate::tests::payments::standin::an_issuer_that_is_not_silent_takes_one_millisecond_more_than_the_second_draw_of_the_attempts_own_stream
+    world::generate::tests::payments::standin::the_clearing_of_a_request_that_the_network_approved_is_drawn_as_at_version_five_whether_its_advice_comes_or_not
+    world::generate::tests::payments::the_rules_version_and_every_setting_of_versions_2_to_5_leave_each_purchase_attempt_as_it_was
+
+test result: FAILED. 83 passed; 18 failed; 0 ignored; 0 measured; 873 filtered out; finished in 2.03s
+

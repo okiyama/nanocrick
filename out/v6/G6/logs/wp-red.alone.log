@@ -1,0 +1,500 @@
+
+running 180 tests
+test a_manifest_file_is_read_to_the_values_it_holds ... ok
+test a_derived_manifest_continues_with_its_further_lines_and_is_read_back ... ok
+test a_base_file_of_mutate_is_exit_66_when_missing_and_74_when_unreadable ... ok
+test a_manifest_of_any_format_but_1_is_exit_65 ... FAILED
+test a_manifest_whose_versions_counts_or_slot_plan_do_not_add_up_is_read_as_it_stands ... ok
+test a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65 ... FAILED
+test a_record_is_counted_in_its_own_line_and_in_the_total ... ok
+test a_parameter_outside_its_accepted_values_is_exit_64_and_named ... ok
+test a_second_line_identity_is_refused_although_the_last_one_is_right ... ok
+test a_slot_count_above_the_largest_u32_is_exit_64_and_names_what_it_is_made_of ... ok
+test a_stream_given_to_check_is_exit_66_when_missing_and_74_when_unreadable ... ok
+test a_parameter_on_the_edge_of_its_accepted_values_is_accepted ... ok
+test a_table_is_its_rows_joined_by_commas_and_a_row_its_columns_joined_by_colons ... ok
+test a_text_that_does_not_end_with_a_line_identity_is_exit_65_and_the_message_says_what_to_do ... ok
+test a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65 ... FAILED
+test a_manifest_with_another_hash_than_that_of_its_lines_is_exit_65_and_the_message_says_what_to_do ... ok
+test a_manifest_with_a_number_that_would_fit_after_cutting_its_high_bits_is_exit_65 ... FAILED
+test child_that_generates_the_small_world ... ignored, helper of a test that starts it
+test dates_are_days_since_1970_in_the_proleptic_gregorian_calendar ... ok
+test every_line_of_every_kind_of_manifest_is_a_name_an_equals_sign_between_spaces_and_a_value ... ok
+test a_mutation_requests_lines_are_those_of_the_mutated_manifest_whatever_the_order_of_the_request ... ok
+test a_manifests_kind_follows_from_what_it_was_derived_from ... ok
+test fees::a_manifest_that_says_version_3_with_the_lines_of_version_1_or_2_alone_is_exit_65 ... ok
+test fees::a_late_fee_amount_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_nothing ... ok
+test fees::a_version_3_manifest_is_the_version_2_text_with_the_two_amounts_after_the_last_payment_setting ... ok
+test fees::a_version_3_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 ... ok
+test fees::a_late_fee_amount_at_any_version_but_3_4_and_5_is_exit_64_names_the_amount_and_changes_nothing ... ok
+test fees::a_version_3_manifest_with_a_line_behind_or_before_its_identity_that_belongs_elsewhere_is_exit_65 ... ok
+test fees::a_version_3_manifest_with_an_amount_above_65535_or_none_at_all_is_exit_65 ... ok
+test every_manifest_ends_with_the_hash_of_the_lines_before_and_the_default_worlds_is_the_one_computed_elsewhere ... ok
+test a_manifest_with_any_other_white_space_or_line_ending_is_exit_65 ... FAILED
+test an_edited_stream_is_exit_66_when_missing_and_74_when_it_cannot_be_read_or_its_manifest_not_written ... ok
+test fees::at_version_3_every_payment_setting_and_both_amounts_can_be_set_each_alone ... ok
+test fees::rules_version_2_removes_the_amounts_of_version_3_and_keeps_its_payment_settings ... ok
+test fees::rules_version_3_changes_nothing_of_parameters_that_have_it ... ok
+test fees::rules_version_3_gives_the_default_amounts_keeps_payment_settings_and_changes_nothing_else ... ok
+test fees::the_amounts_are_judged_in_line_order_after_the_payment_settings_and_before_the_joined_rules ... ok
+test fees::the_default_amounts_are_those_of_the_design ... ok
+test fees::the_parameter_lines_of_version_3_go_on_to_the_repeat_amount ... ok
+test fees::each_group_of_settings_belongs_to_the_version_that_brings_it_and_to_every_later_known_one ... ok
+test fees::the_set_fees_is_the_small_world_of_twelve_cycles_that_the_design_describes ... ok
+test fees::any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_larger ... FAILED
+test fees::an_amount_above_65535_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds ... ok
+test generate_refuses_parameters_with_exit_64_and_leaves_the_target_as_it_was ... ok
+test a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65 ... FAILED
+test fees::a_manifest_of_another_version_with_a_line_of_an_amount_is_exit_65_whatever_its_value ... ok
+test generate_that_cannot_create_or_rename_is_exit_74_and_leaves_no_manifest_and_no_temporary_file ... ok
+test a_generated_manifest_counts_the_records_of_its_file_and_the_answers_of_its_model ... ok
+test holds::a_hold_setting_at_any_version_but_4_and_5_is_exit_64_names_the_setting_and_changes_nothing ... ok
+test a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test holds::a_hold_setting_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_nothing ... ok
+test holds::a_lower_rules_version_removes_the_settings_above_it_and_keeps_those_it_has ... ok
+test holds::a_hold_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds ... ok
+test holds::a_manifest_that_says_version_4_with_the_lines_of_a_lower_version_alone_is_exit_65 ... ok
+test holds::a_mutated_manifest_may_name_the_kind_of_version_4_at_versions_4_and_5_only ... FAILED
+test generate_creates_the_directory_and_puts_exactly_the_stream_and_its_manifest_into_it ... ok
+test generate_again_succeeds_and_changes_nothing_even_when_the_manifests_counts_are_wrong ... ok
+test holds::a_version_4_manifest_is_the_version_3_text_with_two_parameters_and_one_count_more ... ok
+test holds::a_version_4_manifest_that_lacks_any_line_that_a_lower_version_does_not_have_is_exit_65 ... ok
+test holds::at_version_4_every_setting_of_every_version_can_be_set_each_alone ... ok
+test holds::a_manifest_of_another_version_with_a_line_of_version_4_is_exit_65_whatever_its_value ... ok
+test holds::a_version_4_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65 ... ok
+test holds::hold_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back ... FAILED
+test holds::rules_version_4_changes_nothing_of_parameters_that_have_it ... ok
+test holds::rules_version_4_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else ... ok
+test holds::the_parameter_lines_of_version_4_go_on_to_the_share_never_cleared ... ok
+test holds::the_ranges_of_the_hold_settings_come_after_the_amounts_and_their_joined_rule_last_but_for_the_slot_count ... ok
+test holds::the_set_expiry_is_the_small_world_of_ten_weeks_that_the_design_describes ... ok
+test holds::a_term_shorter_than_the_longest_clearing_lag_is_exit_64_and_named ... ok
+test limits::a_limit_record_is_counted_in_its_own_line_and_in_the_total ... ok
+test limits::a_limit_setting_at_any_version_but_5_is_exit_64_names_the_setting_and_changes_nothing ... ok
+test a_refusal_of_the_reader_has_a_code_name_and_no_other_error_has_one ... ok
+test limits::a_limit_setting_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_nothing ... ok
+test limits::a_limit_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds ... ok
+test limits::a_lower_rules_version_removes_the_limit_settings_and_what_it_does_not_have_and_keeps_the_rest ... ok
+test generate_names_the_smallest_sufficient_approvals_or_says_that_none_suffices ... ok
+test a_manifest_with_a_parameter_outside_its_accepted_values_is_exit_65 ... ok
+test limits::a_lowest_limit_above_the_highest_is_exit_64_and_named ... ok
+test limits::a_version_5_manifest_is_the_version_4_text_with_five_parameters_and_two_counts_more ... ok
+test limits::a_manifest_that_says_version_5_with_the_lines_of_a_lower_version_alone_is_exit_65 ... ok
+test limits::a_mutated_manifest_may_name_the_kinds_of_version_5_at_version_5_only ... ok
+test limits::a_version_5_manifest_that_lacks_any_line_that_a_lower_version_does_not_have_is_exit_65 ... ok
+test limits::at_version_5_every_setting_of_every_version_can_be_set_each_alone ... ok
+test generate_replaces_what_a_killed_call_left ... ok
+test limits::a_version_5_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65 ... ok
+test limits::rules_version_5_changes_nothing_of_parameters_that_have_it ... ok
+test limits::rules_version_5_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else ... ok
+test limits::the_parameter_lines_of_version_5_go_on_to_the_days_of_the_spread ... ok
+test limits::limit_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back ... FAILED
+test limits::the_ranges_of_the_limit_settings_come_after_the_term_and_their_joined_rule_last_but_for_the_slot_count ... ok
+test limits::the_set_limits_is_the_small_world_of_a_year_that_the_design_describes ... ok
+test of_a_wrong_hash_and_another_fault_the_message_is_about_the_hash ... ok
+test of_two_broken_rules_the_first_in_the_order_of_the_design_decides_the_refusal ... ok
+test limits::a_manifest_of_another_version_with_a_line_of_version_5_is_exit_65_whatever_its_value ... ok
+test parameters_are_refused_before_the_target_and_the_target_before_too_few_approvals ... FAILED
+test a_manifest_with_a_number_seed_hash_or_date_in_another_form_is_exit_65 ... FAILED
+test holds::a_generated_version_4_manifest_states_its_settings_and_counts_every_approval_once ... ok
+test pay::a_manifest_of_an_unknown_rules_version_with_the_lines_of_version_1_is_read_and_keeps_its_number ... ok
+test pay::a_generated_manifest_of_version_1_says_so_and_has_no_line_of_version_2 ... ok
+test pay::a_manifest_of_version_2_to_5_and_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text ... FAILED
+test pay::a_manifest_of_another_version_with_any_line_of_version_2_is_exit_65 ... ok
+test equal_parameters_give_equal_files_in_every_process_directory_and_environment ... ok
+test pay::a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only ... FAILED
+test pay::a_payment_record_is_counted_in_its_own_line_and_in_the_total ... ok
+test pay::a_payment_setting_at_any_version_but_2_to_5_is_exit_64_names_the_setting_and_changes_nothing ... ok
+test pay::a_payment_setting_on_the_edge_of_its_accepted_values_is_accepted_and_read_back ... FAILED
+test pay::a_payment_setting_outside_its_accepted_values_is_exit_64_and_named_by_validate_and_generate ... ok
+test pay::a_payment_setting_that_is_not_in_the_manifests_text_form_is_exit_64 ... ok
+test pay::a_version_2_manifest_is_the_version_1_text_with_ten_further_lines_at_three_places ... ok
+test pay::a_version_2_manifest_that_lacks_a_line_of_version_2_is_exit_65 ... ok
+test pay::a_version_2_number_that_would_fit_after_cutting_its_high_bits_is_exit_65 ... ok
+test pay::a_manifest_of_version_2_to_5_with_a_parameter_outside_its_accepted_values_is_exit_65 ... FAILED
+test pay::any_other_rules_version_is_exit_64_and_changes_nothing ... ok
+test pay::every_payment_behaviour_has_an_account_in_the_year ... ok
+test pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_4_or_5 ... FAILED
+test pay::generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_version_with_exit_64 ... FAILED
+test pay::no_parameter_that_set_knows_changes_the_rules_version ... FAILED
+test pay::parameters_of_an_unknown_rules_version_are_refused_by_validate_and_generate_with_exit_64 ... ok
+test pay::rules_of_a_number_are_version_1_a_version_from_2_to_5_with_the_defaults_or_unknown_with_that_number ... ok
+test pay::rules_version_1_removes_the_settings_of_every_later_version_and_changes_nothing_else ... ok
+test pay::rules_version_2_gives_parameters_without_payment_settings_the_defaults_and_changes_nothing_else ... ok
+test pay::rules_version_2_leaves_payment_settings_that_are_there_as_they_are ... ok
+test pay::scale_release_every_month_of_the_year_holds_a_request_declined_for_funds ... ignored, scale release: generates the set year
+test pay::scale_release_the_year_expects_90_to_97_percent_of_its_requests_approved ... ignored, scale release: generates the set year
+test pay::setting_every_payment_line_gives_the_settings_that_were_written ... ok
+test pay::the_parameter_lines_end_with_the_payment_settings_at_version_2_and_without_them_at_version_1_and_an_unknown_one ... ok
+test pay::the_payer_classes_are_written_as_behaviour_and_weight_in_the_order_they_have ... ok
+test pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another ... FAILED
+test pay::the_rules_version_is_judged_first_and_the_payment_settings_in_line_order_between_the_other_ranges_and_the_joined_rules ... ok
+test pay::the_set_payments_is_the_small_world_that_the_design_describes ... ok
+test pay::the_slice_has_rules_version_1_the_sets_year_and_payments_have_2_the_set_fees_has_3_the_set_expiry_4_and_the_set_limits_5 ... FAILED
+test reading_a_manifest_file_is_exit_66_when_missing_74_when_unreadable_and_65_when_it_is_no_manifest ... ok
+test set_judges_the_form_of_a_value_and_leaves_its_range_to_validate ... ok
+test set_refuses_a_date_that_does_not_exist_or_is_written_otherwise_with_exit_64 ... ok
+test set_refuses_a_name_that_is_no_parameter_line_with_exit_64 ... ok
+test set_refuses_a_value_that_is_not_in_the_manifests_text_form_with_exit_64 ... ok
+test setting_every_parameter_line_of_a_manifest_gives_the_parameters_of_that_manifest ... ok
+test small_and_large_values_are_written_without_padding_and_hashes_and_seeds_with_it ... ok
+test standin::a_lower_rules_version_removes_the_stand_in_settings_and_what_it_does_not_have_and_keeps_the_rest ... ok
+test pay::the_reader_refuses_under_an_unknown_rules_version_what_validate_refuses_under_a_known_one ... ok
+test standin::a_manifest_that_says_version_6_with_the_lines_of_a_lower_version_alone_is_exit_65 ... FAILED
+test standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing ... FAILED
+test pay::a_manifest_of_version_2_to_5_with_a_line_missing_repeated_or_out_of_order_is_exit_65 ... FAILED
+test standin::a_stand_in_setting_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_nothing ... FAILED
+test standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more ... FAILED
+test standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 ... FAILED
+test standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65 ... FAILED
+test standin::an_advice_is_counted_in_its_own_line_and_in_the_total ... FAILED
+test standin::at_version_6_every_setting_of_every_version_can_be_set_each_alone ... FAILED
+test mutate_treats_its_target_directory_as_generate_does ... ok
+test standin::rules_version_6_changes_nothing_of_parameters_that_have_it ... FAILED
+test standin::rules_version_6_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else ... FAILED
+test standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back ... FAILED
+test standin::the_parameter_lines_of_version_6_go_on_to_the_delay_of_an_advice ... FAILED
+test standin::the_ranges_of_the_stand_in_settings_come_after_those_of_the_limits_and_before_every_joined_rule ... FAILED
+test standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in ... FAILED
+test standin::the_set_standin_is_the_set_limits_with_the_changes_that_the_design_lists ... FAILED
+test statements_per_account_counts_the_months_touched_and_the_slot_count_follows ... ok
+test the_default_worlds_manifest_is_written_as_the_design_prints_it ... ok
+test limits::every_command_over_a_generated_version_5_manifest_with_a_line_gone_or_out_of_range_exits_65_and_changes_no_file ... ok
+test the_parameter_lines_are_those_of_the_printed_manifest ... ok
+test the_printed_manifest_is_read_written_again_to_the_same_bytes_and_identified_by_the_hash_of_the_lines_before_the_last ... ok
+test the_set_slice_has_every_default_of_the_two_parameter_tables ... ok
+test the_set_year_is_the_slice_with_a_later_end_more_approvals_payments_and_a_population_of_its_own ... ok
+test the_slot_count_of_the_largest_accepted_values_does_not_overflow ... ok
+test generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file ... FAILED
+test standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds ... FAILED
+test standin::every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file ... FAILED
+test the_expected_approvals_are_the_egress_records_the_oracle_gives_for_the_finished_file ... ok
+test limits::a_generated_version_5_manifest_states_its_settings_and_counts_every_limit_once ... ok
+test holds::every_command_over_a_generated_version_4_manifest_with_one_of_its_lines_gone_exits_65_and_changes_no_file ... ok
+test pay::a_generated_manifest_of_version_2_to_5_counts_the_payments_written_and_those_beyond_the_range ... ok
+test standin::a_manifest_of_another_version_with_a_line_of_version_6_is_exit_65_whatever_its_value ... ok
+test fees::every_command_over_a_directory_whose_manifest_says_version_3_and_lacks_lines_exits_65_and_changes_no_file ... ok
+test a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65 ... FAILED
+test holds::every_command_over_a_manifest_that_says_version_4_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file ... ok
+test limits::every_command_over_a_manifest_that_says_version_5_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file ... ok
+test pay::a_line_of_version_2_to_5_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself ... FAILED
+test generating_the_slice_writes_the_printed_manifest ... ok
+test a_manifest_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself ... ok
+
+failures:
+
+---- a_manifest_of_any_format_but_1_is_exit_65 stdout ----
+
+thread 'a_manifest_of_any_format_but_1_is_exit_65' (101516) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65 stdout ----
+
+thread 'a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65' (101515) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65 stdout ----
+
+thread 'a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65' (101524) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- a_manifest_with_a_number_that_would_fit_after_cutting_its_high_bits_is_exit_65 stdout ----
+
+thread 'a_manifest_with_a_number_that_would_fit_after_cutting_its_high_bits_is_exit_65' (101521) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- a_manifest_with_any_other_white_space_or_line_ending_is_exit_65 stdout ----
+
+thread 'a_manifest_with_any_other_white_space_or_line_ending_is_exit_65' (101529) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- fees::any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_larger stdout ----
+
+thread 'fees::any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_larger' (101571) panicked at gym/card-year/tests/world-params/fees.rs:252:17:
+assertion `left == right` failed: 0, 0
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 0, late_fee_repeat: 0 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 0, advice: 0, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 0, limits_beyond_range: 0, advices: 0, advices_beyond_range: 0 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: None })
+
+---- a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65 stdout ----
+
+thread 'a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65' (101530) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65 stdout ----
+
+thread 'a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65' (101519) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- holds::a_mutated_manifest_may_name_the_kind_of_version_4_at_versions_4_and_5_only stdout ----
+
+thread 'holds::a_mutated_manifest_may_name_the_kind_of_version_4_at_versions_4_and_5_only' (101608) panicked at gym/card-year/tests/world-params/holds.rs:395:63:
+called `Result::unwrap()` on an `Err` value: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- holds::hold_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back stdout ----
+
+thread 'holds::hold_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back' (101623) panicked at gym/card-year/tests/world-params/holds.rs:246:17:
+assertion `left == right` failed: 5 days, 5 lags, 0
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 5, uncleared_permille: 0 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [1, 1, 1, 1, 1], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 0, advice: 0, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 205, limits_beyond_range: 0, advices: 0, advices_beyond_range: 0 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: None })
+
+---- limits::limit_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back stdout ----
+
+thread 'limits::limit_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back' (101648) panicked at gym/card-year/tests/world-params/limits.rs:308:9:
+assertion `left == right` failed
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 1, request_limit_max: 1, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 488, advice: 0, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 205, limits_beyond_range: 23, advices: 0, advices_beyond_range: 0 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: None })
+
+---- parameters_are_refused_before_the_target_and_the_target_before_too_few_approvals stdout ----
+
+thread 'parameters_are_refused_before_the_target_and_the_target_before_too_few_approvals' (101669) panicked at gym/card-year/tests/world-params.rs:1463:34:
+called `Result::unwrap()` on an `Err` value: WorldError { exit: 64, code: None, message: "unknown parameter \"standin_timer_ms\"" }
+
+---- a_manifest_with_a_number_seed_hash_or_date_in_another_form_is_exit_65 stdout ----
+
+thread 'a_manifest_with_a_number_seed_hash_or_date_in_another_form_is_exit_65' (101520) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- pay::a_manifest_of_version_2_to_5_and_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text stdout ----
+
+thread 'pay::a_manifest_of_version_2_to_5_and_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text' (101743) panicked at gym/card-year/tests/world-params/pay.rs:598:63:
+called `Result::unwrap()` on an `Err` value: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- pay::a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only stdout ----
+
+thread 'pay::a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only' (101769) panicked at gym/card-year/tests/world-params/pay.rs:689:63:
+called `Result::unwrap()` on an `Err` value: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- pay::a_payment_setting_on_the_edge_of_its_accepted_values_is_accepted_and_read_back stdout ----
+
+thread 'pay::a_payment_setting_on_the_edge_of_its_accepted_values_is_accepted_and_read_back' (101777) panicked at gym/card-year/tests/world-params/pay.rs:436:13:
+assertion `left == right` failed: case 0
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 0, advice: 0, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 0, limits_beyond_range: 0, advices: 0, advices_beyond_range: 0 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: None })
+
+---- pay::a_manifest_of_version_2_to_5_with_a_parameter_outside_its_accepted_values_is_exit_65 stdout ----
+
+thread 'pay::a_manifest_of_version_2_to_5_with_a_parameter_outside_its_accepted_values_is_exit_65' (101762) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_4_or_5 stdout ----
+
+thread 'pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_4_or_5' (101795) panicked at gym/card-year/tests/world-params/pay.rs:831:9:
+assertion `left == right` failed: version 6
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "/home/julian/projects/nanocrick-v6-world/target/tmp/world-params-kept/t/ingress.manifest: not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 3, start_date: 21184, end_date: 21185, settlement_period_s: 43200, approvals_per_account: 14, issuers: 4, merchants: 5, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 1, rate: 7000 }], candidates_per_day: 7, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 0, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 488, advice: 61, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 205, limits_beyond_range: 23, advices: 62, advices_beyond_range: 4 }, ingress_bytes: 256, ingress_sha256: [138, 0, 138, 95, 202, 108, 172, 22, 118, 42, 191, 204, 38, 65, 198, 205, 207, 130, 71, 132, 6, 135, 30, 0, 247, 232, 109, 120, 136, 76, 65, 146], derivation: None })
+
+---- pay::generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_version_with_exit_64 stdout ----
+
+thread 'pay::generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_version_with_exit_64' (101802) panicked at gym/card-year/tests/world-params/pay.rs:899:23:
+assertion `left == right` failed: V1 over V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }): WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "/home/julian/projects/nanocrick-v6-world/target/tmp/world-params-other-version/t/ingress.manifest: not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+  left: 65
+ right: 64
+
+---- pay::no_parameter_that_set_knows_changes_the_rules_version stdout ----
+
+thread 'pay::no_parameter_that_set_knows_changes_the_rules_version' (101831) panicked at gym/card-year/tests/world-params/pay.rs:305:32:
+called `Result::unwrap()` on an `Err` value: WorldError { exit: 64, code: None, message: "payer_classes is a setting of rules versions 2, 3, 4 and 5, and these are parameters of version 6" }
+
+---- pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another stdout ----
+
+thread 'pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another' (101792) panicked at gym/card-year/tests/world-params/pay.rs:568:21:
+assertion `left == right` failed: standin_timer_ms under V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 })
+  left: 0
+ right: 1
+
+---- pay::the_slice_has_rules_version_1_the_sets_year_and_payments_have_2_the_set_fees_has_3_the_set_expiry_4_and_the_set_limits_5 stdout ----
+
+thread 'pay::the_slice_has_rules_version_1_the_sets_year_and_payments_have_2_the_set_fees_has_3_the_set_expiry_4_and_the_set_limits_5' (101858) panicked at gym/card-year/tests/world-params/pay.rs:177:5:
+assertion `left == right` failed
+  left: [1, 2, 2, 3, 4, 5, 5]
+ right: [1, 2, 2, 3, 4, 5, 6]
+
+---- standin::a_manifest_that_says_version_6_with_the_lines_of_a_lower_version_alone_is_exit_65 stdout ----
+
+thread 'standin::a_manifest_that_says_version_6_with_the_lines_of_a_lower_version_alone_is_exit_65' (101885) panicked at gym/card-year/tests/world-params/standin.rs:448:9:
+the lines of version 1: Manifest { generator_version: 1, params: WorldParams { rules: Unknown(UnknownRules(6)), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 0, limit_set: 0, advice: 0, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 0, payments_beyond_range: 0, approvals_never_cleared: 0, limits_beyond_range: 0, advices: 0, advices_beyond_range: 0 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: None }
+
+---- standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing stdout ----
+
+thread 'standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing' (101893) panicked at gym/card-year/tests/world-params/standin.rs:278:17:
+"unknown parameter \"standin_timer_ms\""
+
+---- pay::a_manifest_of_version_2_to_5_with_a_line_missing_repeated_or_out_of_order_is_exit_65 stdout ----
+
+thread 'pay::a_manifest_of_version_2_to_5_with_a_line_missing_repeated_or_out_of_order_is_exit_65' (101745) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- standin::a_stand_in_setting_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_nothing stdout ----
+
+thread 'standin::a_stand_in_setting_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_nothing' (101912) panicked at gym/card-year/tests/world-params/standin.rs:324:13:
+unknown parameter "standin_timer_ms"
+
+---- standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more stdout ----
+
+thread 'standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more' (101914) panicked at gym/card-year/tests/world-params/standin.rs:401:5:
+assertion `left == right` failed
+  left: "format = 1\nkind = well-formed\ngenerator_version = 1\nrules_version = 6\nseed = 4341524459454152\naccounts = 1000\nstart_date = 2028-01-01\nend_date = 2028-01-31\nsettlement_period_s = 3600\napprovals_per_account = 256\nissuers = 4\nmerchants = 500\nlimit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000\nlimit_step = 10000\ncycle_day_min = 1\ncycle_day_max = 28\nactivity_classes = 60:300,30:1200,10:4000\ncandidates_per_day = 24\nhour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3\nburst_permille = 5\nburst_size_min = 2\nburst_size_max = 20\nburst_gap_max_s = 90\ncategories = 5411:30:500:20000,5812:22:800:12000,5541:12:1500:9000,5999:12:500:25000,4111:10:200:1000,4899:8:500:6000,5732:4:2000:150000,4511:2:8000:120000\nsubmission_step_s = 900\nclearing_lag_weights = 55,30,10,3,2\nprompt_permille = 20\nprompt_max_s = 600\npayer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\npayment_lead_weights = 30,15,10,8,6,5,4,4,3,3,2,2,2,1,1,1,1,1,1,1,1,1\npayment_late_max_days = 10\npayment_stop_max = 6\npayment_over_max = 20000\npayment_split_permille = 100\npayment_edge_permille = 100\nlate_fee_first = 3000\nlate_fee_repeat = 4100\nhold_days = 7\nuncleared_permille = 10\nrequest_limit_permille = 500\nrequest_limit_min = 10\nrequest_limit_max = 40\nrequest_limit_first_day = 14\nrequest_limit_spread_days = 14\nstatements_per_account = 1\nslot_count = 259001\nrecords_total = 81955\nrecords_account_open = 1000\nrecords_auth_decide = 30131\nrecords_auth_record = 30131\nrecords_clearing = 19915\nrecords_payment = 1500\nrecords_limit_set = 488\nrecords_tick = 745\nrecords_checkpoint = 32\nrecords_end_of_stream = 1\nrecords_other = 0\nrequests = 30131\nrequests_expected_approved = 20734\nrequests_expected_declined = 9397\nclearings = 19915\nclearings_beyond_range = 819\npayments = 1499\npayments_beyond_range = 37\napprovals_never_cleared = 205\nlimits_beyond_range = 23\ningress_bytes = 10490240\ningress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2\n"
+ right: "format = 1\nkind = well-formed\ngenerator_version = 1\nrules_version = 6\nseed = 4341524459454152\naccounts = 1000\nstart_date = 2028-01-01\nend_date = 2028-01-31\nsettlement_period_s = 3600\napprovals_per_account = 256\nissuers = 4\nmerchants = 500\nlimit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000\nlimit_step = 10000\ncycle_day_min = 1\ncycle_day_max = 28\nactivity_classes = 60:300,30:1200,10:4000\ncandidates_per_day = 24\nhour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3\nburst_permille = 5\nburst_size_min = 2\nburst_size_max = 20\nburst_gap_max_s = 90\ncategories = 5411:30:500:20000,5812:22:800:12000,5541:12:1500:9000,5999:12:500:25000,4111:10:200:1000,4899:8:500:6000,5732:4:2000:150000,4511:2:8000:120000\nsubmission_step_s = 900\nclearing_lag_weights = 55,30,10,3,2\nprompt_permille = 20\nprompt_max_s = 600\npayer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\npayment_lead_weights = 30,15,10,8,6,5,4,4,3,3,2,2,2,1,1,1,1,1,1,1,1,1\npayment_late_max_days = 10\npayment_stop_max = 6\npayment_over_max = 20000\npayment_split_permille = 100\npayment_edge_permille = 100\nlate_fee_first = 3000\nlate_fee_repeat = 4100\nhold_days = 7\nuncleared_permille = 10\nrequest_limit_permille = 500\nrequest_limit_min = 10\nrequest_limit_max = 40\nrequest_limit_first_day = 14\nrequest_limit_spread_days = 14\nstandin_timer_ms = 2000\nstandin_max_amount = 20000\nstandin_day_sum = 50000\nstandin_day_count = 5\nanswer_usual_max_ms = 1000\nanswer_slow_permille = 10\nanswer_slow_max_ms = 10000\noutage_permille = 100\noutage_max_s = 14400\nadvice_delay_max_s = 3600\nstatements_per_account = 1\nslot_count = 259001\nrecords_total = 81955\nrecords_account_open = 1000\nrecords_auth_decide = 30131\nrecords_auth_record = 30131\nrecords_clearing = 19915\nrecords_payment = 1500\nrecords_limit_set = 488\nrecords_advice = 61\nrecords_tick = 745\nrecords_checkpoint = 32\nrecords_end_of_stream = 1\nrecords_other = 0\nrequests = 30131\nrequests_expected_approved = 20734\nrequests_expected_declined = 9397\nclearings = 19915\nclearings_beyond_range = 819\npayments = 1499\npayments_beyond_range = 37\napprovals_never_cleared = 205\nlimits_beyond_range = 23\nadvices = 62\nadvices_beyond_range = 4\ningress_bytes = 10490240\ningress_sha256 = d55d63687c64e00bbf8bf71dc135bbacb0e59ee2b9c81198e206e9844a4597b2\n"
+
+---- standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65 stdout ----
+
+thread 'standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65' (101915) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65 stdout ----
+
+thread 'standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65' (101918) panicked at gym/card-year/tests/world-params.rs:820:46:
+the unchanged text is accepted: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+
+---- standin::an_advice_is_counted_in_its_own_line_and_in_the_total stdout ----
+
+thread 'standin::an_advice_is_counted_in_its_own_line_and_in_the_total' (101920) panicked at gym/card-year/tests/world-params/standin.rs:433:5:
+assertion `left == right` failed
+  left: RecordCounts { total: 4, account_open: 0, auth_decide: 0, auth_record: 0, clearing: 0, payment: 0, limit_set: 1, advice: 0, tick: 0, checkpoint: 0, end_of_stream: 0, other: 3 }
+ right: RecordCounts { total: 4, account_open: 0, auth_decide: 0, auth_record: 0, clearing: 0, payment: 0, limit_set: 1, advice: 2, tick: 0, checkpoint: 0, end_of_stream: 0, other: 1 }
+
+---- standin::at_version_6_every_setting_of_every_version_can_be_set_each_alone stdout ----
+
+thread 'standin::at_version_6_every_setting_of_every_version_can_be_set_each_alone' (101921) panicked at gym/card-year/tests/world-params/standin.rs:292:13:
+assertion `left == right` failed: payer_classes
+  left: Err(WorldError { exit: 64, code: None, message: "payer_classes is a setting of rules versions 2, 3, 4 and 5, and these are parameters of version 6" })
+ right: Ok(())
+
+---- standin::rules_version_6_changes_nothing_of_parameters_that_have_it stdout ----
+
+thread 'standin::rules_version_6_changes_nothing_of_parameters_that_have_it' (101929) panicked at gym/card-year/tests/world-params/standin.rs:243:5:
+assertion `left == right` failed
+  left: Err(WorldError { exit: 64, code: None, message: "rules_version = 6 is none of 1, 2, 3, 4 and 5" })
+ right: Ok(())
+
+---- standin::rules_version_6_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else stdout ----
+
+thread 'standin::rules_version_6_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else' (101931) panicked at gym/card-year/tests/world-params/standin.rs:233:9:
+assertion `left == right` failed
+  left: Err(WorldError { exit: 64, code: None, message: "rules_version = 6 is none of 1, 2, 3, 4 and 5" })
+ right: Ok(())
+
+---- standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back stdout ----
+
+thread 'standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back' (101933) panicked at gym/card-year/tests/world-params/standin.rs:362:9:
+assertion `left == right` failed
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 1, standin_max_amount: 2, standin_day_sum: 3, standin_day_count: 4, answer_usual_max_ms: 6, answer_slow_permille: 7, answer_slow_max_ms: 8, outage_permille: 9, outage_max_s: 11, advice_delay_max_s: 12 }), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 488, advice: 61, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 205, limits_beyond_range: 23, advices: 62, advices_beyond_range: 4 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: None })
+
+---- standin::the_parameter_lines_of_version_6_go_on_to_the_delay_of_an_advice stdout ----
+
+thread 'standin::the_parameter_lines_of_version_6_go_on_to_the_delay_of_an_advice' (101935) panicked at gym/card-year/tests/world-params/standin.rs:418:5:
+assertion `left == right` failed
+  left: "seed = 4341524459454152\naccounts = 1000\nstart_date = 2028-01-01\nend_date = 2028-01-31\nsettlement_period_s = 3600\napprovals_per_account = 256\nissuers = 4\nmerchants = 500\nlimit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000\nlimit_step = 10000\ncycle_day_min = 1\ncycle_day_max = 28\nactivity_classes = 60:300,30:1200,10:4000\ncandidates_per_day = 24\nhour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3\nburst_permille = 5\nburst_size_min = 2\nburst_size_max = 20\nburst_gap_max_s = 90\ncategories = 5411:30:500:20000,5812:22:800:12000,5541:12:1500:9000,5999:12:500:25000,4111:10:200:1000,4899:8:500:6000,5732:4:2000:150000,4511:2:8000:120000\nsubmission_step_s = 900\nclearing_lag_weights = 55,30,10,3,2\nprompt_permille = 20\nprompt_max_s = 600\npayer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\npayment_lead_weights = 30,15,10,8,6,5,4,4,3,3,2,2,2,1,1,1,1,1,1,1,1,1\npayment_late_max_days = 10\npayment_stop_max = 6\npayment_over_max = 20000\npayment_split_permille = 100\npayment_edge_permille = 100\nlate_fee_first = 3000\nlate_fee_repeat = 4100\nhold_days = 7\nuncleared_permille = 10\nrequest_limit_permille = 500\nrequest_limit_min = 10\nrequest_limit_max = 40\nrequest_limit_first_day = 14\nrequest_limit_spread_days = 14\n"
+ right: "seed = 4341524459454152\naccounts = 1000\nstart_date = 2028-01-01\nend_date = 2028-01-31\nsettlement_period_s = 3600\napprovals_per_account = 256\nissuers = 4\nmerchants = 500\nlimit_bands = 40:50000:150000,40:160000:800000,20:810000:2500000\nlimit_step = 10000\ncycle_day_min = 1\ncycle_day_max = 28\nactivity_classes = 60:300,30:1200,10:4000\ncandidates_per_day = 24\nhour_weights = 1,1,1,1,1,2,4,8,10,10,10,12,16,14,10,10,12,16,18,16,12,8,5,3\nburst_permille = 5\nburst_size_min = 2\nburst_size_max = 20\nburst_gap_max_s = 90\ncategories = 5411:30:500:20000,5812:22:800:12000,5541:12:1500:9000,5999:12:500:25000,4111:10:200:1000,4899:8:500:6000,5732:4:2000:150000,4511:2:8000:120000\nsubmission_step_s = 900\nclearing_lag_weights = 55,30,10,3,2\nprompt_permille = 20\nprompt_max_s = 600\npayer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\npayment_lead_weights = 30,15,10,8,6,5,4,4,3,3,2,2,2,1,1,1,1,1,1,1,1,1\npayment_late_max_days = 10\npayment_stop_max = 6\npayment_over_max = 20000\npayment_split_permille = 100\npayment_edge_permille = 100\nlate_fee_first = 3000\nlate_fee_repeat = 4100\nhold_days = 7\nuncleared_permille = 10\nrequest_limit_permille = 500\nrequest_limit_min = 10\nrequest_limit_max = 40\nrequest_limit_first_day = 14\nrequest_limit_spread_days = 14\nstandin_timer_ms = 2000\nstandin_max_amount = 20000\nstandin_day_sum = 50000\nstandin_day_count = 5\nanswer_usual_max_ms = 1000\nanswer_slow_permille = 10\nanswer_slow_max_ms = 10000\noutage_permille = 100\noutage_max_s = 14400\nadvice_delay_max_s = 3600\n"
+
+---- standin::the_ranges_of_the_stand_in_settings_come_after_those_of_the_limits_and_before_every_joined_rule stdout ----
+
+thread 'standin::the_ranges_of_the_stand_in_settings_come_after_those_of_the_limits_and_before_every_joined_rule' (101937) panicked at gym/card-year/tests/world-params/standin.rs:370:23:
+standin_timer_ms before standin_max_amount: ()
+
+---- standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in stdout ----
+
+thread 'standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in' (101940) panicked at gym/card-year/tests/world-params/standin.rs:214:5:
+assertion `left == right` failed
+  left: Unknown(UnknownRules(6))
+ right: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 })
+
+---- standin::the_set_standin_is_the_set_limits_with_the_changes_that_the_design_lists stdout ----
+
+thread 'standin::the_set_standin_is_the_set_limits_with_the_changes_that_the_design_lists' (101941) panicked at gym/card-year/tests/world-params/standin.rs:202:5:
+assertion `left == right` failed
+  left: WorldParams { rules: V5(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 4 }, PayerClass { behaviour: Minimum, weight: 3 }, PayerClass { behaviour: Part, weight: 1 }, PayerClass { behaviour: Short, weight: 1 }, PayerClass { behaviour: Late, weight: 2 }, PayerClass { behaviour: Stop, weight: 1 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 4, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 250 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 50 }, LimitParams { request_limit_permille: 700, request_limit_min: 4, request_limit_max: 12, request_limit_first_day: 213, request_limit_spread_days: 28 }), seed: 4846245127536329042, accounts: 24, start_date: 21184, end_date: 21549, settlement_period_s: 86400, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 1, low: 300000, high: 900000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 1, rate: 200 }, ActivityClass { weight: 1, rate: 600 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 8, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }
+ right: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 4 }, PayerClass { behaviour: Minimum, weight: 3 }, PayerClass { behaviour: Part, weight: 1 }, PayerClass { behaviour: Short, weight: 1 }, PayerClass { behaviour: Late, weight: 2 }, PayerClass { behaviour: Stop, weight: 1 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 4, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 250 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 150 }, LimitParams { request_limit_permille: 500, request_limit_min: 12, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 28 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 15000, standin_day_sum: 20000, standin_day_count: 2, answer_usual_max_ms: 1000, answer_slow_permille: 30, answer_slow_max_ms: 10000, outage_permille: 400, outage_max_s: 86400, advice_delay_max_s: 259200 }), seed: 4846245127536329042, accounts: 16, start_date: 21184, end_date: 21258, settlement_period_s: 43200, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 1, low: 100000, high: 300000 }], limit_step: 10000, cycle_day_min: 5, cycle_day_max: 8, activity_classes: [ActivityClass { weight: 1, rate: 700 }, ActivityClass { weight: 1, rate: 1500 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 30, burst_size_min: 2, burst_size_max: 8, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }
+
+---- generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file stdout ----
+
+thread 'generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file' (101587) panicked at gym/card-year/tests/world-params.rs:1610:23:
+assertion `left == right` failed: version 6: another seed: WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "/home/julian/projects/nanocrick-v6-world/target/tmp/world-params-targets-6/t/ingress.manifest: not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" }
+  left: 65
+ right: 64
+
+---- standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds stdout ----
+
+thread 'standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds' (101897) panicked at gym/card-year/tests/world-params/standin.rs:336:13:
+V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 4294967295, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }): ()
+
+---- standin::every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file stdout ----
+
+thread 'standin::every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file' (101923) panicked at gym/card-year/tests/world-params/standin.rs:550:50:
+called `Result::unwrap_err()` on an `Ok` value: Manifest { generator_version: 1, params: WorldParams { rules: Unknown(UnknownRules(6)), seed: 4846245127536329042, accounts: 3, start_date: 21184, end_date: 21185, settlement_period_s: 43200, approvals_per_account: 14, issuers: 4, merchants: 5, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 1, rate: 7000 }], candidates_per_day: 7, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 0, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 52, records: RecordCounts { total: 110, account_open: 3, auth_decide: 42, auth_record: 42, clearing: 14, payment: 0, limit_set: 0, advice: 0, tick: 5, checkpoint: 3, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 42, requests_expected_approved: 42, requests_expected_declined: 0, clearings: 14, clearings_beyond_range: 28, payments: 0, payments_beyond_range: 0, approvals_never_cleared: 0, limits_beyond_range: 0, advices: 0, advices_beyond_range: 0 }, ingress_bytes: 14080, ingress_sha256: [67, 123, 243, 39, 37, 7, 157, 106, 171, 205, 162, 57, 252, 5, 192, 123, 32, 196, 181, 242, 120, 157, 37, 194, 43, 95, 232, 56, 40, 174, 220, 7], derivation: None }
+
+---- a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65 stdout ----
+
+thread '<unnamed>' (101558) panicked at gym/card-year/tests/world-params.rs:1247:17:
+assertion `left == right` failed: WellFormed at version 6
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 488, advice: 61, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 205, limits_beyond_range: 23, advices: 62, advices_beyond_range: 4 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: None })
+
+thread '<unnamed>' (101560) panicked at gym/card-year/tests/world-params.rs:1247:17:
+assertion `left == right` failed: Edited at version 6
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 488, advice: 61, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 205, limits_beyond_range: 23, advices: 62, advices_beyond_range: 4 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: Edited { base_ingress_sha256: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 171], base_kind: Mutated, label: "cut-after-epoch-3" } })
+
+thread '<unnamed>' (101559) panicked at gym/card-year/tests/world-params.rs:1247:17:
+assertion `left == right` failed: Mutated at version 6
+  left: Err(WorldError { exit: 65, code: Some("CARD-E-MANIFEST"), message: "not a manifest of the card year: \"payer_classes = full:35,minimum:20,part:15,short:5,late:12,stop:8,over:5\\n\" stands where the line statements_per_account belongs" })
+ right: Ok(Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Minimum, weight: 20 }, PayerClass { behaviour: Part, weight: 15 }, PayerClass { behaviour: Short, weight: 5 }, PayerClass { behaviour: Late, weight: 12 }, PayerClass { behaviour: Stop, weight: 8 }, PayerClass { behaviour: Over, weight: 5 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 1000, start_date: 21184, end_date: 21214, settlement_period_s: 3600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 40, low: 50000, high: 150000 }, LimitBand { weight: 40, low: 160000, high: 800000 }, LimitBand { weight: 20, low: 810000, high: 2500000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 28, activity_classes: [ActivityClass { weight: 60, rate: 300 }, ActivityClass { weight: 30, rate: 1200 }, ActivityClass { weight: 10, rate: 4000 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 20, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 1, slot_count: 259001, records: RecordCounts { total: 81955, account_open: 1000, auth_decide: 30131, auth_record: 30131, clearing: 19915, payment: 1500, limit_set: 488, advice: 61, tick: 745, checkpoint: 32, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 30131, requests_expected_approved: 20734, requests_expected_declined: 9397, clearings: 19915, clearings_beyond_range: 819, payments: 1499, payments_beyond_range: 37, approvals_never_cleared: 205, limits_beyond_range: 23, advices: 62, advices_beyond_range: 4 }, ingress_bytes: 10490240, ingress_sha256: [213, 93, 99, 104, 124, 100, 224, 11, 191, 139, 247, 29, 193, 53, 187, 172, 176, 229, 158, 226, 185, 200, 17, 152, 226, 6, 233, 132, 74, 69, 151, 178], derivation: Mutated { base_ingress_sha256: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 171], request: MutationRequest { seed: 255, kinds: [("drop_leg", 2), ("corrupt_tick", 1)] }, applied: [Applied { kind: "drop_leg", application: 0, position: 1500 }, Applied { kind: "drop_leg", application: 1, position: 1200 }, Applied { kind: "corrupt_tick", application: 0, position: 2000 }] } })
+
+thread 'a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65' (101517) panicked at gym/card-year/tests/world-params.rs:1243:5:
+a scoped thread panicked
+
+---- pay::a_line_of_version_2_to_5_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself stdout ----
+
+thread 'pay::a_line_of_version_2_to_5_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself' (101717) panicked at gym/card-year/tests/world-params/pay.rs:775:5:
+0 accepted, 19169 refused
+
+
+failures:
+    a_manifest_of_an_unknown_kind_or_with_the_further_lines_of_another_kind_is_exit_65
+    a_manifest_of_any_format_but_1_is_exit_65
+    a_manifest_of_any_kind_and_version_with_any_one_bit_inverted_is_exit_65
+    a_manifest_with_a_line_missing_repeated_or_out_of_order_is_exit_65
+    a_manifest_with_a_number_seed_hash_or_date_in_another_form_is_exit_65
+    a_manifest_with_a_number_that_would_fit_after_cutting_its_high_bits_is_exit_65
+    a_manifest_with_an_edit_label_outside_its_grammar_is_exit_65
+    a_manifest_with_any_other_white_space_or_line_ending_is_exit_65
+    a_manifest_with_mutation_or_applied_lines_that_no_request_produces_is_exit_65
+    fees::any_two_amounts_of_0_to_65535_are_accepted_and_read_back_whichever_is_the_larger
+    generate_refuses_a_target_that_holds_anything_but_the_requested_stream_and_changes_no_file
+    holds::a_mutated_manifest_may_name_the_kind_of_version_4_at_versions_4_and_5_only
+    holds::hold_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back
+    limits::limit_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back
+    parameters_are_refused_before_the_target_and_the_target_before_too_few_approvals
+    pay::a_line_of_version_2_to_5_with_any_one_byte_deleted_inserted_or_replaced_is_exit_65_or_canonical_itself
+    pay::a_manifest_of_version_2_to_5_and_of_every_kind_is_read_to_its_values_and_identified_by_the_hash_of_its_text
+    pay::a_manifest_of_version_2_to_5_with_a_line_missing_repeated_or_out_of_order_is_exit_65
+    pay::a_manifest_of_version_2_to_5_with_a_parameter_outside_its_accepted_values_is_exit_65
+    pay::a_mutated_manifest_may_name_the_kinds_of_its_own_rules_version_only
+    pay::a_payment_setting_on_the_edge_of_its_accepted_values_is_accepted_and_read_back
+    pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another
+    pay::generate_keeps_a_finished_stream_of_the_requested_rules_version_be_it_1_2_3_4_or_5
+    pay::generate_refuses_a_target_of_another_rules_version_or_other_settings_of_its_version_with_exit_64
+    pay::no_parameter_that_set_knows_changes_the_rules_version
+    pay::the_slice_has_rules_version_1_the_sets_year_and_payments_have_2_the_set_fees_has_3_the_set_expiry_4_and_the_set_limits_5
+    standin::a_manifest_that_says_version_6_with_the_lines_of_a_lower_version_alone_is_exit_65
+    standin::a_stand_in_setting_at_any_version_but_6_is_exit_64_names_the_setting_and_changes_nothing
+    standin::a_stand_in_setting_outside_its_range_is_exit_64_and_named_by_validate_and_generate_whatever_the_target_holds
+    standin::a_stand_in_setting_that_is_not_in_the_manifests_text_form_is_exit_64_and_changes_nothing
+    standin::a_version_6_manifest_is_the_version_5_text_with_ten_parameters_and_three_counts_more
+    standin::a_version_6_manifest_that_lacks_any_line_that_version_1_does_not_have_is_exit_65
+    standin::a_version_6_manifest_with_a_setting_that_validate_refuses_or_none_at_all_is_exit_65
+    standin::an_advice_is_counted_in_its_own_line_and_in_the_total
+    standin::at_version_6_every_setting_of_every_version_can_be_set_each_alone
+    standin::every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file
+    standin::rules_version_6_changes_nothing_of_parameters_that_have_it
+    standin::rules_version_6_gives_the_default_settings_a_version_lacks_keeps_those_it_has_and_changes_nothing_else
+    standin::stand_in_settings_on_the_edge_of_their_accepted_values_are_accepted_and_read_back
+    standin::the_parameter_lines_of_version_6_go_on_to_the_delay_of_an_advice
+    standin::the_ranges_of_the_stand_in_settings_come_after_those_of_the_limits_and_before_every_joined_rule
+    standin::the_rules_of_6_are_those_of_5_with_the_default_settings_of_stand_in
+    standin::the_set_standin_is_the_set_limits_with_the_changes_that_the_design_lists
+
+test result: FAILED. 134 passed; 43 failed; 3 ignored; 0 measured; 0 filtered out; finished in 16.74s
+

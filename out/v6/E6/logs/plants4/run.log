@@ -1,0 +1,118 @@
+== COUNT-HELD-BACK stand_in-4fda92e78f220877
+
+running 4 tests
+test examples::s41_a_stop_in_the_middle_of_a_day ... FAILED
+test examples::s64_a_stop_with_both_parties_books_open ... FAILED
+test examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back ... ok
+test examples::a_stop_with_the_books_of_both_parties_open_changes_nothing ... ok
+
+failures:
+
+---- examples::s41_a_stop_in_the_middle_of_a_day stdout ----
+
+thread 'examples::s41_a_stop_in_the_middle_of_a_day' (31421) panicked at gym/card-year/tests/stand-in/examples.rs:288:25:
+assertion `left == right` failed: S41, 1 Jan 10:40: standin_count of slot 1
+  left: 1
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- examples::s64_a_stop_with_both_parties_books_open stdout ----
+
+thread 'examples::s64_a_stop_with_both_parties_books_open' (31422) panicked at gym/card-year/tests/stand-in/examples.rs:288:25:
+assertion `left == right` failed: S64, 1 Jan 10:40: standin_count of slot 1
+  left: 0
+ right: 1
+
+
+failures:
+    examples::s41_a_stop_in_the_middle_of_a_day
+    examples::s64_a_stop_with_both_parties_books_open
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.01s
+
+== COUNTERS-OF-THE-PROCESS stand_in-4fda92e78f220877
+
+running 4 tests
+test examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back ... FAILED
+test examples::a_stop_with_the_books_of_both_parties_open_changes_nothing ... ok
+test examples::s64_a_stop_with_both_parties_books_open ... ok
+test examples::s41_a_stop_in_the_middle_of_a_day ... ok
+
+failures:
+
+---- examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back stdout ----
+
+thread 'examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back' (31452) panicked at gym/card-year/tests/stand-in/examples.rs:338:17:
+S41, [4]: the image of epoch 1000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.02s
+
+== PAYMENT-HELD-BACK stand_in-4fda92e78f220877
+
+running 4 tests
+test examples::s64_a_stop_with_both_parties_books_open ... FAILED
+test examples::a_stop_with_the_books_of_both_parties_open_changes_nothing ... FAILED
+test examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back ... ok
+test examples::s41_a_stop_in_the_middle_of_a_day ... ok
+
+failures:
+
+---- examples::s64_a_stop_with_both_parties_books_open stdout ----
+
+thread 'examples::s64_a_stop_with_both_parties_books_open' (31495) panicked at gym/card-year/tests/stand-in/examples.rs:288:25:
+assertion `left == right` failed: S64, 1 Jan 10:40: payments_window of slot 3
+  left: 0
+ right: 4000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- examples::a_stop_with_the_books_of_both_parties_open_changes_nothing stdout ----
+
+thread 'examples::a_stop_with_the_books_of_both_parties_open_changes_nothing' (31493) panicked at gym/card-year/tests/stand-in/examples.rs:338:17:
+S64, [4]: the image of epoch 1000
+
+
+failures:
+    examples::a_stop_with_the_books_of_both_parties_open_changes_nothing
+    examples::s64_a_stop_with_both_parties_books_open
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.02s
+
+== REQUEST-NOT-COUNTED stand_in-4fda92e78f220877
+
+running 4 tests
+test examples::s64_a_stop_with_both_parties_books_open ... FAILED
+test examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back ... ok
+test examples::a_stop_with_the_books_of_both_parties_open_changes_nothing ... ok
+test examples::s41_a_stop_in_the_middle_of_a_day ... ok
+
+failures:
+
+---- examples::s64_a_stop_with_both_parties_books_open stdout ----
+
+thread 'examples::s64_a_stop_with_both_parties_books_open' (31525) panicked at gym/card-year/tests/stand-in/examples.rs:288:25:
+assertion `left == right` failed: S64, 1 Jan 10:40: cycle_requests of slot 1
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    examples::s64_a_stop_with_both_parties_books_open
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.02s
+
+== RESUMED-AS-ADVISED stand_in-4fda92e78f220877
+
+running 4 tests
+test examples::a_stop_in_the_middle_of_a_day_brings_the_counters_and_the_open_approval_back ... ok
+test examples::a_stop_with_the_books_of_both_parties_open_changes_nothing ... ok
+test examples::s41_a_stop_in_the_middle_of_a_day ... ok
+test examples::s64_a_stop_with_both_parties_books_open ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.02s
+

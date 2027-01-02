@@ -1,0 +1,488 @@
+== I-REPEAT-DECIDED ops-77e0d543ac10426b
+
+running 186 tests
+test declarations::card_edge_declares_no_slot_byte_and_no_scratch_byte ... ok
+test declarations::at_version_5_card_limit_stands_before_the_issuer_and_the_others_declare_what_they_always_do ... ok
+test declarations::a_batch_through_card_edge_stops_at_the_first_rejection_as_the_engine_s_default_does ... ok
+test declarations::every_operator_declares_abi_version_1_layout_a0_and_profile_8020 ... ok
+test declarations::card_issuer_declares_slot_bytes_0_to_31_and_no_scratch_byte ... ok
+test declarations::card_network_declares_slot_bytes_32_to_39_and_scratch_byte_1 ... ok
+test declarations::the_allocation_scan_finds_a_planted_call_and_a_planted_word ... ok
+test declarations::the_chain_is_edge_then_network_then_issuer ... ok
+test edge::a_decision_leg_addressed_to_another_account_than_it_names_is_rejected ... ok
+test declarations::no_operator_source_mentions_apply_batch ... ok
+test edge::a_record_stamped_before_open_ns_or_from_end_ns_on_is_rejected ... ok
+test edge::a_payment_leg_whose_approval_slot_is_no_approval_slot_is_rejected ... ok
+test edge::any_bit_in_secondary_value_is_rejected ... ok
+test edge::an_opening_with_a_cycle_day_of_0_or_above_28_is_rejected ... ok
+test edge::a_record_leg_or_a_clearing_addressed_to_another_approval_than_it_names_is_rejected ... ok
+test edge::a_payment_leg_whose_account_slot_is_no_auth_slot_is_rejected ... ok
+test edge::a_record_leg_or_a_clearing_addressed_to_any_slot_that_is_no_approval_slot_is_rejected ... ok
+test edge::a_well_addressed_record_is_accepted_at_every_bound_of_every_field ... ok
+test edge::an_amount_or_limit_below_1_or_above_99_999_999_is_rejected ... ok
+test declarations::neither_an_operator_nor_a_function_it_calls_names_a_way_to_allocate ... ok
+test edge::a_payment_leg_is_accepted_exactly_when_its_approval_slot_lies_in_the_block_of_its_account ... ok
+test edge::a_record_without_crc_present_is_rejected_whatever_its_crc_field_holds ... ok
+test edge::the_smallest_world_has_one_acceptable_address_per_kind ... ok
+test edge::the_known_answer_record_is_accepted_in_the_world_of_the_slice ... ok
+test edge::slot_ids_close_to_2_to_the_32_are_judged_without_a_wrap ... ok
+test edge::the_time_bounds_hold_at_the_least_and_the_greatest_accepted_range ... ok
+test edge::an_opening_with_any_bit_set_in_record_bytes_65_to_127_is_rejected ... ok
+test intake::a_negative_open_to_buy_declines_every_amount ... ok
+test intake::a_first_record_leg_writes_its_fields_whatever_the_state_the_response_and_the_clearing_bit ... ok
+test edge::an_opening_or_a_decision_leg_addressed_to_any_slot_that_is_no_auth_slot_is_rejected ... ok
+test intake::a_repeated_opening_changes_nothing_whatever_its_limit_and_cycle_day ... ok
+test intake::a_request_number_below_window_base_changes_nothing_and_is_not_emitted ... ok
+test intake::a_request_beyond_the_sixteen_log_entries_only_moves_window_next_and_is_not_emitted ... ok
+test intake::a_decided_request_moves_window_next_to_the_greater_of_its_value_and_n_plus_1_whatever_the_code ... ok
+test intake::a_record_leg_with_another_issuer_is_applied_as_if_the_issuer_matched ... ok
+test edge::a_payment_leg_with_any_bit_set_in_record_bytes_80_to_127_is_rejected ... ok
+test intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again ... FAILED
+test intake::an_account_that_is_not_open_logs_requests_by_the_same_table ... FAILED
+test intake::an_amount_is_approved_up_to_and_including_what_is_left_and_declined_with_code_2_above ... ok
+test intake::an_approval_adds_its_amount_to_the_holds_and_is_emitted_and_a_decline_does_neither ... ok
+test intake::an_approval_holds_the_whole_amount_and_a_decline_holds_no_part_of_it ... ok
+test intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window ... FAILED
+test intake::an_opening_adds_the_limit_to_the_open_to_buy_the_account_already_has ... ok
+test intake::an_opening_leaves_the_window_the_log_and_the_holds_as_they_are ... ok
+test intake::an_opening_sets_status_cycle_day_and_limit_and_is_not_emitted ... ok
+test intake::neither_sequence_id_nor_timestamp_changes_what_a_decision_leg_or_an_opening_does ... ok
+test intake::a_closed_account_gives_code_3_also_above_what_is_left ... ok
+test intake::no_decision_leaves_a_log_entry_other_than_0_to_4 ... FAILED
+test intake::the_order_of_the_two_legs_of_a_request_changes_neither_the_answer_nor_the_slots ... ok
+test intake::the_request_number_comes_from_the_approval_slot_id_for_every_request_of_every_account ... ok
+test intake::a_second_record_leg_changes_nothing_whatever_it_carries ... ok
+test intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit ... FAILED
+test intake::a_first_clearing_writes_its_fields_whatever_the_state_the_response_and_the_record_bit ... ok
+test intake::the_response_code_goes_into_the_request_s_own_log_entry_and_into_no_other ... ok
+test intake::the_stored_second_counts_whole_seconds_from_open_ns_and_is_truncated ... ok
+test issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot ... FAILED
+test intake::a_wrong_issuer_gives_code_4_also_on_a_closed_account_and_above_what_is_left ... ok
+test intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind ... FAILED
+test intake::a_second_presentment_changes_nothing_whatever_its_amount ... ok
+test issuer::slot_bytes_32_to_63_neither_matter_nor_change ... FAILED
+test issuer::sums_wrap_at_the_width_of_the_field_they_are_stored_in ... ok
+test issuer::the_routing_test_passes_on_scratch_value_1_and_fails_on_every_other ... ok
+test issuer::the_window_of_the_decision_log_is_not_cut_off_where_window_base_plus_16_passes_65_535 ... ok
+test issuer::what_is_left_is_an_exact_difference_even_next_to_the_least_open_to_buy ... ok
+test limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot ... FAILED
+test issuer::a_record_leg_writes_its_five_fields_once_for_any_slot ... ok
+test limit::a_leg_that_names_no_request_of_the_account_changes_no_field_of_the_limit ... ok
+test limit::a_limit_below_1_or_above_65535_is_rejected ... ok
+test limit::a_limit_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds ... ok
+test limit::a_limit_addressed_to_any_slot_that_is_no_auth_slot_is_rejected ... ok
+test limit::a_limit_out_of_the_range_of_time_without_a_crc_or_with_a_secondary_value_is_rejected ... ok
+test limit::a_limit_is_accepted_for_an_account_that_is_not_open_or_already_limited_and_a_refused_one_sets_none ... ok
+test limit::a_limit_with_any_bit_set_in_its_payload_is_rejected ... ok
+test limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does ... FAILED
+test issuer::openings_record_legs_and_clearings_are_dropped_whether_or_not_they_change_the_slot ... ok
+test issuer::a_clearing_writes_its_three_fields_once_for_any_slot ... ok
+test issuer::an_opening_writes_status_cycle_day_limit_and_open_to_buy_of_a_closed_account_and_nothing_else ... ok
+test edge::the_verdict_of_card_edge_does_not_depend_on_the_slot ... ok
+test edge::card_edge_changes_no_byte_of_record_or_slot_whichever_verdict_it_returns ... ok
+test limit::below_version_5_the_issuer_does_not_look_at_scratch_byte_2 ... FAILED
+test limit::a_request_is_tested_against_the_limit_by_the_first_row_of_the_table_that_applies ... ok
+test limit::a_stream_without_an_accepted_limit_leaves_at_version_5_what_it_leaves_at_version_4 ... ok
+test limit::card_network_notes_nothing_and_writes_nothing_for_a_limit ... ok
+test limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind ... FAILED
+test limit::in_the_engine_a_limit_reaches_its_slot_or_the_dead_letters_in_every_partition_of_four ... ok
+test limit::request_number_65535_on_a_direct_call_wraps_limit_next_to_0_without_a_panic ... ok
+test limit::the_first_limit_of_an_account_is_set_and_a_later_one_changes_nothing ... ok
+test limit::on_a_slot_that_is_no_auth_slot_card_limit_changes_nothing_whatever_the_record ... ok
+test expiry::any_record_on_any_slot_does_at_version_4_what_it_does_at_version_3_whatever_the_term ... FAILED
+test limit::the_known_answer_limit_is_accepted_in_the_world_of_the_examples ... ok
+test limit::below_version_5_category_code_6_is_rejected_whatever_the_rest_of_the_record_holds ... ok
+test limit::the_result_replaces_what_scratch_byte_2_held_and_no_other_record_byte_changes ... ok
+test issuer::card_issuer_ignores_the_issuer_field_of_a_decision_leg ... ok
+test network::a_decision_leg_with_the_account_s_issuer_gets_route_result_1 ... ok
+test limit::the_issuer_tests_route_account_limit_and_amount_in_this_order ... ok
+test issuer::a_record_of_no_known_kind_is_dropped_and_changes_nothing ... ok
+test network::the_route_result_does_not_depend_on_the_slot ... ok
+test limit::the_limit_test_reads_the_request_number_and_bytes_40_to_45_and_nothing_else ... ok
+test network::the_route_result_replaces_whatever_the_scratch_byte_held ... ok
+test network::card_network_passes_every_record_and_changes_no_slot_byte ... ok
+test obligations::no_operator_depends_on_the_epoch ... FAILED
+test edge::a_payment_leg_whose_address_agrees_with_itself_is_accepted_only_on_real_auth_and_approval_slots ... ok
+test obligations::an_operator_that_has_handled_records_answers_as_a_new_one ... FAILED
+test overtaken::a_first_payment_owes_the_numbers_from_0_on_and_none_below ... ok
+test overtaken::a_full_window_wraps_at_43_bits_and_carries_nothing_into_the_owed_numbers ... ok
+test overtaken::a_window_of_43_payments_of_the_greatest_amount_beside_owed_numbers_is_their_sum ... ok
+test edge::every_category_code_but_1_to_4_is_rejected ... ok
+test overtaken::any_owed_marks_move_with_the_number_and_the_other_bytes_of_the_slot_count_for_nothing ... ok
+test obligations::no_operator_changes_a_record_byte_except_the_result_of_its_own_test ... FAILED
+test limit::a_record_of_any_other_category_code_leaves_slot_and_scratch_as_they_are ... ok
+test edge::no_issuer_is_a_reason_to_reject ... ok
+test edge::no_merchant_and_no_merchant_category_is_a_reason_to_reject ... ok
+test overtaken::the_greatest_numbers_neither_panic_nor_leave_the_eight_bytes_of_the_payments ... ok
+test expiry::in_the_engine_a_stream_leaves_the_outputs_and_the_slots_of_version_3 ... ok
+test payments::a_direct_call_with_a_payment_that_fails_a_check_does_not_panic_and_stays_inside_bytes_32_to_39 ... ok
+test payments::a_direct_call_with_number_65_535_neither_panics_nor_stores_a_saturated_successor ... ok
+test payments::a_number_below_payment_next_changes_nothing_whatever_its_amount_and_the_number_itself_is_taken ... ok
+test network::a_record_that_is_no_decision_leg_keeps_its_scratch_byte_whatever_its_category ... ok
+test payments::a_payment_that_fails_any_one_check_is_rejected_though_the_unbroken_one_is_accepted ... ok
+test payments::a_payment_to_a_slot_that_is_no_ledger_slot_is_rejected_also_when_its_account_slot_agrees ... ok
+test payments::a_payment_to_an_account_that_is_not_open_or_has_no_statement_is_taken_like_any_other ... ok
+test payments::a_payment_whose_account_slot_plus_a_is_not_its_domain_is_rejected_also_where_the_sum_passes_32_bits ... ok
+test payments::a_payment_with_any_bit_set_in_record_bytes_70_to_127_is_rejected ... ok
+test overtaken::every_sequence_of_five_low_numbers_leaves_what_a_list_of_the_numbers_says ... ok
+test payments::a_well_addressed_payment_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds ... ok
+test limit::at_version_5_every_category_code_but_1_to_6_is_rejected ... ok
+test overtaken::at_version_3_no_operator_panics_or_depends_on_the_epoch_or_on_earlier_records ... FAILED
+test payments::at_version_1_card_network_called_directly_changes_no_slot_byte_for_category_code_5 ... ok
+test overtaken::long_streams_of_numbers_near_the_highest_leave_what_a_list_of_the_numbers_says ... ok
+test obligations::no_operator_panics_on_any_record_and_any_slot ... FAILED
+test payments::card_network_passes_a_payment_on_and_leaves_its_scratch_byte_as_it_was ... ok
+test payments::an_account_can_make_65_535_payments_and_after_the_last_none_is_taken ... ok
+test payments::card_issuer_drops_category_code_5_and_changes_no_slot_byte_at_either_version ... ok
+test payments::forty_three_payments_of_the_greatest_amount_leave_their_sum_above_2_to_the_32 ... ok
+test network::a_decision_leg_with_any_other_issuer_gets_route_result_2 ... ok
+test payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record ... FAILED
+test payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change ... FAILED
+test payments::in_the_engine_a_payment_reaches_its_ledger_slot_or_the_dead_letters_with_reason_11_and_never_egress ... ok
+test payments::in_the_engine_at_version_1_every_payment_is_a_dead_letter_with_reason_11_and_no_ledger_slot_changes ... ok
+test payments::card_network_takes_a_payment_in_exactly_as_the_table_says_for_any_slot ... ok
+test limit::the_issuer_drops_a_limit_and_every_unknown_kind_and_changes_no_slot_byte ... ok
+test payments::card_network_changes_no_slot_byte_for_any_category_code_but_5_at_version_2 ... ok
+test payments::payments_of_one_window_add_up_in_ascending_order_also_with_gaps_and_equal_timestamps ... ok
+test payments::the_known_payment_record_is_what_these_tests_build_and_card_edge_accepts_it ... ok
+test payments::the_payment_counters_of_two_accounts_do_not_touch_each_other ... ok
+test payments::the_sum_of_a_window_wraps_at_48_bits_and_leaves_the_number_beside_it_alone ... ok
+test payments::a_payment_changes_bytes_32_to_39_of_its_slot_and_no_others_and_is_never_emitted ... ok
+test overtaken::in_the_engine_every_partition_leaves_the_table_of_the_rules_and_ownership_holds ... ok
+test payments::version_1_rejects_category_code_5_whatever_the_rest_of_the_record_holds ... ok
+test payments::what_card_network_writes_for_a_payment_does_not_depend_on_the_other_bytes_of_the_slot ... ok
+test pipeline::egress_holds_each_approved_decision_leg_once_in_stream_order_and_nothing_else ... ok
+test pipeline::the_approved_known_answer_record_reaches_egress_with_the_known_status_and_crc ... ok
+test pipeline::the_dead_letters_hold_each_rejected_record_with_reason_11_and_index_0_and_no_accepted_one ... ok
+test pipeline::the_table_after_the_stream_holds_the_accepted_legs_and_no_trace_of_the_rejected_ones ... ok
+test stand_in::a_leg_that_is_not_addressed_to_an_auth_slot_changes_no_byte ... ok
+test pipeline::no_approval_slot_is_named_by_two_egress_records_over_a_stream_with_repeats_and_windows ... ok
+test stand_in::an_advice_is_accepted_at_every_bound_of_every_field_whatever_the_slot_holds ... ok
+test stand_in::an_advice_is_rejected_unless_its_three_ids_name_one_approval_of_one_account ... ok
+test payments::no_operator_panics_on_any_record_and_any_slot_at_version_2 ... FAILED
+test stand_in::an_answer_of_the_network_to_a_request_that_is_not_logged_is_dropped ... FAILED
+test stand_in::an_authorization_leg_may_carry_any_answer_time_and_nothing_after_it_and_no_other_leg_may_carry_one ... ok
+test payments::a_record_of_no_known_kind_is_dropped_by_card_issuer_and_changes_nothing_at_version_2 ... ok
+test stand_in::an_advice_sets_one_bit_of_any_slot_and_is_dropped ... ok
+test payments::of_all_addresses_and_account_slots_exactly_one_pair_per_account_is_accepted ... ok
+test overtaken::numbers_in_order_never_set_a_mark_and_leave_the_bytes_of_version_2 ... ok
+test expiry::every_category_code_is_judged_at_version_4_as_at_version_3 ... ok
+test stand_in::request_number_65535_wraps_the_next_number_to_0_and_a_greater_one_changes_nothing ... ok
+test stand_in::the_chain_of_version_6_declares_what_that_of_version_5_does ... ok
+test stand_in::the_issuer_logs_the_answer_of_whoever_gave_it_and_sends_an_approval ... ok
+test payments::payment_number_65_535_is_rejected_and_every_lower_one_is_accepted ... ok
+test stand_in::the_network_answers_by_the_first_row_of_the_table_that_applies ... ok
+test obligations::no_operator_panics_when_every_field_of_a_leg_is_at_an_extreme ... ok
+test limit::at_version_5_ownership_verification_reports_nothing_and_every_partition_leaves_the_same ... ok
+test stand_in::below_version_6_category_code_7_is_rejected_whatever_the_rest_of_the_record_holds ... ok
+test stand_in::an_accepted_record_changes_no_byte_beyond_those_of_its_kind ... ok
+test payments::ownership_verification_reports_nothing_over_any_stream_with_payments_in_any_partition ... ok
+test payments::every_category_code_but_1_to_5_is_rejected_at_version_2 ... ok
+test pipeline::ownership_verification_reports_nothing_over_any_stream_in_any_partition ... ok
+test stand_in::card_network_treats_every_record_but_a_decision_as_at_version_5_and_writes_for_a_payment_alone ... ok
+test stand_in::card_edge_judges_every_record_without_a_late_answer_or_an_advice_as_at_version_5 ... ok
+test overtaken::the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn ... FAILED
+test stand_in::the_network_reads_its_own_bytes_and_the_record_alone_and_counters_above_a_limit_decline ... ok
+test stand_in::at_version_6_every_category_code_but_1_to_7_is_rejected ... ok
+test stand_in::card_limit_treats_every_record_as_at_version_5_whoever_answers ... ok
+test payments::no_operator_treats_a_record_of_another_category_differently_at_version_2 ... FAILED
+test limit::card_edge_and_card_network_treat_every_other_category_code_at_version_5_as_at_version_4 ... ok
+
+failures:
+
+---- intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again stdout ----
+
+thread 'intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again' (190234) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 1, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 100, secondary_value: 0, record_crc32: 1887038031, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 111, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 10, 0, 14, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 32, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 100, secondary_value: 0, record_crc32: 1887038031, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 111, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 10, 0, 14, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 188, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- intake::an_account_that_is_not_open_logs_requests_by_the_same_table stdout ----
+
+thread 'intake::an_account_that_is_not_open_logs_requests_by_the_same_table' (190239) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 100, secondary_value: 0, record_crc32: 1887038031, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 111, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [0, 0, 10, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 100, secondary_value: 0, record_crc32: 1887038031, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 111, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [0, 0, 10, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 33, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+
+---- intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window stdout ----
+
+thread 'intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window' (190243) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 1, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 100, secondary_value: 0, record_crc32: 3733363245, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 101, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 0, 0, 1, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 100, secondary_value: 0, record_crc32: 3733363245, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 101, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 0, 0, 1, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+
+---- intake::no_decision_leaves_a_log_entry_other_than_0_to_4 stdout ----
+
+thread 'intake::no_decision_leaves_a_log_entry_other_than_0_to_4' (190248) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 1, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 33258, secondary_value: 0, record_crc32: 2543329152, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 131, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 28, 0, 39, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 1, 1, 0, 32, 17, 2, 0, 0, 64, 66, 15, 0, 139, 255, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 33258, secondary_value: 0, record_crc32: 2543329152, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 131, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 28, 0, 39, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 1, 2, 0, 32, 17, 2, 0, 0, 64, 66, 15, 0, 161, 125, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+
+---- intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit stdout ----
+
+thread 'intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit' (190249) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 1, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 49300, secondary_value: 0, record_crc32: 3328453195, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 114, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 10, 0, 14, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 33, 16, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 3, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 49300, secondary_value: 0, record_crc32: 3328453195, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [3, 0, 0, 0, 114, 0, 0, 0, 77, 0, 0, 0, 35, 21, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 10, 0, 14, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 33, 64, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 188, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+
+---- issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot stdout ----
+
+thread 'issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot' (190260) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 1, secondary_value: 0, record_crc32: 328815093, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 201, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 172, 20, 0, 21, 0, 20, 206, 0, 0, 0, 0, 0, 0, 0, 128, 242, 255, 255, 255, 255, 255, 255, 255, 163, 112, 245, 94, 240, 15, 94, 95, 197, 132, 196, 249, 204, 68, 136, 30, 219, 188, 243, 171, 180, 11, 178, 231, 156, 207, 115, 130, 89, 98, 37, 66, 86, 46, 193, 253, 105, 250, 34, 231] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 1, secondary_value: 0, record_crc32: 328815093, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 201, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 172, 20, 0, 21, 0, 20, 206, 0, 0, 0, 0, 0, 0, 0, 128, 255, 255, 255, 255, 255, 255, 255, 255, 163, 112, 245, 94, 240, 15, 94, 95, 197, 132, 196, 249, 204, 68, 136, 30, 219, 188, 243, 171, 180, 11, 178, 231, 156, 207, 115, 130, 89, 98, 37, 66, 86, 46, 193, 253, 105, 250, 34, 231] }
+
+---- intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind stdout ----
+
+thread 'intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind' (190238) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1831769733985534879, domain_id: 4, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 59692141, secondary_value: 0, record_crc32: 3268188139, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [4, 0, 0, 0, 160, 0, 0, 0, 254, 219, 215, 242, 67, 219, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 123, 8, 0, 20, 0, 255, 24, 255, 255, 255, 255, 255, 255, 255, 255, 16, 1, 3, 0, 0, 64, 96, 16, 225, 225, 156, 54, 23, 202, 56, 146, 153, 248, 117, 55, 144, 223, 194, 160, 172, 131, 183, 102, 109, 206, 53, 73, 174, 252, 186, 132, 101, 55, 100, 230, 137, 164, 176, 65, 165, 135, 133, 177] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1831769733985534879, domain_id: 4, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 59692141, secondary_value: 0, record_crc32: 3268188139, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [4, 0, 0, 0, 160, 0, 0, 0, 254, 219, 215, 242, 67, 219, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 123, 8, 0, 0, 0, 255, 24, 255, 255, 255, 255, 255, 255, 255, 255, 16, 1, 3, 0, 0, 128, 96, 16, 225, 225, 156, 54, 23, 202, 56, 146, 153, 248, 117, 55, 144, 223, 194, 160, 172, 131, 183, 102, 109, 206, 53, 73, 174, 252, 186, 132, 101, 55, 100, 230, 137, 164, 176, 65, 165, 135, 133, 177] }
+
+---- issuer::slot_bytes_32_to_63_neither_matter_nor_change stdout ----
+
+thread 'issuer::slot_bytes_32_to_63_neither_matter_nor_change' (190267) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 40224800, secondary_value: 7456121402767248053, record_crc32: 938261215, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 192, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 241, 10, 0, 182, 94, 113, 94, 145, 3, 81, 3, 195, 143, 93, 140, 68, 1, 16, 8, 144, 192, 0, 0, 211, 87, 119, 223, 100, 116, 195, 147, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 40224800, secondary_value: 7456121402767248053, record_crc32: 938261215, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 192, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 241, 10, 0, 182, 94, 113, 94, 145, 3, 81, 3, 195, 143, 93, 140, 164, 1, 16, 8, 144, 192, 0, 0, 211, 87, 119, 223, 100, 116, 195, 147, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+
+---- limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot stdout ----
+
+thread 'limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot' (190273) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 5:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 768, secondary_value: 0, record_crc32: 2574101166, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 218, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 26, 0, 38, 0, 0, 0, 255, 1, 0, 0, 0, 0, 0, 0, 160, 17, 20, 64, 32, 32, 4, 0, 40, 35, 0, 0, 0, 0, 0, 0, 89, 99, 182, 246, 186, 227, 189, 79, 225, 115, 202, 30, 38, 0, 124, 20, 109, 231, 65, 78, 19, 117, 109, 89, 120, 91, 102, 28, 247, 156, 194, 31] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 768, secondary_value: 0, record_crc32: 2574101166, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 218, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 26, 0, 26, 0, 0, 0, 255, 1, 0, 0, 0, 0, 0, 0, 160, 17, 20, 64, 32, 80, 4, 0, 40, 35, 0, 0, 0, 0, 0, 0, 89, 99, 182, 246, 186, 227, 189, 79, 225, 115, 202, 30, 38, 0, 124, 20, 109, 231, 65, 78, 19, 117, 109, 89, 120, 91, 102, 28, 247, 156, 194, 31] }
+
+---- limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does stdout ----
+
+thread 'limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does' (190290) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 5:
+Did { verdict: 1, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 10, secondary_value: 0, record_crc32: 3899968697, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 61, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 0, 0, 1, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 10, secondary_value: 0, record_crc32: 3899968697, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 61, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 0, 0, 1, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+
+---- limit::below_version_5_the_issuer_does_not_look_at_scratch_byte_2 stdout ----
+
+thread 'limit::below_version_5_the_issuer_does_not_look_at_scratch_byte_2' (190307) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 18850627, secondary_value: 0, record_crc32: 1943255069, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 86, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 134, 14, 0, 60, 54, 214, 209, 84, 153, 74, 210, 235, 154, 150, 188, 16, 0, 2, 80, 32, 48, 64, 129, 130, 107, 228, 82, 177, 214, 121, 27, 203, 236, 34, 150, 161, 14, 88, 208, 81, 126, 71, 186, 229, 75, 179, 80, 168, 206, 212, 150, 214, 180, 148, 177, 53, 140, 194, 34, 85, 109, 81, 182] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 18850627, secondary_value: 0, record_crc32: 1943255069, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 86, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 134, 14, 0, 60, 54, 214, 209, 84, 153, 74, 210, 235, 154, 150, 188, 16, 0, 2, 80, 32, 32, 64, 129, 130, 107, 228, 82, 177, 214, 121, 27, 203, 236, 34, 150, 161, 14, 88, 208, 81, 126, 71, 186, 229, 75, 179, 80, 168, 206, 212, 150, 214, 180, 148, 177, 53, 140, 194, 34, 85, 109, 81, 182] }
+
+---- limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind stdout ----
+
+thread 'limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind' (190344) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 5:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 31463538, secondary_value: 0, record_crc32: 2992730387, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 220, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 138, 38, 0, 49, 238, 157, 96, 75, 99, 68, 231, 60, 188, 137, 47, 52, 7, 0, 8, 0, 2, 1, 40, 150, 154, 73, 133, 23, 5, 138, 10, 186, 126, 24, 133, 208, 18, 114, 39, 1, 0, 1, 0, 40, 0, 55, 197, 155, 213, 112, 75, 105, 244, 183, 15, 49, 190, 114, 107, 120, 181, 56, 149] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 31463538, secondary_value: 0, record_crc32: 2992730387, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 220, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 138, 38, 0, 49, 238, 157, 96, 75, 99, 68, 231, 60, 188, 137, 47, 20, 7, 0, 8, 0, 2, 1, 40, 150, 154, 73, 133, 23, 5, 138, 10, 186, 126, 24, 133, 208, 18, 114, 39, 1, 0, 1, 0, 40, 0, 55, 197, 155, 213, 112, 75, 105, 244, 183, 15, 49, 190, 114, 107, 120, 181, 56, 149] }
+
+---- expiry::any_record_on_any_slot_does_at_version_4_what_it_does_at_version_3_whatever_the_term stdout ----
+
+thread 'expiry::any_record_on_any_slot_does_at_version_4_what_it_does_at_version_3_whatever_the_term' (190219) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 3:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 0, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 26227464, secondary_value: 12356472776895916659, record_crc32: 3439698295, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 81, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [0, 104, 16, 0, 167, 204, 140, 1, 77, 148, 4, 210, 186, 76, 28, 253, 2, 0, 4, 0, 1, 193, 0, 9, 126, 92, 82, 42, 150, 134, 6, 51, 52, 3, 248, 236, 58, 203, 97, 51, 72, 105, 244, 46, 140, 233, 36, 143, 95, 27, 32, 100, 190, 125, 23, 33, 68, 22, 115, 29, 109, 175, 145, 150] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 0, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 26227464, secondary_value: 12356472776895916659, record_crc32: 3439698295, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 81, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [0, 104, 16, 0, 167, 204, 140, 1, 77, 148, 4, 210, 186, 76, 28, 253, 2, 0, 8, 0, 1, 193, 0, 9, 126, 92, 82, 42, 150, 134, 6, 51, 52, 3, 248, 236, 58, 203, 97, 51, 72, 105, 244, 46, 140, 233, 36, 143, 95, 27, 32, 100, 190, 125, 23, 33, 68, 22, 115, 29, 109, 175, 145, 150] }
+
+---- obligations::no_operator_depends_on_the_epoch stdout ----
+
+thread 'obligations::no_operator_depends_on_the_epoch' (190473) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 35566180, secondary_value: 0, record_crc32: 177986354, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 189, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [0, 119, 6, 0, 164, 75, 148, 73, 158, 22, 195, 50, 108, 187, 167, 7, 128, 4, 128, 130, 0, 4, 0, 128, 54, 31, 202, 132, 171, 48, 247, 40, 48, 108, 45, 48, 54, 130, 231, 182, 79, 20, 229, 151, 55, 46, 145, 106, 247, 232, 125, 128, 212, 172, 110, 40, 48, 111, 63, 99, 161, 134, 220, 114] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 35566180, secondary_value: 0, record_crc32: 177986354, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 189, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [0, 119, 6, 0, 164, 75, 148, 73, 158, 22, 195, 50, 108, 187, 167, 7, 128, 5, 128, 130, 0, 4, 0, 128, 54, 31, 202, 132, 171, 48, 247, 40, 48, 108, 45, 48, 54, 130, 231, 182, 79, 20, 229, 151, 55, 46, 145, 106, 247, 232, 125, 128, 212, 172, 110, 40, 48, 111, 63, 99, 161, 134, 220, 114] }
+
+---- obligations::an_operator_that_has_handled_records_answers_as_a_new_one stdout ----
+
+thread 'obligations::an_operator_that_has_handled_records_answers_as_a_new_one' (190463) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 15931044, secondary_value: 5444782200962292405, record_crc32: 1796553630, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 81, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 214, 15, 0, 160, 73, 225, 143, 222, 179, 81, 152, 199, 18, 91, 96, 0, 40, 70, 16, 2, 0, 16, 4, 99, 233, 23, 22, 153, 146, 5, 6, 79, 74, 178, 125, 100, 82, 47, 209, 124, 99, 180, 172, 65, 180, 235, 52, 231, 81, 234, 77, 173, 67, 241, 91, 57, 77, 91, 32, 187, 37, 69, 68] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 15931044, secondary_value: 5444782200962292405, record_crc32: 1796553630, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 81, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 214, 15, 0, 160, 73, 225, 143, 222, 179, 81, 152, 199, 18, 91, 96, 0, 40, 22, 16, 2, 0, 16, 4, 99, 233, 23, 22, 153, 146, 5, 6, 79, 74, 178, 125, 100, 82, 47, 209, 124, 99, 180, 172, 65, 180, 235, 52, 231, 81, 234, 77, 173, 67, 241, 91, 57, 77, 91, 32, 187, 37, 69, 68] }
+
+---- obligations::no_operator_changes_a_record_byte_except_the_result_of_its_own_test stdout ----
+
+thread 'obligations::no_operator_changes_a_record_byte_except_the_result_of_its_own_test' (190464) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 4, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 47423635, secondary_value: 0, record_crc32: 4089949599, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [4, 0, 0, 0, 178, 0, 0, 0, 77, 0, 0, 0, 35, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [2, 211, 23, 0, 84, 74, 196, 50, 161, 181, 195, 156, 15, 118, 190, 175, 18, 80, 0, 0, 0, 16, 4, 4, 209, 174, 125, 227, 209, 43, 224, 218, 144, 179, 23, 161, 29, 58, 90, 0, 119, 68, 113, 133, 129, 111, 87, 43, 208, 239, 170, 126, 28, 10, 255, 41, 64, 7, 187, 198, 80, 117, 14, 129] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 4, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 47423635, secondary_value: 0, record_crc32: 4089949599, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [4, 0, 0, 0, 178, 0, 0, 0, 77, 0, 0, 0, 35, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [2, 211, 23, 0, 84, 74, 196, 50, 161, 181, 195, 156, 15, 118, 190, 175, 18, 80, 0, 0, 0, 16, 4, 2, 209, 174, 125, 227, 209, 43, 224, 218, 144, 179, 23, 161, 29, 58, 90, 0, 119, 68, 113, 133, 129, 111, 87, 43, 208, 239, 170, 126, 28, 10, 255, 41, 64, 7, 187, 198, 80, 117, 14, 129] }
+
+---- overtaken::at_version_3_no_operator_panics_or_depends_on_the_epoch_or_on_earlier_records stdout ----
+
+thread 'overtaken::at_version_3_no_operator_panics_or_depends_on_the_epoch_or_on_earlier_records' (190506) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 3:
+Did { verdict: 2, record: WireRecord { sequence_id: 11576291531524297581, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: -1, secondary_value: 0, record_crc32: 1224680205, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 217, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 231, 33, 0, 43, 10, 164, 253, 139, 183, 48, 155, 130, 92, 85, 106, 128, 48, 2, 0, 0, 5, 19, 4, 166, 14, 130, 91, 102, 176, 202, 222, 40, 99, 33, 70, 138, 222, 242, 105, 194, 98, 168, 26, 218, 105, 105, 71, 215, 13, 78, 221, 20, 155, 231, 162, 138, 218, 210, 63, 178, 150, 30, 47] }
+Did { verdict: 2, record: WireRecord { sequence_id: 11576291531524297581, timestamp_ns: 1830331800000000000, domain_id: 5, category_code: 2, status_flag: 1, layout_id: 160, primary_value: -1, secondary_value: 0, record_crc32: 1224680205, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 217, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 231, 33, 0, 43, 10, 164, 253, 139, 183, 48, 155, 130, 92, 85, 106, 128, 32, 2, 0, 0, 5, 19, 4, 166, 14, 130, 91, 102, 176, 202, 222, 40, 99, 33, 70, 138, 222, 242, 105, 194, 98, 168, 26, 218, 105, 105, 71, 215, 13, 78, 221, 20, 155, 231, 162, 138, 218, 210, 63, 178, 150, 30, 47] }
+
+---- obligations::no_operator_panics_on_any_record_and_any_slot stdout ----
+
+thread 'obligations::no_operator_panics_on_any_record_and_any_slot' (190488) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 15931044, secondary_value: 5444782200962292405, record_crc32: 1796553630, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 81, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 214, 15, 0, 160, 73, 225, 143, 222, 179, 81, 152, 199, 18, 91, 96, 0, 40, 70, 16, 2, 0, 16, 4, 99, 233, 23, 22, 153, 146, 5, 6, 79, 74, 178, 125, 100, 82, 47, 209, 124, 99, 180, 172, 65, 180, 235, 52, 231, 81, 234, 77, 173, 67, 241, 91, 57, 77, 91, 32, 187, 37, 69, 68] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 15931044, secondary_value: 5444782200962292405, record_crc32: 1796553630, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 81, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 214, 15, 0, 160, 73, 225, 143, 222, 179, 81, 152, 199, 18, 91, 96, 0, 40, 22, 16, 2, 0, 16, 4, 99, 233, 23, 22, 153, 146, 5, 6, 79, 74, 178, 125, 100, 82, 47, 209, 124, 99, 180, 172, 65, 180, 235, 52, 231, 81, 234, 77, 173, 67, 241, 91, 57, 77, 91, 32, 187, 37, 69, 68] }
+
+---- payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record stdout ----
+
+thread 'payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record' (190593) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 2:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 85, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 13253734, secondary_value: 1251852538404667548, record_crc32: 4145463920, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [4, 0, 0, 0, 171, 0, 0, 0, 77, 0, 0, 0, 35, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 90, 24, 0, 155, 45, 159, 20, 90, 5, 82, 135, 86, 47, 108, 207, 0, 3, 0, 3, 0, 1, 0, 8, 34, 7, 253, 62, 137, 120, 24, 53, 148, 214, 211, 147, 115, 58, 229, 186, 72, 25, 22, 125, 200, 206, 40, 68, 197, 3, 251, 104, 235, 91, 7, 104, 120, 173, 93, 129, 164, 84, 186, 199] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 85, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 13253734, secondary_value: 1251852538404667548, record_crc32: 4145463920, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [4, 0, 0, 0, 171, 0, 0, 0, 77, 0, 0, 0, 35, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [3, 90, 24, 0, 155, 45, 159, 20, 90, 5, 82, 135, 86, 47, 108, 207, 0, 3, 0, 1, 0, 1, 0, 8, 34, 7, 253, 62, 137, 120, 24, 53, 148, 214, 211, 147, 115, 58, 229, 186, 72, 25, 22, 125, 200, 206, 40, 68, 197, 3, 251, 104, 235, 91, 7, 104, 120, 173, 93, 129, 164, 84, 186, 199] }
+
+---- payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change stdout ----
+
+thread 'payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change' (190659) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 2:
+Did { verdict: 1, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 1, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 11775016, secondary_value: 0, record_crc32: 1739957266, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [1, 0, 0, 0, 35, 0, 0, 0, 77, 0, 0, 0, 35, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 0, 0, 34, 0, 0, 0, 143, 222, 164, 1, 0, 0, 0, 0, 2, 0, 0, 0, 34, 0, 0, 1, 143, 222, 164, 1, 40, 172, 179, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 1, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 11775016, secondary_value: 0, record_crc32: 1739957266, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [1, 0, 0, 0, 35, 0, 0, 0, 77, 0, 0, 0, 35, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [1, 15, 0, 0, 34, 0, 0, 0, 143, 222, 164, 1, 0, 0, 0, 0, 2, 0, 0, 0, 34, 0, 0, 2, 143, 222, 164, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }
+
+---- payments::no_operator_panics_on_any_record_and_any_slot_at_version_2 stdout ----
+
+thread 'payments::no_operator_panics_on_any_record_and_any_slot_at_version_2' (190670) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 2:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 59, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 100000000, secondary_value: 0, record_crc32: 3140298154, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 218, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [2, 92, 37, 0, 255, 4, 146, 246, 15, 125, 234, 149, 226, 232, 77, 81, 3, 17, 32, 32, 160, 0, 20, 32, 165, 231, 25, 28, 0, 86, 107, 69, 176, 11, 62, 58, 95, 210, 159, 87, 184, 205, 41, 178, 97, 167, 73, 64, 43, 114, 75, 58, 167, 248, 188, 47, 21, 69, 199, 15, 164, 41, 220, 162] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 59, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 100000000, secondary_value: 0, record_crc32: 3140298154, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [5, 0, 0, 0, 218, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [2, 92, 37, 0, 255, 4, 146, 246, 15, 125, 234, 149, 226, 232, 77, 81, 8, 17, 32, 32, 160, 0, 20, 32, 165, 231, 25, 28, 0, 86, 107, 69, 176, 11, 62, 58, 95, 210, 159, 87, 184, 205, 41, 178, 97, 167, 73, 64, 43, 114, 75, 58, 167, 248, 188, 47, 21, 69, 199, 15, 164, 41, 220, 162] }
+
+---- stand_in::an_answer_of_the_network_to_a_request_that_is_not_logged_is_dropped stdout ----
+
+thread 'stand_in::an_answer_of_the_network_to_a_request_that_is_not_logged_is_dropped' (190816) panicked at gym/card-year/tests/ops/stand_in.rs:368:17:
+assertion `left == right` failed: request 7, entry 1, byte 1 3
+  left: (1, [1, 15, 5, 0, 8, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+ right: (2, [1, 15, 5, 0, 8, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
+---- overtaken::the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn stdout ----
+
+thread 'overtaken::the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn' (190527) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 3:
+Did { verdict: 2, record: WireRecord { sequence_id: 7335828979162084507, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 64642224, secondary_value: 0, record_crc32: 4219516876, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 100, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [2, 36, 29, 0, 106, 8, 227, 115, 10, 122, 168, 230, 183, 67, 11, 147, 0, 32, 128, 1, 0, 35, 32, 2, 249, 183, 86, 226, 10, 70, 170, 162, 173, 187, 237, 147, 192, 223, 58, 174, 13, 98, 153, 48, 0, 29, 169, 56, 74, 42, 208, 199, 224, 35, 190, 149, 156, 123, 237, 13, 150, 8, 30, 224] }
+Did { verdict: 2, record: WireRecord { sequence_id: 7335828979162084507, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 64642224, secondary_value: 0, record_crc32: 4219516876, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 100, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [2, 36, 29, 0, 106, 8, 227, 115, 10, 122, 168, 230, 183, 67, 11, 147, 0, 32, 128, 1, 0, 34, 32, 2, 249, 183, 86, 226, 10, 70, 170, 162, 173, 187, 237, 147, 192, 223, 58, 174, 13, 98, 153, 48, 0, 29, 169, 56, 74, 42, 208, 199, 224, 35, 190, 149, 156, 123, 237, 13, 150, 8, 30, 224] }
+
+---- payments::no_operator_treats_a_record_of_another_category_differently_at_version_2 stdout ----
+
+thread 'payments::no_operator_treats_a_record_of_another_category_differently_at_version_2' (190674) panicked at gym/card-year/tests/ops/support.rs:567:9:
+card.issuer at version 6 against version 1:
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 49002249, secondary_value: 11904330758951542083, record_crc32: 1726995757, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 93, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [0, 174, 24, 0, 42, 11, 152, 118, 137, 104, 157, 6, 90, 157, 201, 97, 0, 0, 83, 0, 67, 36, 64, 130, 15, 26, 27, 131, 17, 47, 232, 63, 110, 95, 1, 205, 85, 148, 70, 251, 155, 148, 181, 94, 226, 111, 114, 208, 116, 40, 212, 31, 147, 208, 194, 27, 128, 31, 254, 177, 90, 200, 111, 176] }
+Did { verdict: 2, record: WireRecord { sequence_id: 1008, timestamp_ns: 1830331800000000000, domain_id: 2, category_code: 2, status_flag: 1, layout_id: 160, primary_value: 49002249, secondary_value: 11904330758951542083, record_crc32: 1726995757, record_flags: 1, dlq_op_index: 0, dlq_reason: 0, op_scratch: [0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], payload: [2, 0, 0, 0, 93, 0, 0, 0, 77, 0, 0, 0, 35, 21, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, slot: [0, 174, 24, 0, 42, 11, 152, 118, 137, 104, 157, 6, 90, 157, 201, 97, 0, 0, 83, 0, 68, 36, 64, 130, 15, 26, 27, 131, 17, 47, 232, 63, 110, 95, 1, 205, 85, 148, 70, 251, 155, 148, 181, 94, 226, 111, 114, 208, 116, 40, 212, 31, 147, 208, 194, 27, 128, 31, 254, 177, 90, 200, 111, 176] }
+
+
+failures:
+    expiry::any_record_on_any_slot_does_at_version_4_what_it_does_at_version_3_whatever_the_term
+    intake::a_request_with_a_log_entry_changes_nothing_and_is_not_emitted_again
+    intake::an_accepted_leg_changes_only_the_bytes_the_rules_list_for_its_kind
+    intake::an_account_that_is_not_open_logs_requests_by_the_same_table
+    intake::an_approved_request_is_emitted_once_also_when_it_is_repeated_after_its_window
+    intake::no_decision_leaves_a_log_entry_other_than_0_to_4
+    intake::no_decision_leg_changes_status_cycle_day_window_base_open_to_buy_or_limit
+    issuer::a_decision_leg_changes_the_slot_and_is_answered_as_the_two_tables_say_for_any_slot
+    issuer::slot_bytes_32_to_63_neither_matter_nor_change
+    limit::a_decision_leg_leaves_the_slot_and_the_output_of_the_text_on_any_slot
+    limit::a_repeated_leg_counts_once_after_the_limit_was_set_and_in_ascending_order_each_number_does
+    limit::below_version_5_the_issuer_does_not_look_at_scratch_byte_2
+    limit::no_data_record_at_version_5_changes_a_byte_that_the_rules_do_not_name_for_its_kind
+    obligations::an_operator_that_has_handled_records_answers_as_a_new_one
+    obligations::no_operator_changes_a_record_byte_except_the_result_of_its_own_test
+    obligations::no_operator_depends_on_the_epoch
+    obligations::no_operator_panics_on_any_record_and_any_slot
+    overtaken::at_version_3_no_operator_panics_or_depends_on_the_epoch_or_on_earlier_records
+    overtaken::the_operators_do_at_version_3_what_they_do_at_version_2_but_for_payments_out_of_turn
+    payments::at_version_2_no_operator_depends_on_the_epoch_or_on_earlier_records_or_changes_a_record
+    payments::no_data_record_at_version_2_changes_what_only_a_tick_may_change
+    payments::no_operator_panics_on_any_record_and_any_slot_at_version_2
+    payments::no_operator_treats_a_record_of_another_category_differently_at_version_2
+    stand_in::an_answer_of_the_network_to_a_request_that_is_not_logged_is_dropped
+
+test result: FAILED. 162 passed; 24 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.11s
+
+== I-REPEAT-DECIDED request_limit-9be781e345bfc208
+
+running 40 tests
+test examples::every_example_of_the_page_with_a_limit_is_run ... ok
+test examples::k10_a_leg_repeated_after_the_limit_was_set_counts ... FAILED
+test examples::k24_two_cycle_closes_in_one_step ... ok
+test examples::k11_a_request_beyond_the_log_counts ... ok
+test examples::k12_limit_and_log_are_full_at_once ... ok
+test examples::k25_each_account_has_its_own_cycle ... ok
+test examples::k13_the_greatest_limit ... ok
+test examples::k22_one_second_before_and_after_the_close ... ok
+test examples::k14_a_leg_repeated_after_its_window_closed_and_the_limit_was_set_counts ... ok
+test examples::k15_repeated_legs_use_a_limit_up ... ok
+test examples::k19_a_limit_is_set_once ... ok
+test examples::k18_a_leg_repeated_in_later_windows_is_not_counted_again ... ok
+test examples::k21_the_limit_is_free_again_after_the_cycle_close ... ok
+test examples::k1_a_limit_is_used_up_and_the_next_request_refused ... ok
+test examples::k16_a_request_overtaken_after_the_window_closed_gets_no_code ... ok
+test examples::k17_a_leg_beyond_the_log_is_counted_for_the_next_window ... ok
+test examples::k7_a_leg_repeated_in_its_window_counts_once ... FAILED
+test examples::k20_a_clearing_for_a_refused_request_is_posted_in_full ... ok
+test examples::k23_the_place_in_the_stream_and_not_the_timestamp_decides_the_cycle ... ok
+test examples::k29_at_version_4_the_kind_is_unknown ... ok
+test examples::k26_an_account_that_is_not_open_is_not_reset ... ok
+test examples::k28_records_that_are_refused ... ok
+test examples::k30_an_expiry_gives_no_place_back ... ok
+test examples::k27_after_the_last_close_the_count_runs_to_the_end_of_the_range ... ok
+test examples::k4_the_limit_is_tested_after_the_route_and_before_the_amount ... ok
+test examples::k5_a_limit_holds_from_the_next_record_on ... ok
+test examples::k8_an_overtaken_request_is_refused ... ok
+test examples::k9_numbers_left_out_are_not_counted ... ok
+test examples::k32_a_limit_may_be_set_on_the_day_before_the_range ... ok
+test examples::k6_an_account_is_opened_after_its_limit_was_set ... ok
+test examples::k2_an_account_without_a_limit_is_as_before ... ok
+test numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers ... FAILED
+test examples::k31_a_request_is_overtaken_across_the_cycle_close ... ok
+test examples::k3_a_request_declined_for_another_reason_is_counted ... ok
+test vectors::version_5_goes_on_from_the_table_version_4_left_before_the_first_limit ... ok
+test vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model ... FAILED
+test invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4 ... FAILED
+test invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone ... FAILED
+test examples::k33_request_numbers_above_255 ... ok
+test vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier ... FAILED
+
+failures:
+
+---- examples::k10_a_leg_repeated_after_the_limit_was_set_counts stdout ----
+
+thread 'examples::k10_a_leg_repeated_after_the_limit_was_set_counts' (192271) panicked at gym/card-year/tests/request-limit/host.rs:79:13:
+assertion `left == right` failed: version 6 against version 5
+  left: Emitted
+ right: Dropped
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- examples::k7_a_leg_repeated_in_its_window_counts_once stdout ----
+
+thread 'examples::k7_a_leg_repeated_in_its_window_counts_once' (192759) panicked at gym/card-year/tests/request-limit/host.rs:84:17:
+slot 1 at version 6 against version 5: [1, 10, 0, 0, 1, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 232, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 2, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 10, 0, 0, 1, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers stdout ----
+
+thread 'numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers' (192889) panicked at gym/card-year/tests/request-limit/host.rs:84:17:
+slot 1 at version 6 against version 5: [1, 20, 254, 255, 255, 255, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 100, 0, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 7, 0, 7, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 20, 254, 255, 255, 255, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 7, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model stdout ----
+
+thread 'vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model' (192993) panicked at gym/card-year/tests/request-limit/host.rs:84:17:
+slot 2 at version 6 against version 5: [1, 25, 0, 0, 1, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 25, 0, 0, 1, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4 stdout ----
+
+thread 'invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4' (192888) panicked at gym/card-year/tests/request-limit/host.rs:79:13:
+assertion `left == right` failed: version 6 against version 5
+  left: Emitted
+ right: Dropped
+
+---- invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone stdout ----
+
+thread 'invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone' (192764) panicked at gym/card-year/tests/request-limit/host.rs:84:17:
+slot 2 at version 6 against version 5: [1, 22, 11, 0, 12, 0, 0, 0, 186, 59, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 255, 255, 5, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 22, 11, 0, 12, 0, 0, 0, 186, 59, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 5, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier stdout ----
+
+thread 'vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier' (192994) panicked at gym/card-year/tests/request-limit/host.rs:84:17:
+slot 2 at version 6 against version 5: [1, 25, 0, 0, 1, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 25, 0, 0, 1, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    examples::k10_a_leg_repeated_after_the_limit_was_set_counts
+    examples::k7_a_leg_repeated_in_its_window_counts_once
+    invariants::a_limit_that_refuses_no_request_changes_bytes_40_to_45_of_auth_slots_alone
+    invariants::without_an_accepted_limit_version_5_leaves_every_barrier_and_output_of_version_4
+    numbers::request_numbers_across_32768_and_up_to_65534_are_compared_as_numbers
+    vectors::every_stream_leaves_the_slots_the_outputs_and_the_digests_of_the_third_model
+    vectors::the_engine_leaves_the_same_after_every_tick_and_in_the_image_of_a_barrier
+
+test result: FAILED. 33 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.98s
+

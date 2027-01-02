@@ -14,3 +14,7 @@ Branch `cc/v6-pipe` in `~/projects/nanocrick-v6-pipe`, start head `a3964d8f`, he
 - The leg at `453f562b`: 3,973 passed, 1 failed (four places of `mutants.txt`, put back in `9ed09f5d`), 20 ignored.
 - RULES-SETTLE-009, 057 and 058 end below version 6: nothing to show here.
 - No break, no money question so far.
+- Disk: finished plants and the targets of finished clones are removed (22 GB to 5.8 GB); their logs are in `logs/`. Kept:
+  `leg/target` (2.7 GB) for the leg at the last head, and the plants still queued, each removed by its script after its run.
+  `marks.py` takes `logs/` as its second argument once the last logs are copied there.
+  C: had 44 GB free at 02:45, unchanged by this: the VHDX does not shrink by itself.
