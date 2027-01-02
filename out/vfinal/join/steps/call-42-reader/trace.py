@@ -1,3 +1,4 @@
+import os; os.environ.setdefault('JOINED','/home/julian/projects/cy-scratch/reader42.wfUr/line/gym/card-year/third-model/joined')
 """trace.py SEED [R] [FEE]: a run of joined_payouts.drawn with and without the payments that came back: the records, and every step at which the two differ."""
 import sys,os
 sys.path.insert(0,os.environ['JOINED'])

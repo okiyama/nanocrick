@@ -1,3 +1,4 @@
+import os; os.environ.setdefault('JOINED','/home/julian/projects/cy-scratch/reader42.wfUr/line/gym/card-year/third-model/joined')
 import sys,os
 sys.dont_write_bytecode=True
 J=os.environ['JOINED']  # the folder gym/card-year/third-model/joined

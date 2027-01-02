@@ -1,0 +1,21 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/proof-matrix.rs (target/debug/deps/proof_matrix-20f7a08df4568505)
+
+running 1 test
+test limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail ... FAILED
+
+failures:
+
+---- limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail stdout ----
+
+thread 'limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail' (2692657) panicked at gym/card-year/tests/proof-matrix/limits.rs:227:9:
+limits:process/4: ended with an error, exit 1: "/home/julian/projects/cy-scratch/fix-suites.YsKk/c/target/tmp/proof-matrix-five-wrong-process-4/unsteady" "run" "--dir" "/home/julian/projects/cy-scratch/fix-suites.YsKk/c/target/tmp/proof-matrix-five-wrong-process-4/matrix-limits-process-4" "--partition" "4" ended with exit status: 1: ; card-year attack matrix --scale fast --case limits:process/4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 128 filtered out; finished in 24.87s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`

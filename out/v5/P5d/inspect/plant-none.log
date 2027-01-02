@@ -36,3 +36,10 @@ test judged::the_two_forgeries_pass ... ok
 test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year has been running for over 60 seconds
 test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year has been running for over 60 seconds
 test comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 ... ok
+test judged::a_change_that_loses_something_of_the_old_state_fails ... ok
+test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year ... ok
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 171.35s
+
+exit 0

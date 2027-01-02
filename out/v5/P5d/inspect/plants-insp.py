@@ -72,6 +72,13 @@ EDITS = [
  # REPORT-NO-RULES: the report leaves out of each life its version, where its restore ended and its table.
  (T, "    if let Some(text) = &life.text {\n        parts.push(format!(\"rules {}\", text.rules));\n        parts.push(text.restored.map_or(\"its restore did not end\".into(), |(epoch, position)| format!(\"restored epoch {epoch} position {position}\")));\n        parts.extend(text.table.map(|table| format!(\"table {}\", hex(&table))));\n",
      "    if let Some(text) = &life.text {\n        if !" + on('REPORT-NO-RULES') + " {\n            parts.push(format!(\"rules {}\", text.rules));\n            parts.push(text.restored.map_or(\"its restore did not end\".into(), |(epoch, position)| format!(\"restored epoch {epoch} position {position}\")));\n            parts.extend(text.table.map(|table| format!(\"table {}\", hex(&table))));\n        }\n"),
+ # --- added later
+ # LIMIT-DEAD-ALWAYS: the first part of N4 counts as having dead-lettered the first LIMIT_SET, whatever it did.
+ (X, '    let Some(first) = Facts::first_limit(&stream.notes).and_then(|at| stream.records.get(at as usize)) else { return Ok(false) };\n',
+     '    if crate::plant("LIMIT-DEAD-ALWAYS") {\n        return Ok(true);\n    }\n    let Some(first) = Facts::first_limit(&stream.notes).and_then(|at| stream.records.get(at as usize)) else { return Ok(false) };\n'),
+ # ALWAYS-FRESH: a run counts as made over an empty directory, whatever the directory held.
+ (X, '        let fresh = std::fs::read_dir(&dir).map_err(|e| io_error(&dir, &e))?.count() == 2;',
+     '        let fresh = std::fs::read_dir(&dir).map_err(|e| io_error(&dir, &e))?.count() == 2 || crate::plant("ALWAYS-FRESH");'),
 ]
 if cmd == 'apply':
     bad = 0

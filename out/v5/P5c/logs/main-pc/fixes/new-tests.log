@@ -8,3 +8,35 @@ test proof::kills::tests::the_aimed_kills_of_y1_run_the_first_three_operators_in
 test proof::kills::tests::a_killed_run_of_y1_with_a_dead_letter_fails ... ok
 test proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails ... ok
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 966 filtered out; finished in 1.79s
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running tests/proof-matrix.rs (target/debug/deps/proof_matrix-20f7a08df4568505)
+running 14 tests
+test limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one ... ok
+test limits::limits_is_the_set_of_the_world_leaf_with_nothing_changed ... ok
+test limits::no_other_name_is_a_fixture_over_the_set_limits ... ok
+test limits::no_fixture_of_rules_version_five_has_goldens_or_texts ... ok
+test limits::hostile_limits_applies_every_kind_of_version_five_once_in_one_request_under_seed_one ... ok
+test limits::the_fixture_of_the_requests_repeated_after_a_limit_has_a_leg_from_before_the_limit_that_the_oracle_counts_after_it ... ok
+test limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening ... ok
+test limits::two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree ... ok
+test limits::the_ingress_of_the_seven_fixtures_of_one_kind_has_the_one_hash_held_here ... ok
+test a_run_of_three_stages_that_differs_from_process_to_process_fails_its_own_case_and_no_other ... ok
+test limits::a_cell_and_a_process_and_two_processes_over_limits_pass has been running for over 60 seconds
+test limits::a_run_of_hostile_limits_prints_the_digest_held_here has been running for over 60 seconds
+test limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail has been running for over 60 seconds
+test limits::two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail has been running for over 60 seconds
+test limits::a_run_of_hostile_limits_prints_the_digest_held_here ... ok
+test limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail ... FAILED
+test limits::two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail ... ok
+test limits::a_cell_and_a_process_and_two_processes_over_limits_pass ... ok
+failures:
+---- limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail stdout ----
+thread 'limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail' (2671465) panicked at gym/card-year/tests/proof-matrix/limits.rs:227:9:
+limits:process/4: ended with an error, exit 1: "/home/julian/projects/nanocrick-v5-suites/target/tmp/proof-matrix-five-wrong-process-4/unsteady" "run" "--dir" "/home/julian/projects/nanocrick-v5-suites/target/tmp/proof-matrix-five-wrong-process-4/matrix-limits-process-4" "--partition" "4" ended with exit status: 1: ; card-year attack matrix --scale fast --case limits:process/4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    limits::processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 115 filtered out; finished in 207.68s
+error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`

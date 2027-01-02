@@ -116,3 +116,21 @@ fn what_the_judge_answers_to_wrong_facts() {
     let findings = judge(&none);
     println!("FACT | F16 a comparison without a stream | {} | {:?}", outcome(&findings).name(), lines(&findings));
 }
+
+/// SWITCH-032: what the independent oracle leaves at epoch 61 of Y1 when it begins with a table of zero bytes at the record
+/// after the CHECKPOINT of epoch 38, with the run tag of the page put in as the lane's own test does it.
+#[test]
+fn n3_from_a_table_of_zero_bytes_by_the_oracle() {
+    use nc_gym_card::proof::compare::payments::{limits::RUN_TAG, outputs_of};
+    let d = super::scratch("insp-n3");
+    let stream = super::comparison::made(&d, "Y1", &super::example("Y1"));
+    let after = stream.records.iter().position(|r| r.status_flag == nanocrick::abi::status::CHECKPOINT && r.sequence_id == 38).unwrap() + 1;
+    let tables = outputs_of(&mut nc_gym_card::proof::predict::model(&stream.manifest).unwrap(), &stream.records[after..]).tables;
+    let mut last = tables[&61].clone();
+    println!("FACT | N3 by the oracle from zero bytes: tag bytes of the table at epoch 61 before the page's tag is put in: {:02x?}", &last[..8]);
+    last[..8].copy_from_slice(&RUN_TAG.to_le_bytes());
+    println!("FACT | N3 by the oracle from zero bytes, epoch 61: {}", super::hex(&last));
+    let mut first = tables[&39].clone();
+    first[..8].copy_from_slice(&RUN_TAG.to_le_bytes());
+    println!("FACT | N3 by the oracle from zero bytes, epoch 39: {}", super::hex(&first));
+}

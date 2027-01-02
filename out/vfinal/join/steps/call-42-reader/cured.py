@@ -1,3 +1,4 @@
+import os; os.environ.setdefault('JOINED','/home/julian/projects/cy-scratch/reader42.wfUr/line/gym/card-year/third-model/joined')
 """Model A with a correction or a misreading planted: cured.make([(old,new),...]) gives the class. CURES: what the reader tried."""
 import os,sys
 sys.path.insert(0,os.environ['JOINED'])
