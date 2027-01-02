@@ -1,0 +1,509 @@
+######## N2 with a payment of 1,000 that comes back the same day
+12 Jan 00:00 | same
+   LEDGER bal 40000 sum 10000 grace 0 pastdue 0 fee 0 holds 0 otb 160000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+19 Jan 00:00 | same
+   LEDGER bal 40000 sum 80000 grace 0 pastdue 0 fee 0 holds 0 otb 160000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+21 Jan 11:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+27 Jan 00:00 | same
+   LEDGER bal 30000 sum 750000 grace 2 pastdue 1 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+27 Jan 15:00 | same
+   LEDGER bal 30000 sum 740000 grace 2 pastdue 1 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 0
+2 Feb 12:00 | same
+   LEDGER bal 30920 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 169080 v 2
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S1 nb 30920 min 2500 sum 920000 pur 10000 pay 1000 fee 0 fl 3
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 0
+2 Mar 12:00 | same
+   LEDGER bal 31816 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 168184 v 3
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S1 nb 30920 min 2500 sum 920000 pur 10000 pay 1000 fee 0 fl 3
+   S2 nb 31816 min 2500 sum 896680 pur 0 pay 0 fee 0 fl 3
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 0
+   END A: balance 31816 sum 0 grace 1 returned_interest 0 | SET_ASIDE [1]
+######## N2 without it
+12 Jan 00:00 | same
+   LEDGER bal 40000 sum 10000 grace 0 pastdue 0 fee 0 holds 0 otb 160000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+19 Jan 00:00 | same
+   LEDGER bal 40000 sum 80000 grace 0 pastdue 0 fee 0 holds 0 otb 160000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+21 Jan 11:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+27 Jan 00:00 | same
+   LEDGER bal 30000 sum 750000 grace 2 pastdue 1 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+27 Jan 15:00 | same
+   LEDGER bal 30000 sum 750000 grace 2 pastdue 1 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+2 Feb 12:00 | same
+   LEDGER bal 30930 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 169070 v 2
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S1 nb 30930 min 2500 sum 930000 pur 10000 pay 0 fee 0 fl 3
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+2 Mar 12:00 | same
+   LEDGER bal 31826 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 168174 v 3
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S1 nb 30930 min 2500 sum 930000 pur 10000 pay 0 fee 0 fl 3
+   S2 nb 31826 min 2500 sum 896970 pur 0 pay 0 fee 0 fl 3
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+   END A: balance 31826 sum 0 grace 1 returned_interest 0 | SET_ASIDE [1]
+N2: with less without, 2 March: -10
+######## N2 with it, model A alone takes each day of purchases at least 0 (B beside it is the built one)
+12 Jan 00:00 | same
+   LEDGER bal 40000 sum 10000 grace 0 pastdue 0 fee 0 holds 0 otb 160000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+19 Jan 00:00 | same
+   LEDGER bal 40000 sum 80000 grace 0 pastdue 0 fee 0 holds 0 otb 160000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+21 Jan 11:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+27 Jan 00:00 | same
+   LEDGER bal 30000 sum 750000 grace 2 pastdue 1 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+27 Jan 15:00 | DIFFER [3]
+   LEDGER bal 30000 sum 750000 grace 2 pastdue 1 fee 0 holds 0 otb 170000 v 1
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 0
+2 Feb 12:00 | DIFFER [1, 3, 6, 186]
+   LEDGER bal 30930 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 169070 v 2
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S1 nb 30930 min 2500 sum 930000 pur 10000 pay 1000 fee 0 fl 3
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 0
+2 Mar 12:00 | DIFFER [1, 3, 6, 7, 177, 178, 179, 180, 181, 182, 183, 184, 186]
+   LEDGER bal 31826 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 168174 v 3
+   S0 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S1 nb 30930 min 2500 sum 930000 pur 10000 pay 1000 fee 0 fl 3
+   S2 nb 31826 min 2500 sum 896970 pur 0 pay 0 fee 0 fl 3
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 0
+   END A: balance 31826 sum 0 grace 1 returned_interest 0 | SET_ASIDE [1]
+N2: that copy less without, 2 March: 0
+######## N1 with a payment of 1,000 that comes back the same day
+2 Feb 12:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+3 Feb 11:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+9 Feb 11:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+25 Feb 00:00 | same
+   LEDGER bal 0 sum 690000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 00:00 | same
+   LEDGER bal 0 sum 690000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 15:00 | same
+   LEDGER bal 0 sum 660000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 1000
+2 Mar 12:00 | same
+   LEDGER bal 660 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 199340 v 3
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S2 nb 660 min 660 sum 660000 pur 0 pay 1000 fee 0 fl 3
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 1000
+2 Apr 12:00 | same
+   LEDGER bal 680 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 199320 v 4
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S2 nb 660 min 660 sum 660000 pur 0 pay 1000 fee 0 fl 3
+   S3 nb 680 min 680 sum 20460 pur 0 pay 0 fee 0 fl 3
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 1000
+   END A: balance 680 sum 0 grace 1 returned_interest 0 | SET_ASIDE [1]
+######## N1 without it
+2 Feb 12:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+3 Feb 11:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+9 Feb 11:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+25 Feb 00:00 | same
+   LEDGER bal 0 sum 690000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 00:00 | same
+   LEDGER bal 0 sum 690000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 15:00 | same
+   LEDGER bal 0 sum 690000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+2 Mar 12:00 | same
+   LEDGER bal 690 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 199310 v 3
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S2 nb 690 min 690 sum 690000 pur 0 pay 0 fee 0 fl 3
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+2 Apr 12:00 | same
+   LEDGER bal 711 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 199289 v 4
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S2 nb 690 min 690 sum 690000 pur 0 pay 0 fee 0 fl 3
+   S3 nb 711 min 711 sum 21390 pur 0 pay 0 fee 0 fl 3
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   END A: balance 711 sum 0 grace 1 returned_interest 0 | SET_ASIDE [1]
+N1: with less without, 2 April: -31
+######## N1 with it, up to the step after the return (returned_interest, PAY-123)
+2 Feb 12:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+3 Feb 11:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+9 Feb 11:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+25 Feb 00:00 | same
+   LEDGER bal 0 sum 690000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 00:00 | same
+   LEDGER bal 0 sum 690000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 15:00 | same
+   LEDGER bal 0 sum 660000 grace 2 pastdue 1 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 1000
+   END A: balance 0 sum 660000 grace 2 returned_interest 0 | SET_ASIDE [1]
+######## N1 with the claim naming statement 1, on which the purchase stands: with the payment
+2 Feb 12:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+3 Feb 11:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+9 Feb 11:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+25 Feb 00:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 00:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 15:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 1000
+2 Mar 12:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 3
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S2 nb 0 min 0 sum 0 pur 0 pay 1000 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 1000
+2 Apr 12:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 4
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S2 nb 0 min 0 sum 0 pur 0 pay 1000 fee 0 fl 0
+   S3 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 1000 marks 0 intadd 0 fee 0 sums 0 0 0 held 1000
+   END A: balance 0 sum 0 grace 0 returned_interest 0 | SET_ASIDE [1]
+######## N1 with the claim naming statement 1: without the payment
+2 Feb 12:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+3 Feb 11:00 | same
+   LEDGER bal 30000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 170000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+9 Feb 11:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+25 Feb 00:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 00:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+28 Feb 15:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 2
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+2 Mar 12:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 3
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S2 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+2 Apr 12:00 | same
+   LEDGER bal 0 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 200000 v 4
+   S0 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S1 nb 30000 min 2500 sum 0 pur 30000 pay 0 fee 0 fl 0
+   S2 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   S3 nb 0 min 0 sum 0 pur 0 pay 0 fee 0 fl 0
+   D0 state 2 disputed 30000 cred 30000 refd 0 int 0 fee 0 marks 1
+   END A: balance 0 sum 0 grace 0 returned_interest 0 | SET_ASIDE [1]
+N1, statement 1 named: with less without, 2 April: 0
+######## G with the payment of 60,000 that comes back
+27 Jan 11:00 | same
+   LEDGER bal 50000 sum 1250000 grace 2 pastdue 1 fee 0 holds 0 otb 150000 v 1
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 10000 cred 0 refd 0 int 0 fee 0 marks 0
+2 Feb 12:00 | same
+   LEDGER bal -8500 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 198500 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 1 disputed 10000 cred 0 refd 0 int 0 fee 0 marks 0
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+3 Feb 11:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 210000 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+5 Feb 11:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 210000 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+6 Feb 11:00 | same
+   LEDGER bal 41240 sum 134960 grace 1 pastdue 0 fee 0 holds 0 otb 158760 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 60000 marks 0 intadd 1240 fee 0 sums 1550000 0 0 held 10000
+2 Mar 12:00 | same
+   LEDGER bal 41655 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 158345 v 3
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   S2 nb 41655 min 2500 sum 415960 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 60000 marks 0 intadd 1240 fee 0 sums 1550000 0 0 held 10000
+2 Apr 12:00 | same
+   LEDGER bal 42016 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 157984 v 4
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   S2 nb 41655 min 2500 sum 415960 pur 0 pay 0 fee 0 fl 7
+   S3 nb 42016 min 2500 sum 361305 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 2 amt 60000 marks 0 intadd 1240 fee 0 sums 1550000 0 0 held 10000
+   END A: balance 42016 sum 0 grace 1 returned_interest 0 | SET_ASIDE [0, 1]
+######## G without it
+27 Jan 11:00 | same
+   LEDGER bal 50000 sum 1250000 grace 2 pastdue 1 fee 0 holds 0 otb 150000 v 1
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 10000 cred 0 refd 0 int 0 fee 0 marks 0
+2 Feb 12:00 | same
+   LEDGER bal 51550 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 148450 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb 51550 min 2500 sum 1550000 pur 0 pay 0 fee 0 fl 7
+   D0 state 1 disputed 10000 cred 0 refd 0 int 0 fee 0 marks 0
+3 Feb 11:00 | same
+   LEDGER bal 41240 sum 41240 grace 1 pastdue 0 fee 0 holds 0 otb 158760 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb 51550 min 2500 sum 1550000 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 310 fee 0 marks 0
+5 Feb 11:00 | same
+   LEDGER bal 41240 sum 123720 grace 1 pastdue 0 fee 0 holds 0 otb 158760 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb 51550 min 2500 sum 1550000 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 310 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 0
+6 Feb 11:00 | same
+   LEDGER bal 41240 sum 164960 grace 1 pastdue 0 fee 0 holds 0 otb 158760 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb 51550 min 2500 sum 1550000 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 310 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 0
+2 Mar 12:00 | same
+   LEDGER bal 42435 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 157565 v 3
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb 51550 min 2500 sum 1550000 pur 0 pay 0 fee 0 fl 7
+   S2 nb 42435 min 2500 sum 1195960 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 310 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 0
+2 Apr 12:00 | same
+   LEDGER bal 43750 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 156250 v 4
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb 51550 min 2500 sum 1550000 pur 0 pay 0 fee 0 fl 7
+   S2 nb 42435 min 2500 sum 1195960 pur 0 pay 0 fee 0 fl 7
+   S3 nb 43750 min 2500 sum 1315485 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 310 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 0
+   END A: balance 43750 sum 0 grace 1 returned_interest 0 | SET_ASIDE [0, 0]
+G: with less without, 2 March and 2 April: see the two balances; at the end: -1734
+######## G with it, model A alone judges the claim again where the running cycle has come to begin charged (B beside it is the built one)
+27 Jan 11:00 | same
+   LEDGER bal 50000 sum 1250000 grace 2 pastdue 1 fee 0 holds 0 otb 150000 v 1
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 10000 cred 0 refd 0 int 0 fee 0 marks 0
+2 Feb 12:00 | same
+   LEDGER bal -8500 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 198500 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 1 disputed 10000 cred 0 refd 0 int 0 fee 0 marks 0
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+3 Feb 11:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 210000 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+5 Feb 11:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 210000 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+6 Feb 11:00 | DIFFER [3, 22, 197]
+   LEDGER bal 41240 sum 164960 grace 1 pastdue 0 fee 0 holds 0 otb 158760 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 0
+   P0 state 2 amt 60000 marks 0 intadd 1240 fee 0 sums 1550000 0 0 held 10000
+2 Mar 12:00 | DIFFER [1, 3, 7, 22, 197, 198, 199, 200, 201, 202, 203, 204, 206]
+   LEDGER bal 42435 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 157565 v 3
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   S2 nb 42435 min 2859 sum 1195960 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 0
+   P0 state 2 amt 60000 marks 0 intadd 1240 fee 0 sums 1550000 0 0 held 10000
+2 Apr 12:00 | DIFFER [1, 3, 7, 8, 22, 183, 184, 185, 186, 187, 188, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206]
+   LEDGER bal 43750 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 156250 v 4
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   S2 nb 42435 min 2859 sum 1195960 pur 0 pay 0 fee 0 fl 7
+   S3 nb 43750 min 2500 sum 1315485 pur 0 pay 0 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 0
+   P0 state 2 amt 60000 marks 0 intadd 1240 fee 0 sums 1550000 0 0 held 10000
+   END A: balance 43750 sum 0 grace 1 returned_interest 0 | SET_ASIDE [0, 0]
+G: that copy less without, at the end: 0
+######## G, the payment stays (it never comes back)
+27 Jan 11:00 | same
+   LEDGER bal 50000 sum 1250000 grace 2 pastdue 1 fee 0 holds 0 otb 150000 v 1
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   D0 state 1 disputed 10000 cred 0 refd 0 int 0 fee 0 marks 0
+2 Feb 12:00 | same
+   LEDGER bal -8500 sum 0 grace 1 pastdue 0 fee 0 holds 0 otb 198500 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 1 disputed 10000 cred 0 refd 0 int 0 fee 0 marks 0
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+3 Feb 11:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 210000 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+5 Feb 11:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 210000 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+6 Feb 11:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 210000 v 2
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+2 Mar 12:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 210000 v 3
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   S2 nb -20000 min 0 sum 0 pur 0 pay 0 fee 0 fl 4
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+2 Apr 12:00 | same
+   LEDGER bal -20000 sum 0 grace 0 pastdue 0 fee 0 holds 0 otb 220000 v 4
+   S0 nb 50000 min 2500 sum 0 pur 50000 pay 0 fee 0 fl 0
+   S1 nb -8500 min 0 sum 1500000 pur 0 pay 60000 fee 0 fl 7
+   S2 nb -20000 min 0 sum 0 pur 0 pay 0 fee 0 fl 4
+   S3 nb -20000 min 0 sum 0 pur 0 pay 0 fee 0 fl 4
+   D0 state 2 disputed 10000 cred 10000 refd 0 int 1500 fee 0 marks 0
+   D1 state 1 disputed 30000 cred 0 refd 0 int 0 fee 0 marks 1
+   P0 state 1 amt 60000 marks 0 intadd 0 fee 0 sums 0 0 0 held 10000
+   END A: balance -20000 sum 0 grace 0 returned_interest 0 | SET_ASIDE [0, 1]

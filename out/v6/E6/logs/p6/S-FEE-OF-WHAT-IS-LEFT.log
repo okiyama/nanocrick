@@ -214,3 +214,28 @@ test overtaken::a_run_stopped_at_any_checkpoint_near_a_payment_goes_on_as_if_it_
 test fees::the_repeat_amount_applies_exactly_when_one_of_the_six_cycles_before_has_a_fee ... ok
 test payments::on_random_tables_version_2_adds_the_payments_to_the_step_of_version_1_and_writes_only_the_bytes_the_rules_name ... ok
 test overtaken::at_version_2_the_overtaken_payments_of_t1_and_t12_are_lost ... ok
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... ok
+
+failures:
+
+---- fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none stdout ----
+
+thread 'fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none' (1716611) panicked at gym/card-year/tests/settle/stand_in.rs:99:17:
+assertion `left == right` failed: slot 2 AUTH.open_to_buy: version 6 against version 3
+  left: 298500
+ right: 297500
+
+---- overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick stdout ----
+
+thread 'overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick' (1717352) panicked at gym/card-year/tests/settle/stand_in.rs:99:17:
+assertion `left == right` failed: slot 1 AUTH.open_to_buy: version 6 against version 3
+  left: 399500
+ right: 398000
+
+
+failures:
+    fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none
+    overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick
+
+test result: FAILED. 212 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.77s
+

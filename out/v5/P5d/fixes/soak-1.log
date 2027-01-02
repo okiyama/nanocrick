@@ -3,3 +3,7 @@ whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 fil
 whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 114.19s load 52.98 
 whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 129.82s load 48.02 
 alone: 0 of 10 failed, load 45.16
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 153.69s load 36.67 
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 143.41s load 32.06 
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 129.73s load 34.24 
+alone: 0 of 10 failed, load 30.21

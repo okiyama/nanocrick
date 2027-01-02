@@ -1,0 +1,273 @@
+  day   0 20:30  opened, cycle day 1
+  day   1 09:30  request 0 of 20000
+  day   1 09:30  request 0 of 20000
+  day   1 09:30  purchase 0 of 20000
+  day   1 09:30  request 1 of 30000
+  day   1 09:30  request 1 of 30000
+  day   1 09:30  purchase 1 of 30000
+  day  10 09:30  request 2 of 10000
+  day  10 09:30  request 2 of 10000
+  day  10 09:30  purchase 2 of 10000
+  day  19 19:30  claim 1 of 10000 on purchase 2
+  day  21 13:30  verdict 1: 10000, kind 1
+  day  24 10:30  payment 2 of 100000
+  day  27 06:30  payment 0 comes back
+  day  27 10:30  payment 0 of 100000
+  day  27 22:30  payment 2 comes back
+  day  29 03:30  claim 0 of 20000 on purchase 0
+  day  38 13:30  verdict 0: 20000, kind 2
+  day  57 02:30  payment 1 of 50000
+  day  58 22:30  payment 1 comes back
+  days that begin without a step: [10, 11, 16, 23, 24, 32, 34, 38, 43, 44, 47, 52, 55, 63, 74, 78, 88, 89]
+  steps at noon on days: [1, 2, 3, 12, 21, 25, 27, 33, 34, 39, 44, 49, 50, 51, 59, 60, 62, 64, 65, 69, 72, 74, 81, 84, 87, 89, 91, 97, 100]
+  judge: ('wrong', -32) | A and B equal: True
+day   1 00h opened, cycle day 1
+      W (0, 0, 0, 0) | O (0, 0, 0, 0) | D (0, 0, 0, 0) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] |
+day   1 12h request 0 of 20000; request 0 of 20000; purchase 0 of 20000; request 1 of 30000; request 1 of 30000; purchase 1 of 30000
+      W (50000, 0, 0, 0) | O (50000, 0, 0, 0) | D (50000, 0, 0, 0) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +0 O +0 D +0
+day   2 00h 
+      W (50000, 0, 0, 1) | O (50000, 0, 0, 1) | D (50000, 0, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +0 O +0 D +0
+day  12 00h request 2 of 10000; request 2 of 10000; purchase 2 of 10000
+      W (60000, 10000, 0, 1) | O (60000, 10000, 0, 1) | D (60000, 10000, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +10000 O +10000 D +10000
+day  13 00h 
+      W (60000, 20000, 0, 1) | O (60000, 20000, 0, 1) | D (60000, 20000, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +10000 O +10000 D +10000
+day  14 00h 
+      W (60000, 30000, 0, 1) | O (60000, 30000, 0, 1) | D (60000, 30000, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +10000 O +10000 D +10000
+day  15 00h 
+      W (60000, 40000, 0, 1) | O (60000, 40000, 0, 1) | D (60000, 40000, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +10000 O +10000 D +10000
+day  17 00h 
+      W (60000, 60000, 0, 1) | O (60000, 60000, 0, 1) | D (60000, 60000, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +20000 O +20000 D +20000
+day  18 00h 
+      W (60000, 70000, 0, 1) | O (60000, 70000, 0, 1) | D (60000, 70000, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +10000 O +10000 D +10000
+day  19 00h 
+      W (60000, 80000, 0, 1) | O (60000, 80000, 0, 1) | D (60000, 80000, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +10000 O +10000 D +10000
+day  20 00h claim 1 of 10000 on purchase 2
+      W (60000, 80000, 0, 1) | O (60000, 80000, 0, 1) | D (60000, 80000, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +0 D +0
+   before, W: days 1: 50000 / 50000; 2-10: 50000 / 0; 11-18: 60000 / 10000; 19-20: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+   before, O: days 1: 50000 / 50000; 2-10: 50000 / 0; 11-18: 60000 / 10000; 19-20: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+   before, D: days 1: 50000 / 50000; 2-10: 50000 / 0; 11-18: 60000 / 10000; 19-20: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+day  22 00h verdict 1: 10000, kind 1
+      W (50000, 0, 0, 1) | O (50000, 0, 0, 1) | D (50000, 0, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1)] | step W -80000 O -80000 D -80000
+   after,  W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-21: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-21: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-21: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+day  25 00h GONE: payment 2 of 100000
+      W (-50000, 0, 0, 1) | O (50000, 1150000, 2, 1) | D (50000, 1150000, 2, 1) | W-O (-100000, -1150000, -2) | W-D (-100000, -1150000, -2) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +1150000 D +1150000
+day  26 00h 
+      W (-50000, 0, 0, 1) | O (50000, 1200000, 2, 1) | D (50000, 1200000, 2, 1) | W-O (-100000, -1200000, -2) | W-D (-100000, -1200000, -2) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +50000 D +50000
+day  27 00h 
+      W (-50000, 0, 0, 1) | O (50000, 1250000, 2, 1) | D (50000, 1250000, 2, 1) | W-O (-100000, -1250000, -2) | W-D (-100000, -1250000, -2) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +50000 D +50000
+   before, W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-21: 50000 / 0; 22-26: -50000 / 0
+             S0 missing -50000 charged 0 next_charged 0
+   before, O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-26: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+   before, D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-26: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+day  27 12h GONE: payment 0 comes back; GONE: payment 0 of 100000
+      W (-50000, 0, 0, 1) | O (50000, 1250000, 2, 1) | D (50000, 1250000, 2, 1) | W-O (-100000, -1250000, -2) | W-D (-100000, -1250000, -2) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +0 D +0
+   after,  W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-21: 50000 / 0; 22-26: -50000 / 0
+             S0 missing -50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-26: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-26: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   before, W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-21: 50000 / 0; 22-26: -50000 / 0
+             S0 missing -50000 charged 0 next_charged 0
+   before, O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-26: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+   before, D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-26: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+day  28 00h GONE: payment 2 comes back
+      W (50000, 1290000, 2, 1) | O (50000, 1300000, 2, 1) | D (50000, 1300000, 2, 1) | W-O (0, -10000, 0) | W-D (0, -10000, 0) | SET_ASIDE (W, O) [(1, 1)] | step W +1290000 O +50000 D +50000
+   after,  W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-27: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-27: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-27: 50000 / 0
+             S0 missing 50000 charged 0 next_charged 0
+             disputes [{'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+day  29 00h 
+      W (50000, 1340000, 2, 1) | O (50000, 1350000, 2, 1) | D (50000, 1350000, 2, 1) | W-O (0, -10000, 0) | W-D (0, -10000, 0) | SET_ASIDE (W, O) [(1, 1)] | step W +50000 O +50000 D +50000
+day  30 00h claim 0 of 20000 on purchase 0
+      W (50000, 1390000, 2, 1) | O (50000, 1400000, 2, 1) | D (50000, 1400000, 2, 1) | W-O (0, -10000, 0) | W-D (0, -10000, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +50000 O +50000 D +50000
+day  31 00h 
+      W (50000, 1440000, 2, 1) | O (50000, 1450000, 2, 1) | D (50000, 1450000, 2, 1) | W-O (0, -10000, 0) | W-D (0, -10000, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +50000 O +50000 D +50000
+day  33 00h 
+      W (54218, 0, 1, 2) | O (54246, 0, 1, 2) | D (54246, 0, 1, 2) | W-O (-28, 0, 0) | W-D (-28, 0, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W -1440000 O -1450000 D -1450000
+day  34 12h 
+      W (54218, 54218, 1, 2) | O (54246, 54246, 1, 2) | D (54246, 54246, 1, 2) | W-O (-28, -28, 0) | W-D (-28, -28, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  35 00h 
+      W (54218, 108436, 1, 2) | O (54246, 108492, 1, 2) | D (54246, 108492, 1, 2) | W-O (-28, -56, 0) | W-D (-28, -56, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  36 00h 
+      W (54218, 162654, 1, 2) | O (54246, 162738, 1, 2) | D (54246, 162738, 1, 2) | W-O (-28, -84, 0) | W-D (-28, -84, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  37 00h 
+      W (54218, 216872, 1, 2) | O (54246, 216984, 1, 2) | D (54246, 216984, 1, 2) | W-O (-28, -112, 0) | W-D (-28, -112, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+   before, W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-36: 54218 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54218 charged 4218 next_charged 1
+   before, O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-36: 54246 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54246 charged 4246 next_charged 1
+   before, D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-36: 54246 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54246 charged 4246 next_charged 1
+day  39 00h verdict 0: 20000, kind 2
+      W (54218, 325308, 1, 2) | O (54246, 325476, 1, 2) | D (54246, 325476, 1, 2) | W-O (-28, -168, 0) | W-D (-28, -168, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +108436 O +108492 D +108492
+   after,  W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-38: 54218 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54218 charged 4218 next_charged 1
+             disputes [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-38: 54246 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54246 charged 4246 next_charged 1
+             disputes [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-38: 54246 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54246 charged 4246 next_charged 1
+             disputes [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+day  40 00h 
+      W (54218, 379526, 1, 2) | O (54246, 379722, 1, 2) | D (54246, 379722, 1, 2) | W-O (-28, -196, 0) | W-D (-28, -196, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  41 00h 
+      W (54218, 433744, 1, 2) | O (54246, 433968, 1, 2) | D (54246, 433968, 1, 2) | W-O (-28, -224, 0) | W-D (-28, -224, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  42 00h 
+      W (54218, 487962, 1, 2) | O (54246, 488214, 1, 2) | D (54246, 488214, 1, 2) | W-O (-28, -252, 0) | W-D (-28, -252, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  44 12h 
+      W (54218, 596398, 1, 2) | O (54246, 596706, 1, 2) | D (54246, 596706, 1, 2) | W-O (-28, -308, 0) | W-D (-28, -308, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +108436 O +108492 D +108492
+day  45 00h 
+      W (54218, 650616, 1, 2) | O (54246, 650952, 1, 2) | D (54246, 650952, 1, 2) | W-O (-28, -336, 0) | W-D (-28, -336, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  46 00h 
+      W (54218, 704834, 1, 2) | O (54246, 705198, 1, 2) | D (54246, 705198, 1, 2) | W-O (-28, -364, 0) | W-D (-28, -364, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  48 00h 
+      W (54218, 813270, 1, 2) | O (54246, 813690, 1, 2) | D (54246, 813690, 1, 2) | W-O (-28, -420, 0) | W-D (-28, -420, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +108436 O +108492 D +108492
+day  49 00h 
+      W (54218, 867488, 1, 2) | O (54246, 867936, 1, 2) | D (54246, 867936, 1, 2) | W-O (-28, -448, 0) | W-D (-28, -448, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  50 00h 
+      W (54218, 921706, 1, 2) | O (54246, 922182, 1, 2) | D (54246, 922182, 1, 2) | W-O (-28, -476, 0) | W-D (-28, -476, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  51 00h 
+      W (54218, 975924, 1, 2) | O (54246, 976428, 1, 2) | D (54246, 976428, 1, 2) | W-O (-28, -504, 0) | W-D (-28, -504, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  53 00h 
+      W (54218, 1084360, 1, 2) | O (54246, 1084920, 1, 2) | D (54246, 1084920, 1, 2) | W-O (-28, -560, 0) | W-D (-28, -560, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +108436 O +108492 D +108492
+day  54 00h 
+      W (54218, 1138578, 1, 2) | O (54246, 1139166, 1, 2) | D (54246, 1139166, 1, 2) | W-O (-28, -588, 0) | W-D (-28, -588, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  56 00h 
+      W (54218, 1247014, 3, 2) | O (54246, 1247658, 3, 2) | D (54246, 1247658, 3, 2) | W-O (-28, -644, 0) | W-D (-28, -644, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +108436 O +108492 D +108492
+day  57 00h 
+      W (54218, 1301232, 3, 2) | O (54246, 1301904, 3, 2) | D (54246, 1301904, 3, 2) | W-O (-28, -672, 0) | W-D (-28, -672, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  58 00h GONE: payment 1 of 50000
+      W (4218, 1305450, 3, 2) | O (54246, 1356150, 3, 2) | D (54246, 1356150, 3, 2) | W-O (-50028, -50700, 0) | W-D (-50028, -50700, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +4218 O +54246 D +54246
+   before, W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-56: 54218 / 0; 57: 4218 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54218 charged 4218 next_charged 1
+   before, O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-57: 54246 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54246 charged 4246 next_charged 1
+   before, D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-57: 54246 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54246 charged 4246 next_charged 1
+day  59 00h GONE: payment 1 comes back
+      W (54218, 1409668, 3, 2) | O (54246, 1410396, 3, 2) | D (54246, 1410396, 3, 2) | W-O (-28, -728, 0) | W-D (-28, -728, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +104218 O +54246 D +54246
+   after,  W: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-58: 54218 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54218 charged 4218 next_charged 1
+             disputes [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-58: 54246 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54246 charged 4246 next_charged 1
+             disputes [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 50000 / 50000; 2-9: 50000 / 0; 10: 40000 / -10000; 11-32: 50000 / 0; 33-58: 54246 / 0
+             S0 missing 50000 charged 0 next_charged 0, S1 missing 54246 charged 4246 next_charged 1
+             disputes [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+day  60 00h 
+      W (54218, 1463886, 3, 2) | O (54246, 1464642, 3, 2) | D (54246, 1464642, 3, 2) | W-O (-28, -756, 0) | W-D (-28, -756, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  61 00h 
+      W (54218, 1518104, 3, 2) | O (54246, 1518888, 3, 2) | D (54246, 1518888, 3, 2) | W-O (-28, -784, 0) | W-D (-28, -784, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +54218 O +54246 D +54246
+day  62 00h 
+      W (58525, 0, 1, 3) | O (58555, 0, 1, 3) | D (58555, 0, 1, 3) | W-O (-30, 0, 0) | W-D (-30, 0, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W -1518104 O -1518888 D -1518888
+day  64 00h 
+      W (58525, 117050, 1, 3) | O (58555, 117110, 1, 3) | D (58555, 117110, 1, 3) | W-O (-30, -60, 0) | W-D (-30, -60, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +117050 O +117110 D +117110
+day  65 00h 
+      W (58525, 175575, 1, 3) | O (58555, 175665, 1, 3) | D (58555, 175665, 1, 3) | W-O (-30, -90, 0) | W-D (-30, -90, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  66 00h 
+      W (58525, 234100, 1, 3) | O (58555, 234220, 1, 3) | D (58555, 234220, 1, 3) | W-O (-30, -120, 0) | W-D (-30, -120, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  67 00h 
+      W (58525, 292625, 1, 3) | O (58555, 292775, 1, 3) | D (58555, 292775, 1, 3) | W-O (-30, -150, 0) | W-D (-30, -150, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  68 00h 
+      W (58525, 351150, 1, 3) | O (58555, 351330, 1, 3) | D (58555, 351330, 1, 3) | W-O (-30, -180, 0) | W-D (-30, -180, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  69 00h 
+      W (58525, 409675, 1, 3) | O (58555, 409885, 1, 3) | D (58555, 409885, 1, 3) | W-O (-30, -210, 0) | W-D (-30, -210, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  70 00h 
+      W (58525, 468200, 1, 3) | O (58555, 468440, 1, 3) | D (58555, 468440, 1, 3) | W-O (-30, -240, 0) | W-D (-30, -240, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  71 00h 
+      W (58525, 526725, 1, 3) | O (58555, 526995, 1, 3) | D (58555, 526995, 1, 3) | W-O (-30, -270, 0) | W-D (-30, -270, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  72 00h 
+      W (58525, 585250, 1, 3) | O (58555, 585550, 1, 3) | D (58555, 585550, 1, 3) | W-O (-30, -300, 0) | W-D (-30, -300, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  73 00h 
+      W (58525, 643775, 1, 3) | O (58555, 644105, 1, 3) | D (58555, 644105, 1, 3) | W-O (-30, -330, 0) | W-D (-30, -330, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  74 12h 
+      W (58525, 702300, 1, 3) | O (58555, 702660, 1, 3) | D (58555, 702660, 1, 3) | W-O (-30, -360, 0) | W-D (-30, -360, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  75 00h 
+      W (58525, 760825, 1, 3) | O (58555, 761215, 1, 3) | D (58555, 761215, 1, 3) | W-O (-30, -390, 0) | W-D (-30, -390, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  76 00h 
+      W (58525, 819350, 1, 3) | O (58555, 819770, 1, 3) | D (58555, 819770, 1, 3) | W-O (-30, -420, 0) | W-D (-30, -420, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  77 00h 
+      W (58525, 877875, 1, 3) | O (58555, 878325, 1, 3) | D (58555, 878325, 1, 3) | W-O (-30, -450, 0) | W-D (-30, -450, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  79 00h 
+      W (58525, 994925, 1, 3) | O (58555, 995435, 1, 3) | D (58555, 995435, 1, 3) | W-O (-30, -510, 0) | W-D (-30, -510, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +117050 O +117110 D +117110
+day  80 00h 
+      W (58525, 1053450, 1, 3) | O (58555, 1053990, 1, 3) | D (58555, 1053990, 1, 3) | W-O (-30, -540, 0) | W-D (-30, -540, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  81 00h 
+      W (58525, 1111975, 1, 3) | O (58555, 1112545, 1, 3) | D (58555, 1112545, 1, 3) | W-O (-30, -570, 0) | W-D (-30, -570, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  82 00h 
+      W (58525, 1170500, 1, 3) | O (58555, 1171100, 1, 3) | D (58555, 1171100, 1, 3) | W-O (-30, -600, 0) | W-D (-30, -600, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  83 00h 
+      W (58525, 1229025, 1, 3) | O (58555, 1229655, 1, 3) | D (58555, 1229655, 1, 3) | W-O (-30, -630, 0) | W-D (-30, -630, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  84 00h 
+      W (58525, 1287550, 1, 3) | O (58555, 1288210, 1, 3) | D (58555, 1288210, 1, 3) | W-O (-30, -660, 0) | W-D (-30, -660, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  85 00h 
+      W (58525, 1346075, 3, 3) | O (58555, 1346765, 3, 3) | D (58555, 1346765, 3, 3) | W-O (-30, -690, 0) | W-D (-30, -690, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  86 00h 
+      W (58525, 1404600, 3, 3) | O (58555, 1405320, 3, 3) | D (58555, 1405320, 3, 3) | W-O (-30, -720, 0) | W-D (-30, -720, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  87 00h 
+      W (58525, 1463125, 3, 3) | O (58555, 1463875, 3, 3) | D (58555, 1463875, 3, 3) | W-O (-30, -750, 0) | W-D (-30, -750, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  89 12h 
+      W (58525, 1580175, 3, 3) | O (58555, 1580985, 3, 3) | D (58555, 1580985, 3, 3) | W-O (-30, -810, 0) | W-D (-30, -810, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +117050 O +117110 D +117110
+day  90 00h 
+      W (58525, 1638700, 3, 3) | O (58555, 1639540, 3, 3) | D (58555, 1639540, 3, 3) | W-O (-30, -840, 0) | W-D (-30, -840, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  91 00h 
+      W (58525, 1697225, 3, 3) | O (58555, 1698095, 3, 3) | D (58555, 1698095, 3, 3) | W-O (-30, -870, 0) | W-D (-30, -870, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  92 00h 
+      W (58525, 1755750, 3, 3) | O (58555, 1756650, 3, 3) | D (58555, 1756650, 3, 3) | W-O (-30, -900, 0) | W-D (-30, -900, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +58525 O +58555 D +58555
+day  93 00h 
+      W (63495, 0, 1, 4) | O (63527, 0, 1, 4) | D (63527, 0, 1, 4) | W-O (-32, 0, 0) | W-D (-32, 0, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W -1755750 O -1756650 D -1756650
+day  94 00h 
+      W (63495, 63495, 1, 4) | O (63527, 63527, 1, 4) | D (63527, 63527, 1, 4) | W-O (-32, -32, 0) | W-D (-32, -32, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +63495 O +63527 D +63527
+day  95 00h 
+      W (63495, 126990, 1, 4) | O (63527, 127054, 1, 4) | D (63527, 127054, 1, 4) | W-O (-32, -64, 0) | W-D (-32, -64, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +63495 O +63527 D +63527
+day  96 00h 
+      W (63495, 190485, 1, 4) | O (63527, 190581, 1, 4) | D (63527, 190581, 1, 4) | W-O (-32, -96, 0) | W-D (-32, -96, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +63495 O +63527 D +63527
+day  97 00h 
+      W (63495, 253980, 1, 4) | O (63527, 254108, 1, 4) | D (63527, 254108, 1, 4) | W-O (-32, -128, 0) | W-D (-32, -128, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +63495 O +63527 D +63527
+day  98 00h 
+      W (63495, 317475, 1, 4) | O (63527, 317635, 1, 4) | D (63527, 317635, 1, 4) | W-O (-32, -160, 0) | W-D (-32, -160, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +63495 O +63527 D +63527
+day  99 00h 
+      W (63495, 380970, 1, 4) | O (63527, 381162, 1, 4) | D (63527, 381162, 1, 4) | W-O (-32, -192, 0) | W-D (-32, -192, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +63495 O +63527 D +63527
+day 100 00h 
+      W (63495, 444465, 1, 4) | O (63527, 444689, 1, 4) | D (63527, 444689, 1, 4) | W-O (-32, -224, 0) | W-D (-32, -224, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +63495 O +63527 D +63527
+day 101 00h 
+      W (63495, 507960, 1, 4) | O (63527, 508216, 1, 4) | D (63527, 508216, 1, 4) | W-O (-32, -256, 0) | W-D (-32, -256, 0) | SET_ASIDE (W, O) [(0, 0), (1, 1)] | step W +63495 O +63527 D +63527
+ S0 W closing day 1 cut day 2 due day 24 previous 0 purchases 50000 payments 0 new_balance 50000 sum 0 minimum 2500 late_fee 0 flags 0
+ S0 O closing day 1 cut day 2 due day 24 previous 0 purchases 50000 payments 0 new_balance 50000 sum 0 minimum 2500 late_fee 0 flags 0
+ S1 W closing day 32 cut day 33 due day 55 previous 50000 purchases 10000 payments 200000 new_balance 54218 sum 1540000 minimum 4760 late_fee 0 flags 7
+ S1 O closing day 32 cut day 33 due day 55 previous 50000 purchases 10000 payments 0 new_balance 54246 sum 1550000 minimum 4788 late_fee 0 flags 7
+ S2 W closing day 61 cut day 62 due day 84 previous 54218 purchases 0 payments 50000 new_balance 58525 sum 1572322 minimum 4892 late_fee 0 flags 3
+ S2 O closing day 61 cut day 62 due day 84 previous 54246 purchases 0 payments 0 new_balance 58555 sum 1573134 minimum 4894 late_fee 0 flags 3
+ S3 W closing day 92 cut day 93 due day 115 previous 58525 purchases 0 payments 0 new_balance 63495 sum 1814275 minimum 5604 late_fee 0 flags 3
+ S3 O closing day 92 cut day 93 due day 115 previous 58555 purchases 0 payments 0 new_balance 63527 sum 1815205 minimum 5607 late_fee 0 flags 3
+ END W balance 63495 sum 507960 grace 1 | [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+ END O balance 63527 sum 508216 grace 1 | [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+ END D balance 63527 sum 508216 grace 1 | [{'state': 4, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 29, 'disputed': 20000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 2, 'marks': 0, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 1, 'posted': 10, 'opened': 19, 'disputed': 10000, 'credited': 10000, 'credited_on': 21, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+ payments back (credited day, returned day, credited cycle, returned cycle, interest_added, sums): [(27, 27, 1, 1, 0, 0, 0, 0), (57, 58, 2, 2, 0, 0, 0, 0), (22, 27, 1, 1, 0, 0, 0, 0)]
+ ByDay changed a sum 0 times; rate 9999, limit 9000000

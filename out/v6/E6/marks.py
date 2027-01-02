@@ -23,7 +23,7 @@ for d in ('plants', 'plants4', 'plants5', 'p7'):
                     k = ('RULES-' if re.match(r'STANDIN|WIRE|AUTH|LIMIT|STMT|LIFE|INV', l) else 'ENGINE-') + l
                     short = t.split('::')[-1]
                     if any(x and x in t for x in P[n][5].split('|')) or k in by_test.get(short, ()): proved.setdefault(k, []).append((n, short))
-for n, outs in (('plants6', ('p6', 'p6b', 'p6c')), ('plants7', ('p8', 'p8b', 'p8c'))):
+for n, outs in (('plants6', ('p6', 'p6b', 'p6c', 'p6d', 'p6e')), ('plants7', ('p8', 'p8b', 'p8c'))):
     m = load(n)
     for o in outs:
         if os.path.isdir(f'{S}/{o}'): add((m.six if n == 'plants7' else m).report(f'{S}/{o}', W)[1])

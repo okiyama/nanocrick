@@ -19,13 +19,26 @@ CASES = {
            [pay('20 Jan 10:10', 0, 30000), pay('27 Jan 10:10', 1, 15000), bounce('29 Jan 10:10', 1, 15000, '27 Jan 10:10'), bounce('30 Jan 10:10', 0, 30000, '20 Jan 10:10')]),
     'S4': ({}, [claim('26 Jan 10:10', 0, 0, 30000, 1, 0), ('26 Jan 11:00',), verdict('28 Jan 10:10', 0, 30000, 2), ('28 Jan 11:00',)],
            [pay('20 Jan 10:10', 0, 30000), pay('27 Jan 10:10', 1, 15000), bounce('29 Jan 10:10', 0, 30000, '20 Jan 10:10'), bounce('30 Jan 10:10', 1, 15000, '27 Jan 10:10')]),
+    'PB22': ({}, [claim('26 Jan 10:10', 0, 0, 30000, 1, 0), ('26 Jan 11:00',)] + won,
+             [pay('20 Jan 10:10', 0, 30000), pay('27 Jan 10:10', 1, 15000), bounce('29 Jan 10:10', 0, 30000, '20 Jan 10:10'), bounce('30 Jan 10:10', 1, 15000, '27 Jan 10:10')]),
+    'PB23': ({}, [claim('26 Jan 10:10', 0, 0, 30000, 1, 0), ('26 Jan 11:00',)] + won,
+             [pay('20 Jan 10:10', 0, 30000), pay('27 Jan 10:10', 1, 15000), bounce('29 Jan 10:10', 0, 30000, '20 Jan 10:10'), bounce('29 Jan 10:20', 1, 15000, '27 Jan 10:10')]),
     'S5': ({}, [claim('26 Jan 10:10', 0, 0, 30000, 1, 0), ('26 Jan 11:00',)] + won,
            [pay('20 Jan 10:10', 0, 30000), pay('27 Jan 10:10', 1, 10000), pay('27 Jan 10:20', 2, 5000), bounce('29 Jan 10:10', 0, 30000, '20 Jan 10:10'),
             bounce('30 Jan 10:10', 1, 10000, '27 Jan 10:10'), bounce('31 Jan 10:10', 2, 5000, '27 Jan 10:20')]),
 }
-for name in sys.argv[1:] or CASES:
+PB21 = [opened(200000), buy('1 Jan 10:10', 0, 30000), pay('26 Jan 10:10', 0, 40000), buy('28 Jan 10:10', 1, 60000), claim('6 Feb 10:10', 0, 0, 30000, 1, 0), ('6 Feb 11:00',),
+        verdict('26 Feb 10:10', 0, 15000), ('26 Feb 11:00',), ('27 Feb 11:00',), ('2 Mar 12:00',), ('2 Apr 12:00',)]
+S6 = [pay('25 Feb 10:10', 1, 100000), bounce('27 Feb 10:10', 1, 100000, '25 Feb 10:10'), pay('5 Jan 10:10', 2, 1000), bounce('7 Jan 10:10', 2, 1000, '5 Jan 10:10')]
+if 'S6' in sys.argv[1:] or not sys.argv[1:]:
+    for what, make, rows in (('W, as built', None, PB21 + S6), ('N, the condition of call 43 (model A alone)', ret44.N, PB21 + S6),
+                             ('R1, a payment that stood on the day of the claim (model A alone)', ret44.R1, PB21 + S6), ('without the two payments', None, PB21)):
+        print('########', 'S6', what)
+        go(rows, make=make, **P)
+for name in [x for x in sys.argv[1:] if x != 'S6'] or CASES:
     more, mid, pays = CASES[name]
     for what, make, rows in (('W, as built', None, base + mid + pays + tail), ('N, the condition of call 43 (model A alone)', ret44.N, base + mid + pays + tail),
+                             ('R1, a payment that stood on the day of the claim (model A alone)', ret44.R1, base + mid + pays + tail),
                              ('without the payments', None, base + mid + tail)):
         print('########', name, what)
         go(rows, make=make, **P, **more)

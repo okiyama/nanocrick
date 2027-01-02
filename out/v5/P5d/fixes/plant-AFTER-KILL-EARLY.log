@@ -1,0 +1,22 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: AFTER-KILL-EARLY, tests the_complete_comparison; clock 2027-01-02T03:34:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 19.29
+
+running 1 test
+test judged::the_complete_comparison_over_z_passes ... FAILED
+
+failures:
+
+---- judged::the_complete_comparison_over_z_passes stdout ----
+
+thread 'judged::the_complete_comparison_over_z_passes' (2846324) panicked at gym/card-year/tests/proof-change/judge.rs:122:5:
+assertion `left == right` failed
+  left: [Finding { line: "PROOF-693", failed: true, run: Some(("Z", T2(After))), text: "life 1: its planned kill, in the phase Some(Reading), did not land" }, Finding { line: "PROOF-693", failed: true, run: Some(("Z", N(2))), text: "life 1: its planned kill, in the phase Some(Reading), did not land" }, Finding { line: "PROOF-1317", failed: true, run: Some(("Z", N(2))), text: "life 2: required exit code 0, found Some(65): CARD-E-CHANGED: /home/julian/projects/cy-scratch/fixchange.QBJc/plant/target/tmp/proof-change-y17/Z-N2: the last commit of the run is epoch 93, and its images now give another state of that epoch; the results in this directory are not to be trusted, and `card-year run --fresh` starts over" }, Finding { line: "SWITCH-031", failed: true, run: Some(("Z", N(2))), text: "required a life of version 5 that is killed and resumed where an account has a count above 0" }, Finding { line: "SWITCH-035", failed: true, run: Some(("Z", N(2))), text: "it approves no request that the throughout run refuses at the limit" }, Finding { line: "SWITCH-014", failed: false, run: None, text: "no life with version 5 was killed and resumed at a barrier with this case" }, Finding { line: "SWITCH-021", failed: false, run: None, text: "no life with version 5 was killed and resumed at a barrier with this case" }]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    judged::the_complete_comparison_over_z_passes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 46.25s
+
+exit 101

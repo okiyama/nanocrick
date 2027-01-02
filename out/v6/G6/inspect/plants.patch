@@ -1,0 +1,648 @@
+diff --git a/gym/card-year/src/proof/predict.rs b/gym/card-year/src/proof/predict.rs
+index 93528337..3e35033a 100644
+--- a/gym/card-year/src/proof/predict.rs
++++ b/gym/card-year/src/proof/predict.rs
+@@ -60,10 +60,10 @@ pub(super) fn oracle_params(params: &RunParams) -> Params {
+         late_fee_first: params.late_fee_first,
+         late_fee_repeat: params.late_fee_repeat,
+         hold_days: params.hold_days,
+-        standin_timer_ms: params.standin_timer_ms,
+-        standin_max_amount: params.standin_max_amount,
+-        standin_day_sum: params.standin_day_sum,
+-        standin_day_count: params.standin_day_count,
++        standin_timer_ms: if crate::world::ip("Z216") { 0 } else { params.standin_timer_ms },
++        standin_max_amount: if crate::world::ip("Z216") { 0 } else { params.standin_max_amount },
++        standin_day_sum: if crate::world::ip("Z216") { 0 } else { params.standin_day_sum },
++        standin_day_count: if crate::world::ip("Z216") { 0 } else { params.standin_day_count },
+     }
+ }
+ 
+diff --git a/gym/card-year/src/world/check.rs b/gym/card-year/src/world/check.rs
+index cbcaeacf..7c068260 100644
+--- a/gym/card-year/src/world/check.rs
++++ b/gym/card-year/src/world/check.rs
+@@ -227,7 +227,12 @@ impl<'a> Checker<'a> {
+                     self.sale(r, i);
+                     self.decided(r);
+                 }
+-                RecordKind::AuthRecord => self.sale(r, i),
++                RecordKind::AuthRecord => {
++                    self.sale(r, i);
++                    if super::ip("C42") {
++                        self.decided(r);
++                    }
++                }
+                 RecordKind::Clearing => {
+                     self.sale(r, i);
+                     self.clearing(r, i);
+@@ -383,11 +388,11 @@ impl<'a> Checker<'a> {
+         }
+         let leg = Leg::read(r);
+         let slot = if kind == RecordKind::AuthDecide { leg.account_slot } else { leg.approval_slot };
+-        r.domain_id == slot
+-            && self
+-                .plan
+-                .account_of_auth(leg.account_slot)
+-                .is_some_and(|a| self.plan.request_in_block(a, leg.approval_slot).is_some() && leg.issuer == self.plan.issuer_of(a))
++        let advice = kind == RecordKind::Advice;
++        (r.domain_id == slot || super::ip("C40a") && advice)
++            && self.plan.account_of_auth(leg.account_slot).is_some_and(|a| {
++                (self.plan.request_in_block(a, leg.approval_slot).is_some() || super::ip("C40c") && advice) && (leg.issuer == self.plan.issuer_of(a) || super::ip("C40b") && advice)
++            })
+     }
+ 
+     /// W13, for one `ACCOUNT_OPEN` leg.
+@@ -419,7 +424,7 @@ impl<'a> Checker<'a> {
+         // The TICK of boundary `b` has passed once there were `b + 1` of them, whatever their stamps say.
+         let end = request.as_ref().and_then(|q| self.params.term_boundary(q.ticks)).filter(|b| *b <= self.last_boundary);
+         // From version 6 on the answer time of the request stands behind the bytes that a clearing repeats.
+-        let repeated = if self.params.rules.standin().is_some() { 16 } else { r.payload.len() };
++        let repeated = if self.params.rules.standin().is_some() { 16 + 4 * usize::from(super::ip("C14")) } else { r.payload.len() };
+         let holds = request.is_some_and(|q| {
+             let first = !std::mem::replace(&mut q.cleared, true);
+             first && q.timestamp_ns < r.timestamp_ns && q.amount == r.primary_value && q.payload[..repeated] == r.payload[..repeated]
+@@ -490,7 +495,7 @@ impl<'a> Checker<'a> {
+                 (5, payload.account_slot(), payload.payment_number())
+             }
+             RecordClass::Data(RecordKind::LimitSet) => (6, r.domain_id, 0),
+-            RecordClass::Data(RecordKind::Advice) => (7, approval_slot(), 0),
++            RecordClass::Data(RecordKind::Advice) => (7, if super::ip("C37") { 0 } else { approval_slot() }, 0),
+             RecordClass::EndOfStream => (8, 0, 0),
+             RecordClass::Other => return,
+         };
+@@ -533,7 +538,7 @@ impl<'a> Checker<'a> {
+             && world.requests_expected_approved.checked_add(world.requests_expected_declined) == Some(world.requests)
+             && world.clearings == self.counts.clearing
+             && (!RecordKind::all(self.plan.rules_version()).contains(&RecordKind::Payment) || world.payments == self.counts.payment)
+-            && (manifest.params.rules.standin().is_none() || world.advices == self.counts.advice)
++            && (manifest.params.rules.standin().is_none() || world.advices == self.counts.advice || super::ip("C44") && world.advices == 0)
+     }
+ }
+ 
+@@ -552,7 +557,11 @@ fn fields_are_right(r: &WireRecord, class: RecordClass, rules_version: u32) -> b
+             RecordClass::Data(RecordKind::AccountOpen) => is_normal && AccountOpenPayload(&r.payload).reserved_is_zero(),
+             RecordClass::Data(RecordKind::Payment) => is_normal && PaymentPayload(&r.payload).reserved_is_zero(),
+             RecordClass::Data(RecordKind::LimitSet) => is_normal && r.payload == [0; 64],
+-            RecordClass::Data(kind) => is_normal && LegPayload(&r.payload).reserved_is_zero_at(kind, rules_version),
++            RecordClass::Data(kind) => {
++                let as_request = super::ip("C35b") && kind == RecordKind::Clearing || super::ip("C35c") && kind == RecordKind::Advice;
++                let judged = if as_request { RecordKind::AuthDecide } else { kind };
++                is_normal && (LegPayload(&r.payload).reserved_is_zero_at(judged, rules_version) || super::ip("C35a") && kind == RecordKind::Advice)
++            }
+             RecordClass::Other => false,
+             RecordClass::Tick | RecordClass::Checkpoint | RecordClass::EndOfStream => {
+                 r.domain_id == 0
+diff --git a/gym/card-year/src/world/edited.rs b/gym/card-year/src/world/edited.rs
+index 7c50db48..2c531cac 100644
+--- a/gym/card-year/src/world/edited.rs
++++ b/gym/card-year/src/world/edited.rs
+@@ -64,7 +64,9 @@ pub(crate) fn describe_edited(
+         RecordCountChoice::Base => base.records.clone(),
+         RecordCountChoice::File => count_records(stream, base.params.rules.version()).map_err(|e| unreadable("the edited stream", &e))?,
+     };
++    let advices = if super::ip("X46b") { records.advice } else { base.world.advices };
+     Ok(Manifest {
++        world: super::WorldCounts { advices, ..base.world.clone() },
+         records,
+         ingress_bytes: facts.bytes,
+         ingress_sha256: facts.sha256,
+diff --git a/gym/card-year/src/world/generate.rs b/gym/card-year/src/world/generate.rs
+index a610f2e7..33580861 100644
+--- a/gym/card-year/src/world/generate.rs
++++ b/gym/card-year/src/world/generate.rs
+@@ -15,6 +15,7 @@ use std::collections::BinaryHeap;
+ use std::path::{Path, PathBuf};
+ 
+ mod answers;
++use super::ip;
+ use answers::{advice_ms, Answer};
+ mod payments;
+ use payments::{answer, believable, payer, Payer};
+@@ -199,12 +200,18 @@ fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>)
+             let [decide, record] = [leg.auth_decide(), leg.auth_record()].map(|leg| answered_after(leg, *answer_ms));
+             (decide, Some(record))
+         }
+-        Event::Clearing { message, at_ns, number, mcc, attempt } => (leg(*message, *at_ns, *number, *mcc, attempt).clearing(), None),
++        Event::Clearing { message, at_ns, number, mcc, attempt } => {
++            let clearing = leg(*message, *at_ns, *number, *mcc, attempt).clearing();
++            (if ip("G36") && ids.rules_version() == 6 { answered_after(clearing, 1) } else { clearing }, None)
++        }
+         Event::Payment { message, at_ns, account, number, amount } => {
+             (payment(*message, *at_ns, ids.ledger(*account), ids.auth(*account), *number, *amount), None)
+         }
+         Event::Limit { message, at_ns, account, limit } => (limit_set(*message, *at_ns, ids.auth(*account), *limit), None),
+-        Event::Advice { message, at_ns, number, mcc, attempt } => (leg(*message, *at_ns, *number, *mcc, attempt).advice(), None),
++        Event::Advice { message, at_ns, number, mcc, attempt } => {
++            let told = leg(*message, *at_ns, *number, *mcc, attempt);
++            (Leg { amount: told.amount + i64::from(ip("G13")), ..told }.advice(), None)
++        }
+         Event::End { at_ns } => (end_of_stream(*at_ns), None),
+     }
+ }
+@@ -320,6 +327,7 @@ fn request_limit(params: &WorldParams, settings: &LimitParams, account: u32) ->
+ // @spec NC-GYM-CARD-WORLD-488, NC-GYM-CARD-WORLD-505
+ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<WorldCounts, WorldError> {
+     let accounts: Vec<Account> = (0..params.accounts).map(|a| account(params, a)).collect();
++    let accounts: Vec<Account> = if ip("F489") && params.rules.standin().is_some() { accounts.into_iter().map(|holder| Account { limit: 90_000_000, ..holder }).collect() } else { accounts };
+     let merchants: Vec<Merchant> = (0..params.merchants).map(|m| merchant(params, m)).collect();
+     let period_ms = u64::from(params.settlement_period_s).wrapping_mul(1000);
+     let (start, end) = (midnight_ms(params.start_date), end_ms(params));
+@@ -336,7 +344,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+     let mut next_number = vec![0u32; accounts.len()];
+     let mut next_payment = vec![0u16; accounts.len()];
+     let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
+-    if let Some(settings) = params.rules.limits() {
++    if let Some(settings) = params.rules.limits().filter(|_| !(ip("F490") && params.rules.standin().is_some())) {
+         for account in 0..params.accounts {
+             let Some((at_ms, limit)) = request_limit(params, settings, account) else { continue };
+             if at_ms < end {
+@@ -370,6 +378,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+                 let key_day = (boundary / DAY_MS) as u32;
+                 for (a, holder) in (0..params.accounts).zip(&accounts) {
+                     each_attempt(params, a, holder.rate, key_day, &merchants, &mut |attempt| {
++                        let attempt = if ip("F491") && params.rules.standin().is_some() { Attempt { amount: attempt.amount.min(15_000), ..attempt } } else { attempt };
+                         let place = Place::Request { account: a, key_day, candidate: attempt.candidate };
+                         waiting.push(Reverse(Waiting { at_ms: attempt.time_ms, place, content: Content::Request(attempt) }));
+                     });
+@@ -401,13 +410,19 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+                     }
+                     counts.requests_expected_approved += 1;
+                     // An approval after the timer is the network's, and the issuer hears of it later (§4.8).
+-                    if let Some((settings, Answer { told_ms, .. })) = stand_in.filter(|(settings, late)| late.answer_ms > settings.standin_timer_ms) {
+-                        let at_ms = advice_ms(params, settings, &attempt, told_ms);
+-                        if at_ms < end {
++                    if let Some((settings, Answer { told_ms, .. })) = stand_in.filter(|(settings, late)| late.answer_ms.saturating_add(u32::from(ip("G09"))) > settings.standin_timer_ms) {
++                        let at_ms = advice_ms(params, settings, &attempt, if ip("G11") { attempt.time_ms } else { told_ms });
++                        let at_ms = if ip("F493") { at_ms.min(end - 1) } else { at_ms };
++                        let behind = ip("F494") && !is_never_cleared(params, &attempt) && at_ms > clearing_ms(params, &attempt, shop);
++                        if at_ms < end + u64::from(ip("G14")) && !behind && !ip("F492") {
+                             let content = Content::Advice { number: n, attempt };
+-                            waiting.push(Reverse(Waiting { at_ms, place: Place::Advice { account, number: n }, content }));
++                            let first = if ip("G16") { params.accounts - 1 - account } else { account };
++                            waiting.push(Reverse(Waiting { at_ms, place: Place::Advice { account: first, number: n }, content }));
+                         } else {
+-                            counts.advices_beyond_range += 1;
++                            counts.advices_beyond_range += u64::from(!ip("G15"));
++                            if ip("G17") {
++                                continue;
++                            }
+                         }
+                     }
+                     if is_never_cleared(params, &attempt) {
+diff --git a/gym/card-year/src/world/generate/answers.rs b/gym/card-year/src/world/generate/answers.rs
+index 5162bbf3..07168a38 100644
+--- a/gym/card-year/src/world/generate/answers.rs
++++ b/gym/card-year/src/world/generate/answers.rs
+@@ -2,6 +2,7 @@
+ //! How long the issuer of a request takes, and when it is told of what the network approved for it (`world-design.md` §4.8).
+ 
+ use super::super::draw::{Concern, Draws};
++use super::super::ip;
+ use super::super::StandinParams;
+ use super::{midnight_ms, Attempt, WorldParams, DAY_MS};
+ use crate::wire::NEVER_ANSWERS;
+@@ -21,33 +22,44 @@ pub(super) struct Answer {
+ fn silent_until(params: &WorldParams, settings: &StandinParams, issuer: u32, at_ms: u64) -> Option<u64> {
+     let today = (at_ms / DAY_MS) as u32;
+     let end_of_one_begun_on = |day: u32| {
+-        let mut draws = Draws::new(params.seed, Concern::Outage, &[u64::from(issuer), u64::from(day)]);
++        let key = if ip("G04") { [u64::from(day), u64::from(issuer)] } else { [u64::from(issuer), u64::from(day)] };
++        let mut draws = Draws::new(params.seed, Concern::Outage, &key);
+         let begins = draws.chance(settings.outage_permille);
+         let start = midnight_ms(day).wrapping_add(draws.below(DAY_MS));
+         let seconds = draws.below(u64::from(settings.outage_max_s)).wrapping_add(1);
++        let (start, seconds) = if ip("F495") { (midnight_ms(day), 86_400) } else { (start, seconds) };
+         let end = start.wrapping_add(seconds.wrapping_mul(1000));
+-        (begins && (start..end).contains(&at_ms)).then_some(end)
++        let covers = if ip("G01") { (start + 1..end).contains(&at_ms) } else if ip("G02") { (start..=end).contains(&at_ms) } else { (start..end).contains(&at_ms) };
++        (begins && covers).then_some(end)
+     };
+-    end_of_one_begun_on(today.wrapping_sub(1)).max(end_of_one_begun_on(today))
++    let before = if ip("G03") && today.wrapping_sub(1) < params.start_date { None } else { end_of_one_begun_on(today.wrapping_sub(1)) };
++    let on = end_of_one_begun_on(today);
++    if ip("G12") {
++        if let (Some(a), Some(b)) = (before, on) {
++            return Some(a.min(b));
++        }
++    }
++    before.max(on)
+ }
+ 
+ /// What the issuer does with the request of this attempt.
+ // @spec NC-GYM-CARD-WORLD-479, NC-GYM-CARD-WORLD-480
+ pub(super) fn answer(params: &WorldParams, settings: &StandinParams, attempt: &Attempt) -> Answer {
+-    let issuer = (attempt.account % params.issuers).wrapping_add(1);
+-    if let Some(told_ms) = silent_until(params, settings, issuer, attempt.time_ms) {
++    let issuer = (attempt.account % params.issuers).wrapping_add(u32::from(!ip("G05")));
++    if let Some(told_ms) = silent_until(params, settings, issuer, attempt.time_ms).filter(|_| !ip("B_NOLATE")) {
+         return Answer { answer_ms: NEVER_ANSWERS, told_ms };
+     }
+     let mut draws = Draws::new(params.seed, Concern::Answer, &key(attempt));
+     let slow = draws.chance(settings.answer_slow_permille);
+-    let longest = if slow { settings.answer_slow_max_ms } else { settings.answer_usual_max_ms };
+-    Answer { answer_ms: (draws.below(u64::from(longest)) as u32).wrapping_add(1), told_ms: attempt.time_ms }
++    let longest = if slow != ip("G07") { settings.answer_slow_max_ms } else { settings.answer_usual_max_ms };
++    let longest = if ip("F495") || ip("B_NOLATE") { longest.min(settings.standin_timer_ms.max(1)) } else { longest };
++    Answer { answer_ms: (draws.below(u64::from(longest)) as u32).wrapping_add(u32::from(!ip("G06"))), told_ms: attempt.time_ms }
+ }
+ 
+ /// The time in milliseconds of the advice of an attempt whose issuer can be told from `told_ms` on, also beyond the range.
+ // @spec NC-GYM-CARD-WORLD-483
+ pub(super) fn advice_ms(params: &WorldParams, settings: &StandinParams, attempt: &Attempt, told_ms: u64) -> u64 {
+-    let delay_s = Draws::new(params.seed, Concern::AdviceDelay, &key(attempt)).below(u64::from(settings.advice_delay_max_s)).wrapping_add(1);
++    let delay_s = Draws::new(params.seed, Concern::AdviceDelay, &key(attempt)).below(u64::from(settings.advice_delay_max_s)).wrapping_add(u64::from(!ip("G10")));
+     told_ms.wrapping_add(delay_s.wrapping_mul(1000))
+ }
+ 
+diff --git a/gym/card-year/src/world/manifest.rs b/gym/card-year/src/world/manifest.rs
+index c7d01478..d929561f 100644
+--- a/gym/card-year/src/world/manifest.rs
++++ b/gym/card-year/src/world/manifest.rs
+@@ -201,7 +201,9 @@ impl Manifest {
+         let has_limits = params.rules.limits().is_some();
+         let has_advices = params.rules.standin().is_some();
+         let advice_line = |lines: &mut Lines, name| if has_advices { lines.read(name, decimal) } else { Ok(0) };
+-        let manifest = Manifest {
++        let mut moved_advice = 0;
++        let mut exchanged = 0;
++        let mut manifest = Manifest {
+             generator_version,
+             params,
+             statements_per_account: lines.read("statements_per_account", decimal)?,
+@@ -214,8 +216,14 @@ impl Manifest {
+                 clearing: lines.read("records_clearing", decimal)?,
+                 payment: payment_line(&mut lines, "records_payment")?,
+                 limit_set: if has_limits { lines.read("records_limit_set", decimal)? } else { 0 },
+-                advice: advice_line(&mut lines, "records_advice")?,
+-                tick: lines.read("records_tick", decimal)?,
++                advice: if super::ip("M31") { 0 } else { advice_line(&mut lines, "records_advice")? },
++                tick: {
++                    let tick = lines.read("records_tick", decimal)?;
++                    if super::ip("M31") {
++                        moved_advice = advice_line(&mut lines, "records_advice")?;
++                    }
++                    tick
++                },
+                 checkpoint: lines.read("records_checkpoint", decimal)?,
+                 end_of_stream: lines.read("records_end_of_stream", decimal)?,
+                 other: lines.read("records_other", decimal)?,
+@@ -230,8 +238,8 @@ impl Manifest {
+                 payments_beyond_range: payment_line(&mut lines, "payments_beyond_range")?,
+                 approvals_never_cleared: if has_holds { lines.read("approvals_never_cleared", decimal)? } else { 0 },
+                 limits_beyond_range: if has_limits { lines.read("limits_beyond_range", decimal)? } else { 0 },
+-                advices: advice_line(&mut lines, "advices")?,
+-                advices_beyond_range: advice_line(&mut lines, "advices_beyond_range")?,
++                advices: if super::ip("M30") { exchanged = advice_line(&mut lines, "advices_beyond_range")?; advice_line(&mut lines, "advices")? } else { advice_line(&mut lines, "advices")? },
++                advices_beyond_range: if super::ip("M30") { exchanged } else { advice_line(&mut lines, "advices_beyond_range")? },
+             },
+             ingress_bytes: lines.read("ingress_bytes", decimal)?,
+             ingress_sha256: lines.read("ingress_sha256", sha256_of_hex)?,
+@@ -245,6 +253,9 @@ impl Manifest {
+                 },
+             },
+         };
++        if super::ip("M31") {
++            manifest.records.advice = moved_advice;
++        }
+         if let Some(line) = lines.rest.next() {
+             return Err(refusal(format!("{line:?} stands where the line {IDENTITY} belongs")));
+         }
+@@ -300,10 +311,13 @@ impl Manifest {
+         if has_limits {
+             line("records_limit_set", &self.records.limit_set);
+         }
+-        if has_advices {
++        if has_advices && !super::ip("M31") && !(super::ip("M34") && self.records.advice == 0) {
+             line("records_advice", &self.records.advice);
+         }
+         line("records_tick", &self.records.tick);
++        if has_advices && super::ip("M31") {
++            line("records_advice", &self.records.advice);
++        }
+         line("records_checkpoint", &self.records.checkpoint);
+         line("records_end_of_stream", &self.records.end_of_stream);
+         line("records_other", &self.records.other);
+@@ -322,7 +336,10 @@ impl Manifest {
+         if has_limits {
+             line("limits_beyond_range", &self.world.limits_beyond_range);
+         }
+-        if has_advices {
++        if has_advices && super::ip("M30") {
++            line("advices_beyond_range", &self.world.advices_beyond_range);
++            line("advices", &self.world.advices);
++        } else if has_advices {
+             line("advices", &self.world.advices);
+             line("advices_beyond_range", &self.world.advices_beyond_range);
+         }
+diff --git a/gym/card-year/src/world/mod.rs b/gym/card-year/src/world/mod.rs
+index 390944fd..3fbb1e0a 100644
+--- a/gym/card-year/src/world/mod.rs
++++ b/gym/card-year/src/world/mod.rs
+@@ -5,6 +5,12 @@
+ //!
+ //! Short ids in this module: `WORLD-001` is `NC-GYM-CARD-WORLD-001`.
+ 
++/// Whether the inspector's plant of this name is switched on.
++pub(crate) fn ip(name: &str) -> bool {
++    static PLANT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
++    PLANT.get_or_init(|| std::env::var("INSPECT_PLANT").unwrap_or_default()) == name
++}
++
+ pub mod check;
+ pub mod draw;
+ pub mod edited;
+diff --git a/gym/card-year/src/world/mutate.rs b/gym/card-year/src/world/mutate.rs
+index 9bbe9c0d..98cb3fd7 100644
+--- a/gym/card-year/src/world/mutate.rs
++++ b/gym/card-year/src/world/mutate.rs
+@@ -283,7 +283,7 @@ pub(crate) fn mutated_manifest(
+     stream: &MutatedStream,
+     facts: FileFacts,
+ ) -> Manifest {
+-    Manifest {
++    let mut written = Manifest {
+         records: stream.counts.clone(),
+         ingress_bytes: facts.bytes,
+         ingress_sha256: facts.sha256,
+@@ -293,7 +293,11 @@ pub(crate) fn mutated_manifest(
+             applied: stream.applied.clone(),
+         },
+         ..base.clone()
++    };
++    if super::ip("X46a") {
++        written.world.advices_beyond_range = 0;
+     }
++    written
+ }
+ 
+ /// Whether `found` is the manifest that `mutate` was asked for (§5.4). `request` is in table order.
+diff --git a/gym/card-year/src/world/mutate/edit.rs b/gym/card-year/src/world/mutate/edit.rs
+index 9f329eb2..2d6586ce 100644
+--- a/gym/card-year/src/world/mutate/edit.rs
++++ b/gym/card-year/src/world/mutate/edit.rs
+@@ -205,6 +205,7 @@ impl<'a> Edits<'a> {
+             K::OrphanClearing => {
+                 let tick = index.next_tick(at);
+                 let orphan = Leg { timestamp_ns: index.base[tick].timestamp_ns, ..leg }.clearing();
++                let orphan = if crate::world::ip("X38") { answered_after(orphan, LegPayload(&index.base[at].payload).answer_ms()) } else { orphan };
+                 self.insert_before(tick + 1, vec![(RecordClass::Data(RecordKind::Clearing), orphan)]);
+             }
+             // @spec NC-GYM-CARD-WORLD-172
+@@ -213,7 +214,15 @@ impl<'a> Edits<'a> {
+             }
+             // @spec NC-GYM-CARD-WORLD-173, NC-GYM-CARD-WORLD-296, NC-GYM-CARD-WORLD-451, NC-GYM-CARD-WORLD-526
+             K::BadTimestamp | K::PaymentBadTimestamp | K::LimitBadTimestamp | K::AdviceBadTimestamp => {
+-                let time = offer(draws, [0, plan.open_ns().wrapping_sub(1), plan.end_ns(), u64::MAX]);
++                let advice = kind == K::AdviceBadTimestamp;
++                let offers = if advice && crate::world::ip("X52") {
++                    [0, plan.open_ns().wrapping_sub(1), u64::MAX, plan.end_ns()]
++                } else if advice && crate::world::ip("X62") {
++                    [0, plan.open_ns(), plan.end_ns(), u64::MAX]
++                } else {
++                    [0, plan.open_ns().wrapping_sub(1), plan.end_ns(), u64::MAX]
++                };
++                let time = offer(draws, offers);
+                 self.change_all(at, |r| r.timestamp_ns = time);
+             }
+             // @spec NC-GYM-CARD-WORLD-174
+@@ -333,18 +342,19 @@ impl<'a> Edits<'a> {
+                 self.insert_before(index.next_tick(at) + 1, self.message(target.partner.unwrap_or(at)));
+             }
+             // @spec NC-GYM-CARD-WORLD-520
++            K::AdviceLost if crate::world::ip("X61") => self.move_before(index.next_tick(at) + 1, at),
+             K::AdviceLost => self.place(at, Vec::new()),
+             // @spec NC-GYM-CARD-WORLD-521
+-            K::AdviceRepeated => self.insert_before(index.next_tick(at) + 1, vec![self.base(at)]),
++            K::AdviceRepeated => self.insert_before(if crate::world::ip("X47") { at + 1 } else { index.next_tick(at) + 1 }, vec![self.base(at)]),
+             // @spec NC-GYM-CARD-WORLD-522
+             K::AdviceLate => self.move_before(index.next_tick(target.partner.unwrap_or(at)) + 1, at),
+             // @spec NC-GYM-CARD-WORLD-523
+-            K::AdviceBeforeRequest => self.move_before(target.partner.unwrap_or(at), at),
++            K::AdviceBeforeRequest => self.move_before(target.partner.unwrap_or(at) + usize::from(crate::world::ip("X49")), at),
+             // @spec NC-GYM-CARD-WORLD-524
+             K::AdviceChanged => self.change(at, |r| r.primary_value = if r.primary_value == 1 { 2 } else { 1 }),
+             // @spec NC-GYM-CARD-WORLD-525
+             K::AdvicePayloadNonzero => {
+-                let byte = 16 + draws.below(48) as usize;
++                let byte = 16 + draws.below(48 - u64::from(crate::world::ip("X51"))) as usize;
+                 self.change(at, |r| r.payload[byte] = 1);
+             }
+             // @spec NC-GYM-CARD-WORLD-527
+@@ -355,18 +365,18 @@ impl<'a> Edits<'a> {
+                 stray.domain_id = slot;
+                 LegPayload(&mut stray.payload).set_approval_slot(slot);
+                 reseal(&mut stray);
+-                self.insert_before(index.next_tick(at.max(in_time)) + 1, vec![(class, stray)]);
++                self.insert_before(index.next_tick(if crate::world::ip("X53b") { at } else { at.max(in_time) }) + 1, vec![(class, stray)]);
+             }
+             // @spec NC-GYM-CARD-WORLD-528
+             K::AnswerLegsDiffer => {
+                 let answer_ms = if LegPayload(&index.base[at].payload).answer_ms() == 0 { NEVER_ANSWERS } else { 0 };
+-                self.change(at + 1, |r| LegPayload(&mut r.payload).set_answer_ms(answer_ms));
++                self.change(at + usize::from(!crate::world::ip("X54")), |r| LegPayload(&mut r.payload).set_answer_ms(answer_ms));
+             }
+             // @spec NC-GYM-CARD-WORLD-529, NC-GYM-CARD-WORLD-530
+             K::LateRequestAnswered | K::AnsweredRequestLate => {
+                 let answer_ms = if kind == K::LateRequestAnswered { 0 } else { NEVER_ANSWERS };
+-                let copy = self.message(at).into_iter().map(|(class, leg)| (class, answered_after(leg, answer_ms)));
+-                self.insert_before(at + 2, copy.collect());
++                let copy = self.message(at).into_iter().enumerate().map(|(i, (class, leg))| (class, if i == 1 && crate::world::ip("X55") { leg } else { answered_after(leg, answer_ms) }));
++                self.insert_before(if crate::world::ip("X55b") { at } else { at + 2 }, copy.collect());
+             }
+             // @spec NC-GYM-CARD-WORLD-301
+             K::PaymentFlood => {
+diff --git a/gym/card-year/src/world/mutate/targets.rs b/gym/card-year/src/world/mutate/targets.rs
+index d504a4cf..16cfccd7 100644
+--- a/gym/card-year/src/world/mutate/targets.rs
++++ b/gym/card-year/src/world/mutate/targets.rs
+@@ -157,7 +157,7 @@ impl<'a> Index<'a> {
+                     return None;
+                 }
+                 // Below rules version 6 a leg has no answer time, and what stands there is left to the edits.
+-                if self.params.rules.standin().is_some() && self.answer_ms(first) != self.answer_ms(first + 1) {
++                if self.params.rules.standin().is_some() && !crate::world::ip("X60") && self.answer_ms(first) != self.answer_ms(first + 1) {
+                     return None;
+                 }
+             }
+@@ -182,7 +182,7 @@ impl<'a> Index<'a> {
+     fn requests_by_timer(&self, late: bool) -> impl Iterator<Item = &Message> {
+         let timer = self.params.rules.standin().map(|standin| standin.standin_timer_ms);
+         let requests = self.messages.iter().filter(|m| m.is(RecordKind::AuthDecide));
+-        requests.filter(move |m| timer.is_some_and(|timer| (self.answer_ms(m.first) > timer) == late))
++        requests.filter(move |m| timer.is_some_and(|timer| (self.answer_ms(m.first).saturating_add(u32::from(crate::world::ip("X56"))) > timer) == late))
+     }
+ 
+     /// Number of legs of the message whose first leg stands at `first`.
+@@ -225,7 +225,7 @@ impl<'a> Index<'a> {
+             self.messages.iter().filter(|m| of(m)).map(|m| Target::whole(m.first)).collect()
+         };
+         match kind {
+-            K::DuplicateLeg | K::UnknownKind | K::WrongSlotKind | K::SlotOutOfPlan => messages(&|_| true),
++            K::DuplicateLeg | K::UnknownKind | K::WrongSlotKind | K::SlotOutOfPlan => messages(&|m| !(crate::world::ip("X18") && m.is(Advice))),
+             K::DuplicateMessage | K::AmountOutOfRange | K::BadTimestamp => messages(&Message::is_request_or_clearing),
+             K::DropLeg | K::SwapLegs | K::WrongIssuer => messages(&|m| m.is(AuthDecide)),
+             K::WrongAccount | K::RequestNumberForeign => {
+@@ -332,14 +332,18 @@ impl<'a> Index<'a> {
+                 // Backwards, so that the clearing nearest behind an advice is the one remembered.
+                 let mut next: BTreeMap<(u32, u32), usize> = BTreeMap::new();
+                 let mut found = Vec::new();
+-                for m in self.messages.iter().rev() {
++                let forwards = crate::world::ip("X48");
++                let order: Box<dyn Iterator<Item = &Message>> = if forwards { Box::new(self.messages.iter()) } else { Box::new(self.messages.iter().rev()) };
++                for m in order {
+                     if m.is(Clearing) {
+                         next.insert((m.account, m.number), m.first);
+                     } else if let Some(clearing) = next.get(&(m.account, m.number)).filter(|_| m.is(Advice)) {
+                         found.push(Target::with(m.first, *clearing));
+                     }
+                 }
+-                found.reverse();
++                if !forwards {
++                    found.reverse();
++                }
+                 found
+             }
+             K::AdviceBeforeRequest => {
+@@ -351,9 +355,16 @@ impl<'a> Index<'a> {
+                 for request in self.requests_by_timer(false) {
+                     first.entry(request.account).or_insert(request.first);
+                 }
++                if crate::world::ip("X53a") {
++                    first.clear();
++                    for request in self.messages.iter().filter(|m| m.is(AuthDecide)) {
++                        first.entry(request.account).or_insert(request.first);
++                    }
++                }
+                 let advices = self.messages.iter().filter(|m| m.is(Advice));
+                 advices.filter_map(|m| Some(Target::with(m.first, *first.get(&m.account)?))).collect()
+             }
++            K::AnswerLegsDiffer if crate::world::ip("X31") => self.requests_by_timer(false).map(|m| Target::whole(m.first)).collect(),
+             K::AnswerLegsDiffer => messages(&|m| m.is(AuthDecide) && self.params.rules.standin().is_some()),
+             K::LateRequestAnswered => self.requests_by_timer(true).map(|m| Target::whole(m.first)).collect(),
+             K::AnsweredRequestLate => self.requests_by_timer(false).map(|m| Target::whole(m.first)).collect(),
+diff --git a/gym/card-year/src/world/params.rs b/gym/card-year/src/world/params.rs
+index 2f6619e9..ef8d9c46 100644
+--- a/gym/card-year/src/world/params.rs
++++ b/gym/card-year/src/world/params.rs
+@@ -1,6 +1,7 @@
+ // lane: world-params
+ //! The parameters of the world (`world-design.md` §2, §11).
+ 
++use super::ip;
+ use super::WorldError;
+ use crate::wire::{format_date, months_touched, parse_date, APPROVALS_RANGE, DAYS_RANGE, DAY_S, ISSUERS_RANGE, MAX_AMOUNT, MAX_CYCLE_DAY, MAX_SLOT_COUNT, RULES_VERSIONS, STANDIN_AMOUNT_RANGE, STANDIN_DAY_COUNT_RANGE, STANDIN_TIMER_RANGE};
+ use std::fmt::Display;
+@@ -383,24 +384,24 @@ impl StandinParams {
+     fn validate(&self) -> Result<(), WorldError> {
+         // The greatest answer time of a request that gets an answer is one below the value that says "none".
+         let answer_ms = 1..=u32::MAX - 1;
+-        within("standin_timer_ms", self.standin_timer_ms, STANDIN_TIMER_RANGE)?;
+-        within("standin_max_amount", self.standin_max_amount, STANDIN_AMOUNT_RANGE)?;
++        within("standin_timer_ms", self.standin_timer_ms, if ip("P27a") { 0..=u32::MAX - 2 } else { STANDIN_TIMER_RANGE })?;
++        within("standin_max_amount", self.standin_max_amount, if ip("P27b") { 1..=99_999_999 } else { STANDIN_AMOUNT_RANGE })?;
+         within("standin_day_sum", self.standin_day_sum, STANDIN_AMOUNT_RANGE)?;
+-        within("standin_day_count", self.standin_day_count, STANDIN_DAY_COUNT_RANGE)?;
++        within("standin_day_count", self.standin_day_count, if ip("P26a") { 0..=u32::MAX } else { STANDIN_DAY_COUNT_RANGE })?;
+         within("answer_usual_max_ms", self.answer_usual_max_ms, answer_ms.clone())?;
+         within("answer_slow_permille", self.answer_slow_permille, 0..=1_000)?;
+-        within("answer_slow_max_ms", self.answer_slow_max_ms, answer_ms)?;
+-        within("outage_permille", self.outage_permille, 0..=1_000)?;
++        within("answer_slow_max_ms", self.answer_slow_max_ms, if ip("P26d") { 0..=u32::MAX - 1 } else { answer_ms })?;
++        within("outage_permille", self.outage_permille, 0..=1_000 + u32::from(ip("P26c")))?;
+         within("outage_max_s", self.outage_max_s, 1..=DAY_S)?;
+-        within("advice_delay_max_s", self.advice_delay_max_s, 1..=30 * DAY_S)
++        within("advice_delay_max_s", self.advice_delay_max_s, 1..=30 * DAY_S + u32::from(ip("P26b")))
+     }
+     /// Name and value of every setting, in the order of [`STANDIN_SETTINGS`].
+     // @spec NC-GYM-CARD-WORLD-497
+     fn values(&self) -> [(&'static str, u32); 10] {
+         let values = [
+             self.standin_timer_ms,
+-            self.standin_max_amount,
+-            self.standin_day_sum,
++            if ip("P29") { self.standin_day_sum } else { self.standin_max_amount },
++            if ip("P29") { self.standin_max_amount } else { self.standin_day_sum },
+             self.standin_day_count,
+             self.answer_usual_max_ms,
+             self.answer_slow_permille,
+@@ -498,7 +499,7 @@ impl Rules {
+             3 => Rules::V3(PaymentParams::default(), LateFeeParams::default()),
+             4 => Rules::V4(PaymentParams::default(), LateFeeParams::default(), HoldParams::default()),
+             5 => Rules::V5(PaymentParams::default(), LateFeeParams::default(), HoldParams::default(), LimitParams::default()),
+-            6 => Rules::V6(PaymentParams::default(), LateFeeParams::default(), HoldParams::default(), LimitParams::default(), StandinParams::default()),
++            6 => Rules::V6(PaymentParams::default(), LateFeeParams::default(), HoldParams::default(), LimitParams::default(), StandinParams { answer_slow_max_ms: 10_000 + u32::from(ip("P28")), ..StandinParams::default() }),
+             other => Rules::Unknown(UnknownRules(other)),
+         }
+     }
+@@ -799,12 +800,13 @@ impl WorldParams {
+         let class = |weight, rate| ActivityClass { weight, rate };
+         let limits = WorldParams::limits();
+         let payments = limits.rules.payments().cloned().unwrap_or_default();
++        let payments = if ip("F496") { PaymentParams { payer_classes: payer_classes([100, 0, 0, 0, 0, 0, 0]), ..payments } } else { payments };
+         let request_limits = LimitParams {
+             request_limit_permille: 500,
+             request_limit_min: 12,
+             request_limit_max: 40,
+             request_limit_first_day: 14,
+-            request_limit_spread_days: 28,
++            request_limit_spread_days: 28 - u32::from(ip("P22b")),
+         };
+         let standin = StandinParams {
+             standin_max_amount: 15_000,
+@@ -820,7 +822,7 @@ impl WorldParams {
+         WorldParams {
+             rules: Rules::V6(payments, LateFeeParams::default(), holds, request_limits, standin),
+             accounts: 16,
+-            end_date: 21_258, // 2028-03-15
++            end_date: 21_258 - u32::from(ip("P22")), // 2028-03-15
+             settlement_period_s: 43_200,
+             limit_bands: vec![LimitBand { weight: 1, low: 100_000, high: 300_000 }],
+             cycle_day_min: 5,
+@@ -838,8 +840,8 @@ impl WorldParams {
+     // @spec NC-GYM-CARD-WORLD-341, NC-GYM-CARD-WORLD-342, NC-GYM-CARD-WORLD-343, NC-GYM-CARD-WORLD-370, NC-GYM-CARD-WORLD-371, NC-GYM-CARD-WORLD-372, NC-GYM-CARD-WORLD-373
+     // @spec NC-GYM-CARD-WORLD-406, NC-GYM-CARD-WORLD-407, NC-GYM-CARD-WORLD-408, NC-GYM-CARD-WORLD-466, NC-GYM-CARD-WORLD-467, NC-GYM-CARD-WORLD-468
+     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
+-        let payments = || self.rules.payments().cloned().unwrap_or_default();
+-        let late_fees = || self.rules.late_fees().cloned().unwrap_or_default();
++        let payments = || if ip("P23") && version == 6 && self.rules.standin().is_none() { PaymentParams::default() } else { self.rules.payments().cloned().unwrap_or_default() };
++        let late_fees = || if ip("P24") && version < 6 && self.rules.standin().is_some() { LateFeeParams::default() } else { self.rules.late_fees().cloned().unwrap_or_default() };
+         let holds = || self.rules.holds().cloned().unwrap_or_default();
+         let limits = || self.rules.limits().cloned().unwrap_or_default();
+         self.rules = match version {
+@@ -910,7 +912,7 @@ impl WorldParams {
+             },
+             _ if STANDIN_SETTINGS.contains(&name) => match self.rules.parts_mut().standin {
+                 Some(standin) => standin.set(name, value),
+-                None => return Err(self.not_of_this_version(name, 6)),
++                None => return Err(self.not_of_this_version(if ip("P25") { "a stand-in setting" } else { name }, 6)),
+             },
+             _ => return Err(usage(format!("unknown parameter {name:?}"))),
+         };
+diff --git a/gym/card-year/src/world/request.rs b/gym/card-year/src/world/request.rs
+index 132bf9d3..1dd1c9e7 100644
+--- a/gym/card-year/src/world/request.rs
++++ b/gym/card-year/src/world/request.rs
+@@ -73,6 +73,15 @@ pub const MUTATION_KINDS: [&str; 64] = [
+     "answered_request_late",
+ ];
+ 
++/// The kinds with the last two exchanged.
++const EXCHANGED: [&str; 64] = {
++    let mut kinds = MUTATION_KINDS;
++    let last = kinds[63];
++    kinds[63] = kinds[62];
++    kinds[62] = last;
++    kinds
++};
++
+ /// The kinds a stream of this rules version has: the first 33 for 1, the first 45 for 2 and 3, the first 46 for 4,
+ /// the first 53 for 5, all for 6, none for another value.
+ // @spec NC-GYM-CARD-WORLD-287, NC-GYM-CARD-WORLD-443, NC-GYM-CARD-WORLD-516
+@@ -82,6 +91,7 @@ pub fn mutation_kinds(rules_version: u32) -> &'static [&'static str] {
+         2 | 3 => &MUTATION_KINDS[..45],
+         4 => &MUTATION_KINDS[..46],
+         5 => &MUTATION_KINDS[..53],
++        6 if super::ip("X59") => &EXCHANGED,
+         6 => &MUTATION_KINDS,
+         _ => &[],
+     }

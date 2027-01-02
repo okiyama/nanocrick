@@ -1,0 +1,4 @@
+deae5b55: built yes; 18 programs, 388 passed, 86 failed; failing programs: --test standin --test standin_lines
+9505555d: built yes; 18 programs, 424 passed, 50 failed; failing programs: --test standin --test standin_lines
+dc91864c: built yes; 18 programs, 460 passed, 14 failed; failing programs: --test standin --test standin_lines
+done in /home/julian/projects/cy-scratch/o6c.Hwx4

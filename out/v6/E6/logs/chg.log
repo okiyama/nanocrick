@@ -1,0 +1,36 @@
+== change-9706054980d3f633
+
+running 27 tests
+test a_process_told_to_apply_version_4_to_a_stream_of_version_5_gets_the_constants_of_its_manifest_with_another_r_alone ... ok
+test a_run_of_version_5_with_a_parameter_outside_the_rules_is_refused_and_changes_no_file ... ok
+test a_stop_behind_a_record_of_kind_6_is_refused_also_when_that_record_is_a_dead_letter ... ok
+test assemble_refuses_a_version_that_the_manifest_does_not_admit_before_it_calls_the_tick_function ... ok
+test of_several_faults_the_first_in_the_order_of_the_steps_is_named ... ok
+test a_barrier_that_the_run_has_passed_is_refused_and_no_file_changes ... ok
+test a_stop_and_a_first_limit_are_found_also_far_into_the_stream ... ok
+test start_refuses_a_partition_that_does_not_split_the_operators_of_the_version_it_applies ... ok
+test a_version_that_the_manifest_does_not_admit_is_refused_whatever_else_is_asked ... ok
+test the_assembled_chain_has_three_operators_for_version_4_and_four_for_version_5 ... ok
+test the_version_before_is_admitted_for_a_manifest_of_version_5_alone ... ok
+test a_stop_that_is_no_barrier_of_the_run_is_refused_whether_or_not_the_change_is_checked ... ok
+test stands_at_stop_answers_yes_at_the_newest_image_alone_and_changes_nothing ... ok
+test version_4_without_an_epoch_to_stop_at_is_refused ... ok
+test stands_at_stop_gives_the_error_of_start_for_each_of_the_steps_1_to_8 ... ok
+test a_stop_in_a_gap_of_the_epoch_ids_is_refused ... ok
+test a_first_part_tags_its_image_for_the_run_of_the_manifest_and_leaves_the_bytes_of_the_limits_alone ... ok
+test start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 ... ok
+test a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is ... ok
+test a_run_may_change_back_and_forth_as_long_as_the_last_change_comes_before_the_first_limit ... ok
+test a_first_part_past_the_first_limit_runs_when_the_change_is_unchecked_and_dead_letters_the_limit ... ok
+test a_change_behind_refused_limits_alone_leaves_every_byte_of_the_run_of_version_5 ... ok
+test a_second_part_begins_with_every_byte_of_the_table_and_of_the_files_that_the_first_part_left ... ok
+test a_change_at_a_barrier_that_is_not_clean_leaves_every_byte_of_the_run_of_version_5 ... ok
+test a_stream_of_version_5_runs_to_the_same_end_in_every_partition_of_four_operators ... ok
+test a_run_that_changes_from_4_to_5_at_any_offered_barrier_leaves_every_byte_of_the_run_of_version_5 has been running for over 60 seconds
+test a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed has been running for over 60 seconds
+test a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed ... ok
+test a_run_that_changes_from_4_to_5_at_any_offered_barrier_leaves_every_byte_of_the_run_of_version_5 ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 120.57s
+
+== DONE

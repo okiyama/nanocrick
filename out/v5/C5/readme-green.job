@@ -1,0 +1,10 @@
+#!/bin/bash
+# readme-green.job CLONE : the two page tests over the pages as CLONE holds them. One shared slot; the README test gives
+# 23 commands in a debug build, among them a kill run of January and two comparisons at every epoch.
+export PATH="$HOME/.cargo/bin:$PATH"; export CARGO_BUILD_JOBS=4
+cd "$1" || exit 2
+echo "head $(git rev-parse HEAD) changed: $(git status --porcelain --untracked-files=no | tr '\n' ' ')"; echo "clock $(tail -1 ~/projects/clock.log)"
+t() { echo "=== $*"; cargo test -p nc-gym-card "$@" 2>&1 | grep -vE '^\s*(Compiling|Finished|Running|Blocking)|^$' | cut -c1-700 | head -150; }
+t --test proof-evidence -- the_readme_and_the_section_on_surviving_mutants
+t --test proof-matrix -- readme::
+echo "clock $(tail -1 ~/projects/clock.log)"; echo "job end"

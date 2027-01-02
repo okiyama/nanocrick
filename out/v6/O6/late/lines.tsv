@@ -118,7 +118,7 @@ stmt044-after	STMT-044
 stmt057-fee	STMT-057,INV-036
 stmt058-stays	STMT-058,STMT-061
 stmt059-floor	STMT-059,STMT-060,INV-030
-stmt061-order	STMT-061
+life009-due-before-close	LIFE-009
 stmt049-earlier	STMT-049
 stmt062-first	STMT-062
 stmt045-mark	STMT-045
@@ -150,7 +150,6 @@ stmt020-plus	STMT-020
 wire102-world	WIRE-102
 wire104-ledger	WIRE-104
 wire105-statement	WIRE-105
-wire106-approval	WIRE-106
 wire023-narrow	WIRE-023
 wire023-balance	WIRE-023
 proof1067-minimum	PROOF-1067

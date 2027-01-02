@@ -1,0 +1,16 @@
+seed 4411504 cut down | built wrong -89 | FLOOR same 0 | BEGUN wrong -89 | BOTH same 0
+seed 4411504 as drawn | built wrong -89 | FLOOR same 0 | BEGUN wrong -89 | BOTH same 0
+seed 4412027 cut down | built wrong -10 | FLOOR same 0 | BEGUN wrong -10 | BOTH same 0
+seed 4412027 as drawn | built wrong -10 | FLOOR same 0 | BEGUN wrong -10 | BOTH same 0
+seed 4412863 cut down | built wrong -21 | FLOOR same 0 | BEGUN wrong -21 | BOTH same 0
+seed 4412863 as drawn | built wrong -41 | FLOOR same 0 | BEGUN wrong -41 | BOTH same 0
+seed 4413055 cut down | built wrong -31 | FLOOR same 0 | BEGUN wrong -31 | BOTH same 0
+seed 4413055 as drawn | built wrong -32 | FLOOR same 0 | BEGUN wrong -32 | BOTH same 0
+seed 4410389 cut down | built wrong -441 | FLOOR wrong -441 | BEGUN same 0 | BOTH same 0
+seed 4410389 as drawn | built wrong -405 | FLOOR wrong -405 | BEGUN same 0 | BOTH same 0
+seed 4410982 cut down | built wrong -577 | FLOOR wrong -577 | BEGUN same 0 | BOTH same 0
+seed 4410982 as drawn | built wrong -498 | FLOOR wrong -498 | BEGUN same 0 | BOTH same 0
+seed 4413124 cut down | built wrong -1734 | FLOOR wrong -1734 | BEGUN same 0 | BOTH same 0
+seed 4413124 as drawn | built wrong -1494 | FLOOR wrong -1494 | BEGUN same 0 | BOTH same 0
+seed 4413582 cut down | built wrong -560 | FLOOR wrong -560 | BEGUN same 0 | BOTH same 0
+seed 4413582 as drawn | built wrong -145 | FLOOR wrong -145 | BEGUN same 0 | BOTH same 0

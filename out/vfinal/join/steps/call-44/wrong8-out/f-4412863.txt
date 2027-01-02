@@ -1,0 +1,213 @@
+  day   0 20:30  opened, cycle day 1
+  day   1 09:30  request 0 of 30000
+  day   1 09:30  request 0 of 30000
+  day   1 09:30  purchase 0 of 30000
+  day  18 02:30  payment 0 of 15000
+  day  20 19:30  claim 0 of 30000 on purchase 0
+  day  23 05:30  verdict 0: 15000, kind 3
+  day  26 06:30  payment 0 comes back
+  day  33 09:30  request 1 of 30000
+  day  33 09:30  request 1 of 30000
+  day  33 09:30  purchase 1 of 30000
+  day  33 09:30  request 2 of 60000
+  day  33 09:30  request 2 of 60000
+  day  33 09:30  purchase 2 of 60000
+  day  34 03:30  claim 2 of 60000 on purchase 2
+  day  34 11:30  claim 1 of 30000 on purchase 1
+  day  38 05:30  verdict 2: 30000, kind 1
+  day  41 13:30  verdict 1: 30000, kind 1
+  day  59 18:30  payment 1 of 30000
+  day  60 22:30  payment 1 comes back
+  days that begin without a step: [2, 6, 11, 13, 15, 16, 17, 27, 33, 35, 39, 40, 49, 50, 51, 60, 61, 65, 78, 80, 86, 87, 91, 95, 98]
+  steps at noon on days: [12, 16, 17, 22, 23, 28, 32, 33, 42, 43, 47, 48, 56, 61, 65, 73, 75, 78, 81, 84, 85, 87, 90, 93, 94, 95]
+  judge: ('wrong', -41) | A and B equal: True
+day   1 00h opened, cycle day 1
+      W (0, 0, 0, 0) | O (0, 0, 0, 0) | D (0, 0, 0, 0) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] |
+day   3 00h request 0 of 30000; request 0 of 30000; purchase 0 of 30000
+      W (30000, 0, 0, 1) | O (30000, 0, 0, 1) | D (30000, 0, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [] | step W +0 O +0 D +0
+day  19 00h GONE: payment 0 of 15000
+      W (15000, 0, 0, 1) | O (30000, 0, 0, 1) | D (30000, 0, 0, 1) | W-O (-15000, 0, 0) | W-D (-15000, 0, 0) | SET_ASIDE (W, O) [] | step W +0 O +0 D +0
+day  21 00h claim 0 of 30000 on purchase 0
+      W (15000, 0, 0, 1) | O (30000, 0, 0, 1) | D (30000, 0, 0, 1) | W-O (-15000, 0, 0) | W-D (-15000, 0, 0) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +0 D +0
+   before, W: days 1: 0 / 0; 2-17: 30000 / 0; 18-19: 15000 / 0; 20-22: -15000 / 0
+             S0 missing 15000 charged 0 next_charged 0
+   before, O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0
+             S0 missing 30000 charged 0 next_charged 0
+   before, D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0
+             S0 missing 30000 charged 0 next_charged 0
+day  23 12h verdict 0: 15000, kind 3
+      W (15000, 0, 0, 1) | O (30000, 0, 0, 1) | D (30000, 0, 0, 1) | W-O (-15000, 0, 0) | W-D (-15000, 0, 0) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +0 D +0
+   after,  W: days 1: 0 / 0; 2-17: 30000 / 0; 18-19: 15000 / 0; 20-22: -15000 / 0
+             S0 missing 15000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0
+             S0 missing 30000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0
+             S0 missing 30000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   before, W: days 1: 0 / 0; 2-17: 30000 / 0; 18-19: 15000 / 0; 20-22: -15000 / 0; 23-25: 15000 / 0
+             S0 missing 15000 charged 0 next_charged 0
+   before, O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-25: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0
+   before, D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-25: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0
+day  28 00h GONE: payment 0 comes back
+      W (30000, 0, 0, 1) | O (30000, 0, 0, 1) | D (30000, 0, 0, 1) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +0 D +0
+   after,  W: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-27: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-27: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-27: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+day  33 12h request 1 of 30000; request 1 of 30000; purchase 1 of 30000; request 2 of 60000; request 2 of 60000; purchase 2 of 60000
+      W (120000, 0, 0, 2) | O (120000, 0, 0, 2) | D (120000, 0, 0, 2) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1)] | step W +0 O +0 D +0
+day  36 00h claim 2 of 60000 on purchase 2; claim 1 of 30000 on purchase 1
+      W (120000, 0, 0, 2) | O (120000, 0, 0, 2) | D (120000, 0, 0, 2) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +0 O +0 D +0
+   before, W: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 120000 / 0; 34-37: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+   before, O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 120000 / 0; 34-37: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+   before, D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 120000 / 0; 34-37: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+day  41 00h verdict 2: 30000, kind 1
+      W (90000, 0, 0, 2) | O (90000, 0, 0, 2) | D (90000, 0, 0, 2) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +0 O +0 D +0
+   after,  W: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 90000 / -30000; 34-40: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 1, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 0, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 90000 / -30000; 34-40: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 1, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 0, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 90000 / -30000; 34-40: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 1, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 0, 'credited_on': 1, 'closed_cycle': 0, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   before, W: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 90000 / -30000; 34-40: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+   before, O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 90000 / -30000; 34-40: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+   before, D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 90000 / -30000; 34-40: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+day  42 00h verdict 1: 30000, kind 1
+      W (60000, 0, 0, 2) | O (60000, 0, 0, 2) | D (60000, 0, 0, 2) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +0 O +0 D +0
+   after,  W: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-41: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-41: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-41: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+day  56 00h 
+      W (60000, 2760000, 2, 2) | O (60000, 2760000, 2, 2) | D (60000, 2760000, 2, 2) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +2760000 O +2760000 D +2760000
+day  57 00h 
+      W (60000, 2790000, 2, 2) | O (60000, 2790000, 2, 2) | D (60000, 2790000, 2, 2) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +30000 O +30000 D +30000
+day  58 00h 
+      W (60000, 2820000, 2, 2) | O (60000, 2820000, 2, 2) | D (60000, 2820000, 2, 2) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +30000 O +30000 D +30000
+day  59 00h 
+      W (60000, 2850000, 2, 2) | O (60000, 2850000, 2, 2) | D (60000, 2850000, 2, 2) | W-O (0, 0, 0) | W-D (0, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +30000 O +30000 D +30000
+   before, W: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-58: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+   before, O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-58: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+   before, D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-58: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+day  61 12h GONE: payment 1 of 30000; GONE: payment 1 comes back
+      W (60000, 2850000, 2, 2) | O (60000, 2910000, 2, 2) | D (60000, 2910000, 2, 2) | W-O (0, -60000, 0) | W-D (0, -60000, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +0 O +60000 D +60000
+   after,  W: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-60: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  O: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-60: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+   after,  D: days 1: 0 / 0; 2-19: 30000 / 0; 20-22: 0 / 0; 23-32: 30000 / 0; 33: 60000 / -60000; 34-60: 30000 / 0
+             S0 missing 30000 charged 0 next_charged 0, S1 missing 120000 charged 0 next_charged 0
+             disputes [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+day  62 00h 
+      W (61893, 0, 1, 3) | O (61933, 0, 1, 3) | D (61933, 0, 1, 3) | W-O (-40, 0, 0) | W-D (-40, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W -2850000 O -2910000 D -2910000
+day  63 00h 
+      W (61893, 31893, 1, 3) | O (61933, 31933, 1, 3) | D (61933, 31933, 1, 3) | W-O (-40, -40, 0) | W-D (-40, -40, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  64 00h 
+      W (61893, 63786, 1, 3) | O (61933, 63866, 1, 3) | D (61933, 63866, 1, 3) | W-O (-40, -80, 0) | W-D (-40, -80, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  65 12h 
+      W (61893, 95679, 1, 3) | O (61933, 95799, 1, 3) | D (61933, 95799, 1, 3) | W-O (-40, -120, 0) | W-D (-40, -120, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  66 00h 
+      W (61893, 127572, 1, 3) | O (61933, 127732, 1, 3) | D (61933, 127732, 1, 3) | W-O (-40, -160, 0) | W-D (-40, -160, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  67 00h 
+      W (61893, 159465, 1, 3) | O (61933, 159665, 1, 3) | D (61933, 159665, 1, 3) | W-O (-40, -200, 0) | W-D (-40, -200, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  68 00h 
+      W (61893, 191358, 1, 3) | O (61933, 191598, 1, 3) | D (61933, 191598, 1, 3) | W-O (-40, -240, 0) | W-D (-40, -240, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  69 00h 
+      W (61893, 223251, 1, 3) | O (61933, 223531, 1, 3) | D (61933, 223531, 1, 3) | W-O (-40, -280, 0) | W-D (-40, -280, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  70 00h 
+      W (61893, 255144, 1, 3) | O (61933, 255464, 1, 3) | D (61933, 255464, 1, 3) | W-O (-40, -320, 0) | W-D (-40, -320, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  71 00h 
+      W (61893, 287037, 1, 3) | O (61933, 287397, 1, 3) | D (61933, 287397, 1, 3) | W-O (-40, -360, 0) | W-D (-40, -360, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  72 00h 
+      W (61893, 318930, 1, 3) | O (61933, 319330, 1, 3) | D (61933, 319330, 1, 3) | W-O (-40, -400, 0) | W-D (-40, -400, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  73 00h 
+      W (61893, 350823, 1, 3) | O (61933, 351263, 1, 3) | D (61933, 351263, 1, 3) | W-O (-40, -440, 0) | W-D (-40, -440, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  74 00h 
+      W (61893, 382716, 1, 3) | O (61933, 383196, 1, 3) | D (61933, 383196, 1, 3) | W-O (-40, -480, 0) | W-D (-40, -480, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  75 00h 
+      W (61893, 414609, 1, 3) | O (61933, 415129, 1, 3) | D (61933, 415129, 1, 3) | W-O (-40, -520, 0) | W-D (-40, -520, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  76 00h 
+      W (61893, 446502, 1, 3) | O (61933, 447062, 1, 3) | D (61933, 447062, 1, 3) | W-O (-40, -560, 0) | W-D (-40, -560, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  77 00h 
+      W (61893, 478395, 1, 3) | O (61933, 478995, 1, 3) | D (61933, 478995, 1, 3) | W-O (-40, -600, 0) | W-D (-40, -600, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  78 12h 
+      W (61893, 510288, 1, 3) | O (61933, 510928, 1, 3) | D (61933, 510928, 1, 3) | W-O (-40, -640, 0) | W-D (-40, -640, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  79 00h 
+      W (61893, 542181, 1, 3) | O (61933, 542861, 1, 3) | D (61933, 542861, 1, 3) | W-O (-40, -680, 0) | W-D (-40, -680, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  81 00h 
+      W (61893, 605967, 1, 3) | O (61933, 606727, 1, 3) | D (61933, 606727, 1, 3) | W-O (-40, -760, 0) | W-D (-40, -760, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +63786 O +63866 D +63866
+day  82 00h 
+      W (61893, 637860, 1, 3) | O (61933, 638660, 1, 3) | D (61933, 638660, 1, 3) | W-O (-40, -800, 0) | W-D (-40, -800, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  83 00h 
+      W (61893, 669753, 1, 3) | O (61933, 670593, 1, 3) | D (61933, 670593, 1, 3) | W-O (-40, -840, 0) | W-D (-40, -840, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  84 00h 
+      W (61893, 701646, 1, 3) | O (61933, 702526, 1, 3) | D (61933, 702526, 1, 3) | W-O (-40, -880, 0) | W-D (-40, -880, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  85 00h 
+      W (61893, 733539, 3, 3) | O (61933, 734459, 3, 3) | D (61933, 734459, 3, 3) | W-O (-40, -920, 0) | W-D (-40, -920, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +31893 O +31933 D +31933
+day  87 12h 
+      W (61893, 857325, 3, 3) | O (61933, 858325, 3, 3) | D (61933, 858325, 3, 3) | W-O (-40, -1000, 0) | W-D (-40, -1000, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +123786 O +123866 D +123866
+day  88 00h 
+      W (61893, 919218, 3, 3) | O (61933, 920258, 3, 3) | D (61933, 920258, 3, 3) | W-O (-40, -1040, 0) | W-D (-40, -1040, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +61893 O +61933 D +61933
+day  89 00h 
+      W (61893, 981111, 3, 3) | O (61933, 982191, 3, 3) | D (61933, 982191, 3, 3) | W-O (-40, -1080, 0) | W-D (-40, -1080, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +61893 O +61933 D +61933
+day  90 00h 
+      W (61893, 1043004, 3, 3) | O (61933, 1044124, 3, 3) | D (61933, 1044124, 3, 3) | W-O (-40, -1120, 0) | W-D (-40, -1120, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +61893 O +61933 D +61933
+day  92 00h 
+      W (61893, 1166790, 3, 3) | O (61933, 1167990, 3, 3) | D (61933, 1167990, 3, 3) | W-O (-40, -1200, 0) | W-D (-40, -1200, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +123786 O +123866 D +123866
+day  93 00h 
+      W (62700, 0, 1, 4) | O (62741, 0, 1, 4) | D (62741, 0, 1, 4) | W-O (-41, 0, 0) | W-D (-41, 0, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W -1166790 O -1167990 D -1167990
+day  94 00h 
+      W (62700, 62700, 1, 4) | O (62741, 62741, 1, 4) | D (62741, 62741, 1, 4) | W-O (-41, -41, 0) | W-D (-41, -41, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +62700 O +62741 D +62741
+day  95 12h 
+      W (62700, 125400, 1, 4) | O (62741, 125482, 1, 4) | D (62741, 125482, 1, 4) | W-O (-41, -82, 0) | W-D (-41, -82, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +62700 O +62741 D +62741
+day  96 00h 
+      W (62700, 188100, 1, 4) | O (62741, 188223, 1, 4) | D (62741, 188223, 1, 4) | W-O (-41, -123, 0) | W-D (-41, -123, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +62700 O +62741 D +62741
+day  97 00h 
+      W (62700, 250800, 1, 4) | O (62741, 250964, 1, 4) | D (62741, 250964, 1, 4) | W-O (-41, -164, 0) | W-D (-41, -164, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +62700 O +62741 D +62741
+day  99 00h 
+      W (62700, 376200, 1, 4) | O (62741, 376446, 1, 4) | D (62741, 376446, 1, 4) | W-O (-41, -246, 0) | W-D (-41, -246, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +125400 O +125482 D +125482
+day 100 00h 
+      W (62700, 438900, 1, 4) | O (62741, 439187, 1, 4) | D (62741, 439187, 1, 4) | W-O (-41, -287, 0) | W-D (-41, -287, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +62700 O +62741 D +62741
+day 101 00h 
+      W (62700, 501600, 1, 4) | O (62741, 501928, 1, 4) | D (62741, 501928, 1, 4) | W-O (-41, -328, 0) | W-D (-41, -328, 0) | SET_ASIDE (W, O) [(1, 1), (1, 1), (1, 1)] | step W +62700 O +62741 D +62741
+ S0 W closing day 1 cut day 3 due day 24 previous 0 purchases 30000 payments 0 new_balance 30000 sum 0 minimum 2500 late_fee 0 flags 0
+ S0 O closing day 1 cut day 3 due day 24 previous 0 purchases 30000 payments 0 new_balance 30000 sum 0 minimum 2500 late_fee 0 flags 0
+ S1 W closing day 32 cut day 33 due day 55 previous 30000 purchases 90000 payments 15000 new_balance 120000 sum 0 minimum 2500 late_fee 0 flags 0
+ S1 O closing day 32 cut day 33 due day 55 previous 30000 purchases 90000 payments 0 new_balance 120000 sum 0 minimum 2500 late_fee 0 flags 0
+ S2 W closing day 61 cut day 62 due day 84 previous 120000 purchases 0 payments 30000 new_balance 61893 sum 2880000 minimum 2511 late_fee 0 flags 3
+ S2 O closing day 61 cut day 62 due day 84 previous 120000 purchases 0 payments 0 new_balance 61933 sum 2940000 minimum 2552 late_fee 0 flags 3
+ S3 W closing day 92 cut day 93 due day 115 previous 61893 purchases 0 payments 0 new_balance 62700 sum 1228683 minimum 2500 late_fee 0 flags 3
+ S3 O closing day 92 cut day 93 due day 115 previous 61933 purchases 0 payments 0 new_balance 62741 sum 1229923 minimum 2500 late_fee 0 flags 3
+ END W balance 62700 sum 501600 grace 1 | [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+ END O balance 62741 sum 501928 grace 1 | [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+ END D balance 62741 sum 501928 grace 1 | [{'state': 6, 'reason': 3, 'shown_on': 0, 'posted': 1, 'opened': 20, 'disputed': 30000, 'credited': 0, 'credited_on': 23, 'closed_cycle': 1, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 2, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 30000, 'credited': 30000, 'credited_on': 41, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}, {'state': 3, 'reason': 3, 'shown_on': 2, 'posted': 33, 'opened': 34, 'disputed': 60000, 'credited': 30000, 'credited_on': 40, 'closed_cycle': 2, 'marks': 1, 'interest_credited': 0, 'fee_credited': 0}]
+ payments back (credited day, returned day, credited cycle, returned cycle, interest_added, sums): [(18, 26, 1, 1, 0, 0, 0, 0), (59, 59, 2, 2, 0, 0, 0, 0)]
+ ByDay changed a sum 0 times; rate 2400, limit 9000000

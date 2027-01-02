@@ -1,0 +1,21 @@
+seed 4410092 as drawn | built another day (PB19, PB20) 314 | BOTH another day (PB19, PB20) 314
+seed 4410281 as drawn | built another day (PB19, PB20) -1037 | BOTH another day (PB19, PB20) -1037
+seed 4410298 as drawn | built by the days (PAY-219) 185 | BOTH by the days (PAY-219) 185
+seed 4410636 as drawn | built by the days (PAY-219) 0 | BOTH by the days (PAY-219) 0
+seed 4410689 as drawn | built another day (PB19, PB20) -9 | BOTH another day (PB19, PB20) -9
+seed 4410851 as drawn | built another day (PB19, PB20) 165 | BOTH another day (PB19, PB20) 165
+seed 4411290 as drawn | built by the days (PAY-219) 21 | BOTH by the days (PAY-219) 21
+seed 4411629 as drawn | built another day (PB19, PB20) 314 | BOTH another day (PB19, PB20) 314
+seed 4412068 as drawn | built by the days (PAY-219) 1175 | BOTH by the days (PAY-219) 1175
+seed 4412250 as drawn | built another day (PB19, PB20) 0 | BOTH another day (PB19, PB20) 0
+seed 4412815 as drawn | built another day (PB19, PB20) -1212 | BOTH another day (PB19, PB20) -1212
+seed 4412898 as drawn | built another day (PB19, PB20) 7 | BOTH another day (PB19, PB20) 7
+seed 4413449 as drawn | built another day (PB19, PB20) -122 | BOTH another day (PB19, PB20) -122
+seed 4413478 as drawn | built another day (PB19, PB20) 0 | BOTH another day (PB19, PB20) 0
+seed 4413766 as drawn | built by the days (PAY-219) 94 | BOTH by the days (PAY-219) 94
+seed 4413814 as drawn | built another day (PB19, PB20) 157 | BOTH another day (PB19, PB20) 157
+seed 4413825 as drawn | built by the days (PAY-219) 9 | BOTH by the days (PAY-219) 9
+seed 4414115 as drawn | built by the days (PAY-219) 58 | BOTH by the days (PAY-219) 58
+seed 4415231 as drawn | built by the days (PAY-219) 40 | BOTH wrong 60
+seed 4415398 as drawn | built by the days (PAY-219) 0 | BOTH by the days (PAY-219) 0
+seed 4415750 as drawn | built another day (PB19, PB20) 191 | BOTH another day (PB19, PB20) 191

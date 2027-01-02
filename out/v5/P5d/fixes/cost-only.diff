@@ -1,0 +1,49 @@
+diff --git a/gym/card-year/tests/proof-change/judge.rs b/gym/card-year/tests/proof-change/judge.rs
+index 02b981ac..8ff768e0 100644
+--- a/gym/card-year/tests/proof-change/judge.rs
++++ b/gym/card-year/tests/proof-change/judge.rs
+@@ -35,13 +35,13 @@ pub fn complete(maker: &Maker, stream: &Stream) -> Compared {
+ }
+ 
+ /// The complete comparison over Z, made once by real processes.
+-struct World {
++pub struct World {
+     maker: Maker,
+     stream: Stream,
+-    whole: Comparison,
++    pub whole: Comparison,
+ }
+ 
+-fn world() -> &'static World {
++pub fn world() -> &'static World {
+     static WORLD: OnceLock<World> = OnceLock::new();
+     WORLD.get_or_init(|| {
+         let d = scratch("y17");
+diff --git a/gym/card-year/tests/proof-change/year.rs b/gym/card-year/tests/proof-change/year.rs
+index 82bd77be..6661645c 100644
+--- a/gym/card-year/tests/proof-change/year.rs
++++ b/gym/card-year/tests/proof-change/year.rs
+@@ -1,9 +1,9 @@
+ // lane: proof-change
+ //! A stream of 365 days beside Z: what it has to have by itself, and what the report then claims.
+ use super::comparison::{made, maker};
+-use super::judged::{complete, lines};
++use super::judged::{complete, lines, world};
+ use super::*;
+-use nc_gym_card::proof::change::judge::{judge, outcome, Compared, Comparison, Outcome};
++use nc_gym_card::proof::change::judge::{judge, outcome, Comparison, Outcome};
+ use nc_gym_card::proof::change::report::report;
+ use nc_gym_card::proof::compare::payments::limit;
+ use nc_gym_card::proof::compare::payments::limits::{At, LimitExample, Ticks, What};
+@@ -42,9 +42,8 @@ const WITH_HISTORY: &[(At, What)] = limited![
+ const WITHOUT: &[(At, What)] = limited![];
+ 
+ fn beside_z(d: &Path, records: &'static [(At, What)]) -> Comparison {
+-    let maker = maker(d);
+-    let z: Compared = complete(&maker, &made(d, "Z", &example("Y16")));
+-    Comparison { streams: vec![z, complete(&maker, &made(d, "year", &year(records)))] }
++    let z = world().whole.streams[0].clone();
++    Comparison { streams: vec![z, complete(&maker(d), &made(d, "year", &year(records)))] }
+ }
+ 
+ // @spec NC-GYM-CARD-RULES-SWITCH-048, NC-GYM-CARD-RULES-SWITCH-050, NC-GYM-CARD-RULES-SWITCH-025, NC-GYM-CARD-PROOF-1307

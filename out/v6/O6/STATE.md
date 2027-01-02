@@ -1,6 +1,6 @@
 # O6: the oracle of rules version 6 — state
 
-**Version 6 is committed on `cc/v6-oracle`: head `9df4fb09`** (worktree `~/projects/nanocrick-v6-oracle`, clean; `cc/v6` at `a3964d8f` is merged in). G6 can merge it. The whole oracle suite at this head, in a slot, debug: 17 programs, 474 tests, 0 failed (`logs/green.log`). **Stopped here for context**: the work list of `LINES-BY-LANE.md` (170 lines of evidence, 5 held lines, PROOF-207 again) is not begun; see "Next step".
+**Head `eddd4645` on `cc/v6-oracle`** (worktree `~/projects/nanocrick-v6-oracle`, clean; `cc/v6` at `a3964d8f` is merged in; `9df4fb09`, which the world lane merged, is an ancestor, and nothing under it was rewritten). Not pushed. The whole oracle suite at this head: 704 tests, 0 failed, in a slot and with the machine alone from a clean build. The late work list is done; `FOR-INSPECTOR.md` says what to doubt. The second agent did not stop for context.
 
 ## Signatures (fixed; for the world lane G6 and the comparison lane X6)
 
@@ -21,71 +21,61 @@ impl Model {
 }
 ```
 
-`Params` has no `Default`; every literal needs the four fields. **`nc-gym-card` (`gym/card-year/src`, not mine, not opened) does not compile against this oracle until its `Params` literals get them.** `Model::new` accepts `rules_version` 1 to 6; it judges the four after `HOLD_DAYS`, in the order above, and the number of slots last.
+`Params` has no `Default`; every literal needs the four fields. **`nc-gym-card` (`gym/card-year/src`, not mine, not opened) does not compile against this oracle until its `Params` literals get them.** `Model::new` accepts `rules_version` 1 to 6; it judges the four after `HOLD_DAYS`, in the order above, and the number of slots last. The three commits after `9df4fb09` change tests only: no public item and no rule.
 
 ## Commits
 
-`8996f5bb` interface · `dcf7bdc1` merge of `cc/v6` · `29191cc1` tests alone · `d3ff90b7` three test corrections · `deae5b55` plan · `9505555d` record and legs · `dc91864c` settle · `f7f317d8` `from_table` · `9df4fb09` drawn streams spread over the days.
+`8996f5bb` interface · `dcf7bdc1` merge of `cc/v6` · `29191cc1` tests alone · `d3ff90b7` three test corrections · `deae5b55` plan · `9505555d` record and legs · `dc91864c` settle · `f7f317d8` `from_table` · `9df4fb09` drawn streams spread over the days · `d07ba746` the unit tests of the earlier lines run again at 6 · `bc5cd27c` the tests through the interface run again at 6 · `eddd4645` the relations at a barrier (STANDIN-076 to 085).
 
 ## Runs (logs under `NOTES/out/v6/O6/logs/`)
 
-- Red, tests alone (`29191cc1`): `red-tests-alone.log`, 92 of 96 fail; 83 panics say "rules_version is 6, none of 1, 2, 3, 4 and 5". Green before any rule: S43, `a_rules_version_above_6_is_refused_by_name`, and the two tests of versions below 6.
-- First run of the rules: `green-0-three-test-mistakes.log`, 471 passed, 3 failed, all three mistakes of tests (`d3ff90b7`). All 69 examples green at this first run.
-- `green-1-a-reach-threshold.log` (`f7f317d8`): 473 passed, 1 failed (a count in my drawn test).
-- `green.log` (`9df4fb09`): 474 passed, 0 failed. New tests: 84 in `standin`, 12 in `standin_lines`; old: 378, names unchanged.
-- Plants (`plants.txt`, `plants/NAME.log`, `plant-diffs/`): 74 plants, 74 red, 0 silent.
-- `final-exclusive.log` (`final-run.sh`): the suite with the machine alone from a clean build, head `9df4fb09`, tree clean, 2027-01-02 00:40: 474 passed, 0 failed (18 programs with the doc-tests), exit 0, clock log `back 0`.
+First agent:
+- Red, tests alone (`29191cc1`): `red-tests-alone.log`, 92 of 96 fail. First run of the rules: `green-0-three-test-mistakes.log`, 471 passed, 3 failed, all three mistakes of tests (`d3ff90b7`). `green.log` (`9df4fb09`): 474 passed.
+- Plants (`plants.txt`, `plants/NAME.log`, `plant-diffs/`): 74 plants, 74 red, 0 silent. `final-exclusive.log`: 474 passed, exit 0.
 
-Commands: build `nice -n 10 cargo test -p nc-gym-card-oracle --no-run` (with `CARGO_BUILD_JOBS=4`); run what is built in a slot `~/projects/slot.sh timeout 570 NOTES/out/v6/O6/run-built.sh ~/projects/nanocrick-v6-oracle NOTES/out/v6/O6/logs/x` (needs `target/g/READY` or `target/plants/READY`); plants `bash NOTES/out/v6/O6/plants.sh ~/projects/nanocrick-v6-oracle [NAME…]`; marks `bash NOTES/out/v6/O6/gen_marks.sh`; page `~/projects/light.sh python3 NOTES/out/v6/O6/gen_standin.py REPO` and `count_page.py REPO`.
+Second agent:
+- `commits/summary.txt` and `commits/<commit>.log`: `deae5b55`, `9505555d`, `dc91864c` each built in a scratch clone with an empty target and run in a slot: all build; 388/86, 424/50, 460/14 passed/failed; every failure is a test of version 6 in `standin` or `standin_lines` whose rule a later commit brings; the 378 old tests pass at each. PENDING-G
+- `late/wave1/`: first run of the 265 twins (701 passed, 40 failed, all twins) and of 166 plants, before the three `runs_at_6` places. `late/wave2/`: 704 passed, 0 failed; 19 plants against every test of version 6.
+- `late/baseline.log`, `late/barriers.out`, `late/plants/NAME.log` (head `eddd4645`, built by `late/build-wave.sh` into `~/projects/cy-scratch/o6p.g9Zr`): 704 tests, 0 failed; 169 plants: PENDING-C red, PENDING-D silent; the two canaries leave every twin green.
+- `final-exclusive-2.log` (`late/final-run2.sh`): the suite with the machine alone from `cargo clean`, head `eddd4645`, tree clean: 704 passed, 0 failed, 18 programs with the doc-tests, exit 0, alone from 03:34:56 to 03:35:34 on 2 January, clock log `back 0` before and after.
+
+Commands (second agent; all under `NOTES/out/v6/O6/late/`): twins `perl gen_at6.pl REPO/gym/card-year/oracle candidates.tsv exclude.tsv`; plants and suite `build-wave.sh REPO` (needs a new empty directory named in `plants-dir.txt`; builds only); run them `~/projects/slot.sh timeout 570 slot-job.sh REPO`, or `drive.sh REPO` until all have run; marks `perl gen_marks2.pl > rows` and `assemble-marks.sh`; a commit by itself `commits.sh COMMIT…`. First agent's commands: see `run-built.sh`, `plants.sh`, `gen_marks.sh`, `gen_standin.py`, `count_page.py`.
 
 ## Lines
 
-- Done, each with a test and a red plant (`MARKS.txt`, 87 rows for 77 lines): STANDIN-001 to 005, 008 to 024, 026 to 075; PROOF-597, 1353, 1354, 1355, 1377.
-- Open: STANDIN-025 (bytes and CRCs compared in `s45_known_bytes`, no plant); STANDIN-076 to 085 (no test); PROOF-1065, 1067, 1205, 206 (held by O6 in `LINES-BY-LANE.md`, not read); PROOF-207 to prove again; the 170 lines of section 4 with O6 in the column "oracle" (LIMIT 36, SETTLE 34, WIRE 27, LIFE 26, STMT 25, AUTH 12, INV 10): the oracle's tests of versions 1 to 5 pass at this head, but none of them was shown at `R` = 6 and none has a plant.
-- Not the oracle's: STANDIN-006, 007, 086 to 091.
+- First part of `MARKS.txt` (87 rows, 77 lines): STANDIN-001 to 005, 008 to 024, 026 to 075; PROOF-597, 1353, 1354, 1355, 1377.
+- Second part (PENDING-B rows): the 170 owed lines, PROOF-1065, 1067, 1205, 206, PROOF-207 (proved again: yes), STANDIN-025, STANDIN-076 to 085.
+- Of the 170: PENDING-A held by an old test run at 6 with a red plant; 2 (SETTLE-049, LIMIT-015) by a test of version 6 that cites them now; 3 (SETTLE-009, 057, 058) are not lines of version 6 and go to J6a. None by reading alone.
+- Not the oracle's: STANDIN-006, 007, 086 to 091 (manifest, checker); STANDIN-025 binds the encoder (G6); the oracle's CRC and its tests' encoder have a plant each.
 
 ## Decisions
 
-- The four parameters are refused after `HOLD_DAYS`, in the order of `stand-in-design.md` §2, slots last (proof-design §9.1 names the table of rules-design §2.1, where they are not).
-- `from_table` refuses parameters that `new` refuses and a table of another length; no line says so (candidate for PROOF-1380, not written).
+- The four parameters are refused after `HOLD_DAYS`, in the order of `stand-in-design.md` §2, slots last (U-1 of `FOR-INSPECTOR.md`; not settled beyond what was built).
+- `from_table` refuses parameters that `new` refuses and a table of another length; proof-design §9.1 has no sentence for it, so PROOF-1380 and 1381 are proposed in `FOR-INSPECTOR.md` (U-2) and not written. No commit touches the proof leaf.
 - The old tests' "version nobody knows" is 25 where it was 6 (five places, names unchanged), as row X2 of `approval-life-examples.md` has it.
+- An old line is shown at 6 by running its old test at 6 (`at_version_6`), not by a new test; 37 old tests that pin what a later version changed have no twin (`late/exclude.tsv`).
 
 ## Breaks
 
-- O-1, examples page, S64: the sentence says request 1 "needs `standin_sum`" after the resumption; it is 30,001 > `STANDIN_MAX_AMOUNT` 20,000 and is declined whatever the sum. The table is right.
+- O-1, examples page, S64: written as a full entry in `FOR-INSPECTOR.md`, with the sentence proposed. Not in `BREAKS.md` (the number and the rules leaf are not mine).
 
 ## Said because the brief asks
 
-- By accident: `pgrep -af light.sh` printed other lanes' command lines (a fragment of a third-model check, names of `src/` paths); `git show 2af7f04b` printed one changed line of `gym/card-year/src/proof/compare/payments/tests/expiry.rs`; the merge's stat named `third-model/stand-in/standin_docs.py`. None held a rule of version 6.
-- Small inline `python3` edits of my own files ran outside `light.sh`. Three slot runs of mine waited one after another, never more than two at once.
+- By accident, first agent: `pgrep -af light.sh` printed other lanes' command lines; `git show 2af7f04b` printed one changed line of `gym/card-year/src/proof/compare/payments/tests/expiry.rs`; the merge's stat named `third-model/stand-in/standin_docs.py`. Second agent: `pgrep -af slot.sh` and `pgrep -af flock` printed other lanes' command lines (two test names of `nc-gym-card`, `--world expiry`, scratch paths). None held a rule.
+- Never more than two runs of this lane waited or ran at once. The second agent ran no Python. One command of the second agent was refused by the harness (a script with `rm -rf` of its own new scratch directory); it was rewritten without the deletion, which was not needed.
 - `nc-gym-card` does not compile against this oracle until its `Params` literals name the four fields.
 
 ## Files beyond my own
 
-The 17 oracle files of versions 1 to 5 whose `Params` literals got four `standin_*: 0` lines; of these `tests/approval_life.rs`, `tests/late_fee.rs`, `tests/payments.rs` and `src/state_tests.rs` also take 25 as the unknown version.
+The 17 oracle files of versions 1 to 5: four `standin_*: 0` lines in their `Params` literals (first agent); `new_model` for `Model::new`, a module `version_6` at the end, and three places with `runs_at_6()` (second agent). All under `gym/card-year/oracle/`; nothing outside it in any commit.
 
-## Next step
+## Left on disk
 
-The work list: `bash NOTES/out/v6/lines_by_lane_check.sh --lane O6`, read sections 3, 4, 6 and 9 of `LINES-BY-LANE.md`; for each owed line find the oracle's test of versions 1 to 5 that defends it, run it at `R` = 6 (most tests take the version from one `Params` literal or a loop `1..=5`), add a plant to `plants.sh` and a row to `MARKS.txt` with "proved again" where the line names no version.
+`~/projects/cy-scratch/o6p.g9Zr` (3.5 GB before the plants ran; each plant's programs are deleted when it has run; `suite/` is the build of the head the slot run used) and `~/projects/cy-scratch/o6c.Hwx4` (the clone of the three commit checks). Both are mine and can go.
 
 ## Not verified
 
-- The three source commits `deae5b55`, `9505555d`, `dc91864c` were not built one by one.
-- `MARKS.txt` marks no row as "proved again": PROOF-207 and the owed lines are not done.
-- Nothing was run against `nc-gym-card`.
-
-## Second agent (from 2 January, 00:43): in progress — read this first if I stopped without rewriting this page
-
-Uncommitted in the worktree (builds; not yet run green):
-- `oracle/tests/at_six/mod.rs` and `oracle/src/at_six.rs` (test code only): `at_version_6(test)` runs an old test with every
-  model of versions 1 to 5 made at version 6 (`HOLD_DAYS` 3,660 and fees 0 where the old version had none, the four
-  stand-in parameters at their defaults). Old test files: `Model::new(` became `new_model(`, `Plan::derive(` became
-  `derive(`, `apply_tick`/`last_statement` of the unit tests take `at_6(&params)`. Outside `at_version_6` nothing changes.
-- A module `version_6` at the end of each old test file, written by `late/gen_at6.pl` from `late/candidates.tsv`
-  (every old test that cites an owed or held line: 265) minus `late/exclude.tsv` (tests that cannot pass at 6, with reasons).
-Scripts under `NOTES/out/v6/O6/late/`: `spec_map.pl` (test -> cited ids), `gen_at6.pl`, `plant-lib.sh` + a plant list
-(`plants-late.sh`) + `run-plants2.sh` (build plants free, run in a slot), `commits.sh` (item 5), `run-bins.sh`.
-Plan: run the twins -> exclude the ones that fail for a reason of the text -> canary plant (a model below version 6
-panics: every twin must stay green) -> one plant per owed line, red in a twin that cites it -> MARKS.
-Found so far: RULES-SETTLE-009, 057 and 058 say "R is 3 or lower" / "4 or lower": they ask nothing at version 6
-(LINES-BY-LANE lists them as open-ended); their forms for 6 are LIFE-009, STANDIN-072 and LIFE-026.
+- The 37 old tests without a twin were classified by their first failing assertion only.
+- The first agent's 74 plants were not run again at `eddd4645` (no rule changed).
+- No plant reaches VS5's own assertion before VS6's.
+- Nothing was run against `nc-gym-card`; no whole card-year leg.

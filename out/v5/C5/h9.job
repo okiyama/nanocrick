@@ -1,0 +1,12 @@
+#!/bin/bash
+# h9.job CLONE : the test of H-9 over the code as it stands (red expected), then with CLONE/../h9-fix.patch (green expected),
+# with the tests of a lost final state and of a foreign image beside it. One shared slot.
+export PATH="$HOME/.cargo/bin:$PATH"; export CARGO_BUILD_JOBS=4
+cd "$1" || exit 2
+echo "head $(git rev-parse HEAD) changed: $(git status --porcelain --untracked-files=no | tr '\n' ' ')"; echo "clock $(tail -1 ~/projects/clock.log)"
+t() { echo "=== $*"; cargo test -p nc-gym-card "$@" 2>&1 | grep -E '^test |^test result|panicked|--epochs|CARD-E|^error' | cut -c1-500 | head -40; }
+t --test proof-compare -- another_runs_image
+echo "=== the fix"; git apply ../h9-fix.patch; git status --porcelain --untracked-files=no | tr '\n' ' '; echo
+t --test proof-compare -- another_runs_image a_run_whose_final_state a_run_that_still_holds an_image_with foreign
+t --lib -- compare_cmd
+echo "clock $(tail -1 ~/projects/clock.log)"; echo "job end"

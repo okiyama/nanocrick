@@ -6,32 +6,44 @@ Worktree `~/projects/nanocrick-v5`, branch `cc/v5`. Not pushed. Scripts of the c
 
 ## Heads
 
-- Worktree `cc/v5`: `86da5baa` = merge of `cc/v5-suites` (`fb17d0e4`) into `e09a6038`. One conflict (`tests/proof-evidence/mutants.rs`, a comment), settled to the suites' side; the file equals the lane's byte for byte.
+- Worktree `cc/v5`: `86da5baa` = merge of `cc/v5-suites` (`fb17d0e4`) into `e09a6038`. One conflict (`tests/proof-evidence/mutants.rs`, a comment), settled to the suites' side; the file equals the lane's byte for byte. In shared slots at this head: `--lib proof::` 636 passed; `proof-matrix` 129; `alloc` 8; `proof-compare` 225; `proof-evidence` 123; `proof-kill` 20; none failed (`target/c5/A1-1.log`, `A1r-1.log`, `A1r-2.log`).
 - Scratch clone `dev` (not yet in the worktree), on top of `86da5baa`:
   - `df37ecae` design: five pinned digests (m3 finding 1)
   - `6e0e6ff8` design §12.4 *What the README shows* and the open lines PROOF-688, -689, -690
-  - `4ab7a617` tests: `tests/proof-matrix/readme.rs` (PROOF-688), the number of mutants on two pages (PROOF-690, in `tests/proof-evidence/mutants.rs`), a life beside the missing record (PROOF-687, m2 findings 1 and 3), eight and nine misses (PROOF-686, m2 finding 2)
+  - `4ab7a617` tests: `tests/proof-matrix/readme.rs` (PROOF-688), the number of mutants on two pages (PROOF-690), a life beside the missing record (PROOF-687, m2 findings 1 and 3), eight and nine misses (PROOF-686, m2 finding 2)
   - `44338844` test: V29 at terms of 1, 8 and 3,660 days, versions 4 and 5 (the coordinator's carried finding C4 of `NOTES/out/v4/whole/PLANTS-main-pc.md`)
-  - uncommitted: `tests/proof-measure.rs`, the ignored test `scale_long_the_operators_of_the_year_are_timed_with_three_operators_and_with_four` (the cost of the fourth operator); it needs its design text (§12.2, §13.2 row "The cost of the fourth operator") before its commit
-- Set aside in `~/projects/cy-scratch/c5.zBDt/docs-A.patch`: the README and BREAKS edits that turn PROOF-688 and -690 green (the job `r2.job` applies it after the red run).
+  - `10d2e11a` design §12.2: *Runs of rules version 5* and the cost of the fourth operator
+  - `51f4bcac` test: the ignored timing test of `proof-measure` (three operators and four)
+  - uncommitted in the tree: `docs-A.patch` applied (README, BREAKS: turn PROOF-688 and -690 green); the failing test of H-9 in `tests/proof-compare.rs`; and, once `h9.job` has run, `h9-fix.patch` applied (`src/proof/compare_cmd.rs`)
+- Patches beside the clones (`~/projects/cy-scratch/c5.zBDt/`): `docs-A.patch` (applied), `h9-fix.patch`, `proof-689-test.patch` (the test of the RESULTS sections; for Part B, with the section), `hunt/entries-*.md` (the fifteen entries for `BREAKS.md`, B-112 to B-126; `FIXCOMMIT` in B-120 stands for the fix's commit).
+- Clone `rep` at `51f4bcac` with release programs (`card-year`, `nc-rust`, `nc-ingest`, `nc-datagen`) for the hunt's reproductions. Clone `plant` at `44338844` with the four code plants, built.
+
+## The coordinator's two later tasks
+
+1. **C4** (V29 and terms above 7 days): test extended and committed (`44338844`); red under the plant C4 is owed (`plants-A.job`).
+2. **The break hunt**: see `HUNT-CHECK.md`. Fifteen entries B-112 to B-126; H-9 fixed (test first), H-11 and the rest open; README *Open breaks* gets them; run abort reproductions under `ulimit -c 0`.
 
 ## Seen so far
 
-- `A1-1` (worktree, `86da5baa`, shared slot): `--lib proof::` 636 passed, 0 failed, 2 ignored.
-- `red-1` (dev, shared slot, before the page edits): the README test red, but for a fault of the test (the page writes `…` within a line, twice; the matcher now reads that, design §12.4 says so); the number of mutants red as meant (README has no such sentence); the two tests of PROOF-687 and the test of PROOF-686 green (they hold behaviour that stands; red under plants is owed).
+- `red-1` (dev, before the page edits): README test red for a fault of the test (the page writes `…` within a line, twice; the matcher now reads that and §12.4 says so); the number of mutants red as meant; the tests of PROOF-687 and -686 green (red under plants is owed).
+- `r2` (README red then green) was killed by its slot's ten minutes under a load of 40 to 54: the README test alone did not finish. It gives 23 commands in a debug build (a kill run of January, two comparisons at every epoch). It took 237 s under a load of 16 to 22 (`red-1`, stopped at its first finding then). **Open question for the inspector's page: its cost in the gate's leg 7; measure it with the machine alone.**
 
 ## Running or waiting (shared slots; at most two of mine)
 
-- `A1r` (worktree, `slots.sh`, list `A1-rest.list`): `proof-matrix`; then `alloc`, `proof-kill`, `proof-evidence`, `proof-compare`, at `86da5baa`. Logs `target/c5/A1r-<n>.log`.
-- `r2` (dev, `r2.job`, log `logs/r2.log`): the README tests on the pages as they stand (red expected: `check` of `demo-change` before the run that finishes it), then `docs-A.patch` applied and the two page tests again (green expected). The job leaves the patch applied in dev.
+- `h9.job` (dev): the test of H-9 red, then `h9-fix.patch`, then green with its neighbours. Log `logs/h9.log`.
+- `hunt-cy.job` (rep): the reproductions H-9 to H-14 at `51f4bcac`. Log `logs/hunt-cy.log`.
 
-## Open (Part A)
+## Next jobs, in this order (scripts here)
 
-1. Read `r2`. If green after the patch: commit README and BREAKS in dev; mark PROOF-688 and -690 `[x]`; pull into the worktree; build.
-2. Plants: `plants-A.job ~/projects/cy-scratch/c5.zBDt/plant plants-A.list` in a slot (C4, RUN-SILENT-BESIDE-A-LIFE, NO-CAP, CAP-2; the plant clone is built at `44338844`); `plants-A-pages.sh dev` after the pages are committed (it needs clean pages; its README runs take about four minutes each under load, so split it over two slots or run it with the machine alone).
-3. Timing test: design text, commit, a trial at release in a slot (not counted).
-4. `FOR-INSPECTOR.md`: begun? No. Material: `TODO-WALK.md`, the tests of the join's markers (in the hand-back of the research agent, summarised in `TODO-WALK.md` and in my notes), decisions (below).
-5. One line to the coordinator when Part A is done.
+1. `hunt-engine.job rep` (H-1 to H-6, short) and `plants-A.job plant plants-A.list` (C4, RUN-SILENT-BESIDE-A-LIFE, NO-CAP, CAP-2): both short.
+2. `readme-green.job dev`: the two page tests over the corrected pages. If it does not finish in a slot, run it with the machine alone.
+3. `plants-A-pages.sh dev` after the pages are committed (needs clean pages; three README runs: split, or machine alone).
+
+## Then (Part A)
+
+- Commits in dev, in this order: the H-9 test (red), the H-9 fix, the pages of `docs-A.patch` with PROOF-688 and -690 set `[x]`, the fifteen entries in `BREAKS.md` (B-120 with the fix's hash) with the README's *Open breaks*.
+- `proof-evidence` once in a slot over the new `BREAKS.md` (its form is tested there).
+- Pull into the worktree, build, and one line to the coordinator (`SendMessage`; its schema must be loaded with `ToolSearch`).
 
 ## Blocked
 

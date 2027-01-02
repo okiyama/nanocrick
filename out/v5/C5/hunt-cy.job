@@ -1,0 +1,9 @@
+#!/bin/bash
+# hunt-cy.job REPO : the reproductions of the break hunt that are the card year's (H-9 to H-14 of
+# NOTES/out/main-pc/hunt/HUNT.md), with the release program of REPO, each in a directory of its own. One shared slot.
+H=~/projects/nanocrick-notes/out/main-pc/hunt; S=~/projects/cy-scratch/c5.zBDt/hunt; R="$1"
+export HUNT_TMP="$S" CY="$R/target/release/card-year"; ulimit -c 0
+echo "head $(git -C "$R" rev-parse HEAD) changed: $(git -C "$R" status --porcelain --untracked-files=no | tr '\n' ' ') program $(sha256sum "$CY" | cut -c1-16)"; echo "clock $(tail -1 ~/projects/clock.log)"
+for h in h9 h10; do echo "=== $h"; bash "$H/$h/repro.sh" "$R" 2>&1 | cut -c1-330; done
+for r in r1_kept_link r2_kept_name r3_fifo r4_two_images; do echo "=== $r"; d=$(mktemp -d "$S/$r.XXXXXX"); bash "$H/check/$r.sh" "$d" 2>&1 | cut -c1-330; rm -rf "$d"; done
+echo "clock $(tail -1 ~/projects/clock.log)"; echo "job end"

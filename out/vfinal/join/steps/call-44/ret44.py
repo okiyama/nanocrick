@@ -40,6 +40,11 @@ def variant(*edits):
 
 WIDE = 'min(y.credited_day for _, y in self.places(a) if y.state == RETURNED)'
 N = variant((WIDE, 'min(y.credited_day for y in back)'))
+# two forms of a cure, tried only: a payment that has come back was credited and not yet returned on the day of the claim
+R1 = variant((WIDE, '0'), ('if (other or turned) and since <= r and DISPUTED',
+                           'if (other or turned) and any(y.state == RETURNED and y.credited_day <= r < y.returned_day for _, y in self.places(a)) and DISPUTED'))
+R2 = variant((WIDE, '0'), ('if (other or turned) and since <= r and DISPUTED',
+                           'if (other or turned) and any(y.state == RETURNED and y.credited_day <= r <= y.returned_day for _, y in self.places(a)) and DISPUTED'))
 O = variant(('if (other or turned) and since <= r and DISPUTED', 'if (other or turned) and DISPUTED'))
 
 
@@ -98,7 +103,31 @@ def draw(seed, R=15, fee=0):
             hours.append((t, jp.tick(t), None))
         t += 12 * HOUR
     both = sorted(rows + hours, key=lambda e: e[0])
-    return par, [x for _, x, _ in both], [(t, w) for t, _, w in both if w]
+    return par, [x for _, x, _ in both], [(t, w, x) for t, x, w in both]
+
+
+def tell(par, told):
+    for t, w, _ in told:
+        if w:
+            print('  day %3d %02d:30  %s' % ((t - par['START_DAY'] * DAY_NS) // DAY_NS + 1, t % DAY_NS // HOUR, w[2]))
+
+
+def small(par, told, make, keep):
+    """Records taken out one at a time, and then whole-day steps put in, as long as `keep(judge(...))` holds."""
+    cur = list(told)
+    again = True
+    while again:
+        again = False
+        for i in range(len(cur)):
+            if cur[i][1] and 'opened' not in cur[i][1][2]:
+                less = cur[:i] + cur[i + 1:]
+                try:
+                    if keep(judge(par, [x for _, _, x in less], make)):
+                        cur, again = less, True
+                        break
+                except Exception:
+                    pass
+    return cur
 
 
 look = lambda m: (m.ledger(0).posted_balance, m.ledger(0).interest_sum, m.ledger(0).grace)
@@ -154,15 +183,26 @@ if __name__ == '__main__':
     fee = int(sys.argv[5 if sys.argv[1] == 'runs' else 4]) if len(sys.argv) > (5 if sys.argv[1] == 'runs' else 4) else 0
     if sys.argv[1] == 'show':
         par, recs, told = draw(int(sys.argv[2]), R, fee)
-        for t, w in told:
-            print('  day %3d %02d:30  %s' % ((t - par['START_DAY'] * DAY_NS) // DAY_NS + 1, t % DAY_NS // HOUR, w))
+        tell(par, told)
         steps = [int.from_bytes(x[8:16], 'little') for x in recs if x[22] == 0xFC]
         quiet = [d + 1 for d in range(par['DAYS']) if (par['START_DAY'] + d) * DAY_NS not in steps]
         print('  days that begin without a step:', quiet)
-        for name, make in (('W', joined_a.Model), ('N', N), ('O', O)):
+        for name, make in (('W', joined_a.Model), ('N', N), ('O', O), ('R1', R1), ('R2', R2)):
             kind, cents, a, marks, gone, steps_ = judge(par, recs, make)
             print(name, kind, cents, 'marks (with, without):', marks, 'balance', a.ledger(0).posted_balance, 'returned', gone, 'on', steps_, 'days')
         print('A and B equal:', equal(par, recs))
+    elif sys.argv[1] == 'small':
+        par, recs, told = draw(int(sys.argv[2]), R, fee)
+        which = {'W': joined_a.Model, 'N': N, 'O': O}[sys.argv[5] if len(sys.argv) > 5 else 'W']
+        first = judge(par, recs, which)
+        cur = small(par, told, which, lambda j: j[0] == first[0] and (j[1] != 0 or first[1] == 0) and (j[1] > 0) == (first[1] > 0))
+        print('seed', sys.argv[2], 'cut down; whole run:', first[0], first[1])
+        tell(par, cur)
+        steps = {t for t, w, _ in cur if not w}
+        print('  days that begin without a step:', [d + 1 for d in range(par['DAYS']) if (par['START_DAY'] + d) * DAY_NS not in steps])
+        for name, make in (('W', joined_a.Model), ('N', N), ('O', O), ('R1', R1), ('R2', R2)):
+            kind, cents, a, marks, gone, steps_ = judge(par, [x for _, _, x in cur], make)
+            print(' ', name, kind, cents, 'marks (with, without):', marks, 'balance', a.ledger(0).posted_balance, 'returned', gone, 'on', steps_, 'days')
     else:
         first, n = int(sys.argv[2]), int(sys.argv[3])
         seen, ab, several, odd = collections.Counter(), [], 0, []
@@ -178,8 +218,11 @@ if __name__ == '__main__':
             seen['N ' + nn[0]] += 1
             if w[0] not in ('same', 'nothing came back') or nn[0] not in ('same', 'nothing came back'):
                 o = judge(par, recs, O)
+                r1, r2 = judge(par, recs, R1), judge(par, recs, R2)
+                seen['R1 ' + r1[0] + ' (where W or N is not same)'] += 1
+                seen['R2 ' + r2[0] + ' (where W or N is not same)'] += 1
                 seen['O ' + o[0] + ' (where W or N is not same)'] += 1
                 odd.append(seed)
-                print('seed %d | W %s %d %s | N %s %d %s | O %s %d %s | returned %d on %d days' % (seed, w[0], w[1], w[3], nn[0], nn[1], nn[3], o[0], o[1], o[3], w[4], w[5]), flush=True)
+                print('seed %d | W %s %d %s | N %s %d %s | O %s %d %s | R1 %s %d | R2 %s %d | returned %d on %d days' % (seed, w[0], w[1], w[3], nn[0], nn[1], nn[3], o[0], o[1], o[3], r1[0], r1[1], r2[0], r2[1], w[4], w[5]), flush=True)
         print('ret44 version %d fee %d seeds %d to %d: %d runs, %d with returns on two days or more | A and B differ: %s | %s' % (
             R, fee, first, first + n - 1, n, several, ab, dict(sorted(seen.items()))), flush=True)

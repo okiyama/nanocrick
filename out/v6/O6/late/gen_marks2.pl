@@ -28,15 +28,17 @@ sub reds { # plant name -> (list of red test names, first message by test)
     }
     return (\@red, \%msg);
 }
-my ($rows, $silent, $none) = (0, 0, 0); my %state;
+my ($rows, $silent, $none) = (0, 0, 0); my (%state, %kind);
 for my $id (@wanted) {
     my $long = $id =~ /^PROOF/ ? $id : "RULES-$id"; my $again = $again{$id} // 'no'; my $ok = 0;
-    for my $h (@{$hand{$id} || []}) { my ($kind, $test, $plant, $note) = @$h; print "$long | oracle | $again | - | $test | $note | $plant | $kind\n"; $rows++; $ok = 1 if $kind !~ /^OPEN/; }
+    for my $h (@{$hand{$id} || []}) { my ($kind, $test, $plant, $note) = @$h; $kind{$id}{$kind =~ /^not a line/ ? "not a line of version 6" : $kind} = 1; print "$long | oracle | $again | - | $test | $note | $plant | $kind\n"; $rows++; $ok = 1 if $kind !~ /^OPEN/; }
     for my $name (@{$plants{$id} || []}) {
         my ($red, $msg) = reds($name);
         if (!defined $red) { print "$long | oracle | $again | NOT RUN | - | - | $name | -\n"; $rows++; next; }
         my @mine = $id =~ /^STANDIN/ ? @$red : grep { my $t = $_; $t =~ s/^.*version_6:://; (/version_6::/ && $cites{$id}{$t}) || $extra{$id}{$_} } @$red;
         my $how = $id =~ /^STANDIN/ ? 'test of version 6' : 'old test run at 6';
+        $how = 'test of version 6' if @mine && !grep { !$extra{$id}{$_} } @mine;
+        $kind{$id}{$how} = 1 if @mine;
         if (!@mine) { print "$long | oracle | $again | SILENT | - | - | $name: $diff{$name} | $how\n"; $silent++; $rows++; next; }
         my @first = @mine[0 .. ($#mine < 3 ? $#mine : 3)];
         print "$long | oracle | $again | " . scalar(@mine) . " | @first | $msg->{$mine[0]} | $name: $diff{$name} | $how\n"; $rows++; $ok = 1;
@@ -44,3 +46,6 @@ for my $id (@wanted) {
     $state{$id} = $ok; $none++ unless $ok;
 }
 print STDERR "$rows rows, $silent silent plant rows, $none ids without a red plant or a row by hand: " . join(' ', grep { !$state{$_} } @wanted) . "\n";
+open(my $o, '<', "$L/owed.txt") or die; my (%by, $n);
+while (<$o>) { chomp; s/^RULES-//; $n++; my $k = join(' + ', sort keys %{$kind{$_} || {}}) || 'NONE'; $by{$k}++; }
+print STDERR "the $n owed lines by evidence: " . join('; ', map { "$by{$_} $_" } sort keys %by) . "\n";

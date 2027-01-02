@@ -1,0 +1,22 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: T0-RESTARTED, tests the_complete_comparison; clock 2027-01-02T03:33:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 16.55
+
+running 1 test
+test judged::the_complete_comparison_over_z_passes ... FAILED
+
+failures:
+
+---- judged::the_complete_comparison_over_z_passes stdout ----
+
+thread 'judged::the_complete_comparison_over_z_passes' (2832889) panicked at gym/card-year/tests/proof-change/judge.rs:122:5:
+assertion `left == right` failed
+  left: [Finding { line: "SWITCH-013", failed: true, run: Some(("Z", T0)), text: "required one life of version 5 over the whole stream, found 2 lives, or one that is another" }]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    judged::the_complete_comparison_over_z_passes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 44.67s
+
+exit 101
