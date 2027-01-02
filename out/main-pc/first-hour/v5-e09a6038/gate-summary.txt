@@ -1,0 +1,13 @@
+gate in /home/julian/projects/nanocrick-retest-v5 at e09a603844e094c852c834da94d3662f2d19b98b (0 tracked files changed), from leg 7
+2027-01-01T18:23:35-06:00 Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 16 cores; rustc 1.99.1 (58cf8f9c3 2026-10-13); cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+cobc: /home/julian/micromamba/envs/nc-tools/bin/cobc  strace: /home/julian/micromamba/envs/nc-tools/bin/strace  load: 5.63 7.79 10.72
+7-card-year            exit 0     944 s  passed 3651 failed 0 ignored 20 (45 targets)
+      1 test checks::a_failed_check_exits_1_before_an_unavailable_part_exits_2 ... ok
+      1 test proof::compare_cmd::tests::an_epoch_that_was_not_committed_is_unavailable_and_no_failure ... ok
+      1 test proof::measure::tests::a_busy_machine_ends_the_command_as_unavailable_after_600_seconds_and_nothing_is_written ... ok
+      1 test proof::measure::tests::a_lock_held_elsewhere_ends_the_command_as_unavailable_and_nothing_is_timed_or_written ... ok
+7-card-settle-rel      exit 0       8 s  passed 208 failed 0 ignored 0 (1 targets)
+8-zoo-ants             exit 0      36 s  passed 63 failed 0 ignored 0 (14 targets)
+9-zoo-petri            exit 0      15 s  passed 103 failed 0 ignored 0 (17 targets)
+2027-01-01T18:40:18-06:00 load: 10.32 13.73 14.19
+GATE legs 7-9 GREEN

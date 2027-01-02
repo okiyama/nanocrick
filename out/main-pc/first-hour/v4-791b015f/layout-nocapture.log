@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.03s
+     Running tests/driver.rs (target/debug/deps/driver-221c459b5b6cf18b)
+
+running 11 tests
+test the_rust_listing_requires_the_binding_table_in_fields_txt_order ... ok
+test the_cobol_dumpers_without_a_runnable_cobc_exit_69_naming_the_tool ... ok
+test without_a_c_compiler_the_c11_dumper_is_missing_and_the_verdict_incomplete ... ok
+test a_field_row_naming_a_non_copybook_name_or_the_wrong_record_fails_the_cobol_dumper ... ok
+test without_cobc_both_cobol_dumpers_are_missing_and_the_verdict_is_incomplete ... ok
+test the_cobol_dumper_leaves_the_copybooks_unmodified ... ok
+test every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass ... ok
+test c11_and_rust_listings_are_identical_for_every_fields_txt_line ... ok
+test gnucobol_fixed_and_free_listings_equal_the_c11_listing ... ok
+test a_listing_missing_a_line_fails_the_driver ... ok
+test a_corrupted_offset_in_one_listing_fails_the_driver ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+

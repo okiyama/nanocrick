@@ -22,14 +22,14 @@ WHY={k:v for s,v in {
  'ENGINE-RUN:45':'four checks of a successor manifest stand in the order',
  'ENGINE-RUN:4':'names the four stand-in parameters and those of 9 and 14',
  'PROOF:397':'P6 is now the latency of stand-in decisions of `standin` at version 6',
- 'ENGINE-TICK:15,37':'says "at every `R`"','ENGINE-OPS:42':'says "at every `R`"',
+ 'ENGINE-TICK:15,37':'says "at every `R`"','ENGINE-OPS:6,7':'the checks "for the run\'s `R`", so at every one; §3.4 has those of the later kinds','ENGINE-OPS:42':'says "at every `R`"',
  'WORLD:5,216':'names the sections of the settings of versions 6 to 17 (from §2.8 on)',
  'RULES-WIRE:83':'accepts the parts, rates, kinds and presentations of 7, 8, 10 and 13',
  'RULES-WIRE:84,85,115':'names the record kind `REVERSAL`','RULES-WIRE:16':'names two fields of the DISPUTE slot',
  'WORLD:68':'numbers the messages of reversals, refunds, payout requests and take-backs','WORLD:10,11':'another count of requests from 13 on',
  'WORLD:301':'another field differs at 15','WORLD:390':'holds at 7 as well'}.items() for k in num(s)}
 HI=re.compile(r'(?:`R`|[Vv]ersion|`R`\)|`rules_version`|version of \w+|parameters) (?:\w+ ){0,6}?\d(?:, \d)* (?:or|and) higher')
-OPEN=num('ENGINE-OPS:42 ENGINE-RUN:209 PROOF:590 WORLD:349')
+OPEN=num('ENGINE-OPS:6,7,42 ENGINE-RUN:209 PROOF:590 WORLD:349')
 txt=lambda i:o[i][1] if i not in t or o[i][1]!=b.get(i,(0,o[i][1]))[1] else t[i][1]
 rew={i for i in t if i in b and t[i][1]!=b[i][1]}
 marked={i for i in o if o[i][0]=='x'}

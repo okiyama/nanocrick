@@ -1,0 +1,10 @@
+card-year: lines that claim a rules version above 5 are open
+
+430 lines that were proved up to version 5 go back to [ ]. 247 of them have a
+text that names a version, a parameter or a record kind above 5; 20 draw the
+border between a known and an unknown version, which the program draws at 5
+and the text at 21; 163 say "N or higher" or "for the run's R" without an
+end. Nothing in the program changes: each of them holds at versions 1 to 5
+as before.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

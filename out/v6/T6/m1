@@ -1,0 +1,17 @@
+Merge cc/line into cc/v6: the texts of rules versions 6 to 18, 20 and 21 and of the year change
+
+Documents and Python models only. The requirement lines are joined id by id:
+the marker of version 5's branch with the text of the line, and version 5's
+text on the 13 lines it had changed itself. No line was reworded on both
+sides, none is lost, and the eight ids that version 5 alone has stand
+(PROOF-676 to 679, 684 to 687).
+
+Settled by hand in the design pages: the grades and sources of the registry,
+where both sides added some; gap 2 of the decision on Regulation Z beside
+gaps 1 and 3, which are built; the check of a manifest at a start; which
+version judges an image, now also under a successor manifest; a rules
+version the checker does not follow; and the cases of the allocation test,
+104 in 26 streams, 48 below version 5. The fact check of the stand-in models
+counted 72 of them and now counts as the design does.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

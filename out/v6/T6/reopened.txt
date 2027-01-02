@@ -187,6 +187,8 @@ RULES-INV-037	reworded	6	8
 ENGINE-OPS-003	reworded	6	9	
 ENGINE-OPS-004	reworded	6	11	
 ENGINE-OPS-005	reworded	6	11	
+ENGINE-OPS-006	open-ended	6	see text	the checks "for the run's `R`", so at every one; §3.4 has those of the later kinds
+ENGINE-OPS-007	open-ended	6	see text	the checks "for the run's `R`", so at every one; §3.4 has those of the later kinds
 ENGINE-OPS-008	reworded	6	9	
 ENGINE-OPS-013	reworded	6	19	
 ENGINE-OPS-016	reworded	6	7	

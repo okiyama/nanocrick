@@ -206,8 +206,8 @@ Taken by the joining agent for the rulings of call 40. By search over `cc/line` 
 
 | Slot, bytes | Field | Version | For |
 |---|---|---|---|
-| REFUND `32..36` | `raised` (`u32`) | 14 | by how much the credit of the refund raised `DISPUTE.refunded` (ruling 14-6, `PAYOUT-142`, `-150`) |
-| REFUND `36..40` | `stays` (`u32`) | 14 | what stays of a refund that was taken back, since a dispute was won (ruling 14-3, `PAYOUT-143`) |
+| REFUND `32..36` | `posted_then` (`u32`) | 14 | what was posted to the purchase when the refund was credited (call 42, `PAYOUT-142`; it was `raised`) |
+| REFUND `36..40` | `stays` (`i32`) | 14 | what stays of a refund that was taken back, since a dispute was won; below 0 when its `debit` outlives it (ruling 14-3, call 42, `PAYOUT-143`) |
 | PAYMENT `12..16`, `36..40`, `60..64` | `sum0`, `sum1`, `sum2` (`u32` each) | 15 | the cent-days of the cycle of a returned payment and of the two after it, without the payments that came back (ruling 15-2, `PAY-195`) |
 | PAYMENT `49`, bit 2 | `FEE_AGAIN` | 15 | `fee_charged` is a fee that a dispute had given back (ruling 15-1, `PAY-203`) |
 
