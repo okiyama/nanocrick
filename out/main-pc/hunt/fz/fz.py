@@ -43,6 +43,7 @@ def gen(rng, chain):
     if os.environ.get("FZ_BIG"):
         n = rng.choice([60, 150, 400, 1500])
     out = []
+    cands = []  # epochs of barriers that should commit
     epoch = 0
     tick = 0
     ts = 1_000_000_000_000
@@ -71,10 +72,14 @@ def gen(rng, chain):
                 kw = rng.choice([dict(dom=1), dict(cat=1), dict(prim=1), dict(sec=1), dict(layout=1),
                                  dict(payload=b"\x01" + b"\0" * 63), dict(dlq_reason=1), dict(scratch=b"\x01" + b"\0" * 15),
                                  dict(flags=3), dict(flags=(1 if crc else 0) | 0x80)])
+            bad = rng.random() < 0.03
+            if not kw and not bad and seq == epoch and (k < 0.80 or k >= 0.88):
+                cands.append(seq)
             out.append(rec(seq=seq, ts=ts, status=CP, layout=kw.pop("layout", 0), flags=kw.pop("flags", 1 if crc else 0),
-                           bad_crc=rng.random() < 0.03, **kw))
+                           bad_crc=bad, **kw))
             if rng.random() < 0.15:  # two barriers in a row
                 epoch += 1
+                cands.append(epoch)
                 out.append(rec(seq=epoch, ts=ts, status=CP, layout=0, flags=1 if crc else 0))
             continue
         if r < 0.14:
@@ -128,17 +133,19 @@ def gen(rng, chain):
     tail = rng.random()
     if tail < 0.55:
         epoch = epoch + 1 if epoch < U64 else epoch
+        cands.append(epoch)
         out.append(rec(seq=epoch, ts=ts, status=CP, layout=0))
         out.append(rec(status=EOS, layout=0))
     elif tail < 0.70:
         out.append(rec(status=EOS, layout=0))
     elif tail < 0.80:
         epoch = epoch + 1 if epoch < U64 else epoch
+        cands.append(epoch)
         out.append(rec(seq=epoch, ts=ts, status=CP, layout=0))
     data = b"".join(out)
     if rng.random() < 0.12:
         data += os.urandom(rng.choice([1, 64, 127]))
-    return data, slots
+    return data, slots, sorted(set(cands))
 
 
 CHAINS = {
@@ -203,7 +210,7 @@ runs = 0
 for case in range(FIRST, FIRST + CASES):
     rng = random.Random(case)
     chain = rng.choice(["fraud", "fraud", "tally"])
-    data, slots = gen(rng, chain)
+    data, slots, cands = gen(rng, chain)
     cdir = f"{WORK}/c{case}"
     shutil.rmtree(cdir, ignore_errors=True)
     os.makedirs(f"{cdir}/ref")
@@ -245,13 +252,17 @@ for case in range(FIRST, FIRST + CASES):
             hi = min(last, restored + 12) if rng.random() < 0.8 else last
             stop = rng.randint(restored + 1, max(hi, restored + 1))
             cfg = rand_cfg(rng, chain)
-            if FAULT and rng.random() < 0.6:
-                kill = (rng.choice(POINTS), stop)
+            nxt = [e for e in cands if e > restored][:4]
+            if FAULT and nxt and rng.random() < 0.6:
+                k = rng.randrange(len(nxt))
+                creation = k == 0 or (k == 1 and restored == 0 and not steps)
+                kill = (rng.choice(POINTS[:4] if creation else POINTS[4:]) if rng.random() < 0.9 else rng.choice(POINTS), nxt[k])
                 rc, j, cmd = run(d, chain, slots, kill=kill, **cfg)
                 runs += 1
                 steps.append((kill, cfg, rc, j))
                 if rc == -9:
                     killed = True
+                    restored = max(restored, kill[1])
                     if rng.random() < 0.5:
                         for name in ("out.bin", "dlq.bin"):
                             if os.path.exists(f"{d}/{name}"):

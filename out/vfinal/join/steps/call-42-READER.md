@@ -1,4 +1,4 @@
-**`6a00c67e` holds. `7d935085` holds with corrections. Every finding and every ruling of call 42 is in the text and in both models, every example comes out by hand, and the two models agree in every run. But the new rule, *play the purchase again*, lacks two facts, and the text names only part of that. With one step a day, two verdicts before a part that is posted later leave 50,000 against the issuer; the text says that this needs two steps in a day. And two refunds of one day are played in the order of their numbers, not of their times: 100,000 against the issuer, with one dispute, and the time is in the slot. A returned payment can still leave a trace that no named limit describes (438 cents for the cardholder, found by seed 703099). Four lines elsewhere are false since the change, and two of them make a checker call a right table wrong.**
+**`6a00c67e` holds. `7d935085` holds with corrections. Every finding and every ruling of call 42 is in the text and in both models, every example comes out by hand, and the two models agree in every run. But the new rule, *play the purchase again*, lacks two facts, and the text names only part of that. With one step a day, two verdicts before a part that is posted later leave 50,000 against the issuer; the text says that this needs two steps in a day. And two refunds of one day are played in the order of their numbers, not of their times: 100,000 against the issuer, with one dispute, and the time is in the slot. A returned payment can still leave a trace that no named limit describes (438 cents for the cardholder, found by seed 703099). Several lines elsewhere are false since the change, and some of them make a checker call a right table wrong.**
 
 # Fresh reading of call 42 on the joined line
 
@@ -37,7 +37,7 @@ Read at commit `7d935085` of `cc/line`, in a clone of my own. The line before th
 | By the text, and both models | 100,000 | min(50,000; 300,000 − 100,000 − 100,000) = 50,000 | 150,000 | **50,000** |
 
 - **The text says that this cannot be.** Item 11 says the error "needs two disputes, a purchase charged in parts and two steps within one day". This case does not. The author's page says the same, and counts 0 wrong of 3,000 with one step a day. Played with one step a day at its end, this case gives the same 50,000 (`daily.py`).
-- **Why no check speaks:** the author's draw posts the last part early. In the author's draw, as in my first two, a part seldom comes between a refund and its take-back with both verdicts before it. I built the case; no draw of mine hit it.
+- **Why no check speaks:** in the author's draw, as in mine, a part seldom comes between a refund and its take-back with both verdicts before it. I built the case; no draw of mine hit it.
 - **How I know:** by hand, and played (`takeback.py`, H2).
 - **Smallest correction:** name the case in item 11, with its price, and take the sentence out that says it needs two steps in a day. The cure is the one that item 11 has for CD20 in another place: four bytes for what was posted at the verdict, and the DISPUTE slot has none free in `32..40`. This is a question for the coordinator (question 1).
 
@@ -57,7 +57,7 @@ Read at commit `7d935085` of `cc/line`, in a clone of my own. The line before th
 - **Drawn:** of 2,000 runs of `rlate.py` 13 are wrong, and two of them are this: seed 520824 (one claim between two refunds of 2 January, 100,000) and seed 521030 (10,000). The author's draw may hold some too: he did not read his last 11.
 - **Why no check speaks:** every example numbers its refunds in the order in which they come. With the time in the order, none of the 98 examples changes (plant 12).
 - **How I know:** by hand, and played (`takeback.py`, H1; H1b is the same with the numbers in order, and comes out right).
-- **Smallest correction:** in `PAYOUT-146`, "by ascending `posted_then`, then by ascending `refund_s` and then by slot id". A copy of model A with it gives the hand values (read from the two drawn cases below, which it puts right). Within one step the engine goes by number (`DISP-042`), so two refunds of one step with their times against their numbers would then be played otherwise than they were credited. With equal `posted_then` only a claim between the two could notice, and a step takes claims after refunds.
+- **Smallest correction:** in `PAYOUT-146`, "by ascending `posted_then`, then by ascending `refund_s` and then by slot id". A copy of model A with it gives the right end (tried on the two drawn cases above, seeds 520824 and 521030, which it puts right). Within one step the engine goes by number (`DISP-042`), so two refunds of one step with their times against their numbers would then be played otherwise than they were credited. With equal `posted_then` only a claim between the two could notice, and a step takes claims after refunds.
 
 ### 3. A late step that credits a refund and lets a dispute lapse
 
@@ -241,9 +241,11 @@ The author's list has none for `PAYOUT-104`, and others for `PAYOUT-144`, `PAY-1
 | `disputes`, `payments`, `openings` examples; `*_prose`, `*_docs` lines and facts | exit 0; `pay_prose` does not notice 5 of 277 | the same, 5 of 277 |
 | Plants in model B | all noticed | exit 0 |
 | Rust: `proof-core`, `proof-errors`, the machine alone | 234 and 74 passed, 2 ignored | **the same**, exit 0 |
-@@LONG@@
+| Plants in model A from number 95 on (43 with the ones that touch this change) | all but three noticed | the same three: `OFFER-122`, `OFFER-124`, *Words* |
+| `old_lines_v18.py` | faults: 0 | faults: 0 |
+| `joined_check.py later`, `joined_world.py`, `credit_check.py misreadings` | exit 0 | **not run to the end**; I stopped the first for time and did not start the others |
 
-The clock log shows no step back during the runs. No check of the list disagrees with the page.
+The clock log shows no step back during the runs. No check that I ran disagrees with the page.
 
 ## Questions
 
@@ -259,7 +261,8 @@ The clock log shows no step back during the runs. No check of the list disagrees
 - One author wrote the text and both models, and the two agree on all my wrong cases. Equal tables say nothing about those.
 - "Not judged" runs (another answer to a claim or a take-back) are compared between the models only, in my draws too.
 - The cents of the first fork are by hand only. Plants 7, 8, 15 and 17 have no worked case.
-@@NV@@
+- Of the page's checks I did not finish `later`, `joined_world.py` and `credit_check.py misreadings`, and left out plants 1 to 94 in model A, `vecold`, `beside` at 14, version 20, and the author's own seeds of `dense.py`, `again.py` and `feeab.py`.
+- Nine of the 13 wrong runs of `rlate.py` are judged by sign and size, or by what cures them, not read.
 
 ## Scripts (`call-42-reader/`)
 
