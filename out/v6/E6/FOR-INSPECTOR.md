@@ -27,6 +27,16 @@ Look first at what could be wrong without a test going red.
     silent. `a_process_that_resumes_windows_before_the_advice...` was written for it and goes red on it.
 12. **Four entries of `mutants.txt` had lost their places** when settlement was rewritten for 6 (`453f562b`); `9ed09f5d` writes
     the code so that the old fragments stand again. The list itself is untouched.
+13. **The one exception to "versions 1 to 5 keep their output".** With the world's first hand-over (`5e5b4d27`) two refusals read
+    differently at every version: an unknown `rules_version` is told "this program follows 1 to 6" (was "1 to 5"), and a flag of
+    a later version is told "rules versions 4 to 6" (was "4 and 5") or "3 to 6" (was "3, 4 and 5"). Codes and exit codes are the
+    same. Three test literals follow, in a commit of their own, by the coordinator's decision.
+14. **A comparison of mine was wrong for two commits** (`9ce78ffb`, `2b315806`): `tick_at_4_and_5` held version 6 to the random
+    bytes that version 4 reserves, where a closed day sets the network's two counters to 0. The test
+    `on_random_tables_a_step_of_version_4...` was therefore red without any plant. The plants built on those commits (`p6d`,
+    `p6e`) are read without that test (`ALWAYS_RED` in `plants6.py`).
+15. **Older lines proved by a tag.** For some lines of the record layer a test already ran at version 6 and went red on the
+    plant, but did not name the line. The tag was added; the test body is as it was.
 
 ## Lines that may have nothing to show at version 6
 

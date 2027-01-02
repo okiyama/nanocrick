@@ -1,0 +1,30 @@
+seed 4416618 version 15 fee 0 copy R4.G.F rate 3650
+  stage 1: the step of day 43 00:00 (f = 40) has taken back [1]; payments gone: [1]; TICKs compared 18; apart 0
+    last TICK of the stage: day 59 00:00 (f = 58): with (50000, 1495000, 2) marks [0, 1, 1] | without (50000, 1495000, 2) marks [0, 1, 1] | balance apart 0, sum apart 0
+  stage 2: the step of day 60 00:00 (f = 59) has taken back [0]; payments gone: [0, 1]; TICKs compared 9; apart 0
+    last TICK of the stage: day 65 00:00 (f = 64): with (41570, 79710, 1) marks [0, 1, 1] | without (41570, 79710, 1) marks [0, 1, 1] | balance apart 0, sum apart 0
+  stage 3: the step of day 69 00:00 (f = 65) has taken back [2]; payments gone: [0, 1, 2]; TICKs compared 2; apart 0
+    last TICK of the stage: day 71 00:00 (f = 69): with (51620, 329580, 1) marks [0, 1, 1] | without (51620, 329580, 1) marks [0, 1, 1] | balance apart 0, sum apart 0
+  stage 4: the step of day 72 00:00 (f = 71) has taken back [3]; payments gone: [0, 1, 2, 3]; TICKs compared 35; apart 0
+    last TICK of the stage: day 101 00:00 (f = 100): with (63216, 505728, 1) marks [0, 1, 1] | without (63216, 505728, 1) marks [0, 1, 1] | balance apart 0, sum apart 0
+seed 4416618 version 15 fee 0 copy R4.G rate 3650
+  stage 1: the step of day 43 00:00 (f = 40) has taken back [1]; payments gone: [1]; TICKs compared 18; apart 0
+    last TICK of the stage: day 59 00:00 (f = 58): with (50000, 1495000, 2) marks [0, 1, 1] | without (50000, 1495000, 2) marks [0, 1, 1] | balance apart 0, sum apart 0
+  stage 2: the step of day 60 00:00 (f = 59) has taken back [0]; payments gone: [0, 1]; TICKs compared 9; apart 9
+    first TICK apart:       day 60 00:00 (f = 59): with (40000, 1505000, 2) marks [0, 1, 1] | without (40000, 1520000, 2) marks [0, 1, 1] | balance apart 0, sum apart -15000
+    last TICK of the stage: day 65 00:00 (f = 64): with (41555, 79665, 1) marks [0, 1, 1] | without (41570, 79710, 1) marks [0, 1, 1] | balance apart -15, sum apart -45
+  stage 3: the step of day 69 00:00 (f = 65) has taken back [2]; payments gone: [0, 1, 2]; TICKs compared 2; apart 2
+    first TICK apart:       day 69 00:00 (f = 65): with (51605, 256235, 1) marks [0, 1, 1] | without (51620, 256340, 1) marks [0, 1, 1] | balance apart -15, sum apart -105
+    last TICK of the stage: day 71 00:00 (f = 69): with (51605, 329445, 1) marks [0, 1, 1] | without (51620, 329580, 1) marks [0, 1, 1] | balance apart -15, sum apart -135
+  stage 4: the step of day 72 00:00 (f = 71) has taken back [3]; payments gone: [0, 1, 2, 3]; TICKs compared 35; apart 35
+    first TICK apart:       day 72 00:00 (f = 71): with (61635, 466350, 1) marks [0, 1, 1] | without (61650, 466500, 1) marks [0, 1, 1] | balance apart -15, sum apart -150
+    last TICK of the stage: day 101 00:00 (f = 100): with (63200, 505600, 1) marks [0, 1, 1] | without (63216, 505728, 1) marks [0, 1, 1] | balance apart -16, sum apart -128
+seed 4416618 version 15 fee 0 copy X.G.F rate 3650
+  stage 1: the step of day 43 00:00 (f = 40) has taken back [1]; payments gone: [1]; TICKs compared 18; apart 0
+    last TICK of the stage: day 59 00:00 (f = 58): with (50000, 1495000, 2) marks [0, 1, 1] | without (50000, 1495000, 2) marks [0, 1, 1] | balance apart 0, sum apart 0
+  stage 2: the step of day 60 00:00 (f = 59) has taken back [0]; payments gone: [0, 1]; TICKs compared 9; apart 0
+    last TICK of the stage: day 65 00:00 (f = 64): with (41570, 79710, 1) marks [0, 1, 1] | without (41570, 79710, 1) marks [0, 1, 1] | balance apart 0, sum apart 0
+  stage 3: the step of day 69 00:00 (f = 65) has taken back [2]; payments gone: [0, 1, 2]; TICKs compared 2; apart 0
+    last TICK of the stage: day 71 00:00 (f = 69): with (51620, 329580, 1) marks [0, 1, 1] | without (51620, 329580, 1) marks [0, 1, 1] | balance apart 0, sum apart 0
+  stage 4: the step of day 72 00:00 (f = 71) has taken back [3]; payments gone: [0, 1, 2, 3]; TICKs compared 35; apart 0
+    last TICK of the stage: day 101 00:00 (f = 100): with (63216, 505728, 1) marks [0, 1, 1] | without (63216, 505728, 1) marks [0, 1, 1] | balance apart 0, sum apart 0

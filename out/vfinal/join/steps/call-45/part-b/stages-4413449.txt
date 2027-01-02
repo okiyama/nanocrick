@@ -1,0 +1,18 @@
+seed 4413449 version 15 fee 0 copy R4.G.F rate 2400
+  stage 1: the step of day 22 00:00 (f = 20) has taken back [2]; payments gone: [2]; TICKs compared 36; apart 0
+    last TICK of the stage: day 60 00:00 (f = 59): with (-10000, 0, 0) marks [0, 0] | without (-10000, 0, 0) marks [0, 0] | balance apart 0, sum apart 0
+  stage 2: the step of day 62 00:00 (f = 60) has taken back [1]; payments gone: [1, 2]; TICKs compared 13; apart 0
+    last TICK of the stage: day 72 00:00 (f = 71): with (-40000, 0, 0) marks [0, 0] | without (-40000, 0, 0) marks [0, 0] | balance apart 0, sum apart 0
+  stage 3: the step of day 73 00:00 (f = 72) has taken back [0]; payments gone: [0, 1, 2]; TICKs compared 28; apart 28
+    first TICK apart:       day 73 00:00 (f = 72): with (20361, 168971, 1) marks [0, 1] | without (20381, 224191, 1) marks [0, 0] | balance apart -20, sum apart -55220
+    first SET_ASIDE apart:  day 73 00:00 (f = 72): with (20361, 168971, 1) marks [0, 1] | without (20381, 224191, 1) marks [0, 0] | balance apart -20, sum apart -55220
+    last TICK of the stage: day 101 00:00 (f = 100): with (20674, 125392, 1) marks [0, 1] | without (20796, 166368, 1) marks [0, 0] | balance apart -122, sum apart -40976
+seed 4413449 version 15 fee 0 copy X.G.F rate 2400
+  stage 1: the step of day 22 00:00 (f = 20) has taken back [2]; payments gone: [2]; TICKs compared 36; apart 0
+    last TICK of the stage: day 60 00:00 (f = 59): with (-10000, 0, 0) marks [0, 0] | without (-10000, 0, 0) marks [0, 0] | balance apart 0, sum apart 0
+  stage 2: the step of day 62 00:00 (f = 60) has taken back [1]; payments gone: [1, 2]; TICKs compared 13; apart 0
+    last TICK of the stage: day 72 00:00 (f = 71): with (-40000, 0, 0) marks [0, 0] | without (-40000, 0, 0) marks [0, 0] | balance apart 0, sum apart 0
+  stage 3: the step of day 73 00:00 (f = 72) has taken back [0]; payments gone: [0, 1, 2]; TICKs compared 28; apart 28
+    first TICK apart:       day 73 00:00 (f = 72): with (20361, 168971, 1) marks [0, 1] | without (20381, 224191, 1) marks [0, 0] | balance apart -20, sum apart -55220
+    first SET_ASIDE apart:  day 73 00:00 (f = 72): with (20361, 168971, 1) marks [0, 1] | without (20381, 224191, 1) marks [0, 0] | balance apart -20, sum apart -55220
+    last TICK of the stage: day 101 00:00 (f = 100): with (20674, 125392, 1) marks [0, 1] | without (20796, 166368, 1) marks [0, 0] | balance apart -122, sum apart -40976

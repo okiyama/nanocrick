@@ -1,0 +1,1 @@
+seed 4430493 version 16 fee 0 | R4.G.F same 0 marks [(1, 0), (1, 0)] | N same 0 marks [(0, 0), (0, 0)] | tables of N and R4.G.F differ from TICK 60 on

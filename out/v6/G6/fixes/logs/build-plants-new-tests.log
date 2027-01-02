@@ -1,0 +1,7 @@
+   Compiling nc-gym-card v0.1.0 (/home/julian/projects/cy-scratch/tmp.EjT9yILo9U/repo/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.99s
+  Executable unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)
+  Executable tests/world-check.rs (target/debug/deps/world_check-14e8f26d0a2af295)
+  Executable tests/world-gen.rs (target/debug/deps/world_gen-85b5adc826ccedd7)
+  Executable tests/world-mutate.rs (target/debug/deps/world_mutate-146ef18fbde5ec87)
+  Executable tests/world-params.rs (target/debug/deps/world_params-ea67d700e7771af2)

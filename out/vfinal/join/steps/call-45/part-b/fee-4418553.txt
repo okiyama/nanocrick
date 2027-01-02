@@ -1,0 +1,11 @@
+seed 4418553 version 15 fee 3000 copy R4.G.F rate 3650 (1000 cent-days are 1 cent)
+  payment 0 of 15000: credited day 56 (cycle 2), returned day r = 68 (cycle 3), FEE_AGAIN, fee charged again F = 3000, interest_added 108
+  K(h, v) of the kept book of the with-account: falls (h, f of the step, cycle, by) [(1, 62, 3, 3000)] | rises [(1, 68, 3, 3000), (2, 84, 3, 2720)]
+  the fee is that for missing statement 1, due day D = 55; given back by the step with f = g = 62 in cycle 3 (first day 62)
+  days without the fee A = 62 ..= 67: 6 days, F x days = 18000 cent-days; of them before the give-back (D + 1 ..= g - 1): 0 days, from it to the return (g ..= r - 1): 6 days
+  PAY-213 says nothing from: next due day 84, next credit of a dispute (f of its step) None
+  cycle 3 (days 62 ..= 92): begins 0 cents apart; days of A in it: 6, F x days = 18000; sum apart -18000 | interest_sum without 2324161 -> 2324 cents; counted with 2306161 -> 2306 cents; cents apart at the cut -18, in all -18 | STATEMENT.interest_sum of with: 2306161 (fits)
+  cycle 4 (days 93 ..= 100): begins -18 cents apart; days of A in it: 0, F x days = 0; sum apart -144
+  TICKs from the step of the return (f = 68) on: 39, of them 19 before the step that closes day 84 and 20 from it on; fit the count: 39, do not: 0; every cycle in them begins charged in both: True
+  the step of the return: day 69 00:00 (f = 68): with (74271, 501897, 1), without (74271, 519897, 1): balance apart 0, sum apart -18000
+  end of the run: with (79297, 634376, 1), without (79315, 634520, 1): balance apart -18 (counted -18)

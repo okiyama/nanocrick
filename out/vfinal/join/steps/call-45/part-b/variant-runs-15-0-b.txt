@@ -1,0 +1,2 @@
+seed 4413306 | R4.G.F same 0 marks [(0, 0), (0, 0), (1, 0), (0, 0)] | N same 0 marks [(0, 0), (0, 0), (0, 0), (0, 0)]
+seed 4413449 | R4.G.F another day (PB19, PB20) -122 marks [(0, 0), (0, 0), (1, 0)] | N same 0 marks [(0, 0), (0, 0), (0, 0)]

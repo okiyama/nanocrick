@@ -1,0 +1,3 @@
+seed 4418553 version 15 fee 3000 | R4.G.F wrong -18 marks [(0, 0)] | N wrong -18 marks [(0, 0)] | tables of N and R4.G.F equal after every TICK
+seed 4418746 version 15 fee 3000 | R4.G.F wrong -25 marks [(0, 0), (0, 0), (0, 0)] | N wrong -25 marks [(0, 0), (0, 0), (0, 0)] | tables of N and R4.G.F equal after every TICK
+seed 4418929 version 15 fee 3000 | R4.G.F wrong -124 marks [(0, 0), (0, 0)] | N wrong -124 marks [(0, 0), (0, 0)] | tables of N and R4.G.F equal after every TICK

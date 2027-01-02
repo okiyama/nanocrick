@@ -168,3 +168,20 @@ The gap and the first payment of PB24 (30,000 of 20 January, back on the 22nd; n
 | without the payments | the late step takes the claim: marks 1; the 15,000 that stay owed of it are out from 25 January to 24 February | 35,805 | 36,498 | 37,629 |
 
 Forecast: **R3 ends 482 cents above the account without the payments, against the cardholder; R4 equals it.**
+
+## PB33. A day below 0 in a running cycle that is free (written before it was played)
+
+PB28 with the first statement paid: 30,000 on 20 January, in time, and they stay. A third purchase of 5,000 on 12 January (taken by an ordinary step, so it counts from the 12th). `D = 1`, `DAYS = 62`, no TICK after 9 January 12:00 and before 12 January 00:00.
+
+| Day | Figures |
+|---|---|
+| 12 January 00:00 | the step closes the 9th, 10th, 11th: the 10,000 count on the 11th; sum 10,000 |
+| by the 18th | `purchases` 10,000 on the 11th, 15,000 on the 12th to the 18th: `10,000 × 8 + 5,000 × 7 = 115,000` |
+| 19 January | the 10,000 claimed; the test of the 24th is still to come and nothing runs: marks 1. The 19th and 20th add 5,000 each: 125,000 |
+| 21 January | found wrong in full. `DISP-092` takes `10,000 × 9 = 90,000` off: 35,000. `PAY-200`: `purchases` of the 10th is −10,000, of the 11th 0, of the 12th to the 18th 5,000 |
+| 24 January | the test is met (30,000 of the 20th). By the 26th: `35,000 + 5,000 × 6 = 65,000` |
+| 27 January | 1,000 paid at 10:10, back at 14:10. Credited late, in time for nothing: no test turns. The cycle is formed anew: it did not begin charged and its test did not fail, so `q(v)` is the sum of `purchases` over the closed days (`PAY-144`). **Each day at least 0:** `5,000 × 15 = 75,000` (12th to 26th). Counted as they stand: `75,000 − 10,000 = 65,000` |
+| balance | `30,000 + 10,000 + 5,000 − 30,000 − 10,000 = 5,000`, before and after |
+| 2 February | the cycle was free: no interest; 5,000 |
+
+The account to which the 1,000 never came keeps 65,000, the figure of `DISP-092`; the account that `PAY-219` compares with has the sum formed from the days, each at least 0: 75,000. Forecast: `interest_sum` 75,000 after the step of 27 January 15:00, balance 5,000 there and on 2 February. (The 10,000 cent-days are charged only if the statement of 1 February is then not paid in full: 10 cents.)

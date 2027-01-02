@@ -1,0 +1,12 @@
+seed 4418929 version 15 fee 3000 copy R4.G.F rate 9999
+  stage 1: the step of day 38 00:00 (f = 37) has taken back [1]; payments gone: [1]; TICKs compared 52; apart 0
+    last TICK of the stage: day 80 12:00 (f = 80): with (48506, 873108, 1) marks [0, 0] | without (48506, 873108, 1) marks [0, 0] | balance apart 0, sum apart 0
+  stage 2: the step of day 81 00:00 (f = 80) has taken back [0]; payments gone: [0, 1]; TICKs compared 27; apart 27
+    first TICK apart:       day 81 00:00 (f = 80): with (56513, 1028747, 1) marks [0, 0] | without (56513, 1073747, 1) marks [0, 0] | balance apart 0, sum apart -45000
+    last TICK of the stage: day 101 00:00 (f = 100): with (64254, 514032, 1) marks [0, 0] | without (64378, 515024, 1) marks [0, 0] | balance apart -124, sum apart -992
+seed 4418929 version 15 fee 3000 copy X.G.F rate 9999
+  stage 1: the step of day 38 00:00 (f = 37) has taken back [1]; payments gone: [1]; TICKs compared 52; apart 0
+    last TICK of the stage: day 80 12:00 (f = 80): with (48506, 873108, 1) marks [0, 0] | without (48506, 873108, 1) marks [0, 0] | balance apart 0, sum apart 0
+  stage 2: the step of day 81 00:00 (f = 80) has taken back [0]; payments gone: [0, 1]; TICKs compared 27; apart 27
+    first TICK apart:       day 81 00:00 (f = 80): with (56513, 1028747, 1) marks [0, 0] | without (56513, 1073747, 1) marks [0, 0] | balance apart 0, sum apart -45000
+    last TICK of the stage: day 101 00:00 (f = 100): with (64254, 514032, 1) marks [0, 0] | without (64378, 515024, 1) marks [0, 0] | balance apart -124, sum apart -992

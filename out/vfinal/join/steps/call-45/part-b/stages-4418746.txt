@@ -1,0 +1,16 @@
+seed 4418746 version 15 fee 3000 copy R4.G.F rate 3650
+  stage 1: the step of day 23 00:00 (f = 22) has taken back [2]; payments gone: [2]; TICKs compared 40; apart 0
+    last TICK of the stage: day 58 00:00 (f = 57): with (70165, 1985125, 3) marks [0, 0] | without (70165, 1985125, 3) marks [0, 0] | balance apart 0, sum apart 0
+  stage 2: the step of day 59 00:00 (f = 58) has taken back [0]; payments gone: [0, 2]; TICKs compared 7; apart 0
+    last TICK of the stage: day 64 12:00 (f = 64): with (56011, 112022, 1) marks [0, 0] | without (56011, 112022, 1) marks [0, 0] | balance apart 0, sum apart 0
+  stage 3: the step of day 66 00:00 (f = 64) has taken back [1]; payments gone: [0, 1, 2]; TICKs compared 33; apart 33
+    first TICK apart:       day 66 00:00 (f = 64): with (69061, 270244, 1) marks [0, 0] | without (69079, 276316, 1) marks [0, 0] | balance apart -18, sum apart -6072
+    last TICK of the stage: day 101 00:00 (f = 100): with (74219, 593752, 1) marks [0, 0] | without (74244, 593952, 1) marks [0, 0] | balance apart -25, sum apart -200
+seed 4418746 version 15 fee 3000 copy X.G.F rate 3650
+  stage 1: the step of day 23 00:00 (f = 22) has taken back [2]; payments gone: [2]; TICKs compared 40; apart 0
+    last TICK of the stage: day 58 00:00 (f = 57): with (70165, 1985125, 3) marks [0, 0] | without (70165, 1985125, 3) marks [0, 0] | balance apart 0, sum apart 0
+  stage 2: the step of day 59 00:00 (f = 58) has taken back [0]; payments gone: [0, 2]; TICKs compared 7; apart 0
+    last TICK of the stage: day 64 12:00 (f = 64): with (56011, 112022, 1) marks [0, 0] | without (56011, 112022, 1) marks [0, 0] | balance apart 0, sum apart 0
+  stage 3: the step of day 66 00:00 (f = 64) has taken back [1]; payments gone: [0, 1, 2]; TICKs compared 33; apart 33
+    first TICK apart:       day 66 00:00 (f = 64): with (69061, 270244, 1) marks [0, 0] | without (69079, 276316, 1) marks [0, 0] | balance apart -18, sum apart -6072
+    last TICK of the stage: day 101 00:00 (f = 100): with (74219, 593752, 1) marks [0, 0] | without (74244, 593952, 1) marks [0, 0] | balance apart -25, sum apart -200

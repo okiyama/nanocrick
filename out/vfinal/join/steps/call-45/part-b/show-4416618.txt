@@ -1,0 +1,39 @@
+  day   0 20:30  opened, cycle day 1
+  day   1 09:30  request 0 of 30000
+  day   1 09:30  request 0 of 30000
+  day   1 09:30  purchase 0 of 30000
+  day  20 09:30  request 1 of 60000
+  day  20 09:30  request 1 of 60000
+  day  20 09:30  purchase 1 of 60000
+  day  21 03:30  claim 2 of 30000 on purchase 1
+  day  21 05:30  verdict 2: 15000, kind 1
+  day  25 11:30  claim 1 of 30000 on purchase 0
+  day  28 10:30  payment 1 of 15000
+  day  29 21:30  verdict 1: 30000, kind 1
+  day  32 03:30  claim 0 of 30000 on purchase 0
+  day  33 09:30  request 2 of 30000
+  day  33 09:30  request 2 of 30000
+  day  33 09:30  purchase 2 of 30000
+  day  34 19:30  claim 3 of 30000 on purchase 2
+  day  36 13:30  verdict 3: 15000, kind 1
+  day  40 06:30  payment 1 comes back
+  day  40 13:30  verdict 0: 15000, kind 1
+  day  57 02:30  payment 2 of 10000
+  day  59 02:30  payment 3 of 10000
+  day  59 18:30  payment 0 of 5000
+  day  59 22:30  payment 0 comes back
+  day  65 22:30  payment 2 comes back
+  day  71 14:30  payment 3 comes back
+  steps (day.quarter) other than 00:00: 4.2 5.2 10.2 16.2 22.2 23.2 29.2 30.2 33.2 34.2 38.2 52.2 54.2 60.2 62.2 64.2 72.2 77.2 79.2 81.2 86.2 88.2 92.2
+  days that begin without a step: [4, 6, 7, 16, 20, 33, 37, 41, 42, 51, 66, 67, 68, 70, 79, 81]
+W wrong -16 marks (with, without): [(0, 0), (0, 0), (1, 1), (1, 1)] balance 63200 first day apart 72 late [False, False, False, False] after [False, False, True, False] returned 4 on 4 days {'claims': 3, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+R4 wrong -16 marks (with, without): [(0, 0), (0, 0), (1, 1), (1, 1)] balance 63200 first day apart 72 late [False, False, False, False] after [False, False, True, False] returned 4 on 4 days {'claims': 3, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+R4.F same 0 marks (with, without): [(0, 0), (0, 0), (1, 1), (1, 1)] balance 63216 first day apart None late [False, False, False, False] after [False, False, True, False] returned 4 on 4 days {'claims': 3, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+R4.G wrong -16 marks (with, without): [(0, 0), (0, 0), (1, 1), (1, 1)] balance 63200 first day apart 72 late [False, False, False, False] after [False, False, True, False] returned 4 on 4 days {'claims': 3, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+R4.G.F same 0 marks (with, without): [(0, 0), (0, 0), (1, 1), (1, 1)] balance 63216 first day apart None late [False, False, False, False] after [False, False, True, False] returned 4 on 4 days {'claims': 3, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+X.G.F same 0 marks (with, without): [(0, 0), (0, 0), (1, 1), (1, 1)] balance 63216 first day apart None late [False, False, False, False] after [False, False, True, False] returned 4 on 4 days {'claims': 3, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}

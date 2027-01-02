@@ -1,0 +1,26 @@
+  day   0 20:30  opened, cycle day 1
+  day   1 09:30  request 0 of 30000
+  day   1 09:30  request 0 of 30000
+  day   1 09:30  purchase 0 of 30000
+  day  10 09:30  request 1 of 10000
+  day  10 09:30  request 1 of 10000
+  day  10 09:30  purchase 1 of 10000
+  day  20 02:30  payment 0 of 15000
+  day  24 10:30  payment 1 of 15000
+  day  36 19:30  claim 0 of 30000 on purchase 0
+  day  38 13:30  verdict 0: 15000, kind 1
+  day  50 14:30  payment 0 comes back
+  day  54 06:30  payment 1 comes back
+  steps (day.quarter) other than 00:00: 1.2 11.2 12.2 17.2 21.2 28.2 31.2 42.2 43.2 53.2 56.2 57.2 58.2 62.2 67.2 69.2 70.2 71.2 72.2 75.2 77.2 79.2
+  days that begin without a step: []
+W wrong -489 marks (with, without): [(1, 0)] balance 25980 first day apart 55 late [False] after [False] returned 2 on 2 days {'claims': 1, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+R4 wrong -489 marks (with, without): [(1, 0)] balance 25980 first day apart 55 late [False] after [False] returned 2 on 2 days {'claims': 1, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+R4.F wrong -489 marks (with, without): [(1, 0)] balance 25980 first day apart 55 late [False] after [False] returned 2 on 2 days {'claims': 1, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+R4.G same 0 marks (with, without): [(0, 0)] balance 26469 first day apart None late [False] after [False] returned 2 on 2 days {'claims': 1, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+R4.G.F same 0 marks (with, without): [(0, 0)] balance 26469 first day apart None late [False] after [False] returned 2 on 2 days {'claims': 1, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}
+   A and B equal: True
+X.G.F same 0 marks (with, without): [(0, 0)] balance 26469 first day apart None late [False] after [False] returned 2 on 2 days {'claims': 1, 'stood': 1, 'R1 says another': 0, 'R2 says another': 0, 'W says another': 0}

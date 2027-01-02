@@ -1,0 +1,43 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling cpufeatures v0.3.1
+   Compiling libc v0.2.191
+   Compiling rand_core v0.10.1
+   Compiling const-oid v0.10.2
+   Compiling getrandom v0.4.3
+   Compiling crc32fast v1.5.4
+   Compiling hybrid-array v0.4.15
+   Compiling autocfg v1.5.1
+   Compiling syn v3.0.9
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling num-traits v0.2.19
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling rand v0.10.3
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling unarray v0.1.4
+   Compiling regex-syntax v0.8.11
+   Compiling core_detect v1.0.0
+   Compiling bitflags v2.13.2
+   Compiling nc-gym-card-oracle v0.1.0 (/home/julian/projects/nanocrick-v6-world/gym/card-year/oracle)
+   Compiling bytemuck_derive v1.12.1
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/home/julian/projects/nanocrick-v6-world/crates/nanocrick-abi)
+   Compiling proptest v1.12.0
+   Compiling nanocrick-datagen v0.1.0 (/home/julian/projects/nanocrick-v6-world/crates/nanocrick-datagen)
+   Compiling nanocrick-core v0.1.0 (/home/julian/projects/nanocrick-v6-world/crates/nanocrick-core)
+   Compiling nc-conformance v0.1.0 (/home/julian/projects/nanocrick-v6-world/conformance/runner)
+   Compiling nanocrick v0.1.0 (/home/julian/projects/nanocrick-v6-world/crates/nanocrick)
+   Compiling nanocrick-dst v0.1.0 (/home/julian/projects/nanocrick-v6-world/crates/nanocrick-dst)
+   Compiling nc-gym-card v0.1.0 (/home/julian/projects/nanocrick-v6-world/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.03s
+  Executable unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)
+  Executable tests/world-check.rs (target/debug/deps/world_check-14e8f26d0a2af295)
+  Executable tests/world-gen.rs (target/debug/deps/world_gen-85b5adc826ccedd7)
+  Executable tests/world-mutate.rs (target/debug/deps/world_mutate-146ef18fbde5ec87)
+  Executable tests/world-params.rs (target/debug/deps/world_params-ea67d700e7771af2)

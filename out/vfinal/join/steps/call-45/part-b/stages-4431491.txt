@@ -1,0 +1,10 @@
+seed 4431491 version 19 fee 0 copy R4.G.F rate 3650
+  stage 1: the step of day 57 00:00 (f = 56) has taken back [1]; payments gone: [1]; TICKs compared 46; apart 0
+    last TICK of the stage: day 101 00:00 (f = 100): with (-2385, 0, 0) marks [1, 1, 1] | without (-2385, 0, 0) marks [1, 1, 1] | balance apart 0, sum apart 0
+seed 4431491 version 19 fee 0 copy R4.G rate 3650
+  stage 1: the step of day 57 00:00 (f = 56) has taken back [1]; payments gone: [1]; TICKs compared 46; apart 46
+    first TICK apart:       day 57 00:00 (f = 56): with (27500, 107500, 2) marks [1, 1, 1] | without (27500, 115000, 2) marks [1, 1, 1] | balance apart 0, sum apart -7500
+    last TICK of the stage: day 101 00:00 (f = 100): with (-2393, 0, 0) marks [1, 1, 1] | without (-2385, 0, 0) marks [1, 1, 1] | balance apart -8, sum apart 0
+seed 4431491 version 19 fee 0 copy X.G.F rate 3650
+  stage 1: the step of day 57 00:00 (f = 56) has taken back [1]; payments gone: [1]; TICKs compared 46; apart 0
+    last TICK of the stage: day 101 00:00 (f = 100): with (-2385, 0, 0) marks [1, 1, 1] | without (-2385, 0, 0) marks [1, 1, 1] | balance apart 0, sum apart 0

@@ -1,0 +1,485 @@
+== W-SIX-UNKNOWN run_assemble-e795a9502fa2bf7a
+
+running 36 tests
+test assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory ... ok
+test an_error_of_the_tick_function_is_returned_as_it_is ... ok
+test image_files_the_given_storage_does_not_show_are_not_found ... ok
+test a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name ... ok
+test assemble_returns_the_engines_partition_error ... ok
+test a_rules_version_without_rules_gives_the_manifest_error ... FAILED
+test an_image_of_the_same_stream_with_another_parameter_of_stand_in_is_foreign ... FAILED
+test every_manifest_the_reader_accepts_at_a_known_version_gives_run_constants_also_at_the_ends_of_its_ranges ... FAILED
+test an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options ... FAILED
+test no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant ... ok
+test an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for ... FAILED
+test check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_leaf ... ok
+test start_refuses_a_valid_image_without_both_sinks ... ok
+test the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on ... FAILED
+test the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them ... FAILED
+test the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given ... FAILED
+test an_image_of_the_same_stream_under_another_late_fee_is_foreign ... ok
+test start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream ... ok
+test the_run_constants_of_the_two_versions_differ_in_the_version_and_the_tag_alone ... ok
+test the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last ... ok
+test what_start_would_refuse_is_still_assembled ... ok
+test the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines ... ok
+test what_start_would_refuse_is_still_assembled_under_version_2_and_a_bad_partition_is_not ... ok
+test an_image_of_the_same_stream_under_another_rules_version_is_foreign ... FAILED
+test the_operators_and_settlement_work_under_the_constants_of_the_manifest ... ok
+test parameters_the_rules_refuse_give_the_manifest_error ... FAILED
+test an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign ... FAILED
+test an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign ... FAILED
+test the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term ... FAILED
+test the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_version_2 ... ok
+test under_version_1_the_operators_know_no_payment ... ok
+test under_version_2_the_operators_take_a_payment_in ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_version_3_and_its_late_fee_amounts ... ok
+test without_wrappers_the_run_uses_the_plain_files_and_settlement_itself ... ok
+test a_payment_taken_in_is_part_of_the_next_commit_without_a_tick_between_them ... ok
+
+failures:
+
+---- a_rules_version_without_rules_gives_the_manifest_error stdout ----
+
+thread 'a_rules_version_without_rules_gives_the_manifest_error' (3402589) panicked at gym/card-year/tests/run-assemble.rs:397:50:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- an_image_of_the_same_stream_with_another_parameter_of_stand_in_is_foreign stdout ----
+
+thread 'an_image_of_the_same_stream_with_another_parameter_of_stand_in_is_foreign' (3402594) panicked at gym/card-year/tests/run-assemble.rs:471:86:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- every_manifest_the_reader_accepts_at_a_known_version_gives_run_constants_also_at_the_ends_of_its_ranges stdout ----
+
+thread 'every_manifest_the_reader_accepts_at_a_known_version_gives_run_constants_also_at_the_ends_of_its_ranges' (3402601) panicked at gym/card-year/tests/run-assemble.rs:368:13:
+as it is, version 6
+
+---- an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options stdout ----
+
+thread 'an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options' (3402597) panicked at gym/card-year/tests/run-assemble.rs:499:9:
+version 6
+
+---- an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for stdout ----
+
+thread 'an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for' (3402596) panicked at gym/card-year/tests/run-assemble.rs:805:9:
+assertion `left == right` failed: version 6
+  left: Err(("CARD-E-MANIFEST", 65, "R must lie in 1 ..= 5, got 6"))
+ right: Ok(Absent)
+
+---- the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on stdout ----
+
+thread 'the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on' (3402614) panicked at gym/card-year/tests/run-assemble.rs:297:92:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them stdout ----
+
+thread 'the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them' (3402615) panicked at gym/card-year/tests/run-assemble.rs:278:34:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given stdout ----
+
+thread 'the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given' (3402616) panicked at gym/card-year/tests/run-assemble.rs:309:31:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- an_image_of_the_same_stream_under_another_rules_version_is_foreign stdout ----
+
+thread 'an_image_of_the_same_stream_under_another_rules_version_is_foreign' (3402592) panicked at gym/card-year/tests/run-assemble.rs:871:5:
+assertion `left == right` failed: ran under V1, given V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_lead_weights: [1], payment_late_max_days: 10, payment_stop_max: 6, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 100 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 7, uncleared_permille: 10 }, LimitParams { request_limit_permille: 500, request_limit_min: 10, request_limit_max: 40, request_limit_first_day: 14, request_limit_spread_days: 14 }, StandinParams { standin_timer_ms: 1500, standin_max_amount: 7000, standin_day_sum: 9000, standin_day_count: 3, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 })
+  left: ("CARD-E-MANIFEST", 65)
+ right: ("CARD-E-IMAGE-FOREIGN", 65)
+
+---- parameters_the_rules_refuse_give_the_manifest_error stdout ----
+
+thread 'parameters_the_rules_refuse_give_the_manifest_error' (3402611) panicked at gym/card-year/tests/run-assemble.rs:252:9:
+START_DAY = 1
+
+---- an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign stdout ----
+
+thread 'an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign' (3402593) panicked at gym/card-year/tests/run-assemble.rs:471:86:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign stdout ----
+
+thread 'an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign' (3402595) panicked at gym/card-year/tests/run-assemble.rs:471:86:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term stdout ----
+
+thread 'the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term' (3402645) panicked at gym/card-year/tests/run-assemble.rs:669:57:
+called `Result::unwrap()` on an `Err` value: ParamError { name: "R", message: "R must lie in 1 ..= 5, got 6" }
+
+
+failures:
+    a_rules_version_without_rules_gives_the_manifest_error
+    an_image_of_the_same_stream_under_another_rules_version_is_foreign
+    an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign
+    an_image_of_the_same_stream_with_another_parameter_of_stand_in_is_foreign
+    an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign
+    an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for
+    an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options
+    every_manifest_the_reader_accepts_at_a_known_version_gives_run_constants_also_at_the_ends_of_its_ranges
+    parameters_the_rules_refuse_give_the_manifest_error
+    the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on
+    the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them
+    the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given
+    the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+
+test result: FAILED. 23 passed; 13 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+== W-SIX-UNKNOWN run_start-c4f01f19600d9926
+
+running 122 tests
+test a_bad_batch_size_is_reported_before_a_bad_ring_capacity ... ok
+test a_bad_ring_capacity_is_reported_before_a_stop_epoch_of_zero ... ok
+test a_batch_size_outside_its_range_is_refused ... ok
+test a_bad_partition_is_reported_before_a_bad_batch_size ... ok
+test a_bad_manifest_is_reported_before_a_stream_of_the_wrong_length ... ok
+test a_directory_without_a_stream_is_missing_input ... ok
+test a_directory_without_a_manifest_is_missing_input_and_no_other_run_tag_takes_its_place ... ok
+test a_directory_that_cannot_be_opened_is_an_io_error ... ok
+test a_lock_file_that_holds_bytes_keeps_them_and_stays ... ok
+test a_lock_file_that_cannot_be_opened_is_an_io_error ... ok
+test a_lock_held_by_another_process_refuses_lock_dir_and_start_until_that_process_dies ... ok
+test a_lock_held_by_another_process_outlasts_the_file_lock ... ok
+test a_manifest_changed_before_the_first_run_is_refused_as_damaged_whichever_line_was_changed ... ok
+test a_lock_file_that_is_no_plain_file_is_refused_and_nothing_is_created_behind_it ... ok
+test a_manifest_of_another_rules_version_or_with_a_wrong_derived_line_is_refused ... ok
+test a_bad_end_of_the_stream_is_reported_before_a_foreign_image ... ok
+test a_foreign_image_is_reported_before_a_missing_egress_file ... ok
+test a_manifest_of_rules_version_6_runs_its_stream_under_version_6 ... FAILED
+test a_manifest_of_rules_version_2_runs_the_same_stream_under_version_2 ... ok
+test a_manifest_outside_the_grammar_is_refused_with_this_leafs_code_name ... ok
+test a_last_checkpoint_the_host_rejects_is_run_and_fails_the_last_commit_check ... ok
+test a_missing_manifest_is_reported_before_a_missing_stream ... ok
+test a_missing_stream_is_reported_before_a_manifest_that_would_be_refused ... ok
+test a_directory_that_nothing_else_touched_passes_and_the_comparison_leaves_it_as_it_was ... ok
+test a_fresh_run_passes_every_check_and_writes_the_files_of_the_run_directory ... ok
+test a_panic_that_unwinds_through_start_releases_the_lock ... ok
+test a_partition_of_four_operators_is_refused_below_version_5_when_the_manifest_is_read_and_before_the_stream ... ok
+test a_partition_that_splits_neither_three_nor_four_operators_into_nonempty_stages_is_refused ... ok
+test a_refused_start_prints_nothing ... ok
+test a_ring_capacity_that_is_no_power_of_two_in_its_range_is_refused ... ok
+test a_run_directory_that_does_not_exist_is_missing_input_and_is_not_created ... ok
+test a_run_directory_that_is_a_file_or_lies_below_one_is_missing_input ... ok
+test a_run_of_version_4_whose_manifest_states_no_term_of_a_hold_is_refused_and_changes_no_file ... FAILED
+test a_manifest_of_rules_version_1_runs_its_stream_under_version_1 ... ok
+test a_run_of_version_4_with_a_term_outside_the_rules_is_refused_and_changes_no_file ... ok
+test a_run_refused_for_a_parameter_applies_no_record_and_changes_no_output_and_no_table ... ok
+test a_run_whose_only_checkpoint_is_rejected_ends_with_no_image_as_the_value_found ... ok
+test a_panic_of_settlement_ends_the_run_with_the_engines_invariant_error_and_commits_nothing_more ... ok
+test a_missing_egress_file_is_reported_before_a_missing_dead_letter_file ... ok
+test a_second_lock_in_the_same_process_is_refused_until_the_first_is_dropped ... ok
+test a_finished_run_started_again_resumes_at_its_last_record_and_passes ... ok
+test a_savepoint_committed_before_the_first_tick_is_refused_as_untagged ... ok
+test a_directory_stays_locked_when_the_file_lock_is_removed_or_replaced ... ok
+test a_manifest_of_rules_version_3_or_4_runs_the_same_stream_under_a_version_that_notes_overtaken_payments ... ok
+test a_directory_that_was_moved_away_is_a_change_whether_or_not_another_took_its_place ... ok
+test a_run_prints_nothing_even_when_its_verdict_is_a_failure ... ok
+test a_named_set_that_has_no_term_of_a_hold_gets_seven_days_in_the_manifest_of_its_version_4 ... ok
+test a_forged_epoch_far_ahead_does_not_pass_on_the_first_run_or_when_started_again ... ok
+test a_link_turned_after_the_start_checks_does_not_lead_the_run_into_another_directory ... ok
+test a_link_turned_during_the_start_checks_does_not_lead_the_run_into_another_directory ... ok
+test a_sink_that_is_too_short_is_the_engines_to_refuse ... ok
+test a_start_refused_before_the_manifest_is_read_changes_no_file_and_creates_only_the_lock ... ok
+test a_run_with_a_stop_epoch_passes_at_that_epoch_and_fails_when_the_stream_ends_before_it ... ok
+test a_stop_epoch_of_zero_is_refused ... ok
+test a_stop_epoch_of_zero_is_reported_before_a_missing_manifest ... ok
+test a_sink_that_grows_after_the_last_commit_is_found_at_the_end_of_the_stream ... ok
+test a_source_that_answers_with_more_records_than_it_was_asked_for_is_the_engines_to_refuse ... ok
+test a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps ... FAILED
+test a_stream_that_does_not_end_in_checkpoint_and_end_of_stream_is_refused ... ok
+test a_stream_that_is_not_the_manifests_is_refused ... ok
+test a_start_refused_after_the_manifest_is_read_changes_no_file_and_calls_no_wrapper ... ok
+test an_error_of_a_wrapper_comes_back_unchanged_with_no_sink_created_and_no_engine_run ... ok
+test a_start_killed_while_it_runs_leaves_a_directory_the_next_start_can_lock_and_run ... ok
+test a_start_without_an_image_file_gives_the_sinks_an_earlier_one_left_new_files ... ok
+test an_end_of_stream_in_the_middle_leaves_records_unread_and_fails_both_checks_that_show_it ... ok
+test an_input_that_exists_and_cannot_be_opened_as_a_file_is_an_io_error ... ok
+test an_input_that_is_a_directory_is_reported_at_the_opening_and_so_before_the_manifest_is_judged ... ok
+test an_input_that_is_no_regular_file_is_refused_without_being_opened ... ok
+test a_sink_that_cannot_be_written_is_refused_before_a_wrapper_is_called_and_before_a_short_one ... ok
+test a_stop_epoch_not_above_the_restored_one_is_the_engines_to_refuse ... ok
+test a_start_refused_for_one_missing_sink_leaves_the_directory_as_it_was ... ok
+test beside_an_image_file_missing_sinks_are_created_empty_and_existing_ones_keep_their_bytes_all_through_the_storage ... ok
+test a_sink_that_vanishes_after_the_last_sync_is_an_io_error_and_no_outcome ... ok
+test check_inputs_gives_the_same_refusal_while_the_directory_is_locked ... ok
+test check_inputs_on_a_path_that_is_no_directory_is_missing_input_after_the_options ... ok
+test check_inputs_returns_the_parsed_manifest_and_leaves_the_directory_alone_locked_or_not ... ok
+test a_manifest_of_version_3_or_4_with_a_late_fee_out_of_range_is_refused_and_one_at_the_limit_runs ... ok
+test every_code_name_of_this_leaf_has_the_exit_code_of_the_table ... ok
+test beside_an_image_file_a_dangling_link_in_the_place_of_a_sink_is_left_as_it_is ... ok
+test an_image_whose_epoch_is_zero_is_refused_as_foreign_at_every_offset ... ok
+test images_of_which_none_is_valid_are_the_engines_to_refuse_and_the_sinks_keep_their_bytes ... ok
+test locking_a_directory_creates_an_empty_lock_file_and_nothing_else ... ok
+test an_image_or_a_sink_that_cannot_be_looked_at_is_an_io_error ... ok
+test images_exchanged_after_the_start_checks_end_the_start_with_an_error_and_no_outcome ... ok
+test on_the_real_file_system_create_sinks_adds_the_missing_file_and_nothing_else ... ok
+test options_in_range_are_accepted_up_to_their_bounds ... ok
+test start_on_a_locked_directory_is_refused_for_the_lock_before_any_other_check ... ok
+test start_releases_the_lock_when_it_refuses ... ok
+test the_directory_is_synced_exactly_once_and_after_both_sinks_exist ... ok
+test of_several_changes_the_first_of_directory_inputs_manifest_egress_and_dead_letters_is_named ... ok
+test the_directory_itself_is_locked_beside_the_file_lock ... ok
+test expected_values_are_compared_with_the_plain_files_and_not_with_what_a_wrapper_says ... ok
+test the_lock_is_the_one_file_try_lock_takes_on_the_file_lock ... ok
+test the_other_process_of_the_tests_that_need_one ... ignored, helper process of other tests; does nothing by itself
+test a_stopped_run_is_not_resumed_under_another_rules_version ... FAILED
+test the_directory_itself_is_locked_at_every_call_of_a_wrapper_and_the_engine ... ok
+test the_lock_is_held_at_every_call_of_a_wrapper_and_the_engine_and_free_afterwards ... ok
+test the_outcome_counts_what_was_committed_before_the_resume_point_and_what_this_run_wrote ... ok
+test two_valid_images_of_one_epoch_are_the_engines_to_refuse ... ok
+test validating_options_touches_no_file ... ok
+test the_wrappers_are_called_once_each_in_order_and_the_sinks_are_created_after_them_and_before_the_restore ... FAILED
+test of_two_refusals_the_kind_of_a_file_comes_before_the_images_and_a_missing_sink_before_the_restore ... ok
+test when_the_sinks_cannot_be_created_the_engine_does_not_run ... ok
+test whichever_file_operation_fails_the_error_is_io_and_a_sink_already_created_stays ... ok
+test without_an_image_file_a_linked_sink_is_replaced_by_a_file_and_what_it_pointed_to_stays ... ok
+test without_an_image_file_both_sinks_are_removed_and_created_anew_before_the_directory_is_synced ... ok
+test a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term ... FAILED
+test the_wrapped_seams_get_the_calls_the_bare_engine_makes_and_the_report_is_the_engines ... FAILED
+test an_input_with_a_second_name_or_behind_a_link_runs_with_the_same_outputs ... ok
+test without_an_image_the_stream_runs_from_the_start_and_the_sinks_hold_only_this_run ... ok
+test an_input_that_stops_after_a_whole_record_ends_the_run_as_complete_and_only_an_accepted_checkpoint_commits ... ok
+test what_the_restore_would_refuse_is_refused_before_a_wrapper_is_called_or_a_sink_is_created_or_cut ... ok
+test a_stopped_run_resumes_after_its_barrier_in_any_other_topology_and_ends_as_an_uninterrupted_one ... ok
+test every_change_that_is_still_there_is_found_and_named ... ok
+test a_sink_of_another_length_ends_the_run_at_the_very_next_push_or_sync ... ok
+test a_sink_of_another_length_ends_the_run_before_the_next_commit_writes_anything ... ok
+test a_clearing_that_a_mutation_moves_behind_the_expiry_is_posted_and_marked_in_the_run_of_its_manifest ... ok
+test a_file_a_run_writes_that_is_no_plain_file_is_refused_before_a_wrapper_is_called ... ok
+test bytes_of_a_partial_record_after_an_accepted_end_of_stream_neither_fail_the_run_nor_change_its_outputs ... ok
+test an_input_cut_inside_a_record_applies_every_whole_record_and_no_byte_of_the_cut_one_and_then_fails ... ok
+test the_set_expiry_runs_to_its_end_and_exactly_the_holds_without_a_clearing_whose_term_is_over_have_ended ... ok
+test what_the_first_k_records_put_into_egress_and_dead_letters_does_not_depend_on_the_records_after_them ... ok
+
+failures:
+
+---- a_manifest_of_rules_version_6_runs_its_stream_under_version_6 stdout ----
+
+thread 'a_manifest_of_rules_version_6_runs_its_stream_under_version_6' (3402756) panicked at gym/card-year/tests/run-start.rs:1236:70:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_run_of_version_4_whose_manifest_states_no_term_of_a_hold_is_refused_and_changes_no_file stdout ----
+
+thread 'a_run_of_version_4_whose_manifest_states_no_term_of_a_hold_is_refused_and_changes_no_file' (3402788) panicked at gym/card-year/tests/run-start.rs:1349:60:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps stdout ----
+
+thread 'a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps' (3402753) panicked at gym/card-year/tests/run-start.rs:1284:80:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- a_stopped_run_is_not_resumed_under_another_rules_version stdout ----
+
+thread 'a_stopped_run_is_not_resumed_under_another_rules_version' (3402890) panicked at gym/card-year/tests/run-start.rs:62:5:
+assertion `left == right` failed: CARD-E-MANIFEST (exit 65): R must lie in 1 ..= 5, got 6
+  left: ("CARD-E-MANIFEST", 65)
+ right: ("CARD-E-IMAGE-FOREIGN", 65)
+
+---- the_wrappers_are_called_once_each_in_order_and_the_sinks_are_created_after_them_and_before_the_restore stdout ----
+
+thread 'the_wrappers_are_called_once_each_in_order_and_the_sinks_are_created_after_them_and_before_the_restore' (3403156) panicked at gym/card-year/tests/run-start.rs:1859:60:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term stdout ----
+
+thread 'a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term' (3402894) panicked at gym/card-year/tests/run-start.rs:1329:69:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+---- the_wrapped_seams_get_the_calls_the_bare_engine_makes_and_the_report_is_the_engines stdout ----
+
+thread 'the_wrapped_seams_get_the_calls_the_bare_engine_makes_and_the_report_is_the_engines' (3403152) panicked at gym/card-year/tests/run-start.rs:1908:67:
+called `Result::unwrap()` on an `Err` value: NcError { code: "CARD-E-MANIFEST", exit_code: 65, detail: "R must lie in 1 ..= 5, got 6", op_index: None, sequence_id: None, violation: None, report: None, after_restore: false }
+
+
+failures:
+    a_manifest_of_rules_version_4_ends_the_hold_that_one_of_version_3_keeps
+    a_manifest_of_rules_version_6_runs_its_stream_under_version_6
+    a_run_of_version_4_whose_manifest_states_no_term_of_a_hold_is_refused_and_changes_no_file
+    a_stopped_run_is_not_resumed_under_another_rules_version
+    a_stopped_run_is_not_resumed_with_another_late_fee_amount_or_another_term
+    the_wrapped_seams_get_the_calls_the_bare_engine_makes_and_the_report_is_the_engines
+    the_wrappers_are_called_once_each_in_order_and_the_sinks_are_created_after_them_and_before_the_restore
+
+test result: FAILED. 114 passed; 7 failed; 1 ignored; 0 measured; 0 filtered out; finished in 5.36s
+
+== W-SIX-UNKNOWN wire-227801a62d806a2b
+
+running 107 tests
+test a_48_bit_load_or_store_touches_its_six_bytes_and_no_other_wherever_they_start ... ok
+test a_built_limit_passes_the_engines_host_checks ... ok
+test a_built_payment_passes_the_engines_host_checks ... ok
+test a_number_of_approvals_outside_1_to_65535_is_refused_and_both_ends_are_accepted ... ok
+test a_number_of_days_outside_1_to_3660_is_refused_and_both_ends_are_accepted ... ok
+test a_number_of_issuers_outside_1_to_65535_is_refused_and_both_ends_are_accepted ... ok
+test a_limit_is_built_with_every_byte_at_its_place_and_a_payload_of_zeros ... ok
+test a_field_is_found_by_name_read_with_its_sign_and_written_at_its_width ... ok
+test a_payment_is_built_with_every_byte_at_its_place ... ok
+test a_posted_balance_below_zero_is_read_back_with_its_sign ... ok
+test a_leg_is_read_from_any_bytes_with_its_amount_as_the_integer_the_record_holds ... ok
+test a_payment_is_described_with_its_amount_slots_and_number_and_at_version_1_as_an_unknown_code ... ok
+test a_description_is_one_line_and_names_kind_and_amount_of_any_record ... ok
+test a_ledger_slot_of_version_2_is_laid_out_as_the_rules_say ... ok
+test a_ledger_slot_is_laid_out_as_the_rules_say ... ok
+test a_limit_is_described_with_its_requests_and_slot_and_below_version_5_as_an_unknown_code ... ok
+test a_run_tag_of_zero_is_refused_and_every_other_kind_of_value_is_accepted ... ok
+test a_record_is_classed_by_its_status_then_by_its_code_whatever_its_crc ... ok
+test a_record_of_code_6_is_classed_by_its_status_first_and_by_the_rules_version_then ... ok
+test a_record_of_code_5_is_classed_by_its_status_first_and_by_the_rules_version_then ... ok
+test a_record_is_sealed_when_bit_0_of_the_flags_is_set_and_the_crc_matches ... ok
+test a_ledger_slot_of_version_3_is_laid_out_as_the_rules_say ... ok
+test a_small_table_holds_world_auth_ledger_statement_and_approval_slots_in_that_order ... ok
+test a_byte_of_a_slot_is_named_by_its_field_or_as_reserved ... ok
+test a_start_day_outside_1_to_60000_is_refused_and_both_ends_are_accepted ... ok
+test a_slot_count_that_would_wrap_to_a_small_number_is_refused ... ok
+test a_stored_second_counts_whole_seconds_from_the_day_before_the_range ... ok
+test a_slot_is_in_the_block_of_its_own_account_and_of_no_other ... ok
+test a_repeated_late_fee_is_looked_for_in_six_statements ... ok
+test an_account_opening_is_built_with_every_byte_at_its_place ... ok
+test accounts_go_round_the_issuers_starting_at_1 ... ok
+test an_auth_slot_names_its_account_and_every_other_slot_names_none ... ok
+test control_records_hold_their_status_number_time_and_crc_and_zeros ... ok
+test any_128_bytes_are_a_record_and_come_back_unchanged ... ok
+test at_versions_1_and_2_any_late_fee_amounts_are_accepted_and_no_late_fee_exists ... ok
+test a_statement_slot_of_version_2_is_laid_out_as_the_rules_say ... ok
+test a_statement_slot_is_laid_out_as_the_rules_say ... ok
+test a_rules_version_of_1_to_5_is_accepted_and_every_other_is_refused ... FAILED
+test an_auth_slot_is_laid_out_as_the_rules_say ... ok
+test an_auth_slot_of_version_5_is_laid_out_as_the_rules_say ... ok
+test codes_states_and_bits_have_the_values_and_names_of_the_rules ... ok
+test below_version_4_any_term_is_accepted_and_no_term_exists ... ok
+test counting_months_never_panics ... ok
+test dates_that_do_not_exist_have_no_epoch_day ... ok
+test entry_i_of_the_decision_log_is_bits_4i_to_4i_plus_3 ... ok
+test every_built_record_passes_the_engines_host_checks ... ok
+test every_combination_of_accepted_ends_is_accepted ... ok
+test every_envelope_field_is_read_from_its_bytes_and_written_back ... ok
+test code_6_sets_a_request_limit_at_version_5_and_is_no_kind_at_any_other ... ok
+test from_version_3_on_a_late_fee_amount_above_65535_is_refused_by_its_name ... ok
+test from_version_4_on_every_term_of_1_to_3660_days_is_accepted_and_every_other_is_refused_by_its_name ... FAILED
+test ids_at_the_top_of_the_largest_table_are_exact ... ok
+test ids_of_accounts_outside_the_plan_do_not_panic ... ok
+test of_several_refused_parameters_the_first_in_the_rules_order_is_named ... ok
+test only_version_5_has_the_fields_of_the_request_limit ... ok
+test run_parameters_have_no_default_and_a_tag_of_zero_does_not_stand_for_one ... ok
+test slot_ids_know_their_kind_and_account_and_kinds_their_names ... ok
+test a_statement_slot_of_version_3_is_laid_out_as_the_rules_say ... ok
+test stand_in::the_codes_and_bits_of_version_6_are_those_of_the_rules ... ok
+test stand_in::a_leg_with_an_answer_time_differs_in_record_bytes_80_to_83_and_in_its_checksum_alone ... ok
+test stand_in::below_version_6_any_values_of_stand_in_are_accepted_and_none_exist ... ok
+test stand_in::at_version_6_the_run_constants_give_the_four_parameters_and_all_that_version_5_gives ... FAILED
+test stand_in::the_known_answer_advice_is_encoded_byte_for_byte ... FAILED
+test stand_in::the_parameters_of_stand_in_are_refused_in_their_order_after_the_term_and_before_the_run_tag_and_the_slot_count ... FAILED
+test stand_in::the_reserved_bytes_of_a_leg_follow_from_its_kind_and_the_rules_version ... ok
+test stand_in::version_6_accepts_each_parameter_of_stand_in_over_its_range_and_refuses_it_outside_by_name ... FAILED
+test stored_seconds_of_the_longest_and_latest_run_fit_and_no_timestamp_panics ... ok
+test an_approval_slot_is_laid_out_as_the_rules_say ... ok
+test the_crc_of_the_known_answer_payment_is_computed_from_its_bytes ... ok
+test the_constants_of_version_2_are_those_of_the_rules ... ok
+test the_day_of_a_timestamp_is_the_truncated_quotient_for_every_u64 ... ok
+test code_5_is_a_payment_at_versions_2_to_5_and_no_kind_at_any_other ... ok
+test stand_in::the_slots_other_than_auth_have_at_version_6_the_layout_of_version_5 ... ok
+test the_greatest_number_of_accounts_a_table_can_hold_is_accepted_and_one_more_is_refused ... ok
+test the_known_answer_payment_is_encoded_byte_for_byte ... ok
+test the_known_answer_limit_is_encoded_byte_for_byte ... ok
+test the_known_answer_record_is_encoded_byte_for_byte ... ok
+test the_named_days_have_the_day_of_month_the_rules_give ... ok
+test stand_in::version_6_knows_seven_kinds_and_no_other_version_knows_the_seventh ... ok
+test the_payments_of_a_window_stand_in_six_bytes_and_may_exceed_32_bits ... ok
+test the_public_bounds_and_units_are_those_of_the_rules ... ok
+test the_engines_dead_letter_form_changes_the_reason_and_the_operator_index_only ... ok
+test the_late_fee_amounts_and_the_term_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count ... FAILED
+test the_payload_of_a_payment_is_laid_out_as_the_rules_say ... ok
+test the_four_kinds_have_their_codes_and_every_other_code_is_none ... ok
+test the_engines_egress_form_of_the_known_answer_record_is_the_one_the_rules_give ... ok
+test the_rules_version_a_run_records_is_its_parameter_r ... FAILED
+test the_ranges_of_the_five_kinds_cover_the_table_without_gap_or_overlap ... ok
+test the_reserved_bytes_of_ledger_and_statement_are_those_of_the_rules_version ... ok
+test the_rules_version_changes_no_constant_but_itself ... FAILED
+test the_slice_defaults_are_those_of_the_rules_and_give_the_constants_of_january_2028 ... ok
+test the_run_tag_changes_no_constant_but_itself ... ok
+test the_slots_of_the_slice_are_those_of_the_formulas ... ok
+test the_statements_per_account_are_the_calendar_months_the_range_touches ... ok
+test the_three_legs_differ_in_their_code_and_in_the_slot_they_are_addressed_to ... ok
+test x2_the_run_parameters_at_their_bounds_are_accepted_or_refused_as_the_examples_say ... ok
+test zero_accounts_are_refused_and_one_is_accepted ... ok
+test the_unchecked_slot_count_is_exact_or_saturates ... ok
+test dates_agree_with_a_day_by_day_calendar_over_every_day_a_run_can_hold ... ok
+test the_world_slot_is_laid_out_as_the_rules_say ... ok
+test stand_in::an_auth_slot_of_version_6_is_laid_out_as_the_rules_say ... ok
+test the_two_payloads_are_laid_out_as_the_rules_say ... ok
+test the_statements_per_account_agree_with_a_count_over_the_calendar ... ok
+test every_u32_day_has_a_date_that_leads_back_to_it ... ok
+test dates_are_written_and_read_as_yyyy_mm_dd_and_as_nothing_else ... ok
+test sealing_writes_the_crc_of_the_rules ... ok
+test account_and_request_number_come_from_the_approval_slot_by_division ... ok
+
+failures:
+
+---- a_rules_version_of_1_to_5_is_accepted_and_every_other_is_refused stdout ----
+
+thread 'a_rules_version_of_1_to_5_is_accepted_and_every_other_is_refused' (3403868) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 1000, start_day: 21184, days: 31, approvals: 256, issuers: 4, rules_version: 6, late_fee_first: 0, late_fee_repeat: 0, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0, run_tag: 9 } refused: R must lie in 1 ..= 5, got 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- from_version_4_on_every_term_of_1_to_3660_days_is_accepted_and_every_other_is_refused_by_its_name stdout ----
+
+thread 'from_version_4_on_every_term_of_1_to_3660_days_is_accepted_and_every_other_is_refused_by_its_name' (3403902) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 1000, start_day: 21184, days: 31, approvals: 256, issuers: 4, rules_version: 6, late_fee_first: 0, late_fee_repeat: 0, hold_days: 1, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0, run_tag: 9 } refused: R must lie in 1 ..= 5, got 6
+
+---- stand_in::at_version_6_the_run_constants_give_the_four_parameters_and_all_that_version_5_gives stdout ----
+
+thread 'stand_in::at_version_6_the_run_constants_give_the_four_parameters_and_all_that_version_5_gives' (3403912) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 2, start_day: 21184, days: 31, approvals: 4, issuers: 4, rules_version: 6, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, run_tag: 1 } refused: R must lie in 1 ..= 5, got 6
+
+---- stand_in::the_known_answer_advice_is_encoded_byte_for_byte stdout ----
+
+thread 'stand_in::the_known_answer_advice_is_encoded_byte_for_byte' (3403915) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 2, start_day: 21184, days: 31, approvals: 4, issuers: 4, rules_version: 6, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, run_tag: 1 } refused: R must lie in 1 ..= 5, got 6
+
+---- stand_in::the_parameters_of_stand_in_are_refused_in_their_order_after_the_term_and_before_the_run_tag_and_the_slot_count stdout ----
+
+thread 'stand_in::the_parameters_of_stand_in_are_refused_in_their_order_after_the_term_and_before_the_run_tag_and_the_slot_count' (3403916) panicked at gym/card-year/tests/wire/stand_in.rs:87:9:
+assertion `left == right` failed
+  left: "R"
+ right: "STANDIN_TIMER_MS"
+
+---- stand_in::version_6_accepts_each_parameter_of_stand_in_over_its_range_and_refuses_it_outside_by_name stdout ----
+
+thread 'stand_in::version_6_accepts_each_parameter_of_stand_in_over_its_range_and_refuses_it_outside_by_name' (3403919) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 2, start_day: 21184, days: 31, approvals: 4, issuers: 4, rules_version: 6, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, run_tag: 1 } refused: R must lie in 1 ..= 5, got 6
+
+---- the_late_fee_amounts_and_the_term_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count stdout ----
+
+thread 'the_late_fee_amounts_and_the_term_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count' (3403932) panicked at gym/card-year/tests/wire.rs:412:13:
+assertion `left == right` failed: version 6
+  left: "R"
+ right: "LATE_FEE_FIRST"
+
+---- the_rules_version_a_run_records_is_its_parameter_r stdout ----
+
+thread 'the_rules_version_a_run_records_is_its_parameter_r' (3403939) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 1000, start_day: 21184, days: 31, approvals: 256, issuers: 4, rules_version: 6, late_fee_first: 0, late_fee_repeat: 0, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0, run_tag: 9 } refused: R must lie in 1 ..= 5, got 6
+
+---- the_rules_version_changes_no_constant_but_itself stdout ----
+
+thread 'the_rules_version_changes_no_constant_but_itself' (3403940) panicked at gym/card-year/tests/wire.rs:21:46:
+RunParams { accounts: 3, start_day: 21214, days: 2, approvals: 4, issuers: 2, rules_version: 6, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0, run_tag: 1 } refused: R must lie in 1 ..= 5, got 6
+
+
+failures:
+    a_rules_version_of_1_to_5_is_accepted_and_every_other_is_refused
+    from_version_4_on_every_term_of_1_to_3660_days_is_accepted_and_every_other_is_refused_by_its_name
+    stand_in::at_version_6_the_run_constants_give_the_four_parameters_and_all_that_version_5_gives
+    stand_in::the_known_answer_advice_is_encoded_byte_for_byte
+    stand_in::the_parameters_of_stand_in_are_refused_in_their_order_after_the_term_and_before_the_run_tag_and_the_slot_count
+    stand_in::version_6_accepts_each_parameter_of_stand_in_over_its_range_and_refuses_it_outside_by_name
+    the_late_fee_amounts_and_the_term_are_judged_after_the_rules_version_and_before_the_tag_and_the_slot_count
+    the_rules_version_a_run_records_is_its_parameter_r
+    the_rules_version_changes_no_constant_but_itself
+
+test result: FAILED. 98 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

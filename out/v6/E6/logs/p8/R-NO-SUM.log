@@ -1,0 +1,72 @@
+== R-NO-SUM run_assemble-e795a9502fa2bf7a
+
+running 36 tests
+test an_error_of_the_tick_function_is_returned_as_it_is ... ok
+test a_rules_version_without_rules_gives_the_manifest_error ... ok
+test a_late_fee_amount_or_a_term_that_the_rules_refuse_gives_the_manifest_error_and_its_name ... ok
+test assemble_returns_the_engines_partition_error ... ok
+test image_files_the_given_storage_does_not_show_are_not_found ... ok
+test an_unknown_rules_version_is_refused_before_any_image_file_is_looked_for ... ok
+test no_parameter_but_the_manifest_or_the_run_directory_carries_a_run_constant ... ok
+test an_unknown_rules_version_is_refused_before_the_tick_function_and_before_the_options ... ok
+test assembling_over_files_creates_opens_and_locks_nothing_in_the_run_directory ... ok
+test the_run_constants_come_from_the_parameters_and_not_from_the_derived_lines ... ok
+test the_run_constants_of_the_two_versions_differ_in_the_version_and_the_tag_alone ... ok
+test the_run_tag_of_a_manifest_comes_from_the_hash_of_its_lines_before_the_last ... ok
+test the_late_fee_amounts_and_the_term_of_a_hold_come_from_the_manifest_from_the_version_on_that_has_them ... ok
+test start_refuses_a_valid_image_without_both_sinks ... ok
+test the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on ... FAILED
+test check_images_answers_for_the_manifest_with_the_names_and_exit_codes_of_the_leaf ... ok
+test the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given ... FAILED
+test the_operators_and_settlement_work_under_the_constants_of_the_manifest ... ok
+test under_version_1_the_operators_know_no_payment ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_version_2 ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term ... FAILED
+test what_start_would_refuse_is_still_assembled ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_the_manifests_constants ... ok
+test under_version_2_the_operators_take_a_payment_in ... ok
+test what_start_would_refuse_is_still_assembled_under_version_2_and_a_bad_partition_is_not ... ok
+test the_tick_function_is_called_once_with_a_settlement_under_version_3_and_its_late_fee_amounts ... ok
+test start_checks_both_images_of_the_run_directory_after_the_end_of_the_stream ... ok
+test an_image_of_the_same_stream_under_another_late_fee_is_foreign ... ok
+test parameters_the_rules_refuse_give_the_manifest_error ... ok
+test an_image_of_the_same_stream_with_another_term_of_a_hold_is_foreign ... ok
+test an_image_of_the_same_stream_with_another_parameter_of_stand_in_is_foreign ... ok
+test an_image_of_the_same_stream_with_another_late_fee_amount_is_foreign ... ok
+test every_manifest_the_reader_accepts_at_a_known_version_gives_run_constants_also_at_the_ends_of_its_ranges ... ok
+test a_payment_taken_in_is_part_of_the_next_commit_without_a_tick_between_them ... ok
+test without_wrappers_the_run_uses_the_plain_files_and_settlement_itself ... ok
+test an_image_of_the_same_stream_under_another_rules_version_is_foreign ... ok
+
+failures:
+
+---- the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on stdout ----
+
+thread 'the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on' (3424951) panicked at gym/card-year/tests/run-assemble.rs:298:9:
+assertion `left == right` failed
+  left: Some(StandIn { timer_ms: 1500, max_amount: 7000, day_sum: 50000, day_count: 3 })
+ right: Some(StandIn { timer_ms: 1500, max_amount: 7000, day_sum: 9000, day_count: 3 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given stdout ----
+
+thread 'the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given' (3424954) panicked at gym/card-year/tests/run-assemble.rs:337:9:
+assertion `left == right` failed: None
+  left: [10, 12, 13, 14, 15, 16, 17, 19]
+ right: [10, 12, 14, 15, 16, 17, 19]
+
+---- the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term stdout ----
+
+thread 'the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term' (3424967) panicked at gym/card-year/tests/run-assemble.rs:674:9:
+assertion `left == right` failed
+  left: "Settlement { constants: RunConstants { params: RunParams { accounts: 3, start_day: 21184, days: 2, approvals: 2, issuers: 2, rules_version: 6, late_fee_first: 1234, late_fee_repeat: 567, hold_days: 1, standin_timer_ms: 1500, standin_max_amount: 7000, standin_day_sum: 50000, standin_day_count: 3, run_tag: 15083023474666259266 }, statements: 1, slot_count: 16, first_ledger: 4, first_statement: 7, first_approval: 10, open_ns: 1830211200000000000, start_ns: 1830297600000000000, end_ns: 1830470400000000000 }, .. }"
+ right: "Settlement { constants: RunConstants { params: RunParams { accounts: 3, start_day: 21184, days: 2, approvals: 2, issuers: 2, rules_version: 6, late_fee_first: 1234, late_fee_repeat: 567, hold_days: 1, standin_timer_ms: 1500, standin_max_amount: 7000, standin_day_sum: 9000, standin_day_count: 3, run_tag: 15083023474666259266 }, statements: 1, slot_count: 16, first_ledger: 4, first_statement: 7, first_approval: 10, open_ns: 1830211200000000000, start_ns: 1830297600000000000, end_ns: 1830470400000000000 }, .. }"
+
+
+failures:
+    the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on
+    the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given
+    the_tick_function_is_called_once_with_a_settlement_under_version_4_its_late_fee_amounts_and_its_term
+
+test result: FAILED. 33 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

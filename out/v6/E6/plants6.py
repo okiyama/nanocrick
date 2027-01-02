@@ -187,7 +187,7 @@ def build(repo,commit,out,only):
         if only and name not in only: continue
         if not edit(repo,f,a,b): print(name,'NOTHING TO CHANGE',flush=True); continue
         d=os.path.join(out,name); shutil.rmtree(d,ignore_errors=True); os.makedirs(d)
-        args=[x for p in bins.split() for x in ('--test',p)]+['--release']*name.startswith('REL-')
+        args=[x for p in bins.split() for x in (['--lib'] if p=='lib' else ['--test',p])]+['--release']*name.startswith('REL-')
         r=subprocess.run(['nice','-n','10','cargo','test','--no-run','--message-format=json','-p','nc-gym-card',*args],cwd=repo,capture_output=True,text=True)
         for l in r.stdout.splitlines():
             m=json.loads(l)
@@ -204,8 +204,8 @@ def build(repo,commit,out,only):
 
 def cites(repo):
     t={}
-    for f in glob.glob(repo+'/gym/card-year/tests/**/*.rs',recursive=True):
-        cur=[]; prog=os.path.relpath(f,repo+'/gym/card-year/tests').split('/')[0].replace('.rs','')
+    for f in glob.glob(repo+'/gym/card-year/tests/**/*.rs',recursive=True)+[x for x in glob.glob(repo+'/gym/card-year/src/**/*tests*.rs',recursive=True) if '/oracle/' not in x]:
+        cur=[]; prog='nc-gym-card' if '/card-year/src/' in f else os.path.relpath(f,repo+'/gym/card-year/tests').split('/')[0].replace('.rs','')
         for l in open(f):
             l=l.strip()
             if l.startswith('// @spec'): cur+=re.findall(r'NC-GYM-CARD-[A-Z]+-([A-Z]+-\d+)',l) if 'RULES' not in l and 'ENGINE' not in l else re.findall(r'NC-GYM-CARD-((?:RULES|ENGINE)-[A-Z]+-\d+)',l)
@@ -225,6 +225,8 @@ def report(out,repo):
             head,body=part.split('\n',1); prog=head.split()[1].rsplit('-',1)[0].replace('_','-')
             red+=[(prog,x) for x in re.findall(r'^test (\S+) \.\.\. FAILED',body,re.M)]
             if 'test result' not in body: red.append((prog,'(no result)'))
+        # red on the unplanted code too at the commits that p6d and p6e were built on: counts for nothing there
+        if os.path.basename(out.rstrip('/')) in ('p6d','p6e'): red=[x for x in red if not x[1].endswith(ALWAYS_RED)]
         res[name]=red
         for l in lines.split():
             full='ENGINE-'+l[2:] if l.startswith('E:') else ('RULES-' if l.split('-')[0] in('WIRE','AUTH','LIMIT','SETTLE','STMT','LIFE','INV') and not (l.startswith('SETTLE') and f==S and l in ENGINE_SETTLE) else 'ENGINE-')+l
@@ -232,6 +234,7 @@ def report(out,repo):
             if hit: proved.setdefault(full,[]).append((name,hit[0]))
             else: proved.setdefault(full,[])
     return res,proved
+ALWAYS_RED='on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text'
 ENGINE_SETTLE={f'SETTLE-0{n}' for n in (76,78,80,81,82,83,84,85,87,88)}
 
 if __name__=='__main__':

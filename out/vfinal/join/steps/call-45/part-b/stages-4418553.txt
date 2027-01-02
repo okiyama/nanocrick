@@ -1,0 +1,16 @@
+seed 4418553 version 15 fee 3000 copy R4.G.F rate 3650
+  stage 1: the step of day 31 00:00 (f = 30) has taken back [2]; payments gone: [2]; TICKs compared 11; apart 0
+    last TICK of the stage: day 40 00:00 (f = 39): with (69425, 485975, 1) marks [] | without (69425, 485975, 1) marks [] | balance apart 0, sum apart 0
+  stage 2: the step of day 41 00:00 (f = 40) has taken back [1]; payments gone: [1, 2]; TICKs compared 36; apart 0
+    last TICK of the stage: day 68 12:00 (f = 68): with (56163, 336978, 1) marks [0] | without (56163, 336978, 1) marks [0] | balance apart 0, sum apart 0
+  stage 3: the step of day 69 00:00 (f = 68) has taken back [0]; payments gone: [0, 1, 2]; TICKs compared 39; apart 39
+    first TICK apart:       day 69 00:00 (f = 68): with (74271, 501897, 1) marks [0] | without (74271, 519897, 1) marks [0] | balance apart 0, sum apart -18000
+    last TICK of the stage: day 101 00:00 (f = 100): with (79297, 634376, 1) marks [0] | without (79315, 634520, 1) marks [0] | balance apart -18, sum apart -144
+seed 4418553 version 15 fee 3000 copy X.G.F rate 3650
+  stage 1: the step of day 31 00:00 (f = 30) has taken back [2]; payments gone: [2]; TICKs compared 11; apart 0
+    last TICK of the stage: day 40 00:00 (f = 39): with (69425, 485975, 1) marks [] | without (69425, 485975, 1) marks [] | balance apart 0, sum apart 0
+  stage 2: the step of day 41 00:00 (f = 40) has taken back [1]; payments gone: [1, 2]; TICKs compared 36; apart 0
+    last TICK of the stage: day 68 12:00 (f = 68): with (56163, 336978, 1) marks [0] | without (56163, 336978, 1) marks [0] | balance apart 0, sum apart 0
+  stage 3: the step of day 69 00:00 (f = 68) has taken back [0]; payments gone: [0, 1, 2]; TICKs compared 39; apart 39
+    first TICK apart:       day 69 00:00 (f = 68): with (74271, 501897, 1) marks [0] | without (74271, 519897, 1) marks [0] | balance apart 0, sum apart -18000
+    last TICK of the stage: day 101 00:00 (f = 100): with (79297, 634376, 1) marks [0] | without (79315, 634520, 1) marks [0] | balance apart -18, sum apart -144

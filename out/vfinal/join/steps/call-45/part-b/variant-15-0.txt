@@ -1,0 +1,4 @@
+seed 4412815 version 15 fee 0 | R4.G.F another day (PB19, PB20) -1212 marks [(0, 0), (1, 0)] | N same 0 marks [(0, 0), (0, 0)] | tables of N and R4.G.F differ from TICK 54 on
+seed 4413449 version 15 fee 0 | R4.G.F another day (PB19, PB20) -122 marks [(0, 0), (0, 0), (1, 0)] | N same 0 marks [(0, 0), (0, 0), (0, 0)] | tables of N and R4.G.F differ from TICK 70 on
+seed 4415750 version 15 fee 0 | R4.G.F another day (PB19, PB20) 191 marks [(0, 1)] | N another day (PB19, PB20) 191 marks [(0, 1)] | tables of N and R4.G.F equal after every TICK
+seed 4416618 version 15 fee 0 | R4.G.F same 0 marks [(0, 0), (0, 0), (1, 1), (1, 1)] | N same 0 marks [(0, 0), (0, 0), (1, 1), (1, 1)] | tables of N and R4.G.F equal after every TICK

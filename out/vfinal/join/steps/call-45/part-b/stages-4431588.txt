@@ -1,0 +1,26 @@
+seed 4431588 version 19 fee 0 copy R4.G.F rate 2400
+  stage 1: the step of day 51 00:00 (f = 50) has taken back [0]; payments gone: [0]; TICKs compared 5; apart 0
+    first SET_ASIDE apart:  day 51 00:00 (f = 50): with (10000, 0, 0) marks [1] | without (10000, 0, 0) marks [0] | balance apart 0, sum apart 0
+    last TICK of the stage: day 54 00:00 (f = 53): with (10000, 0, 0) marks [1] | without (10000, 0, 0) marks [0] | balance apart 0, sum apart 0
+  stage 2: the step of day 55 00:00 (f = 54) has taken back [1]; payments gone: [0, 1]; TICKs compared 59; apart 0
+    last TICK of the stage: day 101 00:00 (f = 100): with (26469, 211752, 1) marks [0] | without (26469, 211752, 1) marks [0] | balance apart 0, sum apart 0
+seed 4431588 version 19 fee 0 copy R4.G rate 2400
+  stage 1: the step of day 51 00:00 (f = 50) has taken back [0]; payments gone: [0]; TICKs compared 5; apart 0
+    first SET_ASIDE apart:  day 51 00:00 (f = 50): with (10000, 0, 0) marks [1] | without (10000, 0, 0) marks [0] | balance apart 0, sum apart 0
+    last TICK of the stage: day 54 00:00 (f = 53): with (10000, 0, 0) marks [1] | without (10000, 0, 0) marks [0] | balance apart 0, sum apart 0
+  stage 2: the step of day 55 00:00 (f = 54) has taken back [1]; payments gone: [0, 1]; TICKs compared 59; apart 0
+    last TICK of the stage: day 101 00:00 (f = 100): with (26469, 211752, 1) marks [0] | without (26469, 211752, 1) marks [0] | balance apart 0, sum apart 0
+seed 4431588 version 19 fee 0 copy R4 rate 2400
+  stage 1: the step of day 51 00:00 (f = 50) has taken back [0]; payments gone: [0]; TICKs compared 5; apart 0
+    first SET_ASIDE apart:  day 51 00:00 (f = 50): with (10000, 0, 0) marks [1] | without (10000, 0, 0) marks [0] | balance apart 0, sum apart 0
+    last TICK of the stage: day 54 00:00 (f = 53): with (10000, 0, 0) marks [1] | without (10000, 0, 0) marks [0] | balance apart 0, sum apart 0
+  stage 2: the step of day 55 00:00 (f = 54) has taken back [1]; payments gone: [0, 1]; TICKs compared 59; apart 59
+    first TICK apart:       day 55 00:00 (f = 54): with (25456, 275032, 1) marks [1] | without (25456, 560032, 1) marks [0] | balance apart 0, sum apart -285000
+    first SET_ASIDE apart:  day 55 00:00 (f = 54): with (25456, 275032, 1) marks [1] | without (25456, 560032, 1) marks [0] | balance apart 0, sum apart -285000
+    last TICK of the stage: day 101 00:00 (f = 100): with (25980, 207840, 1) marks [1] | without (26469, 211752, 1) marks [0] | balance apart -489, sum apart -3912
+seed 4431588 version 19 fee 0 copy X.G.F rate 2400
+  stage 1: the step of day 51 00:00 (f = 50) has taken back [0]; payments gone: [0]; TICKs compared 5; apart 0
+    first SET_ASIDE apart:  day 51 00:00 (f = 50): with (10000, 0, 0) marks [1] | without (10000, 0, 0) marks [0] | balance apart 0, sum apart 0
+    last TICK of the stage: day 54 00:00 (f = 53): with (10000, 0, 0) marks [1] | without (10000, 0, 0) marks [0] | balance apart 0, sum apart 0
+  stage 2: the step of day 55 00:00 (f = 54) has taken back [1]; payments gone: [0, 1]; TICKs compared 59; apart 0
+    last TICK of the stage: day 101 00:00 (f = 100): with (26469, 211752, 1) marks [0] | without (26469, 211752, 1) marks [0] | balance apart 0, sum apart 0

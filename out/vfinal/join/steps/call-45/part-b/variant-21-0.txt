@@ -1,0 +1,1 @@
+seed 4432599 version 21 fee 0 | R4.G.F another day (PB19, PB20) -247 marks [(0, 0), (1, 0)] | N same 0 marks [(0, 0), (0, 0)] | tables of N and R4.G.F differ from TICK 78 on

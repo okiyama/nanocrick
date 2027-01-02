@@ -15,8 +15,14 @@ Branch `cc/v6-world`, worktree `~/projects/nanocrick-v6-world`. Head, counts, di
 
 ## Files touched beyond my own
 - D-1023, `b062c34d`: `src/proof/compare/payments.rs`, one arm of a match over `Rules`; `tests/proof-core/support.rs`, two counts of a full literal.
-- D-1024, `44a6ccef`: `src/proof/predict.rs` `oracle_params` passes on the four stand-in parameters of `RunParams`; nine test literals get them as 0: `src/proof/predict/tests.rs:88, :118, :138`, `src/proof/compare_cmd/tests.rs:72`, `src/proof/compare/payments/tests.rs:77`, `src/proof/compare/payments/tests/expiry.rs:470`, `src/proof/check/tests/payments.rs:604`, `tests/version-3/mod.rs:159`, `tests/version-4/mod.rs:179`. Nothing changes at versions 1 to 5. **`PROOF-216` is not proved by it: the joining lane J6a still owes the failing test and the plant for "the four parameters reach the model".**
+- D-1024, `44a6ccef`: `src/proof/predict.rs` `oracle_params` passes on the four stand-in parameters of `RunParams`; nine test literals get them as 0: `src/proof/predict/tests.rs:88, :118, :138`, `src/proof/compare_cmd/tests.rs:72`, `src/proof/compare/payments/tests.rs:77`, `src/proof/compare/payments/tests/expiry.rs:470`, `src/proof/check/tests/payments.rs:604`, `tests/version-3/mod.rs:159`, `tests/version-4/mod.rs:179`. Nothing changes at versions 1 to 5 by this commit; what did change there is below. **`PROOF-216` is not proved by it: the joining lane J6a still owes the failing test and the plant for "the four parameters reach the model".**
 - The merge commit `016a9570` does not build by itself; the package builds again from `eb2e5bb6` on.
+
+## What changed at versions 1 to 5
+**Exception, at every version: the text of two refusals.** A setting at a version that does not have it is refused with the first and the last version that do ("hold_days is a setting of rules versions 4 to 6", "late_fee_first is a setting of rules versions 3 to 6"; `src/world/params.rs`), and an unknown version with "this program follows 1 to 6" (`src/run/inputs.rs`, since `Rules::of(6)` is known). Exit codes and names are as before. Three tests outside the world pin the old text and are red at this branch's head: `tests/proof-check/version_4.rs:109`, `tests/proof-core/expiry.rs:140`, `tests/proof-core/fees.rs:114`. The lane did not run `proof-core` and `proof-check` and so did not see it; the inspector did (`INSPECT.md` 1.1). The digests have not moved.
+
+## How the commits were made
+The six commits `03e02639` to `7397a538` (tests, then code, for the generator, the check and the mutation kinds) were cut from finished work in one go, so their order in git is no evidence that the tests were red first. The evidence is the red logs: `logs/{genred_lib,genred_wg,chkred,mutred}.log`, and `logs/wp-red.alone.log` for the parameters.
 
 ## Plants
 `plants.patch` puts every defect into one build; the environment variable `G6_PLANT` turns one on. A defect for a line that names several versions is active in worlds of version 6 alone, so its red is a red of version 6. All 216 are red. `plants.sh` runs for each the tests that cite its line (`plants-map.tsv`, read from the `@spec` comments).
