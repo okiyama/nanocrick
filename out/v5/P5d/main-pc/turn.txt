@@ -8,3 +8,5 @@ start corrected 2027-01-01T19:53:16-06:00 up 11051.59 head 5306eee0 dirty 0 load
 corrected exit 0 2.18 s: 1 passed, 0 failed, 0 ignored
 end corrected 2027-01-01T19:53:18-06:00 up 11053.78 head 5306eee0 dirty 0 load 13.17 8.90 8.23 | clock: 2027-01-01T19:53:16 back 0 worst 0.000 s forward>1s 0 mono/raw 0.98539 load 13.17
 start plants 2027-01-01T20:13:30-06:00 up 12245.08 head 64b8be45 dirty 12 load 9.30 12.14 12.03 | clock: 2027-01-01T20:12:35 back 0 worst 0.000 s forward>1s 0 mono/raw 0.98184 load 9.92
+plants exit 0 1480.79 s:  passed,  failed,  ignored
+end plants 2027-01-01T20:38:31-06:00 up 13726.41 head 64b8be45 dirty 12 load 14.48 14.41 14.28 | clock: 2027-01-01T20:37:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 15.71

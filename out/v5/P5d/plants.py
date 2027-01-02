@@ -29,8 +29,12 @@ EDITS=[('src/lib.rs','pub mod world;\n','pub mod world;\n/// Whether this defect
 (X,"vec![new(Some(counted)), old(None)]",f"vec![new(Some(counted)), if {on('N5-IS-5')} {{ new(None) }} else {{ old(None) }}]"),
 # the report
 (S,"    if result == Outcome::Incomplete {",f"    if result == Outcome::Incomplete && !{on('NOT-UNAVAILABLE')} {{"),
-(T,"    lines.extend(LIMITS_OF_IT.map(",f"    lines.extend(LIMITS_OF_IT.into_iter().skip(usize::from({on('SENTENCE-LEFT-OUT')})).map("),
+(T,"    lines.extend(LIMITS_OF_IT.map(",f"    lines.extend(LIMITS_OF_IT.into_iter().skip(usize::from({on('SENTENCE-LEFT-OUT')})).filter(|s| !(s.starts_with(\"forged\") && {on('DECEIT-LEFT-OUT')})).map("),
 (T,"    lines.extend(stream.parameters.lines()",f"    lines.extend(stream.parameters.lines().filter(|_| !{on('NO-PARAMETERS')})"),
+(T,"    lines.push(format!(\"stream {name}: changed at each",f"    if !{on('EPOCHS-LEFT-OUT')} {{ lines.push(format!(\"stream {{name}}: changed at each"),
+(T,"tried.join(\", \")));","tried.join(\", \"))); }"),
+(T,".filter(|(epoch, table)| reference.is_none_or(",f".filter(|(epoch, table)| !{on('TABLES-LEFT-OUT')} && reference.is_none_or("),
+(J,"        (true, _) => Outcome::Failed,",f"        (true, _) if {on('INCOMPLETE-FIRST')} && findings.iter().any(|f| !f.failed) => Outcome::Incomplete,\n        (true, _) => Outcome::Failed,"),
 # the life and its record
 (W,"constants.rules_version(), LifePhase::Restore(on_disk)",f"if {on('SAYS-5')} {{ 5 }} else {{ constants.rules_version() }}, LifePhase::Restore(on_disk)"),
 (W,"slots.map_or_else(|| sha256(&vec![0; self.empty]), sha256)",f"slots.filter(|_| !{on('TABLE-EMPTY')}).map_or_else(|| sha256(&vec![0; self.empty]), sha256)"),
@@ -58,6 +62,7 @@ RUNS=[off(12,THR),off(13,THR),off(13,RULE)]+[off(n,CASE) for n in (14,15,16,19,2
 RUNS+=[off(40,LOSS),off(41,WHO),off(44,THR),off(46,KILL),off(47,THR),off(48,NOYEAR)]
 RUNS+=[('SWITCH-030','N1-IS-5',DIG),('SWITCH-031','COUNTS-STAY',DIG),('SWITCH-032','NOT-BLANK',DIG),('SWITCH-033','N4-IS-5',DIG),('SWITCH-034','N5-IS-5',DIG)]
 RUNS+=[('SWITCH-036 PROOF-1305','NO-INCOMPLETE',MADE),('SWITCH-050','CLAIMS-UNPASSED',YEAR),('SWITCH-050','CLAIMS-SHORT',YEAR),('SWITCH-049 PROOF-1307','SENTENCE-LEFT-OUT',SUITE),('SWITCH-042 PROOF-1307','NO-PARAMETERS',SUITE)]
+RUNS+=[('SWITCH-042 PROOF-1307','EPOCHS-LEFT-OUT',SUITE),('SWITCH-042 PROOF-1307','TABLES-LEFT-OUT',SUITE),('SWITCH-049 PROOF-1307','DECEIT-LEFT-OUT',SUITE),('SWITCH-036 PROOF-1305','INCOMPLETE-FIRST',MADE)]
 RUNS+=[('SWITCH-018 PROOF-1304','SAYS-5',REC),('SWITCH-018 PROOF-1304','TABLE-EMPTY',REC),('SWITCH-045 PROOF-1304','NO-COMMIT-PHASE',PHASE),('SWITCH-045 PROOF-1304','NO-REACHED',PHASE),('PROOF-1304','SILENT-WRITE',W74)]
 RUNS+=[('PROOF-1298 SWITCH-047','NO-HASH',ARGS),('PROOF-1299 SWITCH-029','NO-UNCHECKED',ARGS),('PROOF-1300','FIRST-LEFT-OUT',Y1Z),('PROOF-1301','ANY-JULY',LIM),('PROOF-1301','NO-LIMITS',LIM),('PROOF-1302','LONG-IS-SHORT',LIM)]
 RUNS+=[('PROOF-1306','NOT-UNAVAILABLE',MADE),('PROOF-1308','off:PROOF-1308',KILL),('PROOF-1308','ALWAYS-5',BYTE),('PROOF-1317','off:PROOF-1317',KILL),('PROOF-693','off:PROOF-693',KILL),('PROOF-693','ALWAYS-LANDED',LAND),('PROOF-1310','KNOWS-FORGERY',FORG)]

@@ -55,3 +55,40 @@ FAILED | SWITCH-041 | off:SWITCH-041 | judged::who_ran_which_version_is_judged_a
 FAILED | SWITCH-044 | off:SWITCH-044 | judged::the_throughout_run_is_judged_as_y17_states | assertion `left == right` failed: The throughout run is not compared with the oracle: []
 FAILED | SWITCH-046 | off:SWITCH-046 | judged::a_kill_is_what_its_evidence_shows | assertion `left == right` failed: A run stops in order at the epochs 3, 5, 53 and 54, and three of its records say killed: [
 FAILED | SWITCH-047 | off:SWITCH-047 | judged::the_throughout_run_is_judged_as_y17_states | [Finding { line: "SWITCH-044", failed: false, run: None, text: "Z: no throughout run was compared with the oracle" }, Finding { line: "SWITCH-017", failed: fals
+FAILED | SWITCH-048 | off:SWITCH-048 | year::a_year_whose_first_request_follows_its_change_in_july_is_no_year | assertion `left == right` failed: []
+FAILED | SWITCH-030 | N1-IS-5 | comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 | assertion `left == right` failed: N1
+FAILED | SWITCH-031 | COUNTS-STAY | comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 | assertion `left == right` failed: N2
+FAILED | SWITCH-032 | NOT-BLANK | comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 | assertion `left == right` failed: N3
+FAILED | SWITCH-033 | N4-IS-5 | comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 | assertion `left == right` failed: N4
+FAILED | SWITCH-034 | N5-IS-5 | comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 | assertion `left == right` failed: N5
+FAILED | SWITCH-036 PROOF-1305 | NO-INCOMPLETE | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: One of N1 to N5 is not made: [
+FAILED | SWITCH-050 | CLAIMS-UNPASSED | year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year | assertion failed: !claims(&without)
+FAILED | SWITCH-050 | CLAIMS-SHORT | year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year | assertion failed: !claims(&shorter)
+FAILED | SWITCH-049 PROOF-1307 | SENTENCE-LEFT-OUT | comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it | the change was tried only at barriers before the first record of kind 6
+FAILED | SWITCH-042 PROOF-1307 | NO-PARAMETERS | comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it | stream Y1: end_date = 2028-02-29
+FAILED | SWITCH-018 PROOF-1304 | SAYS-5 | a_life_writes_down_what_it_applied_where_it_began_and_what_it_read | assertion `left == right` failed
+FAILED | SWITCH-018 PROOF-1304 | TABLE-EMPTY | a_life_writes_down_what_it_applied_where_it_began_and_what_it_read | assertion `left == right` failed
+FAILED | SWITCH-045 PROOF-1304 | NO-COMMIT-PHASE | a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed | source:4:61:-: rules = 4
+FAILED | SWITCH-045 PROOF-1304 | NO-REACHED | a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed | source:4:61:-: rules = 4
+FAILED | PROOF-1304 | SILENT-WRITE | a_life_whose_record_cannot_be_written_ends_with_74_and_one_without_it_writes_none | assertion `left == right` failed: 
+FAILED | PROOF-1298 SWITCH-047 | NO-HASH | comparison::every_life_is_a_process_of_the_program_with_the_same_arguments | T0
+FAILED | PROOF-1299 SWITCH-029 | NO-UNCHECKED | comparison::every_life_is_a_process_of_the_program_with_the_same_arguments | T1-9: ["/home/julian/projects/cy-scratch/p5d.oDqG/plants/target/tmp/proof-change-arguments/Y1-T1-9", "--plan", "finish@3/b1/r1/v0+0,0,0x0000000000000000", "--st
+FAILED | PROOF-1300 | FIRST-LEFT-OUT | comparison::the_runs_over_y1_and_z_are_those_of_the_table_at_every_scale | assertion `left == right` failed
+FAILED | PROOF-1301 | ANY-JULY | comparison::the_runs_over_limits_change_at_three_barriers_and_at_long_at_every_offered_one | assertion `left == right` failed
+FAILED | PROOF-1301 | NO-LIMITS | comparison::the_runs_over_limits_change_at_three_barriers_and_at_long_at_every_offered_one | assertion `left == right` failed
+FAILED | PROOF-1302 | LONG-IS-SHORT | comparison::the_runs_over_limits_change_at_three_barriers_and_at_long_at_every_offered_one | assertion `left == right` failed
+FAILED | PROOF-1306 | NOT-UNAVAILABLE | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: One of N1 to N5 is not made: suite change, scale fast: FAILED
+FAILED | PROOF-1308 | off:PROOF-1308 | judged::a_kill_is_what_its_evidence_shows | assertion `left == right` failed: a violated invariant: []
+FAILED | PROOF-1308 | ALWAYS-5 | judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant | ["VL1: epoch 21, slot 2, field cycle_requests: expected 0, found 1", "VL2: epoch 21, slot 2, field cycle_requests: expected at most 0, found 1", "VL5: epoch 21,
+FAILED | PROOF-1317 | off:PROOF-1317 | judged::a_kill_is_what_its_evidence_shows | assertion `left == right` failed: an exit code other than 0: []
+FAILED | PROOF-693 | off:PROOF-693 | judged::a_kill_is_what_its_evidence_shows | assertion `left == right` failed: a planned kill that did not land: []
+FAILED | PROOF-693 | ALWAYS-LANDED | comparison::a_planned_kill_that_does_not_land_where_it_was_planned_makes_the_comparison_failed | T2-restore
+FAILED | PROOF-1310 | KNOWS-FORGERY | judged::the_two_forgeries_pass | assertion `left == right` failed
+FAILED | PROOF-1316 | STILL-EXPECTS | a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream | assertion `left == right` failed: record true, /home/julian/projects/cy-scratch/p5d.oDqG/plants/target/tmp/proof-change-numbers-edited-true/run: EgressRecords: 
+FAILED | PROOF-692 | KILL-RUN-UNCHECKED | a_kill_run_takes_no_unchecked_change | assertion `left == right` failed: --unchecked-change --kill-seed 1: 
+FAILED | PROOF-694 | RAW-RECORD | a_raw_life_has_no_record | assertion `left == right` failed: 
+FAILED | PROOF-1303 | ALWAYS-FOUR | a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four | ended before the pause
+FAILED | PROOF-1311 | PAST-THE-LIMIT | run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file | assertion `left == right` failed: row 0, life false: 
+FAILED | PROOF-1311 | TOUCHES | run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file | assertion `left == right` failed: row 2, life false
+FAILED | SWITCH-007 | COUNT-IN-MEMORY | comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 | assertion `left == right` failed: Y1 After
+bad 0

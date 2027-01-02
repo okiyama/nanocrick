@@ -1,0 +1,8 @@
+p11-evidence exit 101 test result: FAILED. 119 passed; 1 failed; 5 ignored; 0 measured; 0 filtered out; finished in 7.68s
+test mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs ... FAILED
+p12-evidence exit 101 test result: FAILED. 119 passed; 1 failed; 5 ignored; 0 measured; 0 filtered out; finished in 12.59s
+test evidence::every_entry_of_breaks_md_has_its_fields_a_known_class_and_status_and_a_guard_when_fixed ... FAILED
+p13-evidence exit 0 test result: ok. 120 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 9.01s
+control-evidence exit 0 test result: ok. 120 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 8.28s
+2027-01-01T20:38:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 10.96
+alone-done

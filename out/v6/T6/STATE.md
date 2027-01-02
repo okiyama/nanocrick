@@ -12,7 +12,7 @@
 | the line's cross-check | `python3 -B joined_check.py ~/projects/nanocrick-v6 --landed 1 ... 18 20 21 --read` | only the 8 ids of version 5 outside its blocks |
 | document checks of `third-model` | `bash pychecks.sh ~/projects/nanocrick-v6 <empty folder>` | 24 of 24, before the markers were opened |
 | Rust tests that read design pages | `~/projects/slot.sh bash named.sh`, log `target/named.log` | RESULT-NAMED |
-| `proof-evidence`, whole | `flock ~/projects/turnstile.lock flock ~/projects/machine.lock cargo test -p nc-gym-card --test proof-evidence`, log `target/evidence.log` | RESULT-EVIDENCE |
+| `proof-evidence`, whole | `flock ~/projects/turnstile.lock flock ~/projects/machine.lock cargo test -p nc-gym-card --test proof-evidence`, log `target/evidence.log` | 120 passed, 0 failed, 5 ignored (at `cebabd99`) |
 
 **Decisions**
 
