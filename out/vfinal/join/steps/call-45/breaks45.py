@@ -33,8 +33,8 @@ put(147, Status='fixed (the line asks whether a payment that has come back stood
     Fix='''NC-GYM-CARD-RULES-PAY-201 and both joined models judge a claim again only where a payment that has come back
   stood on it: credited by the day of the claim and not yet taken back, the day of the return counting for the step
   that takes the payment back. The cure named here before, `credited_day <= opened_on < returned_day`, was not
-  built: B-152. PB24 and PB25 end as the account without the payments, and of %s drawn runs none ends otherwise than
-  a copy of joined model A that is told which payments stood when each claim was taken''' % DRAWN,
+  built: B-152. PB24 and PB25 end as the account without the payments. Of %s drawn runs three end otherwise than a
+  copy of joined model A that is told which payments stood when each claim was taken: B-153''' % DRAWN,
     Guard='''examples PB24 and PB25, and the plant "a claim on which no payment stood is judged again" on both joined
   models. No Rust test''')
 put(148, Status='fixed (a closed day below 0 counts as 0 where a cycle is formed anew)',
@@ -85,10 +85,13 @@ NEW = '''## B-152 The cure named for B-147 leaves a claim set aside when a later
 - Class: rules text
 - Status: open (a named limit with its price, for the owner)
 - Claim: after a payment came back the sum is that of the account without the payment (NC-GYM-CARD-RULES-PAY-213)
-- Found by: a hand case made to break the line as built, worked before it was played. No drawn run has it: of
-  %(DRAWN)s runs of `d45.py`, %(TIGHT)s of them with every record near a due day, four steps a day and late steps, none
-  ends otherwise than a copy that is told which payments stood
-- Reproduce: example PB30; %(OLD)s: `python3 hc45.py H3`
+- Found by: a hand case made to break the line as built, worked before it was played. Of %(DRAWN)s runs of `d45.py`,
+  %(TIGHT)s of them with every record near a due day, four steps a day and late steps, three end otherwise than a copy
+  of joined model A that is told which payments stood: seeds 4527517 (rules version 19, 306 cents against the
+  cardholder), 4610287 (104) and 4611903 (the same balance, another `SET_ASIDE`), each with a claim that a late step
+  took. The three were not read record by record
+- Reproduce: example PB30; %(OLD)s: `python3 hc45.py H3`,
+  and `python3 d45.py show ret 4527517 19 0 R4.G.F X.G.F`, `python3 d45.py show tight 4610287 15 3000 R4.G.F X.G.F`
 - What happened: the case of PB24, but the 15,000 are paid two hours after the claim of 25 January and credited by a
   later step of that day. `credited_day` of the payment is `opened_on` of the claim, as where the payment was there
   when the claim was taken (PB26). When the 15,000 come back the claim is judged by its day and loses `SET_ASIDE`.
@@ -106,16 +109,24 @@ NEW = '''## B-152 The cure named for B-147 leaves a claim set aside when a later
 - Status: open (named in the text with its price; it is what the fix of B-148 costs)
 - Claim: after a payment came back the sum is that of the account without the payment (NC-GYM-CARD-RULES-PAY-213), at
   the credit of a dispute the sum formed from the closed days, each at least 0 (NC-GYM-CARD-RULES-PAY-219)
-- Found by: the draw of `d45.py`, rules versions 15 to 21: seeds 4502369 (96 cents), 4500009 (64) and 4500737 (48)
-  among %(FLOORN)s of %(DRAWN)s runs, %(FLOORMAX)s cents at most
+- Found by: the draw of `d45.py`, rules versions 15 to 21: %(FLOORN)s of %(DRAWN)s runs end higher than on copies that
+  count the day as it stands, by 6,444 cents together and %(FLOORMAX)s at most (seed 4511288, a run with a late fee;
+  then 4523241 with 289, and 4510797, 4600674 and 4622097 with 192 each). 126 of them owed what the account without
+  the payments owes and now owe more; 15 owed less and now owe the same. Seven owe neither that nor what
+  NC-GYM-CARD-RULES-PAY-219 names: seeds 4602135 (40 cents more than the account without the payments), 4602361,
+  4602681, 4610853, 4610942 (42), 4611030 (10) and 4621117 (15). Of the seven, 4610942 was read day by day
 - Reproduce: %(OLD)s: `python3 d45.py show ret 4502369 15 0
-  R4.G.F R4.G`; with the tree of the line itself, `python3 examples45.py <tree>` prints the smallest case, F144
+  R4.G.F R4.G` (96 cents); `python3 looks45.py tight 4610942 15 3000 20 33 R4.G.F R4.G` for the seven; with the tree of
+  the line itself, `python3 examples45.py <tree>` prints the smallest case, F144
 - What happened: 30,000 of 1 January are paid in time. 10,000 are bought on the 10th and taken by a step that closes
   the 9th, 10th and 11th, so they count from the 11th; 5,000 are bought on the 12th. The 10,000 are claimed on the
   19th and found wrong in full on the 21st: nine days are taken off a sum in which they had counted on eight
   (NC-GYM-CARD-RULES-DISP-092), and the 26th ends with 65,000 cent-days. 1,000 are paid on the 27th and come back the
   same day. Expected by NC-GYM-CARD-RULES-PAY-219, and observed on both joined models, 75,000. The account to which
-  the 1,000 never came keeps 65,000: 10 cents less, if the next statement is not paid in full
+  the 1,000 never came keeps 65,000: 10 cents less, if the next statement is not paid in full. In seed 4610942 a
+  second dispute is credited a day after the return, in the cycle that the return formed: its days are taken off as
+  they stand (NC-GYM-CARD-RULES-DISP-092, NC-GYM-CARD-RULES-PAY-200), and the cycle ends with 23,040 cents owed where
+  the account without the payments owes 23,000 and the sum of NC-GYM-CARD-RULES-PAY-219 gives 23,050
 - Root cause: NC-GYM-CARD-RULES-DISP-092 takes a day off on which the purchase was not yet in the figure, and the sum
   has other purchases to take it from. A sum formed anew counts that day as 0
 - Fix: none. `docs/intent/gym/card-year/rules/payments-design.md` §17 and §19, item 5. Counting the day as it stands

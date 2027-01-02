@@ -1,0 +1,22 @@
+  day   0 20:30  opened, cycle day 1
+  day   1 09:30  request 0 of 10000
+  day   1 09:30  request 0 of 10000
+  day   1 09:30  purchase 0 of 10000
+  day  20 09:30  request 1 of 10000
+  day  20 09:30  request 1 of 10000
+  day  20 09:30  purchase 1 of 10000
+  day  23 02:30  payment 2 of 10000
+  day  23 14:30  payment 2 comes back
+  day  25 11:30  claim 0 of 10000 on purchase 0
+  day  25 13:30  verdict 0: 5000, kind 1
+  day  25 18:30  payment 0 of 10000
+  day  27 19:30  claim 1 of 10000 on purchase 1
+  day  29 05:30  verdict 1: 5000, kind 1
+  day  30 14:30  payment 0 comes back
+  day  55 10:30  payment 1 of 5000
+  day  67 14:30  payment 1 comes back
+  steps (day.quarter) other than 00:00: 8.2 10.2 14.2 15.2 20.2 25.2 28.2 40.2 43.2 51.2 52.2 53.2 60.2 66.2 67.2 71.2 72.2 79.2 80.2 85.2 87.2 88.2 100.2
+  days that begin without a step: [1, 4, 9, 14, 15, 16, 23, 25, 26, 31, 32, 33, 34, 47, 49, 50, 53, 60, 68, 76, 79, 83, 88, 89, 90, 93]
+R4.G.F another day (PB19, PB20) 306 marks (with, without): [(0, 1), (0, 0)] balance 10841 first day apart 69 late [True, False] after [True, False] returned 3 on 3 days {'claims': 2, 'stood': 1, 'R1 says another': 1, 'R2 says another': 1, 'W says another': 1}
+   A and B equal: True
+X.G.F same 0 marks (with, without): [(1, 1), (0, 0)] balance 10535 first day apart None late [True, False] after [True, False] returned 3 on 3 days {'claims': 2, 'stood': 1, 'R1 says another': 1, 'R2 says another': 1, 'W says another': 1}

@@ -1,0 +1,2 @@
+seed 4530122 wrong -36 first apart 67 | fee charged again: True | returned (credited, returned, fee_charged, marks): [(60, 65, 0, 0), (30, 60, 3000, 4), (16, 18, 0, 0), (63, 66, 0, 0)] | due days: [24, 55, 84, 115] | disputes (opened, credited_on, state): [(53, 59, 3), (66, 71, 3), (1, 1, 9), (49, 1, 4)]
+done

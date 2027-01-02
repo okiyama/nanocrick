@@ -1,0 +1,14 @@
+######## B-150 (case N1b), each closed day at least 0: False
+2 Feb 12:00  | A = B | balance 30000 sum 0 grace 0 | SET_ASIDE [] | disputes [] | payments []
+9 Feb 11:00  | A = B | balance 0 sum 0 grace 0 | SET_ASIDE [1] | disputes [(2, 30000, 30000)] | payments []
+2 Mar 12:00  | A = B | balance -310 sum 0 grace 1 | SET_ASIDE [1] | disputes [(2, 30000, 30000)] | payments [(1, 1000, 59, None, 0, 0)]
+5 Mar 11:00  | A = B | balance 660 sum 1980 grace 1 | SET_ASIDE [1] | disputes [(2, 30000, 30000)] | payments [(2, 1000, 59, 65, 0, 0)]
+2 Apr 12:00  | A = B | balance 680 sum 0 grace 1 | SET_ASIDE [1] | disputes [(2, 30000, 30000)] | payments [(2, 1000, 59, 65, 0, 0)]
+  returned_interest 0 | interest_added [-30]
+######## B-150 (case N1b), each closed day at least 0: True
+2 Feb 12:00  | A = B | balance 30000 sum 0 grace 0 | SET_ASIDE [] | disputes [] | payments []
+9 Feb 11:00  | A = B | balance 0 sum 0 grace 0 | SET_ASIDE [1] | disputes [(2, 30000, 30000)] | payments []
+2 Mar 12:00  | A = B | balance -310 sum 0 grace 1 | SET_ASIDE [1] | disputes [(2, 30000, 30000)] | payments [(1, 1000, 59, None, 0, 0)]
+5 Mar 11:00  | A = B | balance 690 sum 2070 grace 1 | SET_ASIDE [1] | disputes [(2, 30000, 30000)] | payments [(2, 1000, 59, 65, 0, 0)]
+2 Apr 12:00  | A = B | balance 711 sum 0 grace 1 | SET_ASIDE [1] | disputes [(2, 30000, 30000)] | payments [(2, 1000, 59, 65, 0, 0)]
+  returned_interest 0 | interest_added [0]

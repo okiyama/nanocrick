@@ -1,0 +1,37 @@
+| draw | version | fee | seeds | runs | same | nothing came back | by the days | another day | other late fees | wrong | A and B differ | ends otherwise than X |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ret | 15 | 0 | 4500000 to 4503999 | 4000 | 3933 | 38 | 21 | 8 | 0 | 0 | 0 | 0 |
+| ret | 15 | 3000 | 4510000 to 4513999 | 4000 | 2384 | 34 | 8 | 0 | 1566 | 8 | 0 | 0 |
+| tight | 15 | 0 | 4600000 to 4602999 | 3000 | 2863 | 22 | 96 | 16 | 0 | 3 | 0 | 0 |
+| tight | 15 | 3000 | 4610000 to 4611999 | 2000 | 1544 | 16 | 58 | 3 | 376 | 3 | 0 | 2 |
+| ret | 16 | 0 | 4520000 to 4520999 | 1000 | 988 | 7 | 4 | 1 | 0 | 0 | 0 | 0 |
+| ret | 17 | 0 | 4521000 to 4522199 | 1200 | 1183 | 10 | 6 | 1 | 0 | 0 | 0 | 0 |
+| ret | 17 | 3000 | 4523000 to 4523599 | 600 | 332 | 4 | 1 | 0 | 262 | 1 | 0 | 0 |
+| ret | 18 | 0 | 4524000 to 4525199 | 1200 | 1176 | 16 | 7 | 1 | 0 | 0 | 0 | 0 |
+| ret | 18 | 3000 | 4526000 to 4526599 | 600 | 354 | 5 | 2 | 0 | 237 | 2 | 0 | 0 |
+| ret | 19 | 0 | 4527000 to 4527999 | 1000 | 991 | 5 | 2 | 2 | 0 | 0 | 0 | 1 |
+| ret | 20 | 0 | 4528000 to 4529199 | 1200 | 1174 | 17 | 6 | 2 | 0 | 1 | 0 | 0 |
+| ret | 20 | 3000 | 4530000 to 4530599 | 600 | 336 | 5 | 1 | 0 | 257 | 1 | 0 | 0 |
+| ret | 21 | 0 | 4531000 to 4531999 | 1000 | 981 | 10 | 6 | 3 | 0 | 0 | 0 | 0 |
+| ret | 21 | 3000 | 4532000 to 4532399 | 400 | 226 | 5 | 2 | 0 | 167 | 0 | 0 | 0 |
+| tight | 17 | 0 | 4620000 to 4620499 | 500 | 476 | 7 | 13 | 4 | 0 | 0 | 0 | 0 |
+| tight | 18 | 0 | 4621000 to 4621499 | 500 | 470 | 4 | 21 | 4 | 0 | 1 | 0 | 0 |
+| tight | 20 | 0 | 4622000 to 4622499 | 500 | 474 | 6 | 18 | 1 | 0 | 1 | 0 | 0 |
+
+runs 23300, with a late fee 8200; A and B differ in none
+candidate R4.G.F: {'same': 19885, 'nothing came back': 211, 'by the days (PAY-219)': 272, 'another day (PB19, PB20)': 46, 'other late fees': 2865, 'another answer': 0, 'dead letter': 0, 'wrong': 21}
+X.G.F    ends with another table than the candidate in    3 runs,    410 cents apart together; wrong 21
+R1.G.F   ends with another table than the candidate in   63 runs,  34050 cents apart together; wrong 49
+R2.G.F   ends with another table than the candidate in    1 runs,   2819 cents apart together; wrong 21
+R3.G.F   ends with another table than the candidate in    0 runs,      0 cents apart together; wrong 21
+W.G.F    ends with another table than the candidate in   34 runs,  17340 cents apart together; wrong 21
+R4       ends with another table than the candidate in  191 runs,  18328 cents apart together; wrong 36
+R4.G     ends with another table than the candidate in  179 runs,   6444 cents apart together; wrong 26
+R4.F     ends with another table than the candidate in   13 runs,  11885 cents apart together; wrong 31
+R4.GO.F  ends with another table than the candidate in    0 runs,      0 cents apart together; wrong 21
+claims {'claims': 38454, 'stood': 12178, 'R1 says another': 896, 'R2 says another': 2917, 'W says another': 17336}
+runs with other late fees: SET_ASIDE at the end equal to the account without in 2828, not in 37
+the floor: the candidate ends above the copy without it in 165 runs, 6444 cents together, 1059 at most; below in 0
+   of them the copy without the floor was same: 126 | wrong or by the days and the candidate same: 15
+   greatest five: [(4511288, 1059, 'other late fees', 'other late fees'), (4523241, 289, 'other late fees', 'other late fees'), (4510797, 192, 'other late fees', 'other late fees'), (4600674, 192, 'by the days (PAY-219)', 'same'), (4622097, 192, 'by the days (PAY-219)', 'same')]
+the beginning: the candidate ends apart from the copy without it in 13 runs: [(4501876, 2192, 'same', 'wrong'), (4502047, 382, 'same', 'wrong'), (4502095, 123, 'same', 'wrong'), (4502208, 0, 'same', 'same'), (4503406, 67, 'same', 'wrong'), (4510863, 268, 'same', 'wrong'), (4511501, 231, 'same', 'wrong'), (4512067, 332, 'other late fees', 'other late fees'), (4512316, 1525, 'same', 'wrong'), (4513094, 0, 'same', 'same'), (4513329, 732, 'same', 'wrong'), (4513642, 1735, 'by the days (PAY-219)', 'wrong')]

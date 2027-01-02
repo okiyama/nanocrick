@@ -1,0 +1,22 @@
+######## H10 a payment credited and taken back by one step, on the day of a claim that a late step took
+  W   A = B | end 38111, without 37629: +482 | first apart: ('2 Feb 12:00', (35925, 0, 1, [0]), (35805, 0, 1, [1])) | SET_ASIDE apart: ('25 Jan 13:30', [0], [1])
+  N   A = B | end 38111, without 37629: +482 | first apart: ('2 Feb 12:00', (35925, 0, 1, [0]), (35805, 0, 1, [1])) | SET_ASIDE apart: ('25 Jan 13:30', [0], [1])
+  R1  A = B | end 37629, without 37629: +0 | equal to the account without from the last return on
+  R2  A = B | end 38111, without 37629: +482 | first apart: ('2 Feb 12:00', (35925, 0, 1, [0]), (35805, 0, 1, [1])) | SET_ASIDE apart: ('25 Jan 13:30', [0], [1])
+  R3  A = B | end 38111, without 37629: +482 | first apart: ('2 Feb 12:00', (35925, 0, 1, [0]), (35805, 0, 1, [1])) | SET_ASIDE apart: ('25 Jan 13:30', [0], [1])
+  R4  A = B | end 37629, without 37629: +0 | equal to the account without from the last return on
+  X   A = B | end 37629, without 37629: +0 | equal to the account without from the last return on
+  R3, every look:
+25 Jan 11:30 | A = B | balance 50000 sum 990000 grace 2 | SET_ASIDE [1] | disputes [(1, 30000, 0)] | payments [(2, 30000, 20, 22, 0, 0)]
+25 Jan 12:30 | A = B | balance 35000 sum 645000 grace 2 | SET_ASIDE [1] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0)]
+25 Jan 13:30 | A = B | balance 35000 sum 645000 grace 2 | SET_ASIDE [0] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0), (2, 15000, 25, 25, 0, 0)]
+2 Feb 12:00  | A = B | balance 35925 sum 0 grace 1 | SET_ASIDE [0] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0), (2, 15000, 25, 25, 0, 0)]
+2 Mar 12:00  | A = B | balance 36966 sum 0 grace 1 | SET_ASIDE [0] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0), (2, 15000, 25, 25, 0, 0)]
+2 Apr 12:00  | A = B | balance 38111 sum 0 grace 1 | SET_ASIDE [0] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0), (2, 15000, 25, 25, 0, 0)]
+  R4, every look:
+25 Jan 11:30 | A = B | balance 50000 sum 990000 grace 2 | SET_ASIDE [1] | disputes [(1, 30000, 0)] | payments [(2, 30000, 20, 22, 0, 0)]
+25 Jan 12:30 | A = B | balance 35000 sum 645000 grace 2 | SET_ASIDE [1] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0)]
+25 Jan 13:30 | A = B | balance 35000 sum 645000 grace 2 | SET_ASIDE [1] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0), (2, 15000, 25, 25, 0, 0)]
+2 Feb 12:00  | A = B | balance 35805 sum 0 grace 1 | SET_ASIDE [1] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0), (2, 15000, 25, 25, 0, 0)]
+2 Mar 12:00  | A = B | balance 36498 sum 0 grace 1 | SET_ASIDE [1] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0), (2, 15000, 25, 25, 0, 0)]
+2 Apr 12:00  | A = B | balance 37629 sum 0 grace 1 | SET_ASIDE [1] | disputes [(3, 30000, 15000)] | payments [(2, 30000, 20, 22, 0, 0), (2, 15000, 25, 25, 0, 0)]

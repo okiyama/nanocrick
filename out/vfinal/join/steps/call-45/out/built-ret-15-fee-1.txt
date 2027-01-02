@@ -1,0 +1,800 @@
+seed 4512001 | W other late fees -16 [(0, 0)] first 43 late [False] after [False] |  | returned 4 on 3 days
+seed 4512006 | W other late fees -8 [(0, 0), (0, 0)] first 32 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4512010 | W other late fees -73 [(0, 0), (1, 1), (1, 1)] first 62 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512011 | W other late fees -2601 [(0, 0), (0, 0), (0, 0)] first 84 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512014 | W other late fees -7 [(0, 0), (0, 0), (0, 0), (1, 1)] first 73 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4512016 | W other late fees -3010 [] first 71 late [] after [] |  | returned 4 on 4 days
+seed 4512018 | W other late fees 0 [] first None late [] after [] |  | returned 3 on 3 days
+seed 4512021 | W other late fees -3 [(0, 0), (0, 0)] first 67 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512024 | W other late fees -34 [(0, 0), (0, 0)] first 67 late [False, False] after [False, True] |  | returned 3 on 3 days
+seed 4512025 | W other late fees -24 [(0, 0), (0, 0), (1, 1)] first 72 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512031 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4512034 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, False, True] |  | returned 3 on 2 days
+seed 4512039 | W other late fees -3571 [(1, 1), (0, 0), (1, 1), (0, 0)] first 62 late [False, False, False, False] after [False, False, True, False] |  | returned 3 on 3 days
+seed 4512040 | W other late fees -82 [(0, 0)] first 59 late [False] after [False] |  | returned 4 on 4 days
+seed 4512041 | W other late fees -7 [(0, 0)] first 57 late [False] after [False] |  | returned 4 on 4 days
+seed 4512043 | W other late fees 0 [(1, 1)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4512044 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4512045 | W other late fees -3 [(0, 0), (0, 0)] first 53 late [False, False] after [True, False] |  | returned 4 on 4 days
+seed 4512049 | W other late fees -11 [] first 34 late [] after [] |  | returned 4 on 4 days
+seed 4512052 | W other late fees 0 [(0, 0), (0, 0), (1, 1)] first None late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512054 | W other late fees -3042 [(0, 0), (1, 1)] first 54 late [False, False] after [True, True] |  | returned 4 on 4 days
+seed 4512060 | W other late fees -3899 [(0, 0), (0, 0)] first 57 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512061 | W other late fees -10 [(1, 1), (1, 1)] first 31 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4512062 | W other late fees -49 [(0, 0), (0, 0)] first 45 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512065 | W other late fees -9 [(0, 0), (0, 0), (0, 0)] first 49 late [False, False, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4512066 | W other late fees -6 [(0, 0), (0, 0), (0, 0)] first 39 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512067 | W other late fees -46 [(0, 0), (0, 0), (0, 0), (0, 0)] first 59 late [False, False, False, False] after [False, False, True, True] |  | returned 3 on 3 days
+seed 4512070 | W other late fees -58 [(0, 0)] first 51 late [False] after [False] |  | returned 3 on 3 days
+seed 4512071 | W other late fees -3202 [(0, 0), (0, 0)] first 66 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512072 | W other late fees -3116 [(0, 0)] first 92 late [False] after [False] |  | returned 4 on 4 days
+seed 4512074 | W other late fees 0 [(1, 1), (0, 0)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512078 | W other late fees -32 [(0, 0)] first 53 late [False] after [False] |  | returned 2 on 2 days
+seed 4512081 | W other late fees -3 [(0, 0), (0, 0)] first 94 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512090 | W other late fees -18 [(1, 1), (0, 0), (1, 1)] first 49 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512092 | W other late fees -57 [(0, 0), (1, 1)] first 66 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512094 | W other late fees -15 [(0, 0), (0, 0), (0, 0)] first 59 late [False, False, False] after [False, False, False] |  | returned 3 on 2 days
+seed 4512095 | W other late fees -3177 [] first 67 late [] after [] |  | returned 3 on 3 days
+seed 4512101 | W other late fees -7 [(0, 0)] first 63 late [False] after [False] |  | returned 4 on 3 days
+seed 4512102 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512105 | W other late fees -3600 [] first 67 late [] after [] |  | returned 4 on 4 days
+seed 4512112 | W other late fees -3047 [(0, 0), (0, 0), (0, 0)] first 66 late [False, False, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4512116 | W other late fees -2856 [(1, 1)] first 79 late [False] after [False] |  | returned 3 on 3 days
+seed 4512119 | W other late fees -3 [(0, 0), (0, 0), (0, 0)] first 59 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512120 | W other late fees -2656 [(0, 0), (0, 0), (1, 1), (0, 0)] first 58 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4512127 | W other late fees -4 [(0, 0), (0, 0)] first 65 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512130 | W other late fees -13 [(0, 0), (1, 1)] first 79 late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4512131 | W other late fees -4 [(0, 0), (0, 0), (0, 0)] first 56 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512132 | W other late fees -75 [(0, 0), (0, 0), (0, 0)] first 55 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512136 | W other late fees -3571 [] first 56 late [] after [] |  | returned 2 on 2 days
+seed 4512137 | W other late fees -3089 [(1, 1)] first 35 late [False] after [False] |  | returned 3 on 3 days
+seed 4512140 | W other late fees -48 [(1, 1), (0, 0), (0, 0)] first 69 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512144 | W other late fees -21 [(1, 1)] first 64 late [False] after [False] |  | returned 3 on 3 days
+seed 4512145 | W other late fees -22 [(0, 0), (0, 0), (0, 0), (0, 0)] first 70 late [False, False, False, False] after [False, False, False, True] |  | returned 2 on 2 days
+seed 4512149 | W other late fees -2581 [(0, 0)] first 82 late [False] after [False] |  | returned 3 on 3 days
+seed 4512150 | W other late fees -2864 [(1, 1)] first 82 late [False] after [False] |  | returned 3 on 3 days
+seed 4512151 | W other late fees -32 [(0, 0), (0, 0), (0, 0)] first 66 late [False, False, False] after [False, True, True] |  | returned 4 on 4 days
+seed 4512153 | W other late fees -34 [(0, 0), (1, 1), (0, 0)] first 31 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512155 | W other late fees -3117 [] first 52 late [] after [] |  | returned 1 on 1 days
+seed 4512160 | W other late fees 0 [(1, 1), (0, 0)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512161 | W other late fees -3028 [(0, 0), (1, 1), (0, 0)] first 48 late [False, False, False] after [False, True, False] |  | returned 3 on 3 days
+seed 4512164 | W other late fees -3308 [] first 56 late [] after [] |  | returned 4 on 4 days
+seed 4512165 | W other late fees -4 [(0, 0)] first 36 late [False] after [False] |  | returned 2 on 2 days
+seed 4512167 | W other late fees -6 [(1, 1), (1, 1)] first 74 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512168 | W other late fees 0 [(0, 0), (1, 1), (1, 1)] first None late [False, False, False] after [False, True, True] |  | returned 2 on 2 days
+seed 4512169 | W other late fees -3 [(0, 0), (1, 1), (0, 0)] first 76 late [False, False, False] after [False, False, False] |  | returned 2 on 1 days
+seed 4512171 | W other late fees -3076 [(0, 0), (0, 0), (0, 0)] first 62 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512173 | W other late fees -19 [(0, 0), (1, 1)] first 53 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512175 | W other late fees -2 [(0, 0)] first 46 late [False] after [False] |  | returned 3 on 3 days
+seed 4512179 | W other late fees 0 [(0, 0), (1, 1), (0, 0)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512182 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512184 | W other late fees 0 [(1, 1)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4512186 | W other late fees -3024 [] first 85 late [] after [] |  | returned 4 on 4 days
+seed 4512189 | W other late fees -7 [] first 73 late [] after [] |  | returned 2 on 2 days
+seed 4512190 | W other late fees 0 [(0, 0), (0, 0), (1, 1), (0, 0)] first None late [False, False, False, False] after [True, False, False, False] |  | returned 3 on 3 days
+seed 4512192 | W other late fees -5 [(0, 0), (0, 0), (0, 0)] first 43 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512195 | W other late fees -5 [(0, 0)] first 57 late [False] after [False] |  | returned 4 on 3 days
+seed 4512197 | W other late fees -3134 [(0, 0), (0, 0)] first 34 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512198 | W other late fees 225 [(0, 0), (0, 1)] first 27 late [False, True] after [False, False] |  | returned 2 on 2 days
+seed 4512202 | W other late fees -22 [(0, 0), (1, 1), (1, 1)] first 53 late [False, False, False] after [False, False, False] |  | returned 1 on 1 days
+seed 4512204 | W other late fees -2927 [(0, 0), (1, 1)] first 69 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512205 | W other late fees -14 [(0, 0)] first 60 late [False] after [False] |  | returned 2 on 2 days
+seed 4512206 | W other late fees 0 [(1, 1), (1, 1), (0, 0)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512210 | W other late fees -6 [] first 27 late [] after [] |  | returned 3 on 3 days
+seed 4512214 | W other late fees -3049 [(1, 1), (0, 0), (1, 1)] first 67 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512215 | W other late fees 0 [(1, 1), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512216 | W other late fees -3044 [(1, 1), (0, 0), (0, 0), (1, 1)] first 75 late [False, False, False, False] after [True, False, False, False] |  | returned 4 on 4 days
+seed 4512219 | W other late fees 0 [(0, 0)] first 28 late [False] after [False] |  | returned 2 on 2 days
+seed 4512220 | W other late fees 0 [] first None late [] after [] |  | returned 3 on 3 days
+seed 4512223 | W other late fees -7 [(0, 0)] first 53 late [False] after [False] |  | returned 2 on 2 days
+seed 4512225 | W other late fees -3 [(0, 0), (0, 0), (0, 0), (1, 1)] first 27 late [False, False, False, False] after [False, True, False, True] |  | returned 2 on 2 days
+seed 4512229 | W other late fees -2518 [(0, 0), (0, 0), (0, 0)] first 50 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512230 | W other late fees -6 [(0, 0), (0, 0)] first 30 late [False, False] after [False, False] |  | returned 3 on 2 days
+seed 4512231 | W other late fees -3206 [(0, 0), (0, 0), (1, 1)] first 49 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512241 | W other late fees -3616 [(0, 0)] first 65 late [False] after [False] |  | returned 3 on 3 days
+seed 4512243 | W other late fees -2530 [(0, 0), (0, 0)] first 50 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512247 | W other late fees -47 [(0, 0)] first 55 late [False] after [False] |  | returned 1 on 1 days
+seed 4512249 | W other late fees -4 [(0, 0)] first 61 late [False] after [False] |  | returned 4 on 4 days
+seed 4512251 | W other late fees -3100 [(0, 0), (0, 0), (0, 0), (0, 0)] first 47 late [False, False, False, False] after [True, True, False, True] |  | returned 3 on 3 days
+seed 4512254 | W other late fees -2525 [(1, 1), (1, 1), (0, 0)] first 79 late [False, False, False] after [False, False, False] |  | returned 4 on 3 days
+seed 4512255 | W other late fees -3173 [(0, 0)] first 50 late [False] after [False] |  | returned 4 on 4 days
+seed 4512257 | W other late fees -3087 [(1, 1), (1, 1), (1, 1)] first 82 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512259 | W other late fees -3 [(1, 1)] first 59 late [False] after [False] |  | returned 3 on 3 days
+seed 4512261 | W other late fees -2805 [(1, 1), (0, 0), (1, 1)] first 93 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512264 | W other late fees -22 [(0, 0), (0, 0), (0, 0), (0, 0)] first 47 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4512266 | W other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4512267 | W other late fees -2538 [(0, 0), (0, 0)] first 63 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512269 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4512270 | W other late fees -86 [(0, 0), (0, 0)] first 62 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512272 | W other late fees -3131 [(0, 0), (1, 1)] first 83 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512273 | W other late fees -3208 [] first 67 late [] after [] |  | returned 3 on 3 days
+seed 4512277 | W other late fees -2976 [(0, 0), (0, 0), (0, 0)] first 80 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512279 | W other late fees 0 [(1, 1), (0, 0)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512280 | W other late fees -28 [(0, 0), (0, 0), (0, 0)] first 67 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512285 | W other late fees -3118 [(0, 0), (0, 0), (0, 0)] first 67 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512286 | W other late fees -2617 [(0, 0), (0, 0), (0, 0), (0, 0)] first 35 late [False, False, False, False] after [False, False, False, True] |  | returned 2 on 2 days
+seed 4512289 | W other late fees -8 [(0, 0), (0, 0)] first 54 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512294 | W other late fees -5 [(0, 0)] first 52 late [False] after [False] |  | returned 2 on 2 days
+seed 4512295 | W other late fees -8 [(0, 0), (0, 0)] first 29 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512306 | W other late fees -16 [(0, 0), (0, 0)] first 33 late [False, False] after [False, False] |  | returned 3 on 2 days
+seed 4512311 | W other late fees -4 [(0, 0)] first 51 late [False] after [False] |  | returned 2 on 2 days
+seed 4512312 | W other late fees -3052 [(0, 0)] first 74 late [False] after [False] |  | returned 3 on 3 days
+seed 4512314 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [True, True, False, False] |  | returned 3 on 3 days
+seed 4512317 | W other late fees 0 [(0, 0), (0, 0), (1, 1)] first None late [False, False, False] after [False, True, True] |  | returned 4 on 4 days
+seed 4512318 | W wrong -15 [(0, 0), (0, 0), (0, 0), (0, 0)] first 71 late [False, False, False, False] after [False, False, False, True] |  | returned 2 on 2 days
+seed 4512319 | W other late fees -14 [(1, 1), (0, 0)] first 72 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512321 | W other late fees -9 [(1, 1), (0, 0)] first 65 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512323 | W other late fees -3321 [(0, 0)] first 68 late [False] after [False] |  | returned 4 on 4 days
+seed 4512325 | W other late fees -11 [(0, 0), (0, 0), (0, 0), (0, 0)] first 34 late [False, False, False, False] after [True, True, False, False] |  | returned 3 on 3 days
+seed 4512326 | W other late fees -2551 [(0, 0), (0, 0), (0, 0)] first 67 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512327 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 1 on 1 days
+seed 4512328 | W other late fees -7 [(1, 1), (0, 0)] first 60 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512329 | W other late fees -11 [(0, 0)] first 62 late [False] after [False] |  | returned 3 on 3 days
+seed 4512332 | W other late fees -3 [(0, 0), (0, 0), (0, 0)] first 27 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512334 | W other late fees -8 [(1, 1), (1, 1)] first 60 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512335 | W other late fees -2582 [(0, 0), (0, 0), (1, 1)] first 72 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512336 | W other late fees -3190 [] first 58 late [] after [] |  | returned 3 on 3 days
+seed 4512339 | W other late fees -6 [(0, 0), (0, 0)] first 74 late [False, False] after [False, False] |  | returned 2 on 1 days
+seed 4512342 | W other late fees -3621 [(0, 0), (1, 1)] first 56 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512343 | W other late fees -3169 [(0, 0)] first 61 late [False] after [False] |  | returned 4 on 4 days
+seed 4512347 | W other late fees -40 [] first 67 late [] after [] |  | returned 3 on 2 days
+seed 4512348 | W other late fees -3529 [] first 71 late [] after [] |  | returned 3 on 3 days
+seed 4512349 | W other late fees -3054 [(0, 0), (1, 1), (0, 0), (1, 1)] first 70 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4512354 | W other late fees -15 [(0, 0)] first 59 late [False] after [False] |  | returned 3 on 3 days
+seed 4512356 | W other late fees -3576 [] first 63 late [] after [] |  | returned 4 on 4 days
+seed 4512358 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4512360 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4512364 | W other late fees -7 [(1, 1)] first 77 late [False] after [False] |  | returned 3 on 3 days
+seed 4512367 | W other late fees -13 [(0, 0), (0, 0), (0, 0)] first 62 late [False, False, False] after [False, False, False] |  | returned 4 on 3 days
+seed 4512369 | W other late fees -5 [(0, 0), (0, 0), (0, 0)] first 31 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512373 | W other late fees -2 [(0, 0), (0, 0)] first 47 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512381 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512385 | W other late fees -16 [(1, 1), (1, 1), (1, 1)] first 62 late [False, False, False] after [True, False, False] |  | returned 2 on 2 days
+seed 4512389 | W other late fees -3083 [(1, 1)] first 84 late [False] after [False] |  | returned 3 on 3 days
+seed 4512390 | W other late fees -3685 [(1, 1)] first 56 late [False] after [False] |  | returned 4 on 4 days
+seed 4512392 | W other late fees -13 [(0, 0), (0, 0), (0, 0)] first 31 late [False, False, False] after [False, False, False] |  | returned 2 on 1 days
+seed 4512394 | W other late fees -3615 [] first 56 late [] after [] |  | returned 2 on 2 days
+seed 4512395 | W other late fees -3121 [(0, 0), (0, 0), (0, 0)] first 54 late [False, False, False] after [False, False, False] |  | returned 4 on 3 days
+seed 4512397 | W other late fees -3383 [(0, 0), (0, 0)] first 51 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512400 | W other late fees -3047 [(1, 1), (1, 1), (1, 1)] first 66 late [False, False, False] after [True, True, False] |  | returned 3 on 3 days
+seed 4512404 | W other late fees -6 [(1, 1), (1, 1), (0, 0)] first 45 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512405 | W other late fees -4 [(0, 0), (0, 0), (0, 0)] first 33 late [False, False, False] after [False, False, True] |  | returned 2 on 2 days
+seed 4512410 | W other late fees -33 [(0, 0), (0, 0), (0, 0)] first 50 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512411 | W other late fees -56 [(0, 0)] first 33 late [False] after [False] |  | returned 2 on 2 days
+seed 4512413 | W other late fees 0 [(0, 0), (0, 0)] first 34 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512416 | W other late fees -3133 [] first 51 late [] after [] |  | returned 4 on 4 days
+seed 4512417 | W other late fees -3032 [(0, 0)] first 66 late [False] after [False] |  | returned 3 on 2 days
+seed 4512420 | W other late fees -3043 [] first 67 late [] after [] |  | returned 3 on 3 days
+seed 4512424 | W other late fees -3 [(0, 0), (0, 0)] first 41 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512425 | W other late fees -11 [(0, 0), (1, 1), (0, 0)] first 33 late [False, False, False] after [True, True, False] |  | returned 2 on 2 days
+seed 4512435 | W other late fees -3136 [(0, 0), (0, 0)] first 49 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512438 | W other late fees -3615 [(0, 0)] first 75 late [False] after [False] |  | returned 4 on 3 days
+seed 4512440 | W other late fees 0 [(0, 0), (1, 1), (0, 0)] first None late [False, False, False] after [False, True, False] |  | returned 4 on 4 days
+seed 4512442 | W other late fees -3065 [(0, 0), (0, 0)] first 82 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512447 | W other late fees -3180 [(0, 0), (0, 0), (0, 0)] first 89 late [True, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512450 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512452 | W other late fees -3116 [(0, 0)] first 61 late [False] after [False] |  | returned 4 on 3 days
+seed 4512457 | W other late fees -3024 [(0, 0), (0, 0), (0, 0)] first 88 late [False, False, False] after [False, True, False] |  | returned 3 on 3 days
+seed 4512460 | W other late fees -17 [(0, 0)] first 28 late [False] after [False] |  | returned 4 on 4 days
+seed 4512463 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, False, True, True] |  | returned 3 on 3 days
+seed 4512465 | W other late fees -2508 [] first 71 late [] after [] |  | returned 2 on 2 days
+seed 4512467 | W other late fees -46 [] first 71 late [] after [] |  | returned 2 on 2 days
+seed 4512471 | W other late fees -3046 [(0, 0)] first 64 late [False] after [False] |  | returned 2 on 2 days
+seed 4512472 | W other late fees -24 [(0, 0), (0, 0)] first 33 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4512476 | W other late fees -3087 [] first 72 late [] after [] |  | returned 2 on 2 days
+seed 4512481 | W other late fees -5 [(0, 0), (0, 0), (1, 1), (0, 0)] first 60 late [False, False, False, False] after [True, False, False, False] |  | returned 2 on 2 days
+seed 4512484 | W other late fees -3100 [(1, 1)] first 64 late [False] after [False] |  | returned 3 on 3 days
+seed 4512487 | W other late fees -13 [(0, 0), (0, 0), (1, 1)] first 63 late [False, False, False] after [True, False, True] |  | returned 4 on 4 days
+seed 4512488 | W other late fees -2515 [(0, 0), (0, 0)] first 65 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512489 | W other late fees -3250 [(0, 0), (1, 1), (0, 0)] first 79 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512490 | W other late fees -3094 [] first 41 late [] after [] |  | returned 3 on 3 days
+seed 4512491 | W other late fees 0 [(0, 0), (1, 1), (1, 1)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512493 | W other late fees -11 [(0, 0)] first 61 late [False] after [False] |  | returned 3 on 3 days
+seed 4512494 | W other late fees -3402 [(0, 0), (0, 0), (1, 1)] first 38 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512495 | W other late fees -6135 [] first 63 late [] after [] |  | returned 2 on 2 days
+seed 4512498 | W other late fees 0 [(0, 0), (0, 0)] first 54 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512499 | W other late fees -4 [(1, 1)] first 74 late [False] after [False] |  | returned 3 on 3 days
+seed 4512501 | W other late fees -3039 [(0, 0), (1, 1), (0, 0), (0, 0)] first 63 late [False, False, False, False] after [True, False, False, False] |  | returned 3 on 3 days
+seed 4512503 | W other late fees -13 [(0, 0)] first 78 late [False] after [False] |  | returned 1 on 1 days
+seed 4512508 | W other late fees -5 [(1, 1), (0, 0)] first 58 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4512509 | W other late fees -3844 [] first 63 late [] after [] |  | returned 4 on 4 days
+seed 4512510 | W other late fees -50 [(0, 0), (0, 0), (0, 0)] first 34 late [False, False, False] after [False, False, True] |  | returned 3 on 2 days
+seed 4512512 | W other late fees 0 [(0, 0)] first 59 late [False] after [False] |  | returned 2 on 2 days
+seed 4512513 | W other late fees -3032 [(0, 0), (0, 0), (0, 0), (0, 0)] first 50 late [False, False, False, False] after [False, True, False, True] |  | returned 3 on 3 days
+seed 4512515 | W other late fees 0 [(0, 0)] first 87 late [False] after [False] |  | returned 3 on 3 days
+seed 4512518 | W other late fees -3347 [(0, 0), (0, 0)] first 61 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512520 | W other late fees -78 [(0, 0)] first 62 late [False] after [False] |  | returned 2 on 2 days
+seed 4512523 | W other late fees -2661 [(0, 0), (0, 0), (0, 0)] first 76 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512524 | W other late fees 0 [(0, 0)] first 34 late [False] after [False] |  | returned 2 on 2 days
+seed 4512527 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4512532 | W other late fees -3258 [] first 65 late [] after [] |  | returned 4 on 4 days
+seed 4512533 | W other late fees -3492 [(0, 0), (0, 0)] first 50 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512534 | W other late fees -3451 [(1, 1), (0, 0), (0, 0)] first 50 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512537 | W other late fees -8 [(0, 0), (0, 0), (0, 0), (0, 0)] first 72 late [False, False, False, False] after [True, False, False, False] |  | returned 3 on 3 days
+seed 4512541 | W other late fees -62 [(0, 0), (1, 1), (0, 0), (1, 1)] first 100 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4512543 | W other late fees -47 [(0, 0), (0, 0), (0, 0)] first 41 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512545 | W other late fees -34 [(1, 1)] first 78 late [False] after [False] |  | returned 4 on 4 days
+seed 4512546 | W other late fees -5 [(0, 0)] first 28 late [False] after [False] |  | returned 4 on 4 days
+seed 4512547 | W other late fees -143 [(0, 0), (1, 1), (0, 0)] first 62 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512550 | W other late fees -6 [(0, 0)] first 59 late [False] after [False] |  | returned 4 on 4 days
+seed 4512551 | W other late fees -3082 [(1, 1), (0, 0), (0, 0), (0, 0)] first 59 late [False, False, False, False] after [False, False, True, False] |  | returned 3 on 3 days
+seed 4512552 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4512553 | W other late fees -3166 [] first 75 late [] after [] |  | returned 3 on 3 days
+seed 4512555 | W other late fees -12 [(1, 1), (0, 0), (1, 1), (0, 0)] first 92 late [False, False, False, False] after [False, True, False, False] |  | returned 3 on 3 days
+seed 4512556 | W other late fees -3044 [(1, 1), (1, 1)] first 65 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512559 | W other late fees -66 [(0, 0), (0, 0), (0, 0)] first 93 late [False, False, False] after [False, False, True] |  | returned 4 on 4 days
+seed 4512568 | W other late fees 0 [(1, 1), (1, 1), (0, 0)] first 84 late [False, False, False] after [True, True, False] |  | returned 3 on 3 days
+seed 4512572 | W other late fees -55 [(0, 0), (0, 0), (0, 0)] first 35 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512574 | W other late fees -17 [(1, 1)] first 48 late [False] after [False] |  | returned 3 on 3 days
+seed 4512577 | W other late fees -45 [(0, 0)] first 85 late [False] after [False] |  | returned 3 on 3 days
+seed 4512579 | W other late fees -2960 [(0, 0), (1, 1), (1, 1)] first 61 late [False, False, False] after [False, True, True] |  | returned 3 on 3 days
+seed 4512585 | W other late fees -5 [(1, 1), (0, 0), (1, 1)] first 69 late [False, False, False] after [False, False, True] |  | returned 2 on 2 days
+seed 4512586 | W other late fees 0 [] first None late [] after [] |  | returned 2 on 2 days
+seed 4512587 | W other late fees -3135 [] first 62 late [] after [] |  | returned 4 on 4 days
+seed 4512588 | W other late fees -13 [(1, 1), (0, 0)] first 34 late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4512589 | W other late fees -20 [(0, 0)] first 47 late [False] after [False] |  | returned 1 on 1 days
+seed 4512590 | W other late fees -3387 [(0, 0)] first 37 late [False] after [False] |  | returned 3 on 3 days
+seed 4512592 | W other late fees -9 [] first 41 late [] after [] |  | returned 2 on 2 days
+seed 4512593 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4512595 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512598 | W other late fees -3268 [(1, 1), (0, 0), (0, 0)] first 62 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512604 | W other late fees -4 [(0, 0)] first 32 late [False] after [False] |  | returned 2 on 2 days
+seed 4512606 | W other late fees -3070 [(1, 1), (0, 0)] first 66 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512613 | W other late fees -3080 [(0, 0)] first 60 late [False] after [False] |  | returned 4 on 3 days
+seed 4512614 | W other late fees -3679 [(1, 1)] first 50 late [False] after [False] |  | returned 2 on 2 days
+seed 4512615 | W other late fees -22 [(1, 1)] first 76 late [False] after [False] |  | returned 3 on 3 days
+seed 4512616 | W other late fees -57 [(1, 1), (1, 1)] first 33 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4512617 | W other late fees -11 [(0, 0), (0, 0)] first 38 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512618 | W other late fees -3 [(1, 1)] first 59 late [False] after [False] |  | returned 2 on 2 days
+seed 4512625 | W other late fees -3395 [(0, 0), (0, 0), (0, 0), (0, 0)] first 53 late [False, False, False, False] after [False, True, False, False] |  | returned 3 on 3 days
+seed 4512628 | W other late fees 0 [(1, 1), (1, 1), (0, 0)] first None late [False, False, False] after [True, True, False] |  | returned 2 on 2 days
+seed 4512633 | W other late fees -3 [(1, 1)] first 60 late [False] after [False] |  | returned 2 on 2 days
+seed 4512634 | W other late fees -3184 [(0, 0)] first 54 late [False] after [False] |  | returned 2 on 2 days
+seed 4512635 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4512636 | W other late fees -10 [(0, 0), (0, 0), (0, 0), (0, 0)] first 34 late [False, False, False, False] after [False, False, True, True] |  | returned 3 on 3 days
+seed 4512642 | W other late fees -7 [(0, 0), (0, 0), (0, 0)] first 70 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512643 | W other late fees -3201 [] first 67 late [] after [] |  | returned 2 on 2 days
+seed 4512644 | W other late fees 0 [] first None late [] after [] |  | returned 3 on 3 days
+seed 4512648 | W other late fees -3 [(0, 0), (0, 0)] first 71 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512649 | W other late fees -3102 [(0, 0), (0, 0)] first 81 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512652 | W other late fees -4 [] first 74 late [] after [] |  | returned 3 on 3 days
+seed 4512653 | W other late fees -3067 [] first 65 late [] after [] |  | returned 2 on 2 days
+seed 4512654 | W other late fees -3576 [(0, 0), (1, 1), (0, 0), (0, 0)] first 65 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4512655 | W other late fees -3387 [(0, 0), (0, 0), (0, 0)] first 36 late [False, False, False] after [True, False, True] |  | returned 2 on 2 days
+seed 4512657 | W other late fees -13 [(0, 0), (0, 0), (0, 0), (0, 0)] first 60 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4512658 | W other late fees -9 [(0, 0)] first 76 late [False] after [False] |  | returned 4 on 4 days
+seed 4512660 | W other late fees -3415 [] first 75 late [] after [] |  | returned 3 on 3 days
+seed 4512666 | W other late fees -3042 [(0, 0), (0, 0)] first 54 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512667 | W other late fees -6 [(0, 0)] first 28 late [False] after [False] |  | returned 2 on 2 days
+seed 4512668 | W other late fees -3177 [] first 51 late [] after [] |  | returned 3 on 3 days
+seed 4512669 | W other late fees -2 [] first 67 late [] after [] |  | returned 4 on 4 days
+seed 4512671 | W other late fees -20 [(0, 0), (0, 0), (0, 0)] first 95 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512672 | W other late fees 0 [(0, 0), (0, 0)] first 92 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512678 | W other late fees -3020 [] first 63 late [] after [] |  | returned 4 on 3 days
+seed 4512679 | W other late fees -8 [(0, 0)] first 29 late [False] after [False] |  | returned 4 on 4 days
+seed 4512683 | W other late fees -3482 [(0, 0), (0, 0)] first 64 late [False, False] after [False, True] |  | returned 4 on 4 days
+seed 4512684 | W other late fees -13 [(0, 0), (1, 1), (0, 0), (1, 1)] first 74 late [False, False, False, False] after [False, True, False, True] |  | returned 4 on 4 days
+seed 4512691 | W other late fees -3032 [(1, 1)] first 75 late [False] after [False] |  | returned 4 on 4 days
+seed 4512692 | W other late fees -10 [(0, 0)] first 29 late [False] after [False] |  | returned 4 on 4 days
+seed 4512698 | W other late fees -12 [(0, 0)] first 55 late [False] after [False] |  | returned 4 on 4 days
+seed 4512699 | W other late fees -2 [(0, 0), (0, 0), (0, 0)] first 59 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512701 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [True, False, False, False] |  | returned 4 on 3 days
+seed 4512703 | W other late fees -8 [(0, 0), (1, 1)] first 40 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512704 | W other late fees -8 [(1, 1)] first 56 late [False] after [False] |  | returned 3 on 3 days
+seed 4512705 | W other late fees -5 [(0, 0)] first 31 late [False] after [False] |  | returned 2 on 2 days
+seed 4512706 | W other late fees -3092 [(0, 0)] first 62 late [False] after [False] |  | returned 4 on 4 days
+seed 4512707 | W other late fees -3116 [(0, 0), (0, 0), (0, 0)] first 60 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512708 | W other late fees -56 [(0, 0), (0, 0)] first 33 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4512709 | W other late fees -40 [(0, 0), (0, 0)] first 40 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512710 | W other late fees -12 [(0, 0), (0, 0)] first 66 late [False, False] after [True, False] |  | returned 4 on 4 days
+seed 4512713 | W other late fees -8 [(0, 0)] first 29 late [False] after [False] |  | returned 3 on 3 days
+seed 4512714 | W other late fees -3169 [(0, 0)] first 51 late [False] after [False] |  | returned 4 on 4 days
+seed 4512715 | W other late fees -3513 [] first 63 late [] after [] |  | returned 4 on 4 days
+seed 4512721 | W other late fees -3615 [] first 56 late [] after [] |  | returned 2 on 2 days
+seed 4512724 | W other late fees -22 [(0, 0)] first 42 late [False] after [False] |  | returned 3 on 3 days
+seed 4512728 | W other late fees -15 [(0, 0), (0, 0)] first 74 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512730 | W other late fees -14 [(0, 0), (0, 0)] first 57 late [False, False] after [False, True] |  | returned 3 on 3 days
+seed 4512731 | W other late fees -221 [(0, 0), (1, 1), (0, 0)] first 94 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512734 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4512736 | W other late fees -5 [(0, 0), (0, 0)] first 63 late [False, False] after [True, False] |  | returned 4 on 4 days
+seed 4512738 | W other late fees -9 [(0, 0), (0, 0)] first 60 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512743 | W other late fees -7 [(0, 0), (0, 0)] first 34 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4512746 | W other late fees -12 [(0, 0), (0, 0)] first 57 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512747 | W other late fees -3037 [(1, 1)] first 66 late [False] after [False] |  | returned 2 on 2 days
+seed 4512748 | W other late fees -6 [(0, 0)] first 29 late [False] after [False] |  | returned 2 on 1 days
+seed 4512751 | W other late fees -2604 [(0, 0), (0, 0), (0, 0)] first 91 late [False, False, False] after [False, True, False] |  | returned 4 on 4 days
+seed 4512753 | W other late fees -3040 [(1, 1), (1, 1)] first 53 late [True, False] after [False, True] |  | returned 3 on 3 days
+seed 4512758 | W other late fees -3037 [(1, 1), (0, 0)] first 70 late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4512759 | W other late fees -230 [(1, 1), (0, 0), (1, 1)] first 83 late [False, False, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4512760 | W other late fees 0 [(1, 1), (0, 0), (0, 0), (0, 0)] first 32 late [False, False, False, False] after [True, False, True, True] |  | returned 3 on 3 days
+seed 4512764 | W other late fees -3070 [(1, 1), (1, 1), (1, 1)] first 78 late [False, False, False] after [True, True, False] |  | returned 4 on 4 days
+seed 4512767 | W other late fees -61 [(0, 0)] first 62 late [False] after [False] |  | returned 2 on 2 days
+seed 4512769 | W other late fees -18 [(1, 1)] first 61 late [False] after [False] |  | returned 4 on 4 days
+seed 4512770 | W other late fees -3633 [(0, 0)] first 53 late [False] after [False] |  | returned 3 on 3 days
+seed 4512775 | W other late fees -8 [(1, 1), (0, 0)] first 62 late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4512776 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512778 | W other late fees -3051 [(1, 1), (1, 1)] first 66 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4512779 | W other late fees -3097 [(0, 0), (0, 0), (0, 0)] first 63 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512781 | W other late fees 489 [] first 34 late [] after [] |  | returned 1 on 1 days
+seed 4512783 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, True, False, False] |  | returned 1 on 1 days
+seed 4512786 | W other late fees -39 [(1, 1)] first 35 late [False] after [False] |  | returned 3 on 3 days
+seed 4512787 | W other late fees -3 [(1, 1)] first 28 late [False] after [False] |  | returned 1 on 1 days
+seed 4512788 | W other late fees 0 [(1, 1), (1, 1)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512795 | W other late fees -3058 [(0, 0)] first 78 late [False] after [False] |  | returned 3 on 3 days
+seed 4512798 | W other late fees -9 [] first 74 late [] after [] |  | returned 3 on 3 days
+seed 4512799 | W other late fees -3028 [(0, 0), (1, 1)] first 77 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512801 | W other late fees -3233 [(0, 0)] first 81 late [False] after [False] |  | returned 2 on 2 days
+seed 4512803 | W other late fees -22 [] first 46 late [] after [] |  | returned 3 on 2 days
+seed 4512805 | W other late fees -1 [] first 46 late [] after [] |  | returned 2 on 2 days
+seed 4512806 | W other late fees -64 [(1, 1)] first 58 late [False] after [False] |  | returned 3 on 3 days
+seed 4512807 | W other late fees -45 [(0, 0), (0, 0), (1, 1), (1, 1)] first 76 late [False, False, False, False] after [True, False, True, True] |  | returned 2 on 2 days
+seed 4512809 | W other late fees -110 [(0, 0)] first 37 late [False] after [False] |  | returned 3 on 3 days
+seed 4512811 | W other late fees -3121 [] first 76 late [] after [] |  | returned 4 on 4 days
+seed 4512816 | W other late fees -389 [(0, 0)] first 57 late [False] after [False] |  | returned 2 on 2 days
+seed 4512819 | W other late fees -3185 [(0, 0)] first 54 late [False] after [False] |  | returned 2 on 2 days
+seed 4512821 | W other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512825 | W other late fees 0 [(0, 0), (0, 0)] first 32 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512830 | W other late fees -10 [] first 32 late [] after [] |  | returned 3 on 3 days
+seed 4512835 | W other late fees -2525 [(0, 0)] first 63 late [False] after [False] |  | returned 3 on 3 days
+seed 4512837 | W other late fees -3381 [(0, 0)] first 61 late [False] after [False] |  | returned 2 on 2 days
+seed 4512839 | W other late fees -3129 [(0, 0), (0, 0)] first 57 late [False, False] after [True, False] |  | returned 4 on 3 days
+seed 4512840 | W other late fees -2512 [(0, 0)] first 71 late [False] after [False] |  | returned 2 on 2 days
+seed 4512841 | W other late fees -194 [(0, 0), (0, 0), (0, 0), (0, 0)] first 49 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4512844 | W other late fees 0 [(0, 0), (1, 1), (0, 0)] first None late [False, False, False] after [False, True, False] |  | returned 4 on 3 days
+seed 4512847 | W other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512850 | W other late fees -3097 [(1, 1), (1, 1)] first 61 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512851 | W other late fees -3687 [(1, 1)] first 53 late [False] after [False] |  | returned 3 on 3 days
+seed 4512853 | W other late fees -26 [(0, 0), (1, 1), (0, 0)] first 68 late [False, False, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4512856 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4512857 | W other late fees -14 [(1, 1), (1, 1), (0, 0)] first 65 late [False, False, False] after [False, True, False] |  | returned 4 on 4 days
+seed 4512859 | W other late fees -21 [(0, 0), (1, 1), (0, 0), (0, 0)] first 72 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4512862 | W other late fees -8 [(0, 0), (0, 0)] first 74 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512863 | W other late fees -34 [(0, 0), (0, 0)] first 61 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512864 | W other late fees -9 [(0, 0)] first 39 late [False] after [False] |  | returned 4 on 4 days
+seed 4512868 | W other late fees -2526 [(0, 0), (0, 0)] first 80 late [False, False] after [False, True] |  | returned 4 on 4 days
+seed 4512869 | W other late fees 0 [] first None late [] after [] |  | returned 2 on 2 days
+seed 4512871 | W other late fees 0 [] first None late [] after [] |  | returned 2 on 2 days
+seed 4512872 | W other late fees -58 [(0, 0), (0, 0), (0, 0), (0, 0)] first 80 late [False, False, False, False] after [False, False, True, False] |  | returned 3 on 3 days
+seed 4512873 | W other late fees -110 [] first 73 late [] after [] |  | returned 3 on 3 days
+seed 4512876 | W other late fees -5 [(0, 0), (1, 1), (0, 0)] first 77 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512877 | W other late fees -3118 [] first 52 late [] after [] |  | returned 3 on 3 days
+seed 4512881 | W other late fees -27 [(0, 0), (1, 1)] first 94 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512885 | W other late fees -10 [(0, 0), (1, 1)] first 59 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512889 | W other late fees -3428 [(1, 1), (0, 0)] first 61 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512894 | W other late fees 0 [(0, 0), (1, 1), (1, 1), (0, 0)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4512895 | W other late fees -3102 [(0, 0), (0, 0), (0, 0), (0, 0)] first 51 late [False, False, False, False] after [True, False, False, False] |  | returned 2 on 2 days
+seed 4512896 | W other late fees -3292 [] first 84 late [] after [] |  | returned 2 on 2 days
+seed 4512897 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4512898 | W other late fees -3188 [] first 55 late [] after [] |  | returned 4 on 4 days
+seed 4512899 | W other late fees 0 [] first None late [] after [] |  | returned 3 on 3 days
+seed 4512900 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 1 on 1 days
+seed 4512903 | W other late fees -12 [(0, 0), (0, 0), (0, 0)] first 82 late [False, False, False] after [False, False, True] |  | returned 2 on 2 days
+seed 4512904 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, True, False, False] |  | returned 3 on 3 days
+seed 4512905 | W other late fees -5 [(0, 0)] first 38 late [False] after [False] |  | returned 3 on 3 days
+seed 4512906 | W other late fees -3387 [(0, 0), (1, 1)] first 61 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512907 | W other late fees -10 [(0, 0), (0, 0), (0, 0)] first 30 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512908 | W other late fees -50 [(0, 0)] first 32 late [False] after [False] |  | returned 3 on 3 days
+seed 4512909 | W other late fees -59 [(0, 0), (0, 0)] first 50 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512911 | W other late fees -3505 [(0, 0), (0, 0)] first 52 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512912 | W other late fees 11 [(0, 0), (1, 1), (0, 0)] first 82 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4512920 | W other late fees -587 [(0, 0), (0, 0), (0, 0)] first 90 late [False, False, False] after [False, False, True] |  | returned 4 on 4 days
+seed 4512921 | W other late fees -3 [(0, 0)] first 62 late [False] after [False] |  | returned 2 on 2 days
+seed 4512924 | W other late fees -2519 [(0, 0), (0, 0), (1, 1), (1, 1)] first 50 late [False, False, False, False] after [False, False, False, True] |  | returned 4 on 4 days
+seed 4512925 | W other late fees -4 [(1, 1)] first 74 late [False] after [False] |  | returned 4 on 4 days
+seed 4512928 | W other late fees -24 [(0, 0), (0, 0), (1, 1)] first 94 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4512929 | W other late fees -2575 [(0, 0), (1, 1), (1, 1)] first 73 late [False, False, False] after [False, True, False] |  | returned 3 on 3 days
+seed 4512930 | W other late fees -3224 [(1, 1), (0, 0)] first 34 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512932 | W other late fees 0 [] first None late [] after [] |  | returned 4 on 4 days
+seed 4512935 | W other late fees -10 [(0, 0), (0, 0)] first 62 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512936 | W other late fees -3075 [] first 81 late [] after [] |  | returned 4 on 4 days
+seed 4512940 | W other late fees -3140 [(0, 0)] first 37 late [False] after [False] |  | returned 2 on 2 days
+seed 4512942 | W other late fees -3030 [(1, 1), (0, 0)] first 75 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512946 | W other late fees -18 [(0, 0)] first 66 late [False] after [False] |  | returned 2 on 2 days
+seed 4512949 | W other late fees -3 [(1, 1), (0, 0), (0, 0), (1, 1)] first 59 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4512950 | W other late fees 0 [(1, 1), (1, 1)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512951 | W other late fees -13 [(0, 0), (0, 0), (0, 0)] first 61 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512952 | W other late fees -3028 [(0, 0), (0, 0), (0, 0)] first 49 late [False, False, False] after [True, False, True] |  | returned 3 on 3 days
+seed 4512955 | W other late fees -3674 [(1, 1), (0, 0)] first 51 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512960 | W other late fees -108 [(0, 0), (0, 0)] first 92 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512963 | W other late fees -3149 [(0, 0), (0, 0)] first 59 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512965 | W other late fees -2661 [(0, 0), (0, 0), (0, 0), (0, 0)] first 52 late [False, False, False, False] after [False, True, False, False] |  | returned 2 on 2 days
+seed 4512966 | W other late fees -5 [(0, 0)] first 33 late [False] after [False] |  | returned 3 on 3 days
+seed 4512967 | W other late fees -3121 [(0, 0), (0, 0)] first 36 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4512968 | W wrong -9 [(0, 0)] first 66 late [False] after [False] |  | returned 3 on 3 days
+seed 4512970 | W other late fees -2656 [(0, 0), (0, 0), (0, 0), (0, 0)] first 50 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4512973 | W other late fees -6 [(0, 0), (0, 0)] first 63 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4512979 | W other late fees -4 [] first 74 late [] after [] |  | returned 3 on 3 days
+seed 4512980 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4512981 | W other late fees -2963 [(0, 0)] first 53 late [False] after [False] |  | returned 3 on 3 days
+seed 4512982 | W other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512983 | W other late fees -16 [(0, 0)] first 40 late [False] after [False] |  | returned 3 on 3 days
+seed 4512988 | W other late fees -3615 [] first 60 late [] after [] |  | returned 2 on 2 days
+seed 4512990 | W other late fees -3685 [(1, 1), (0, 0)] first 87 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4512991 | W other late fees -3047 [(0, 0), (0, 0), (0, 0), (0, 0)] first 63 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4512994 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4512995 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4512996 | W other late fees -8 [(1, 1), (1, 1)] first 101 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4512999 | W other late fees 0 [(1, 1), (0, 0), (0, 0)] first None late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513002 | W other late fees -13 [(0, 0), (0, 0), (0, 0)] first 98 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513006 | W other late fees -56 [(0, 0), (0, 0)] first 70 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513010 | W other late fees -16 [(0, 0), (0, 0)] first 28 late [False, False] after [False, False] |  | returned 3 on 2 days
+seed 4513011 | W other late fees -8 [(0, 0)] first 60 late [False] after [False] |  | returned 2 on 2 days
+seed 4513012 | W other late fees -9 [(0, 0), (0, 0), (0, 0), (0, 0)] first 61 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513014 | W other late fees -44 [(0, 0), (0, 0)] first 75 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513019 | W other late fees -168 [(0, 0)] first 48 late [False] after [False] |  | returned 3 on 3 days
+seed 4513021 | W other late fees -29 [(0, 0), (0, 0), (0, 0), (0, 0)] first 53 late [False, False, False, False] after [False, False, False, True] |  | returned 3 on 3 days
+seed 4513024 | W other late fees -3180 [(0, 0)] first 61 late [False] after [False] |  | returned 4 on 3 days
+seed 4513025 | W other late fees -40 [(1, 1)] first 87 late [False] after [False] |  | returned 3 on 3 days
+seed 4513030 | W other late fees -3 [(0, 0), (0, 0), (0, 0)] first 56 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513033 | W other late fees -4 [(0, 0), (0, 0), (0, 0)] first 36 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513038 | W other late fees -32 [(0, 0), (0, 0)] first 58 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513039 | W other late fees -2932 [(0, 0), (1, 1), (0, 0)] first 70 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513041 | W other late fees -3173 [] first 70 late [] after [] |  | returned 3 on 3 days
+seed 4513042 | W other late fees -2552 [(0, 0), (0, 0), (1, 1)] first 69 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513043 | W other late fees -5 [(1, 1), (0, 0), (1, 1), (0, 0)] first 47 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4513044 | W other late fees -3052 [(0, 0), (1, 1), (0, 0)] first 65 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513046 | W other late fees -3096 [(0, 0), (0, 0)] first 59 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4513047 | W other late fees -3088 [(0, 0), (0, 0), (0, 0)] first 35 late [False, False, False] after [False, True, False] |  | returned 2 on 2 days
+seed 4513049 | W other late fees -48 [(0, 0)] first 58 late [False] after [False] |  | returned 4 on 4 days
+seed 4513051 | W other late fees -3110 [(1, 1)] first 64 late [False] after [False] |  | returned 3 on 3 days
+seed 4513056 | W other late fees -3062 [(0, 0)] first 85 late [False] after [False] |  | returned 3 on 3 days
+seed 4513057 | W other late fees -3103 [(0, 0), (0, 0), (1, 1), (0, 0)] first 64 late [False, False, False, False] after [True, False, False, False] |  | returned 4 on 4 days
+seed 4513067 | W other late fees -3030 [(0, 0), (0, 0), (0, 0), (0, 0)] first 54 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513071 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513072 | W other late fees -5 [(0, 0), (1, 1)] first 56 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513074 | W other late fees -3016 [] first 87 late [] after [] |  | returned 2 on 2 days
+seed 4513075 | W other late fees -3513 [(0, 0), (0, 0), (0, 0)] first 94 late [False, False, False] after [True, False, False] |  | returned 4 on 4 days
+seed 4513076 | W other late fees -1 [(0, 0), (0, 0)] first 42 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513077 | W other late fees -3521 [(0, 0), (0, 0)] first 56 late [False, False] after [False, True] |  | returned 3 on 3 days
+seed 4513078 | W other late fees -15 [(1, 1)] first 93 late [False] after [False] |  | returned 3 on 3 days
+seed 4513079 | W other late fees -3640 [(0, 0), (1, 1), (1, 1)] first 61 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513083 | W other late fees -10 [(0, 0), (0, 0)] first 82 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513084 | W other late fees 0 [(1, 1), (1, 1), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513086 | W other late fees -29 [(0, 0), (0, 0)] first 55 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513087 | W other late fees -8 [(0, 0), (1, 1), (0, 0)] first 52 late [False, False, False] after [True, False, True] |  | returned 4 on 4 days
+seed 4513095 | W other late fees 0 [(1, 0)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4513097 | W other late fees -3180 [(1, 1), (0, 0)] first 81 late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4513099 | W other late fees -12 [(0, 0)] first 99 late [False] after [False] |  | returned 3 on 3 days
+seed 4513103 | W other late fees -2940 [(1, 1), (0, 0)] first 59 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513108 | W other late fees -3097 [(0, 0), (0, 0), (0, 0), (0, 0)] first 63 late [False, False, False, False] after [False, False, False, True] |  | returned 2 on 2 days
+seed 4513112 | W other late fees -3046 [] first 63 late [] after [] |  | returned 2 on 2 days
+seed 4513116 | W other late fees -3024 [] first 85 late [] after [] |  | returned 2 on 2 days
+seed 4513117 | W other late fees -7 [(0, 0), (0, 0)] first 60 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513122 | W other late fees -3045 [(0, 0), (1, 1)] first 64 late [False, False] after [False, True] |  | returned 4 on 4 days
+seed 4513123 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, True, False] |  | returned 4 on 4 days
+seed 4513127 | W other late fees -3615 [(0, 0)] first 56 late [False] after [False] |  | returned 2 on 2 days
+seed 4513131 | W other late fees -3085 [(0, 0), (0, 0), (0, 0), (0, 0)] first 50 late [False, False, False, False] after [False, True, False, False] |  | returned 3 on 3 days
+seed 4513133 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4513140 | W other late fees -3670 [(1, 1)] first 58 late [False] after [False] |  | returned 3 on 3 days
+seed 4513142 | W other late fees -13 [(0, 0), (0, 0)] first 101 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513143 | W other late fees 0 [(1, 1)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4513144 | W other late fees -3 [(0, 0)] first 75 late [False] after [False] |  | returned 4 on 4 days
+seed 4513145 | W other late fees -19 [(0, 0)] first 60 late [False] after [False] |  | returned 4 on 4 days
+seed 4513147 | W other late fees -31 [(1, 1)] first 34 late [False] after [False] |  | returned 4 on 2 days
+seed 4513159 | W other late fees -6 [(0, 0)] first 71 late [False] after [False] |  | returned 3 on 3 days
+seed 4513161 | W other late fees 0 [(1, 1), (0, 0)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513164 | W other late fees -8 [(0, 0), (0, 0), (0, 0)] first 62 late [False, False, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4513166 | W other late fees -2 [(0, 0), (0, 0), (1, 1), (0, 0)] first 27 late [False, False, False, False] after [False, True, False, True] |  | returned 1 on 1 days
+seed 4513167 | W other late fees -10 [(1, 1)] first 76 late [False] after [False] |  | returned 2 on 2 days
+seed 4513171 | W other late fees -9 [(0, 0), (0, 0)] first 61 late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4513173 | W other late fees -57 [(0, 0)] first 93 late [False] after [False] |  | returned 4 on 4 days
+seed 4513177 | W other late fees -12 [(0, 0), (0, 0), (0, 0), (0, 0)] first 62 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513180 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4513182 | W other late fees -3309 [(0, 0)] first 56 late [False] after [False] |  | returned 2 on 2 days
+seed 4513184 | W other late fees -3087 [(1, 1), (1, 1)] first 82 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4513185 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4513187 | W other late fees -5 [(1, 1), (1, 1)] first 64 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513195 | W other late fees -13 [(0, 0), (1, 1), (1, 1)] first 65 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513197 | W other late fees -2655 [(0, 0), (0, 0)] first 50 late [False, False] after [True, True] |  | returned 3 on 3 days
+seed 4513198 | W other late fees -2837 [] first 58 late [] after [] |  | returned 2 on 2 days
+seed 4513199 | W other late fees -175 [(0, 0), (0, 0)] first 57 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513200 | W other late fees -3202 [(0, 0), (1, 1)] first 66 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513201 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4513202 | W other late fees -3167 [(0, 0)] first 53 late [False] after [False] |  | returned 2 on 2 days
+seed 4513204 | W other late fees 0 [] first None late [] after [] |  | returned 2 on 2 days
+seed 4513205 | W other late fees -3692 [(0, 0), (0, 0), (0, 0)] first 65 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513206 | W other late fees -17 [(0, 0), (0, 0), (0, 0)] first 74 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513210 | W other late fees -6 [(0, 0)] first 60 late [False] after [False] |  | returned 4 on 4 days
+seed 4513211 | W other late fees -3117 [(0, 0), (0, 0), (0, 0)] first 64 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513212 | W other late fees -3616 [] first 58 late [] after [] |  | returned 2 on 2 days
+seed 4513213 | W other late fees 0 [(0, 0)] first 32 late [False] after [False] |  | returned 2 on 2 days
+seed 4513215 | W other late fees 0 [(0, 0), (1, 1), (1, 1)] first 31 late [False, False, False] after [True, True, True] |  | returned 3 on 3 days
+seed 4513216 | W other late fees -3676 [(1, 1)] first 49 late [False] after [False] |  | returned 2 on 2 days
+seed 4513217 | W other late fees -3214 [] first 77 late [] after [] |  | returned 4 on 4 days
+seed 4513219 | W other late fees -3571 [] first 88 late [] after [] |  | returned 3 on 3 days
+seed 4513222 | W other late fees -44 [(0, 0)] first 64 late [False] after [False] |  | returned 3 on 3 days
+seed 4513224 | W other late fees -3419 [(0, 0)] first 60 late [False] after [False] |  | returned 4 on 3 days
+seed 4513229 | W other late fees -2675 [(1, 1), (0, 0), (0, 0)] first 72 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513231 | W other late fees -22 [(0, 0), (0, 0)] first 32 late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4513233 | W other late fees -2580 [(0, 0), (1, 1), (0, 0)] first 70 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513234 | W other late fees -3637 [(0, 0)] first 94 late [False] after [False] |  | returned 4 on 4 days
+seed 4513238 | W other late fees -3139 [] first 52 late [] after [] |  | returned 4 on 4 days
+seed 4513240 | W other late fees -2520 [(0, 0)] first 85 late [False] after [False] |  | returned 3 on 3 days
+seed 4513241 | W other late fees -53 [(0, 0), (0, 0), (0, 0)] first 63 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513242 | W other late fees -5 [(0, 0), (1, 1), (0, 0)] first 63 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513244 | W other late fees -3475 [(0, 0), (0, 0)] first 56 late [False, False] after [True, False] |  | returned 4 on 4 days
+seed 4513245 | W other late fees -41 [(1, 1), (0, 0)] first 93 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513247 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513248 | W other late fees -29 [(0, 0)] first 48 late [False] after [False] |  | returned 2 on 2 days
+seed 4513253 | W other late fees -1 [(0, 0), (0, 0), (0, 0), (0, 0)] first 66 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4513254 | W other late fees -7 [(0, 0), (0, 0), (0, 0)] first 75 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513256 | W other late fees -3 [(0, 0)] first 45 late [False] after [False] |  | returned 4 on 2 days
+seed 4513266 | W other late fees -3169 [] first 48 late [] after [] |  | returned 2 on 2 days
+seed 4513269 | W other late fees -1 [(0, 0)] first 27 late [False] after [False] |  | returned 2 on 2 days
+seed 4513270 | W other late fees -2518 [(0, 0)] first 49 late [False] after [False] |  | returned 2 on 2 days
+seed 4513276 | W other late fees -15 [(1, 1), (0, 0)] first 98 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4513277 | W other late fees -32 [(0, 0), (1, 1)] first 66 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513278 | W other late fees 0 [(1, 1), (0, 0)] first None late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4513283 | W wrong -34 [(0, 0), (0, 0), (0, 0), (0, 0)] first 82 late [False, False, False, False] after [False, False, False, False] |  | returned 1 on 1 days
+seed 4513287 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513289 | W other late fees -3172 [] first 62 late [] after [] |  | returned 2 on 2 days
+seed 4513291 | W other late fees -3222 [(0, 0), (1, 1), (0, 0), (0, 0)] first 71 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513292 | W other late fees -9 [(0, 0), (0, 0)] first 55 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513294 | W other late fees -3221 [] first 92 late [] after [] |  | returned 4 on 4 days
+seed 4513297 | W other late fees -3 [(0, 0), (1, 1)] first 47 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513298 | W other late fees -15 [(0, 0), (1, 1)] first 34 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513299 | W other late fees -3672 [(0, 0), (0, 0), (0, 0)] first 48 late [False, False, False] after [False, False, False] |  | returned 4 on 3 days
+seed 4513301 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4513306 | W other late fees -3097 [(1, 1)] first 61 late [False] after [False] |  | returned 2 on 2 days
+seed 4513307 | W other late fees -11 [(1, 0)] first 60 late [False] after [False] |  | returned 4 on 4 days
+seed 4513308 | W other late fees -3372 [(0, 0), (1, 1), (1, 1)] first 67 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513309 | W other late fees -11 [(1, 1), (1, 1)] first 33 late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4513310 | W other late fees -3054 [(0, 0), (0, 0), (1, 1), (1, 1)] first 78 late [False, False, False, False] after [False, False, True, False] |  | returned 2 on 2 days
+seed 4513313 | W other late fees -3095 [] first 85 late [] after [] |  | returned 2 on 2 days
+seed 4513316 | W other late fees -3087 [(0, 0)] first 35 late [False] after [False] |  | returned 3 on 3 days
+seed 4513317 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4513319 | W other late fees -2813 [(0, 0)] first 82 late [False] after [False] |  | returned 3 on 3 days
+seed 4513320 | W other late fees -2532 [(0, 0), (1, 1)] first 51 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513321 | W other late fees -206 [(0, 0)] first 53 late [False] after [False] |  | returned 3 on 3 days
+seed 4513322 | W other late fees -45 [(0, 0)] first 84 late [False] after [False] |  | returned 2 on 2 days
+seed 4513324 | W other late fees 18 [(0, 0), (0, 0)] first 85 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513325 | W other late fees -8 [(1, 1), (0, 0)] first 76 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513327 | W other late fees -3148 [(0, 0), (0, 0)] first 80 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513333 | W other late fees -40 [(0, 0), (0, 0)] first 50 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513335 | W other late fees 0 [] first None late [] after [] |  | returned 3 on 3 days
+seed 4513342 | W other late fees -66 [(0, 0)] first 52 late [False] after [False] |  | returned 3 on 3 days
+seed 4513343 | W other late fees -3034 [(0, 0)] first 51 late [False] after [False] |  | returned 3 on 2 days
+seed 4513345 | W other late fees -2544 [(0, 0), (1, 1)] first 83 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513348 | W other late fees -6 [(0, 0), (1, 1), (0, 0), (0, 0)] first 39 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513352 | W other late fees -29 [(1, 1)] first 48 late [False] after [False] |  | returned 3 on 3 days
+seed 4513353 | W other late fees -3097 [(0, 0)] first 56 late [False] after [False] |  | returned 3 on 3 days
+seed 4513357 | W other late fees 0 [(0, 0), (0, 0)] first 28 late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4513359 | W other late fees -15 [(0, 0), (0, 0), (0, 0)] first 54 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513361 | W other late fees -3082 [(1, 1)] first 80 late [False] after [False] |  | returned 3 on 3 days
+seed 4513362 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [True, False, False] |  | returned 2 on 2 days
+seed 4513364 | W other late fees -2963 [(0, 0), (0, 0)] first 55 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513366 | W other late fees -49 [(0, 0)] first 71 late [False] after [False] |  | returned 3 on 3 days
+seed 4513368 | W other late fees -2529 [(0, 0)] first 66 late [False] after [False] |  | returned 4 on 4 days
+seed 4513371 | W other late fees -20 [(0, 0), (0, 0), (0, 0)] first 33 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513376 | W other late fees -8 [(0, 0), (0, 0), (0, 0), (0, 0)] first 53 late [False, False, False, False] after [True, False, True, True] |  | returned 3 on 2 days
+seed 4513378 | W other late fees -8 [(0, 0), (0, 0)] first 39 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513383 | W other late fees -2861 [(0, 0), (1, 1), (0, 0)] first 35 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513384 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4513387 | W other late fees -3032 [(1, 1), (0, 0)] first 77 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513392 | W other late fees -2578 [(0, 0), (0, 0)] first 80 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513393 | W other late fees -8 [(1, 1), (1, 1)] first 45 late [False, False] after [False, True] |  | returned 3 on 3 days
+seed 4513396 | W by the days (PAY-219) 0 [(0, 0), (0, 0), (0, 0)] first 61 late [False, False, False] after [True, True, True] |  | returned 2 on 2 days
+seed 4513397 | W other late fees -3308 [] first 56 late [] after [] |  | returned 3 on 3 days
+seed 4513400 | W other late fees -11 [] first 56 late [] after [] |  | returned 4 on 4 days
+seed 4513406 | W other late fees -79 [(0, 0)] first 36 late [False] after [False] |  | returned 2 on 2 days
+seed 4513408 | W other late fees -11 [] first 42 late [] after [] |  | returned 4 on 4 days
+seed 4513410 | W other late fees 0 [(1, 1), (0, 0), (1, 1)] first None late [False, False, False] after [True, False, False] |  | returned 3 on 3 days
+seed 4513412 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4513413 | W other late fees 0 [(0, 0)] first 61 late [False] after [False] |  | returned 4 on 4 days
+seed 4513414 | W other late fees -2527 [(0, 0), (0, 0)] first 68 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4513415 | W other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513419 | W other late fees -9 [(0, 0), (0, 0)] first 34 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513420 | W other late fees -2586 [(0, 0), (0, 0), (0, 0), (0, 0)] first 83 late [False, False, False, False] after [True, False, False, False] |  | returned 4 on 4 days
+seed 4513423 | W other late fees -43 [(0, 0), (0, 0)] first 83 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513425 | W other late fees -40 [(0, 0), (0, 0), (0, 0)] first 35 late [False, False, False] after [True, False, True] |  | returned 2 on 2 days
+seed 4513427 | W other late fees -139 [(0, 0)] first 94 late [False] after [False] |  | returned 4 on 4 days
+seed 4513428 | W other late fees -3123 [(0, 0), (0, 0)] first 55 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513431 | W other late fees -3152 [(0, 0), (0, 0)] first 58 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513432 | W other late fees -23 [(0, 0), (0, 0)] first 72 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513436 | W other late fees -11 [(1, 1), (0, 0), (0, 0), (0, 0)] first 61 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4513437 | W other late fees -3157 [(0, 0)] first 61 late [False] after [False] |  | returned 4 on 3 days
+seed 4513441 | W other late fees -5 [(0, 0)] first 45 late [False] after [False] |  | returned 3 on 2 days
+seed 4513445 | W other late fees 0 [(0, 0), (0, 0), (1, 1), (0, 0)] first 27 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4513447 | W other late fees -33 [(0, 0), (0, 0), (1, 1)] first 62 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513449 | W other late fees -15 [(0, 0)] first 63 late [False] after [False] |  | returned 2 on 2 days
+seed 4513451 | W other late fees 0 [(0, 0)] first 64 late [False] after [False] |  | returned 2 on 2 days
+seed 4513452 | W other late fees -95 [(0, 0)] first 52 late [False] after [False] |  | returned 4 on 4 days
+seed 4513456 | W other late fees -3152 [(0, 0), (0, 0), (0, 0)] first 67 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513458 | W other late fees -3684 [(1, 1), (1, 1)] first 88 late [False, False] after [True, True] |  | returned 3 on 3 days
+seed 4513459 | W other late fees -12 [(0, 0), (0, 0), (0, 0)] first 76 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513462 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4513464 | W other late fees -3085 [(0, 0)] first 86 late [False] after [False] |  | returned 4 on 4 days
+seed 4513467 | W other late fees -27 [(0, 0), (0, 0)] first 54 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513468 | W other late fees -3018 [(1, 1)] first 94 late [False] after [False] |  | returned 4 on 4 days
+seed 4513469 | W other late fees -5 [(0, 0), (0, 0)] first 30 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513473 | W other late fees -3308 [] first 56 late [] after [] |  | returned 4 on 4 days
+seed 4513474 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first 34 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513479 | W other late fees -11 [(0, 0)] first 57 late [False] after [False] |  | returned 3 on 3 days
+seed 4513481 | W other late fees 0 [(0, 0)] first 54 late [False] after [False] |  | returned 4 on 4 days
+seed 4513489 | W other late fees -8 [] first 35 late [] after [] |  | returned 3 on 3 days
+seed 4513491 | W other late fees -71 [(0, 0), (0, 0), (0, 0)] first 62 late [False, False, False] after [True, True, True] |  | returned 3 on 3 days
+seed 4513492 | W other late fees -10 [(1, 1), (0, 0), (1, 1)] first 61 late [False, False, False] after [True, False, True] |  | returned 2 on 2 days
+seed 4513496 | W other late fees -11 [(1, 1), (0, 0), (0, 0), (0, 0)] first 58 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4513500 | W other late fees -2518 [(0, 0), (0, 0), (0, 0), (0, 0)] first 53 late [False, False, False, False] after [True, False, False, False] |  | returned 3 on 3 days
+seed 4513506 | W other late fees 50 [(1, 1), (1, 1), (0, 0), (1, 1)] first 33 late [False, False, False, False] after [True, True, False, True] |  | returned 2 on 2 days
+seed 4513514 | W other late fees -3069 [(1, 1)] first 75 late [False] after [False] |  | returned 4 on 4 days
+seed 4513515 | W other late fees -3045 [(1, 1), (0, 0)] first 83 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513516 | W other late fees -65 [(0, 0)] first 52 late [False] after [False] |  | returned 2 on 2 days
+seed 4513517 | W other late fees -2729 [(0, 0)] first 59 late [False] after [False] |  | returned 3 on 3 days
+seed 4513519 | W other late fees -3036 [(1, 1), (0, 0), (0, 0)] first 67 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513522 | W other late fees -34 [(1, 1), (1, 1), (0, 0)] first 101 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513526 | W other late fees -3 [(0, 0)] first 27 late [False] after [False] |  | returned 2 on 2 days
+seed 4513528 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [True, True, False, False] |  | returned 4 on 4 days
+seed 4513530 | W other late fees -603 [(0, 0)] first 71 late [False] after [False] |  | returned 4 on 4 days
+seed 4513535 | W other late fees -4 [(0, 0), (0, 0), (0, 0), (0, 0)] first 28 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513536 | W other late fees -6 [(0, 0), (1, 1)] first 29 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4513537 | W other late fees -2578 [(0, 0), (0, 0)] first 69 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513540 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (1, 1)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4513541 | W other late fees -12 [(0, 0), (0, 0)] first 63 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513543 | W other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513547 | W other late fees -22 [(0, 0)] first 35 late [False] after [False] |  | returned 3 on 3 days
+seed 4513548 | W other late fees -3689 [(1, 1), (0, 0)] first 62 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513549 | W other late fees -10 [(1, 1)] first 81 late [False] after [False] |  | returned 3 on 3 days
+seed 4513551 | W other late fees -2699 [(0, 0), (0, 0), (0, 0)] first 85 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513554 | W other late fees -11 [(0, 0), (1, 1), (0, 0)] first 62 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513555 | W other late fees -13 [(0, 0), (0, 0), (0, 0)] first 82 late [False, False, False] after [True, True, False] |  | returned 4 on 4 days
+seed 4513556 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513558 | W other late fees -3024 [(0, 0), (0, 0)] first 91 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513560 | W other late fees -11 [(1, 1), (1, 1), (0, 0), (1, 1)] first 93 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4513562 | W other late fees -3578 [(0, 0), (1, 1)] first 53 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513567 | W other late fees -3 [(0, 0), (0, 0), (1, 1)] first 73 late [False, False, False] after [True, False, True] |  | returned 4 on 4 days
+seed 4513575 | W other late fees -10 [(0, 0)] first 33 late [False] after [False] |  | returned 3 on 3 days
+seed 4513576 | W other late fees -41 [(1, 1), (1, 1)] first 80 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4513577 | W other late fees -3457 [(0, 1), (0, 0), (1, 1), (0, 0)] first 44 late [True, False, False, False] after [True, False, False, False] |  | returned 3 on 3 days
+seed 4513578 | W other late fees -3050 [(1, 1), (1, 1), (1, 1)] first 67 late [False, False, False] after [True, True, False] |  | returned 3 on 3 days
+seed 4513579 | W other late fees -3086 [(0, 0)] first 49 late [False] after [False] |  | returned 4 on 4 days
+seed 4513588 | W other late fees -3458 [(0, 0)] first 52 late [False] after [False] |  | returned 4 on 4 days
+seed 4513591 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513592 | W other late fees -48 [(0, 0)] first 70 late [False] after [False] |  | returned 2 on 2 days
+seed 4513595 | W other late fees -8 [(1, 1), (0, 0), (0, 0)] first 96 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513597 | W other late fees 0 [] first None late [] after [] |  | returned 2 on 2 days
+seed 4513598 | W other late fees -11 [(0, 0), (0, 0)] first 83 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513600 | W other late fees -3039 [(0, 0), (0, 0)] first 63 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4513601 | W other late fees -3062 [(0, 0), (0, 0), (1, 1)] first 70 late [False, False, False] after [True, True, True] |  | returned 4 on 4 days
+seed 4513602 | W other late fees -6 [(0, 0), (0, 0)] first 64 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513603 | W other late fees 0 [(1, 1), (0, 0)] first None late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4513604 | W other late fees -3339 [(0, 0), (0, 0)] first 59 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513607 | W other late fees -53 [(0, 0), (0, 0)] first 62 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513609 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4513610 | W other late fees 0 [] first None late [] after [] |  | returned 4 on 4 days
+seed 4513611 | W other late fees -28 [(0, 0)] first 97 late [False] after [False] |  | returned 4 on 4 days
+seed 4513612 | W other late fees 0 [(0, 0), (0, 0), (1, 1)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513614 | W other late fees 0 [(1, 1), (1, 1), (0, 0), (1, 1)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4513622 | W other late fees -3110 [(1, 1), (1, 1), (1, 1)] first 63 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513623 | W other late fees 0 [] first None late [] after [] |  | returned 2 on 2 days
+seed 4513624 | W other late fees -3126 [(1, 1), (0, 0), (0, 0), (0, 0)] first 45 late [False, False, False, False] after [False, False, True, False] |  | returned 3 on 3 days
+seed 4513625 | W other late fees -16 [] first 28 late [] after [] |  | returned 3 on 3 days
+seed 4513627 | W wrong -12 [(0, 0), (0, 0)] first 61 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513629 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4513635 | W other late fees -2800 [(0, 0), (0, 0)] first 63 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4513638 | W other late fees -3178 [(0, 0), (0, 0), (0, 0), (0, 0)] first 52 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 2 days
+seed 4513642 | W by the days (PAY-219) 6 [(0, 0), (1, 1), (0, 0)] first 37 late [False, False, False] after [True, False, False] |  | returned 1 on 1 days
+seed 4513643 | W other late fees -6 [] first 59 late [] after [] |  | returned 3 on 3 days
+seed 4513644 | W other late fees -3036 [(0, 0), (0, 0)] first 67 late [False, False] after [False, True] |  | returned 4 on 4 days
+seed 4513648 | W other late fees 0 [(0, 0), (1, 1), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, True, True, True] |  | returned 2 on 2 days
+seed 4513651 | W other late fees -19 [(0, 0), (0, 0)] first 40 late [False, True] after [True, False] |  | returned 3 on 3 days
+seed 4513655 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513661 | W other late fees -3177 [] first 51 late [] after [] |  | returned 2 on 2 days
+seed 4513662 | W other late fees -12 [(0, 0)] first 78 late [False] after [False] |  | returned 3 on 3 days
+seed 4513665 | W other late fees -3045 [(1, 1)] first 89 late [False] after [False] |  | returned 2 on 2 days
+seed 4513666 | W other late fees 0 [(0, 0)] first 37 late [False] after [False] |  | returned 3 on 3 days
+seed 4513672 | W other late fees -3491 [(0, 0), (1, 1), (1, 1), (0, 0)] first 71 late [False, False, False, False] after [False, False, True, False] |  | returned 3 on 3 days
+seed 4513673 | W other late fees 0 [] first None late [] after [] |  | returned 4 on 4 days
+seed 4513679 | W other late fees -2 [(0, 0), (0, 0), (1, 1)] first 38 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513687 | W other late fees -3645 [(0, 0)] first 64 late [False] after [False] |  | returned 2 on 2 days
+seed 4513690 | W other late fees -6136 [] first 86 late [] after [] |  | returned 4 on 4 days
+seed 4513694 | W other late fees -3110 [(1, 1), (1, 1), (1, 1)] first 92 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513697 | W other late fees -3055 [(1, 1), (1, 1)] first 80 late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4513701 | W other late fees -15 [] first 99 late [] after [] |  | returned 2 on 2 days
+seed 4513702 | W other late fees -2575 [(0, 0), (0, 0), (0, 0)] first 68 late [False, False, False] after [False, False, True] |  | returned 2 on 2 days
+seed 4513703 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, True, True, True] |  | returned 4 on 4 days
+seed 4513705 | W other late fees -3108 [(0, 0)] first 52 late [False] after [False] |  | returned 4 on 4 days
+seed 4513706 | W other late fees -78 [(1, 1), (0, 0), (0, 0), (0, 0)] first 67 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4513710 | W other late fees -13 [(0, 0), (1, 1)] first 60 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513711 | W other late fees -8 [(0, 0), (1, 1)] first 79 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513713 | W other late fees -2 [(0, 0), (1, 1), (0, 0), (1, 1)] first 48 late [False, False, False, False] after [False, False, False, True] |  | returned 2 on 2 days
+seed 4513720 | W other late fees -54 [(0, 0)] first 97 late [False] after [False] |  | returned 3 on 3 days
+seed 4513721 | W other late fees -2 [(1, 1), (0, 0), (0, 0)] first 33 late [False, False, False] after [True, False, False] |  | returned 2 on 2 days
+seed 4513726 | W other late fees -40 [(0, 0), (0, 0)] first 32 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513727 | W other late fees -10 [(1, 0), (0, 0)] first 61 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513730 | W other late fees -10 [(1, 1), (0, 0)] first 63 late [False, False] after [False, True] |  | returned 3 on 3 days
+seed 4513736 | W other late fees -3571 [(0, 0)] first 56 late [False] after [False] |  | returned 3 on 3 days
+seed 4513738 | W other late fees 0 [(1, 1), (1, 1), (1, 1)] first None late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513742 | W other late fees -3097 [(1, 1), (0, 0), (1, 1)] first 62 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513744 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, True] |  | returned 3 on 3 days
+seed 4513749 | W other late fees -55 [(0, 0)] first 69 late [False] after [False] |  | returned 2 on 2 days
+seed 4513751 | W other late fees -3178 [(0, 0), (0, 0), (0, 0)] first 57 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513754 | W other late fees -3326 [(0, 0), (0, 0), (0, 0), (0, 0)] first 61 late [False, False, False, False] after [False, True, False, False] |  | returned 3 on 3 days
+seed 4513760 | W other late fees -18 [(0, 0), (1, 1), (1, 1)] first 36 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513761 | W other late fees -3172 [] first 49 late [] after [] |  | returned 4 on 3 days
+seed 4513769 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513770 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, True, True] |  | returned 2 on 2 days
+seed 4513771 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 4 on 3 days
+seed 4513774 | W other late fees -9 [(0, 0), (0, 0), (0, 0)] first 62 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513776 | W other late fees -3180 [] first 52 late [] after [] |  | returned 3 on 3 days
+seed 4513778 | W other late fees -2570 [(0, 0), (0, 0)] first 73 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513782 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first 32 late [False, False, False] after [False, False, True] |  | returned 1 on 1 days
+seed 4513783 | W other late fees -3070 [(1, 1), (0, 0), (1, 1)] first 65 late [False, False, False] after [False, False, True] |  | returned 4 on 4 days
+seed 4513787 | W other late fees -15 [(1, 1), (0, 0)] first 79 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513788 | W other late fees -10 [(0, 0)] first 36 late [False] after [False] |  | returned 2 on 2 days
+seed 4513793 | W other late fees -51 [(1, 1), (0, 0)] first 52 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513794 | W other late fees -3060 [(0, 0), (0, 0)] first 64 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513795 | W other late fees -31 [(0, 0), (0, 0), (0, 0), (0, 0)] first 58 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513796 | W other late fees -3015 [] first 71 late [] after [] |  | returned 3 on 3 days
+seed 4513799 | W other late fees -3118 [(0, 0), (0, 0)] first 34 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4513801 | W other late fees -10 [(1, 1)] first 49 late [False] after [False] |  | returned 3 on 3 days
+seed 4513802 | W other late fees -25 [(0, 0), (0, 0)] first 52 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513811 | W other late fees -59 [(0, 0)] first 34 late [False] after [False] |  | returned 2 on 2 days
+seed 4513813 | W other late fees -3395 [(0, 0)] first 37 late [False] after [False] |  | returned 2 on 1 days
+seed 4513816 | W other late fees -16 [(0, 0)] first 32 late [False] after [False] |  | returned 4 on 4 days
+seed 4513817 | W other late fees -3308 [] first 57 late [] after [] |  | returned 4 on 4 days
+seed 4513818 | W other late fees -3030 [(1, 1), (0, 0)] first 53 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513821 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [True, False, False, True] |  | returned 4 on 4 days
+seed 4513822 | W other late fees -80 [(0, 0), (0, 0), (0, 0)] first 98 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513825 | W other late fees -6 [(0, 0), (1, 1), (0, 0)] first 32 late [False, False, False] after [False, False, False] |  | returned 4 on 3 days
+seed 4513829 | W other late fees 0 [(1, 1), (0, 0), (1, 1)] first None late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513830 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [True, False, False, False] |  | returned 4 on 3 days
+seed 4513838 | W other late fees -3085 [(1, 1)] first 93 late [False] after [False] |  | returned 4 on 4 days
+seed 4513840 | W other late fees -3037 [(1, 1)] first 52 late [False] after [False] |  | returned 3 on 3 days
+seed 4513842 | W other late fees -3235 [(0, 0), (0, 0)] first 71 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513844 | W other late fees -3 [(1, 1), (1, 1), (0, 0), (1, 1)] first 73 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4513845 | W other late fees -78 [(0, 0), (1, 1)] first 67 late [False, True] after [False, False] |  | returned 3 on 3 days
+seed 4513848 | W other late fees -4 [(0, 0), (0, 0)] first 32 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513850 | W other late fees -35 [(0, 0), (0, 0), (0, 0)] first 82 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513852 | W other late fees -3623 [(0, 0), (0, 0), (0, 0)] first 55 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513856 | W other late fees -3671 [(0, 0), (0, 0)] first 58 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513858 | W other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513859 | W other late fees -19 [(0, 0)] first 33 late [False] after [False] |  | returned 2 on 2 days
+seed 4513863 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4513864 | W other late fees -3077 [(0, 0), (0, 0)] first 92 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513866 | W other late fees -34 [(0, 0), (0, 0), (0, 0)] first 93 late [False, False, False] after [True, True, True] |  | returned 2 on 2 days
+seed 4513867 | W other late fees -6 [(0, 0)] first 58 late [False] after [False] |  | returned 4 on 4 days
+seed 4513868 | W other late fees -4 [(0, 0)] first 63 late [False] after [False] |  | returned 4 on 4 days
+seed 4513870 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513877 | W other late fees -3004 [(0, 0)] first 53 late [False] after [False] |  | returned 3 on 3 days
+seed 4513881 | W other late fees 0 [(0, 0)] first 36 late [False] after [False] |  | returned 2 on 2 days
+seed 4513882 | W other late fees -9 [(0, 0), (0, 0), (0, 0)] first 58 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4513900 | W other late fees -5 [(0, 0), (0, 0)] first 62 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513901 | W other late fees -41 [(0, 0), (0, 0)] first 71 late [False, False] after [True, True] |  | returned 3 on 3 days
+seed 4513902 | W wrong -42 [(0, 0), (0, 0), (0, 0)] first 80 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513904 | W other late fees -3070 [(1, 1), (0, 0), (0, 0)] first 66 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4513905 | W other late fees -15 [] first 35 late [] after [] |  | returned 3 on 3 days
+seed 4513912 | W other late fees -6 [(0, 0), (0, 0), (1, 1), (0, 0)] first 29 late [False, False, False, False] after [True, False, False, False] |  | returned 1 on 1 days
+seed 4513917 | W other late fees -10 [(0, 0)] first 33 late [False] after [False] |  | returned 3 on 3 days
+seed 4513921 | W other late fees -2521 [(0, 0), (0, 0), (0, 0), (0, 0)] first 86 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4513922 | W other late fees -9 [] first 58 late [] after [] |  | returned 2 on 2 days
+seed 4513924 | W other late fees -2630 [(0, 0), (0, 0), (0, 0), (0, 0)] first 84 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4513926 | W other late fees -3091 [(0, 0), (1, 1), (0, 0), (1, 1)] first 50 late [False, False, False, False] after [False, True, False, True] |  | returned 2 on 2 days
+seed 4513927 | W other late fees -14 [(1, 1)] first 74 late [False] after [False] |  | returned 3 on 3 days
+seed 4513930 | W other late fees -3119 [(0, 0)] first 63 late [False] after [False] |  | returned 4 on 4 days
+seed 4513937 | W other late fees -8 [(0, 0), (1, 1), (1, 1)] first 79 late [False, False, False] after [False, False, True] |  | returned 2 on 2 days
+seed 4513939 | W other late fees -3069 [(0, 0), (0, 0), (0, 0)] first 80 late [False, False, False] after [False, True, False] |  | returned 4 on 4 days
+seed 4513941 | W other late fees -3073 [] first 56 late [] after [] |  | returned 4 on 4 days
+seed 4513944 | W other late fees 0 [(1, 0), (1, 1), (0, 0), (1, 1)] first None late [False, False, False, False] after [False, False, False, True] |  | returned 2 on 2 days
+seed 4513945 | W other late fees -5 [(0, 0), (0, 0), (0, 0), (0, 0)] first 38 late [False, False, False, False] after [True, False, True, False] |  | returned 3 on 3 days
+seed 4513954 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4513956 | W other late fees -21 [(1, 1), (1, 1)] first 82 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4513958 | W other late fees -3486 [(0, 0)] first 63 late [False] after [False] |  | returned 4 on 4 days
+seed 4513962 | W other late fees -5 [(0, 0), (0, 0), (0, 0)] first 60 late [False, False, False] after [True, False, False] |  | returned 3 on 3 days
+seed 4513964 | W other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4513965 | W other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, True, True] |  | returned 3 on 3 days
+seed 4513968 | W other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first 33 late [False, False, False, False] after [False, False, False, True] |  | returned 2 on 2 days
+seed 4513969 | W other late fees -22 [(0, 0), (1, 1)] first 69 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513971 | W other late fees -3112 [(0, 0)] first 49 late [False] after [False] |  | returned 3 on 3 days
+seed 4513972 | W other late fees 0 [(0, 0), (0, 0)] first 48 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4513977 | W other late fees -3351 [(0, 0)] first 64 late [False] after [False] |  | returned 3 on 3 days
+seed 4513978 | W other late fees -3593 [(0, 0), (1, 1)] first 36 late [False, False] after [False, False] |  | returned 2 on 1 days
+seed 4513983 | W other late fees 119 [(0, 1), (1, 1)] first 75 late [True, False] after [True, False] |  | returned 3 on 3 days
+seed 4513986 | W other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513990 | W other late fees -3097 [(0, 0), (1, 1)] first 86 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4513991 | W other late fees -2558 [(0, 0), (0, 0), (1, 1)] first 66 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513992 | W other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4513993 | W other late fees -3107 [(0, 0), (1, 1), (0, 0)] first 52 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4513995 | W other late fees -32 [(0, 0)] first 28 late [False] after [False] |  | returned 2 on 2 days
+seed 4513998 | W other late fees -17 [(0, 0), (1, 1)] first 33 late [False, False] after [False, False] |  | returned 4 on 3 days
+d45 ret version 15 fee 3000 seeds 4512000 to 4513999: 2000 runs | A and B differ: [] | {'W by the days (PAY-219)': 2, 'W nothing came back': 14, 'W other late fees': 792, 'W same': 1187, 'W wrong': 5, 'a fee charged again': 10, 'returns on two days or more': 1762} | claims: {'claims': 3122, 'stood': 1062, 'R1 says another': 29, 'R2 says another': 143, 'W says another': 1437} | cents apart from W at the end: {}

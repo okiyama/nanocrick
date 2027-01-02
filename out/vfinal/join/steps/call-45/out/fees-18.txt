@@ -1,0 +1,2 @@
+seed 4526286 wrong -72 first apart 87 | fee charged again: True | returned (credited, returned, fee_charged, marks): [(56, 86, 3000, 4), (31, 34, 0, 0), (26, 29, 0, 0), (58, 59, 0, 0)] | due days: [24, 55, 84, 115] | disputes (opened, credited_on, state): [(61, 65, 3)]
+seed 4526423 wrong -41 first apart 77 | fee charged again: True | returned (credited, returned, fee_charged, marks): [(73, 76, 3000, 4), (34, 39, 0, 0)] | due days: [41, 70, 101] | disputes (opened, credited_on, state): [(71, 74, 3), (1, 1, 9), (1, 1, 10)]

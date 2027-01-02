@@ -1,0 +1,250 @@
+seed 4511338 | R4.G.F other late fees -3097 [(0, 0), (0, 0), (0, 0)] first 58 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4511340 | R4.G.F other late fees 0 [(0, 0), (1, 1)] first 56 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511341 | R4.G.F other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 1 on 1 days
+seed 4511342 | R4.G.F other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4511343 | R4.G.F other late fees -3017 [(0, 0)] first 59 late [False] after [False] |  | returned 4 on 4 days
+seed 4511347 | R4.G.F other late fees -3483 [(0, 0)] first 49 late [False] after [False] |  | returned 3 on 3 days
+seed 4511350 | R4.G.F other late fees -7 [(0, 0), (0, 0)] first 52 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511351 | R4.G.F other late fees -3591 [(0, 0)] first 35 late [False] after [False] |  | returned 1 on 1 days
+seed 4511354 | R4.G.F other late fees -3368 [(1, 0), (1, 0)] first 78 late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4511355 | R4.G.F other late fees -2756 [(0, 0), (0, 0), (0, 0), (1, 1)] first 58 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4511356 | R4.G.F other late fees -8 [(0, 0), (0, 0), (0, 0), (0, 0)] first 62 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4511359 | R4.G.F other late fees -4 [(1, 1), (1, 1)] first 59 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511361 | R4.G.F other late fees -8 [(0, 0), (0, 0), (1, 1)] first 80 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511362 | R4.G.F other late fees -3571 [] first 60 late [] after [] |  | returned 4 on 3 days
+seed 4511364 | R4.G.F other late fees -3076 [(0, 0), (0, 0), (0, 0)] first 66 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511368 | R4.G.F by the days (PAY-219) 7 [(1, 1), (1, 1), (0, 0), (1, 1)] first 33 late [True, False, False, False] after [True, True, False, False] | R4 same 0 [(1, 1), (1, 1), (0, 0), (1, 1)] TABLE | R4.G same 0 [(1, 1), (1, 1), (0, 0), (1, 1)] TABLE | returned 2 on 2 days
+seed 4511370 | R4.G.F other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4511374 | R4.G.F other late fees -20 [(0, 0), (0, 0)] first 66 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511384 | R4.G.F other late fees -3149 [(0, 0), (0, 0), (0, 0), (1, 1)] first 65 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4511386 | R4.G.F other late fees -3673 [(0, 0)] first 48 late [False] after [False] |  | returned 4 on 4 days
+seed 4511387 | R4.G.F other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4511391 | R4.G.F other late fees -3027 [(1, 1), (0, 0), (1, 1), (0, 0)] first 90 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4511392 | R4.G.F other late fees -3 [(1, 1), (1, 1)] first 59 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511393 | R4.G.F other late fees -3174 [(1, 1), (1, 1), (0, 0)] first 50 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511397 | R4.G.F other late fees -8 [(0, 0)] first 58 late [False] after [False] |  | returned 1 on 1 days
+seed 4511399 | R4.G.F other late fees -3 [(0, 0)] first 48 late [False] after [False] |  | returned 3 on 3 days
+seed 4511400 | R4.G.F other late fees -7 [(0, 0), (0, 0)] first 68 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511401 | R4.G.F other late fees -2626 [(0, 0), (0, 0)] first 47 late [False, False] after [False, True] |  | returned 4 on 4 days
+seed 4511402 | R4.G.F other late fees -6 [(0, 0), (0, 0), (0, 0), (0, 0)] first 62 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4511406 | R4.G.F other late fees -6 [(0, 0)] first 59 late [False] after [False] |  | returned 4 on 4 days
+seed 4511407 | R4.G.F other late fees -4 [(1, 1), (1, 1)] first 71 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511408 | R4.G.F other late fees -2667 [(0, 0)] first 72 late [False] after [False] |  | returned 4 on 4 days
+seed 4511409 | R4.G.F other late fees -2 [(0, 0)] first 52 late [False] after [False] |  | returned 4 on 4 days
+seed 4511410 | R4.G.F other late fees -2527 [(0, 0), (0, 0), (0, 0)] first 64 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4511419 | R4.G.F other late fees -15 [(0, 0)] first 31 late [False] after [False] |  | returned 2 on 2 days
+seed 4511422 | R4.G.F other late fees -34 [(0, 0), (1, 1), (1, 1)] first 80 late [False, False, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4511423 | R4.G.F other late fees -3154 [(0, 0)] first 62 late [False] after [False] |  | returned 3 on 3 days
+seed 4511427 | R4.G.F other late fees 0 [(0, 0), (0, 0), (0, 0)] first 60 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511429 | R4.G.F other late fees -10 [(0, 0), (1, 1)] first 61 late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4511430 | R4.G.F other late fees 0 [(0, 0)] first 29 late [False] after [False] |  | returned 2 on 2 days
+seed 4511431 | R4.G.F other late fees -17 [(0, 0), (0, 0), (1, 1), (0, 0)] first 71 late [False, False, False, False] after [False, False, True, False] |  | returned 4 on 4 days
+seed 4511435 | R4.G.F other late fees -93 [(1, 1)] first 83 late [False] after [False] |  | returned 2 on 2 days
+seed 4511439 | R4.G.F other late fees 0 [(1, 1)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4511440 | R4.G.F other late fees -3058 [(1, 1)] first 83 late [False] after [False] |  | returned 3 on 3 days
+seed 4511442 | R4.G.F other late fees -17 [(0, 0), (0, 0)] first 54 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511443 | R4.G.F other late fees -3122 [(0, 0)] first 67 late [False] after [False] |  | returned 2 on 2 days
+seed 4511444 | R4.G.F other late fees -2623 [(0, 0), (0, 0)] first 84 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4511448 | R4.G.F other late fees -17 [(0, 0), (1, 1), (1, 1)] first 53 late [False, False, False] after [False, True, True] |  | returned 2 on 2 days
+seed 4511450 | R4.G.F other late fees -44 [(0, 0), (1, 1)] first 62 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511463 | R4.G.F other late fees -4 [(0, 0), (0, 0)] first 74 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511464 | R4.G.F other late fees -2542 [(0, 0)] first 75 late [False] after [False] |  | returned 3 on 3 days
+seed 4511465 | R4.G.F other late fees -10 [(1, 1)] first 61 late [False] after [False] |  | returned 2 on 2 days
+seed 4511466 | R4.G.F other late fees -3688 [(1, 1), (0, 0)] first 70 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511469 | R4.G.F other late fees -10 [(0, 0), (0, 0), (0, 0), (0, 0)] first 47 late [False, False, False, False] after [False, False, False, False] |  | returned 1 on 1 days
+seed 4511472 | R4.G.F other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511473 | R4.G.F other late fees -3165 [(0, 0), (0, 0)] first 52 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511474 | R4.G.F other late fees -3267 [(0, 0)] first 61 late [False] after [False] |  | returned 2 on 2 days
+seed 4511481 | R4.G.F other late fees -3 [(0, 0), (1, 1), (0, 0), (1, 1)] first 63 late [False, False, False, False] after [False, False, False, True] |  | returned 4 on 4 days
+seed 4511482 | R4.G.F other late fees 0 [(1, 1)] first None late [False] after [False] |  | returned 2 on 2 days
+seed 4511485 | R4.G.F other late fees 0 [(0, 0), (0, 0)] first 37 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511490 | R4.G.F other late fees 0 [(0, 0), (0, 0), (0, 0)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511494 | R4.G.F other late fees -14 [(1, 1), (0, 0)] first 64 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511495 | R4.G.F other late fees -12 [(1, 1), (0, 0), (0, 0)] first 81 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4511501 | R4.G.F same 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, False, False, False] | R4 wrong -231 [(0, 0), (1, 0), (0, 0), (1, 0)] TABLE | R4.F wrong -231 [(0, 0), (1, 0), (0, 0), (1, 0)] TABLE | returned 2 on 2 days
+seed 4511503 | R4.G.F other late fees -52 [(0, 0), (0, 0), (0, 0)] first 47 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4511504 | R4.G.F other late fees -2 [(1, 1)] first 62 late [False] after [False] |  | returned 2 on 2 days
+seed 4511509 | R4.G.F other late fees 0 [(0, 0)] first 32 late [False] after [False] |  | returned 2 on 2 days
+seed 4511511 | R4.G.F other late fees -29 [(0, 0), (0, 0)] first 49 late [False, False] after [False, False] |  | returned 4 on 3 days
+seed 4511512 | R4.G.F other late fees -3138 [(0, 0), (0, 0)] first 36 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511513 | R4.G.F other late fees -2530 [(0, 0)] first 50 late [False] after [False] |  | returned 3 on 3 days
+seed 4511515 | R4.G.F other late fees -12 [(1, 1), (1, 1), (1, 1)] first 99 late [False, False, False] after [False, True, False] |  | returned 3 on 3 days
+seed 4511516 | R4.G.F other late fees -3423 [(1, 1), (0, 0)] first 80 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511518 | R4.G.F other late fees -5 [(0, 0)] first 57 late [False] after [False] |  | returned 4 on 4 days
+seed 4511519 | R4.G.F other late fees 0 [(1, 1), (0, 0), (1, 1), (1, 1)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4511520 | R4.G.F other late fees -3032 [(0, 0)] first 67 late [False] after [False] |  | returned 4 on 4 days
+seed 4511521 | R4.G.F other late fees -2958 [(0, 0)] first 54 late [False] after [False] |  | returned 4 on 4 days
+seed 4511536 | R4.G.F other late fees -6 [(1, 1), (0, 0), (0, 0)] first 57 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511537 | R4.G.F other late fees -7 [(0, 0), (1, 1)] first 78 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511540 | R4.G.F other late fees -2663 [(1, 1), (0, 0)] first 53 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511544 | R4.G.F other late fees -3513 [(0, 0), (0, 0)] first 53 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511545 | R4.G.F other late fees -1 [(0, 0), (0, 0), (0, 0)] first 56 late [False, False, False] after [True, True, True] |  | returned 4 on 4 days
+seed 4511548 | R4.G.F other late fees -2 [(1, 1), (0, 0), (1, 1), (0, 0)] first 44 late [False, False, False, False] after [False, False, True, False] |  | returned 3 on 3 days
+seed 4511549 | R4.G.F other late fees -3528 [(0, 0), (0, 0)] first 55 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511550 | R4.G.F other late fees -2517 [(0, 0)] first 56 late [False] after [False] |  | returned 2 on 2 days
+seed 4511551 | R4.G.F other late fees -3141 [(0, 0)] first 66 late [False] after [False] |  | returned 2 on 2 days
+seed 4511552 | R4.G.F other late fees -2565 [(0, 0), (0, 0), (1, 1)] first 65 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4511556 | R4.G.F other late fees -3077 [(1, 1), (0, 0), (1, 1)] first 48 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511558 | R4.G.F other late fees -12 [(0, 0)] first 36 late [False] after [False] |  | returned 4 on 4 days
+seed 4511561 | R4.G.F other late fees -16 [(0, 0), (0, 0)] first 32 late [False, False] after [False, False] | R1.G.F other late fees -3386 [(0, 0), (1, 0)] TABLE | returned 3 on 3 days
+seed 4511566 | R4.G.F other late fees -2622 [(0, 0), (1, 1)] first 70 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511567 | R4.G.F other late fees -2538 [(1, 1), (1, 1), (0, 0)] first 78 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511571 | R4.G.F other late fees -18 [(0, 0), (1, 1), (0, 0)] first 50 late [False, False, False] after [True, True, False] |  | returned 3 on 3 days
+seed 4511572 | R4.G.F other late fees -10 [(0, 0)] first 58 late [False] after [False] |  | returned 4 on 4 days
+seed 4511577 | R4.G.F other late fees -3121 [(0, 0)] first 89 late [False] after [False] |  | returned 4 on 4 days
+seed 4511578 | R4.G.F other late fees -3347 [(0, 0)] first 59 late [False] after [False] |  | returned 4 on 4 days
+seed 4511580 | R4.G.F other late fees -3 [] first 58 late [] after [] |  | returned 4 on 4 days
+seed 4511585 | R4.G.F other late fees -12 [(0, 0)] first 76 late [False] after [False] |  | returned 4 on 4 days
+seed 4511586 | R4.G.F other late fees -17 [(0, 0), (1, 1), (1, 1), (0, 0)] first 65 late [False, False, False, False] after [False, False, True, False] |  | returned 4 on 4 days
+seed 4511587 | R4.G.F other late fees -3052 [(0, 0), (0, 0), (0, 0), (0, 0)] first 68 late [False, False, False, False] after [True, False, True, False] |  | returned 3 on 3 days
+seed 4511589 | R4.G.F other late fees -6 [(0, 0), (1, 1)] first 35 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511590 | R4.G.F other late fees -5 [(0, 0), (0, 0)] first 75 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511591 | R4.G.F other late fees 0 [(1, 1), (1, 1)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511592 | R4.G.F other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 4 on 4 days
+seed 4511595 | R4.G.F other late fees -3126 [(1, 1), (0, 0), (0, 0)] first 68 late [True, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4511611 | R4.G.F other late fees -15 [(0, 0), (0, 0), (0, 0), (0, 0)] first 31 late [False, False, False, False] after [True, False, False, True] |  | returned 3 on 2 days
+seed 4511616 | R4.G.F other late fees 0 [(1, 1), (0, 0)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511619 | R4.G.F other late fees -15 [(0, 0), (0, 0)] first 101 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4511622 | R4.G.F other late fees -2530 [(0, 0), (0, 0)] first 69 late [False, False] after [True, True] |  | returned 3 on 3 days
+seed 4511625 | R4.G.F other late fees -3576 [] first 56 late [] after [] |  | returned 4 on 4 days
+seed 4511626 | R4.G.F other late fees 0 [] first None late [] after [] |  | returned 3 on 3 days
+seed 4511627 | R4.G.F other late fees -36 [(0, 0), (0, 0)] first 48 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4511629 | R4.G.F other late fees -2593 [(0, 0), (0, 0), (0, 0)] first 56 late [False, False, False] after [False, True, True] |  | returned 3 on 3 days
+seed 4511630 | R4.G.F other late fees -3059 [(0, 0)] first 88 late [False] after [False] |  | returned 4 on 4 days
+seed 4511633 | R4.G.F other late fees -3111 [(0, 0)] first 56 late [False] after [False] |  | returned 4 on 4 days
+seed 4511634 | R4.G.F other late fees -3123 [] first 64 late [] after [] |  | returned 3 on 3 days
+seed 4511635 | R4.G.F other late fees 0 [(0, 0)] first None late [False] after [False] |  | returned 3 on 3 days
+seed 4511641 | R4.G.F other late fees -3135 [(0, 0)] first 52 late [False] after [False] |  | returned 4 on 3 days
+seed 4511642 | R4.G.F other late fees -56 [(0, 0), (1, 1), (0, 0)] first 65 late [False, False, False] after [True, False, False] |  | returned 2 on 2 days
+seed 4511643 | R4.G.F other late fees -5 [(0, 0)] first 57 late [False] after [False] |  | returned 3 on 3 days
+seed 4511650 | R4.G.F other late fees -2585 [(0, 0), (0, 0)] first 72 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511654 | R4.G.F other late fees -26 [(1, 1), (1, 1)] first 98 late [False, False] after [True, False] |  | returned 4 on 4 days
+seed 4511658 | R4.G.F other late fees -10 [(0, 0)] first 60 late [False] after [False] |  | returned 3 on 3 days
+seed 4511661 | R4.G.F other late fees -10 [(0, 0)] first 69 late [False] after [False] |  | returned 4 on 4 days
+seed 4511663 | R4.G.F other late fees -151 [] first 74 late [] after [] |  | returned 3 on 3 days
+seed 4511664 | R4.G.F other late fees -32 [(0, 0), (0, 0)] first 31 late [False, False] after [True, False] |  | returned 2 on 1 days
+seed 4511665 | R4.G.F other late fees -3644 [(0, 0)] first 58 late [False] after [False] |  | returned 4 on 4 days
+seed 4511671 | R4.G.F other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [True, False, False, False] |  | returned 4 on 4 days
+seed 4511677 | R4.G.F other late fees -3111 [] first 82 late [] after [] |  | returned 4 on 4 days
+seed 4511688 | R4.G.F other late fees -11 [(0, 0), (0, 0)] first 55 late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4511690 | R4.G.F other late fees -18 [(0, 0), (0, 0)] first 55 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511691 | R4.G.F other late fees -3085 [(1, 1)] first 71 late [False] after [False] |  | returned 3 on 3 days
+seed 4511697 | R4.G.F other late fees -18 [(0, 0), (0, 0), (0, 0)] first 28 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4511698 | R4.G.F other late fees 0 [(1, 1), (0, 0)] first 39 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511699 | R4.G.F other late fees 0 [(0, 0), (0, 0), (1, 1)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511703 | R4.G.F other late fees -5 [(1, 1), (1, 1)] first 59 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4511707 | R4.G.F other late fees -3 [(1, 1), (0, 0), (1, 1)] first 74 late [False, False, False] after [True, False, True] |  | returned 3 on 3 days
+seed 4511711 | R4.G.F other late fees -9 [(0, 0)] first 31 late [False] after [False] |  | returned 2 on 2 days
+seed 4511713 | R4.G.F other late fees -3091 [(0, 0)] first 50 late [False] after [False] |  | returned 2 on 2 days
+seed 4511714 | R4.G.F other late fees -10 [(0, 0), (0, 0)] first 60 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4511716 | R4.G.F other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [True, True, True, True] | R1.G.F other late fees 0 [(0, 0), (1, 0), (0, 0), (0, 0)] TABLE | returned 4 on 4 days
+seed 4511717 | R4.G.F other late fees -3676 [(0, 0)] first 60 late [False] after [False] |  | returned 4 on 4 days
+seed 4511722 | R4.G.F other late fees -2554 [(0, 0), (0, 0)] first 68 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511725 | R4.G.F other late fees -3066 [(0, 0), (0, 0)] first 87 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511726 | R4.G.F other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511730 | R4.G.F other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4511731 | R4.G.F other late fees -2592 [(0, 0)] first 51 late [False] after [False] |  | returned 3 on 3 days
+seed 4511733 | R4.G.F other late fees -3536 [(0, 0), (0, 0)] first 57 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511734 | R4.G.F other late fees -2585 [(1, 1), (0, 0), (0, 0), (1, 1)] first 72 late [False, False, False, False] after [False, False, False, True] |  | returned 2 on 2 days
+seed 4511738 | R4.G.F other late fees -20 [(0, 0)] first 51 late [False] after [False] |  | returned 2 on 2 days
+seed 4511740 | R4.G.F other late fees 0 [(0, 0), (0, 0), (1, 1)] first None late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511741 | R4.G.F other late fees 0 [(0, 0), (1, 1)] first 33 late [False, False] after [False, False] |  | returned 3 on 2 days
+seed 4511742 | R4.G.F other late fees -5 [(1, 1), (0, 0), (0, 0), (1, 1)] first 79 late [False, False, False, False] after [True, False, False, True] |  | returned 2 on 2 days
+seed 4511744 | R4.G.F other late fees -39 [(0, 0)] first 70 late [False] after [False] |  | returned 3 on 3 days
+seed 4511746 | R4.G.F other late fees -8 [(1, 1), (1, 1), (0, 0), (0, 0)] first 56 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4511750 | R4.G.F other late fees -2535 [(1, 1), (0, 0), (0, 0)] first 52 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4511753 | R4.G.F other late fees -3499 [(0, 0), (1, 1), (0, 0)] first 85 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4511755 | R4.G.F other late fees 0 [] first None late [] after [] |  | returned 3 on 3 days
+seed 4511760 | R4.G.F other late fees -3686 [(0, 0), (0, 0), (0, 0), (0, 0)] first 53 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4511771 | R4.G.F other late fees -3030 [(0, 0)] first 56 late [False] after [False] |  | returned 2 on 2 days
+seed 4511773 | R4.G.F other late fees -3073 [(0, 0), (0, 0), (0, 0), (0, 0)] first 66 late [False, False, False, False] after [False, True, False, False] |  | returned 4 on 4 days
+seed 4511776 | R4.G.F other late fees -12 [(0, 0), (0, 0), (0, 0), (0, 0)] first 33 late [False, False, False, False] after [True, False, False, False] |  | returned 3 on 3 days
+seed 4511778 | R4.G.F other late fees -12 [(0, 0), (0, 0), (0, 0)] first 33 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4511779 | R4.G.F other late fees -16 [(0, 0)] first 28 late [False] after [False] |  | returned 2 on 2 days
+seed 4511780 | R4.G.F other late fees 0 [(0, 0), (1, 1)] first None late [False, False] after [True, True] |  | returned 2 on 2 days
+seed 4511782 | R4.G.F other late fees 0 [(0, 0), (0, 0)] first 31 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511783 | R4.G.F other late fees -2601 [(0, 0), (0, 0)] first 82 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511785 | R4.G.F other late fees -32 [(0, 0)] first 30 late [False] after [False] |  | returned 1 on 1 days
+seed 4511788 | R4.G.F other late fees -8 [] first 60 late [] after [] |  | returned 3 on 3 days
+seed 4511790 | R4.G.F other late fees -2562 [(0, 0), (0, 0), (1, 1)] first 64 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4511791 | R4.G.F other late fees -3092 [(0, 0), (1, 1), (0, 0)] first 78 late [False, False, False] after [False, False, False] |  | returned 4 on 3 days
+seed 4511793 | R4.G.F other late fees -3308 [(0, 0), (0, 0), (1, 1)] first 59 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4511796 | R4.G.F other late fees -3381 [(0, 0), (0, 0)] first 64 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511803 | R4.G.F other late fees -3053 [(0, 0), (0, 0)] first 79 late [False, False] after [True, True] |  | returned 2 on 2 days
+seed 4511805 | R4.G.F other late fees -3055 [(0, 0), (0, 0)] first 67 late [False, False] after [False, False] |  | returned 2 on 1 days
+seed 4511807 | R4.G.F wrong -55 [(0, 0), (0, 0), (0, 0)] first 63 late [False, False, False] after [False, True, True] |  | returned 4 on 4 days
+seed 4511810 | R4.G.F other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511814 | R4.G.F other late fees -73 [(1, 1), (1, 1), (0, 0)] first 96 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4511816 | R4.G.F other late fees -7 [(0, 0), (0, 0)] first 46 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511817 | R4.G.F other late fees -3042 [(0, 0), (1, 1), (0, 0), (0, 0)] first 64 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 2 days
+seed 4511819 | R4.G.F other late fees -35 [(0, 0), (0, 0), (0, 0), (0, 0)] first 78 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4511824 | R4.G.F other late fees -3 [(0, 0), (0, 0), (0, 0), (1, 1)] first 58 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4511827 | R4.G.F other late fees -3068 [(1, 1), (0, 0)] first 65 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511828 | R4.G.F other late fees -3640 [(0, 0), (1, 1)] first 42 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511831 | R4.G.F other late fees -3149 [(0, 0), (0, 0), (1, 1)] first 47 late [False, False, False] after [False, False, False] | R4 other late fees -3151 [(0, 0), (0, 0), (1, 1)] TABLE | R4.G other late fees -3151 [(0, 0), (0, 0), (1, 1)] TABLE | returned 2 on 2 days
+seed 4511832 | R4.G.F other late fees -38 [(0, 0), (0, 0), (0, 0)] first 62 late [False, False, False] after [False, False, True] |  | returned 2 on 2 days
+seed 4511834 | R4.G.F other late fees -9 [(0, 0)] first 75 late [False] after [False] |  | returned 2 on 2 days
+seed 4511837 | R4.G.F other late fees -3035 [(0, 0), (0, 0)] first 64 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511838 | R4.G.F other late fees -2591 [] first 87 late [] after [] |  | returned 3 on 3 days
+seed 4511839 | R4.G.F other late fees -2568 [(0, 0)] first 56 late [False] after [False] |  | returned 2 on 1 days
+seed 4511845 | R4.G.F other late fees -5 [(0, 0)] first 58 late [False] after [False] |  | returned 3 on 3 days
+seed 4511850 | R4.G.F other late fees -7 [(0, 0), (1, 1), (0, 0)] first 61 late [False, False, False] after [False, False, False] |  | returned 3 on 2 days
+seed 4511852 | R4.G.F other late fees -3 [(0, 0), (0, 0)] first 30 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511853 | R4.G.F other late fees -3085 [(1, 1), (0, 0), (1, 1), (0, 0)] first 71 late [False, False, False, False] after [False, False, True, False] |  | returned 2 on 2 days
+seed 4511855 | R4.G.F other late fees -41 [(0, 0), (1, 1)] first 31 late [False, False] after [False, False] |  | returned 3 on 2 days
+seed 4511858 | R4.G.F wrong -79 [(0, 0), (0, 0)] first 66 late [False, False] after [False, True] |  | returned 3 on 3 days
+seed 4511861 | R4.G.F other late fees -2517 [(0, 0)] first 78 late [False] after [False] |  | returned 2 on 2 days
+seed 4511864 | R4.G.F other late fees -13 [(0, 0)] first 94 late [False] after [False] |  | returned 1 on 1 days
+seed 4511865 | R4.G.F other late fees -3339 [(0, 0)] first 57 late [False] after [False] |  | returned 4 on 4 days
+seed 4511873 | R4.G.F other late fees -6 [(0, 0), (0, 0)] first 34 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511878 | R4.G.F other late fees -3 [(1, 1)] first 72 late [False] after [False] |  | returned 3 on 3 days
+seed 4511884 | R4.G.F other late fees -3643 [(1, 1), (0, 0), (0, 0), (0, 0)] first 36 late [False, False, False, False] after [False, False, False, False] | R1.G.F other late fees -4405 [(1, 1), (0, 0), (0, 0), (1, 0)] TABLE | returned 2 on 2 days
+seed 4511890 | R4.G.F other late fees -14 [(1, 1), (1, 1), (0, 0), (1, 1)] first 93 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 4 days
+seed 4511891 | R4.G.F other late fees -20 [] first 62 late [] after [] |  | returned 3 on 3 days
+seed 4511892 | R4.G.F other late fees -3087 [(1, 1)] first 82 late [False] after [False] |  | returned 2 on 2 days
+seed 4511897 | R4.G.F other late fees -10 [(1, 1)] first 39 late [False] after [False] |  | returned 3 on 3 days
+seed 4511898 | R4.G.F other late fees -3120 [(0, 0), (1, 1), (0, 0)] first 35 late [False, False, False] after [True, True, False] |  | returned 2 on 2 days
+seed 4511900 | R4.G.F other late fees -2575 [(0, 0), (0, 0), (0, 0)] first 68 late [False, False, False] after [False, False, False] |  | returned 2 on 2 days
+seed 4511902 | R4.G.F other late fees -10 [(0, 0)] first 63 late [False] after [False] |  | returned 3 on 3 days
+seed 4511904 | R4.G.F other late fees -3039 [(0, 0), (0, 0)] first 63 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511906 | R4.G.F other late fees -10 [(0, 0), (0, 0), (0, 0), (0, 0)] first 33 late [False, False, False, False] after [True, False, True, False] |  | returned 4 on 4 days
+seed 4511909 | R4.G.F other late fees -3037 [] first 53 late [] after [] |  | returned 2 on 2 days
+seed 4511910 | R4.G.F other late fees -3476 [(0, 0), (0, 0), (0, 0)] first 48 late [False, False, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4511911 | R4.G.F other late fees 0 [(1, 1), (0, 0), (1, 1), (0, 0)] first None late [False, False, False, False] after [True, False, False, False] |  | returned 3 on 3 days
+seed 4511913 | R4.G.F other late fees -71 [(1, 1), (0, 0)] first 90 late [True, False] after [False, False] |  | returned 4 on 4 days
+seed 4511915 | R4.G.F other late fees -17 [(0, 0), (0, 0), (0, 0)] first 28 late [False, False, False] after [True, False, True] |  | returned 1 on 1 days
+seed 4511918 | R4.G.F other late fees -2525 [(0, 0)] first 51 late [False] after [False] |  | returned 2 on 2 days
+seed 4511922 | R4.G.F other late fees -3394 [(0, 0)] first 62 late [False] after [False] |  | returned 4 on 4 days
+seed 4511923 | R4.G.F other late fees -7 [(1, 1), (0, 0), (0, 0)] first 49 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4511924 | R4.G.F other late fees -38 [(0, 0), (0, 0)] first 63 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511926 | R4.G.F other late fees -14 [(0, 0)] first 41 late [False] after [False] |  | returned 3 on 2 days
+seed 4511931 | R4.G.F other late fees -3092 [(0, 0), (0, 0)] first 61 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4511933 | R4.G.F other late fees 0 [(0, 0), (0, 0), (0, 0), (0, 0)] first None late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4511934 | R4.G.F other late fees -59 [(0, 0), (0, 0)] first 56 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4511937 | R4.G.F other late fees -3387 [(0, 0)] first 62 late [False] after [False] |  | returned 4 on 4 days
+seed 4511938 | R4.G.F other late fees -20 [(1, 1)] first 48 late [False] after [False] |  | returned 1 on 1 days
+seed 4511939 | R4.G.F other late fees -3678 [(1, 1)] first 50 late [False] after [False] |  | returned 2 on 2 days
+seed 4511941 | R4.G.F other late fees -3590 [(1, 1)] first 70 late [False] after [False] |  | returned 2 on 2 days
+seed 4511946 | R4.G.F other late fees -10 [(1, 1)] first 61 late [False] after [False] |  | returned 2 on 2 days
+seed 4511947 | R4.G.F other late fees -199 [] first 82 late [] after [] |  | returned 4 on 4 days
+seed 4511948 | R4.G.F other late fees -7 [(0, 0)] first 48 late [False] after [False] |  | returned 2 on 1 days
+seed 4511953 | R4.G.F other late fees -3387 [(0, 0), (0, 0)] first 55 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4511954 | R4.G.F other late fees -9 [(0, 0)] first 29 late [False] after [False] |  | returned 1 on 1 days
+seed 4511955 | R4.G.F other late fees -3593 [(0, 0), (0, 0)] first 36 late [False, False] after [True, False] |  | returned 2 on 2 days
+seed 4511957 | R4.G.F other late fees -15 [(0, 0)] first 64 late [False] after [False] |  | returned 2 on 2 days
+seed 4511961 | R4.G.F other late fees 0 [(0, 0), (0, 0)] first None late [False, False] after [False, True] |  | returned 1 on 1 days
+seed 4511962 | R4.G.F other late fees 0 [(0, 0)] first 28 late [False] after [False] |  | returned 2 on 2 days
+seed 4511967 | R4.G.F other late fees -72 [(0, 0)] first 68 late [False] after [False] |  | returned 2 on 2 days
+seed 4511970 | R4.G.F other late fees -8 [(0, 0)] first 98 late [False] after [False] |  | returned 4 on 4 days
+seed 4511973 | R4.G.F other late fees 0 [(0, 0)] first 37 late [False] after [False] |  | returned 4 on 4 days
+seed 4511975 | R4.G.F other late fees -40 [(0, 0)] first 39 late [False] after [False] |  | returned 3 on 3 days
+seed 4511976 | R4.G.F other late fees -2 [(0, 0), (0, 0), (0, 0), (0, 0)] first 45 late [False, False, False, False] after [False, False, False, False] |  | returned 3 on 3 days
+seed 4511979 | R4.G.F other late fees -34 [(1, 1), (0, 0), (0, 0)] first 78 late [False, False, False] after [False, False, True] |  | returned 3 on 2 days
+seed 4511982 | R4.G.F other late fees -2535 [(0, 0), (0, 0), (0, 0)] first 52 late [False, False, False] after [True, False, False] |  | returned 2 on 2 days
+seed 4511983 | R4.G.F other late fees -5296 [(0, 0)] first 90 late [False] after [False] |  | returned 4 on 4 days
+seed 4511986 | R4.G.F other late fees -2866 [(1, 1)] first 81 late [False] after [False] |  | returned 3 on 3 days
+seed 4511988 | R4.G.F other late fees -3615 [] first 57 late [] after [] |  | returned 4 on 4 days
+seed 4511994 | R4.G.F other late fees -59 [(1, 1)] first 94 late [False] after [False] |  | returned 4 on 4 days
+seed 4511997 | R4.G.F other late fees -34 [(0, 0), (0, 0), (0, 0), (1, 1)] first 79 late [False, False, False, False] after [False, True, False, True] |  | returned 1 on 1 days
+seed 4511998 | R4.G.F other late fees -6 [(0, 0), (0, 0)] first 60 late [False, False] after [False, False] |  | returned 2 on 2 days
+d45 ret version 15 fee 3000 seeds 4511334 to 4512000: 667 runs | A and B differ: [] | {'R1.G.F by the days (PAY-219)': 1, 'R1.G.F ends with another table than R4.G.F': 3, 'R1.G.F nothing came back': 5, 'R1.G.F other late fees': 245, 'R1.G.F same': 414, 'R1.G.F wrong': 2, 'R2.G.F by the days (PAY-219)': 1, 'R2.G.F ends with another table than R4.G.F': 0, 'R2.G.F nothing came back': 5, 'R2.G.F other late fees': 245, 'R2.G.F same': 414, 'R2.G.F wrong': 2, 'R3.G.F by the days (PAY-219)': 1, 'R3.G.F ends with another table than R4.G.F': 0, 'R3.G.F nothing came back': 5, 'R3.G.F other late fees': 245, 'R3.G.F same': 414, 'R3.G.F wrong': 2, 'R4 ends with another table than R4.G.F': 3, 'R4 nothing came back': 5, 'R4 other late fees': 245, 'R4 same': 414, 'R4 wrong': 3, 'R4.F by the days (PAY-219)': 1, 'R4.F ends with another table than R4.G.F': 1, 'R4.F nothing came back': 5, 'R4.F other late fees': 245, 'R4.F same': 413, 'R4.F wrong': 3, 'R4.G ends with another table than R4.G.F': 2, 'R4.G nothing came back': 5, 'R4.G other late fees': 245, 'R4.G same': 415, 'R4.G wrong': 2, 'R4.G.F by the days (PAY-219)': 1, 'R4.G.F nothing came back': 5, 'R4.G.F other late fees': 245, 'R4.G.F same': 414, 'R4.G.F wrong': 2, 'R4.GO.F by the days (PAY-219)': 1, 'R4.GO.F ends with another table than R4.G.F': 0, 'R4.GO.F nothing came back': 5, 'R4.GO.F other late fees': 245, 'R4.GO.F same': 414, 'R4.GO.F wrong': 2, 'W.G.F by the days (PAY-219)': 1, 'W.G.F ends with another table than R4.G.F': 0, 'W.G.F nothing came back': 5, 'W.G.F other late fees': 245, 'W.G.F same': 414, 'W.G.F wrong': 2, 'X.G.F by the days (PAY-219)': 1, 'X.G.F ends with another table than R4.G.F': 0, 'X.G.F nothing came back': 5, 'X.G.F other late fees': 245, 'X.G.F same': 414, 'X.G.F wrong': 2, 'a fee charged again': 2, 'returns on two days or more': 563} | claims: {'claims': 1051, 'stood': 336, 'R1 says another': 11, 'R2 says another': 54, 'W says another': 489} | cents apart from R4.G.F at the end: {'R4': 240, 'R4.G': 9, 'R4.F': 231, 'R1.G.F': 4132}

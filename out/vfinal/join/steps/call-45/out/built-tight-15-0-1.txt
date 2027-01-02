@@ -1,0 +1,54 @@
+seed 4601503 | W another day (PB19, PB20) 2820 [(0, 1), (1, 1)] first 29 late [True, False] after [False, True] |  | returned 3 on 3 days
+seed 4601506 | W by the days (PAY-219) 0 [(0, 0), (0, 0), (1, 1)] first 32 late [False, False, False] after [False, False, False] |  | returned 4 on 4 days
+seed 4601517 | W by the days (PAY-219) 0 [(0, 0), (1, 1)] first 31 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4601582 | W by the days (PAY-219) 32 [(1, 1), (1, 1)] first 31 late [False, False] after [True, True] |  | returned 2 on 2 days
+seed 4601595 | W another day (PB19, PB20) 0 [(0, 0), (0, 1)] first 32 late [False, True] after [False, False] |  | returned 2 on 2 days
+seed 4601614 | W another day (PB19, PB20) 1410 [(0, 1), (0, 0), (1, 1)] first 31 late [True, False, False] after [False, False, True] |  | returned 2 on 2 days
+seed 4601643 | W by the days (PAY-219) 0 [(0, 0), (0, 0), (1, 1), (0, 0)] first 29 late [False, False, False, False] after [False, False, True, False] |  | returned 3 on 3 days
+seed 4601646 | W by the days (PAY-219) 17 [(0, 0), (1, 1)] first 30 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4601655 | W by the days (PAY-219) 0 [(0, 0), (1, 1), (0, 0), (0, 0)] first 30 late [False, False, False, False] after [False, True, False, True] |  | returned 2 on 2 days
+seed 4601668 | W by the days (PAY-219) 97 [(0, 0), (1, 1)] first 35 late [False, False] after [False, False] |  | returned 4 on 4 days
+seed 4601694 | W by the days (PAY-219) 47 [(0, 0), (1, 1)] first 29 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4601727 | W by the days (PAY-219) 0 [(0, 0), (1, 1)] first 30 late [False, False] after [True, False] |  | returned 3 on 3 days
+seed 4601729 | W by the days (PAY-219) 15 [(1, 1), (1, 1), (0, 0)] first 28 late [False, False, False] after [True, False, False] |  | returned 3 on 2 days
+seed 4601774 | W by the days (PAY-219) 16 [(0, 0), (0, 0)] first 30 late [False, False] after [True, True] |  | returned 3 on 2 days
+seed 4601780 | W another day (PB19, PB20) 161 [(0, 0), (0, 1), (0, 0)] first 29 late [False, True, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4601817 | W by the days (PAY-219) 0 [(1, 1), (1, 1), (1, 1), (0, 0)] first 29 late [False, False, False, False] after [True, True, True, False] |  | returned 1 on 1 days
+seed 4601869 | W by the days (PAY-219) 0 [(0, 0), (1, 1), (1, 1), (1, 1)] first 32 late [False, False, False, False] after [True, True, False, True] |  | returned 3 on 3 days
+seed 4601907 | W by the days (PAY-219) 0 [(0, 0), (1, 1)] first 28 late [False, False] after [False, True] |  | returned 4 on 3 days
+seed 4601920 | W by the days (PAY-219) 0 [(1, 1), (0, 0), (1, 1)] first 31 late [False, False, False] after [True, False, True] |  | returned 3 on 3 days
+seed 4601977 | W by the days (PAY-219) 3 [(0, 0), (1, 1), (1, 1)] first 28 late [False, False, False] after [False, False, False] |  | returned 3 on 3 days
+seed 4602001 | W by the days (PAY-219) 0 [(0, 0), (0, 0), (1, 1)] first 31 late [False, False, False] after [True, True, True] |  | returned 2 on 2 days
+seed 4602018 | W by the days (PAY-219) 0 [(0, 0), (0, 0), (1, 1)] first 32 late [False, False, False] after [False, False, True] |  | returned 3 on 3 days
+seed 4602025 | W by the days (PAY-219) 0 [(0, 0), (1, 1), (0, 0), (0, 0)] first 29 late [False, False, False, False] after [True, True, False, False] |  | returned 4 on 4 days
+seed 4602045 | W by the days (PAY-219) 0 [(1, 1), (1, 1), (1, 1)] first 31 late [False, False, False] after [True, False, False] |  | returned 2 on 2 days
+seed 4602095 | W by the days (PAY-219) 0 [(0, 0), (1, 1)] first 31 late [False, False] after [False, True] |  | returned 4 on 3 days
+seed 4602135 | W wrong 40 [(0, 0), (0, 0), (1, 1)] first 31 late [False, False, False] after [True, False, True] |  | returned 3 on 3 days
+seed 4602138 | W by the days (PAY-219) 32 [(1, 1)] first 29 late [False] after [False] |  | returned 4 on 4 days
+seed 4602142 | W by the days (PAY-219) 0 [(0, 0), (1, 1)] first 30 late [False, False] after [False, True] |  | returned 2 on 2 days
+seed 4602153 | W by the days (PAY-219) 0 [(1, 1), (0, 0), (1, 1), (1, 1)] first 27 late [False, False, False, False] after [True, False, True, True] |  | returned 2 on 1 days
+seed 4602158 | W by the days (PAY-219) 0 [(0, 0), (1, 1)] first 24 late [False, False] after [False, True] |  | returned 1 on 1 days
+seed 4602274 | W by the days (PAY-219) 0 [(0, 0), (0, 0), (1, 1), (1, 1)] first 30 late [False, False, False, True] after [False, False, True, True] |  | returned 2 on 2 days
+seed 4602340 | W by the days (PAY-219) 0 [(1, 1), (1, 1), (0, 0), (0, 0)] first 29 late [False, False, False, False] after [True, True, True, True] |  | returned 1 on 1 days
+seed 4602341 | W by the days (PAY-219) 0 [(0, 0), (0, 0), (0, 0), (1, 1)] first 30 late [False, False, False, False] after [False, True, False, False] |  | returned 3 on 3 days
+seed 4602356 | W by the days (PAY-219) 8 [(1, 1), (0, 0), (1, 1), (1, 1)] first 29 late [False, False, False, False] after [True, False, True, True] |  | returned 4 on 4 days
+seed 4602361 | W wrong 0 [(0, 0), (1, 1), (0, 0)] first 30 late [False, True, False] after [True, True, True] |  | returned 3 on 3 days
+seed 4602439 | W by the days (PAY-219) 17 [(0, 0), (0, 0), (1, 1)] first 31 late [False, False, False] after [False, True, True] |  | returned 4 on 3 days
+seed 4602499 | W by the days (PAY-219) 21 [(0, 0), (0, 0)] first 32 late [False, False] after [False, True] |  | returned 3 on 3 days
+seed 4602504 | W another day (PB19, PB20) 161 [(1, 1), (0, 0), (1, 1), (0, 1)] first 30 late [False, False, False, True] after [True, False, True, False] |  | returned 4 on 3 days
+seed 4602566 | W by the days (PAY-219) 11 [(1, 1)] first 31 late [False] after [False] |  | returned 3 on 1 days
+seed 4602577 | W by the days (PAY-219) 0 [(1, 1), (1, 1)] first 31 late [False, False] after [False, False] |  | returned 2 on 2 days
+seed 4602620 | W by the days (PAY-219) 0 [(1, 1), (1, 1), (0, 0)] first 28 late [False, False, False] after [True, False, False] |  | returned 1 on 1 days
+seed 4602641 | W by the days (PAY-219) 13 [(0, 0)] first 32 late [False] after [False] |  | returned 3 on 2 days
+seed 4602681 | W wrong 0 [(1, 1), (1, 1), (1, 1)] first 31 late [False, False, False] after [True, False, True] |  | returned 4 on 3 days
+seed 4602695 | W by the days (PAY-219) 32 [(0, 0), (0, 0), (1, 1), (0, 0)] first 28 late [False, False, False, False] after [False, False, False, False] |  | returned 4 on 3 days
+seed 4602716 | W by the days (PAY-219) 7 [(0, 0), (1, 1), (1, 1), (0, 0)] first 35 late [False, False, False, False] after [False, True, True, False] |  | returned 3 on 3 days
+seed 4602729 | W by the days (PAY-219) 0 [(0, 0), (0, 0), (0, 0), (1, 1)] first 32 late [False, False, False, False] after [True, True, False, True] |  | returned 3 on 3 days
+seed 4602737 | W by the days (PAY-219) 5 [(0, 0), (1, 1), (1, 1)] first 27 late [False, False, False] after [False, False, True] |  | returned 2 on 2 days
+seed 4602747 | W by the days (PAY-219) 0 [(0, 0), (1, 1)] first 30 late [False, False] after [False, True] |  | returned 4 on 4 days
+seed 4602857 | W by the days (PAY-219) 10 [(1, 1)] first 32 late [False] after [False] |  | returned 4 on 3 days
+seed 4602875 | W by the days (PAY-219) 0 [(0, 0), (0, 0)] first 32 late [False, False] after [False, False] |  | returned 1 on 1 days
+seed 4602882 | W by the days (PAY-219) 0 [(1, 1), (1, 1)] first 31 late [False, False] after [True, False] |  | returned 4 on 4 days
+seed 4602921 | W by the days (PAY-219) 5 [(1, 1), (0, 0)] first 27 late [False, False] after [False, False] |  | returned 3 on 3 days
+seed 4602982 | W by the days (PAY-219) 0 [(0, 0), (1, 1)] first 32 late [False, False] after [True, False] |  | returned 2 on 1 days
+d45 tight version 15 fee 0 seeds 4601500 to 4602999: 1500 runs | A and B differ: [] | {'W another day (PB19, PB20)': 5, 'W by the days (PAY-219)': 45, 'W nothing came back': 14, 'W same': 1433, 'W wrong': 3, 'a fee charged again': 0, 'returns on two days or more': 1267} | claims: {'claims': 2868, 'stood': 705, 'R1 says another': 139, 'R2 says another': 429, 'W says another': 1344} | cents apart from W at the end: {}

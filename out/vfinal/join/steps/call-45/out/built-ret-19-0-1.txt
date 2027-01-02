@@ -1,0 +1,4 @@
+seed 4527517 | W another day (PB19, PB20) 306 [(0, 1), (0, 0)] first 69 late [True, False] after [True, False] |  | returned 3 on 3 days
+seed 4527582 | W by the days (PAY-219) 114 [(0, 0), (1, 1), (0, 0), (0, 0)] first 87 late [False, False, False, False] after [False, False, False, False] |  | returned 2 on 2 days
+seed 4527628 | W another day (PB19, PB20) -870 [(1, 0), (1, 0)] first 93 late [False, False] after [False, True] |  | returned 3 on 3 days
+d45 ret version 19 fee 0 seeds 4527500 to 4527999: 500 runs | A and B differ: [] | {'W another day (PB19, PB20)': 2, 'W by the days (PAY-219)': 1, 'W nothing came back': 3, 'W same': 494, 'a fee charged again': 0, 'returns on two days or more': 437} | claims: {'claims': 772, 'stood': 274, 'R1 says another': 8, 'R2 says another': 31, 'W says another': 348} | cents apart from W at the end: {}

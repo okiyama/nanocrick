@@ -1,0 +1,10 @@
+at their own version model A 128 examples, 2347 values; 0 differ
+at their own version model B 128 examples, 2347 values; 0 differ
+version 18 model A 15 examples, 236 values; 0 differ
+version 18 model B 15 examples, 236 values; 0 differ
+version 19 model A 15 examples, 236 values; 0 differ
+version 19 model B 15 examples, 236 values; 0 differ
+version 20 model A 26 examples, 459 values; 0 differ
+version 20 model B 26 examples, 459 values; 0 differ
+version 21 model A 26 examples, 459 values; 0 differ
+version 21 model B 26 examples, 459 values; 0 differ

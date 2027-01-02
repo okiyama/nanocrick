@@ -1,0 +1,25 @@
+at their own version model A 121 examples, 2145 values; 7 differ
+    PB24 (13, '30 Jan 11:00', 'DISPUTE', 0, 'marks', 0) model 1 text 0
+    PB24 (14, '2 Feb 12:00', 'LEDGER', 0, 'posted_balance', 0) model 35805 text 35925
+    PB24 (15, '2 Mar 12:00', 'LEDGER', 0, 'posted_balance', 0) model 36498 text 36966
+    PB24 (16, '2 Apr 12:00', 'LEDGER', 0, 'posted_balance', 0) model 37629 text 38111
+    PB25 (14, '27 Feb 11:00', 'DISPUTE', 0, 'marks', 0) model 0 text 1
+    PB25 (15, '2 Mar 12:00', 'LEDGER', 0, 'posted_balance', 0) model 36015 text 35925
+    PB25 (16, '2 Apr 12:00', 'LEDGER', 0, 'posted_balance', 0) model 37131 text 36693
+at their own version model B 121 examples, 2145 values; 7 differ
+    PB24 (13, '30 Jan 11:00', 'DISPUTE', 0, 'marks', 0) model 1 text 0
+    PB24 (14, '2 Feb 12:00', 'LEDGER', 0, 'posted_balance', 0) model 35805 text 35925
+    PB24 (15, '2 Mar 12:00', 'LEDGER', 0, 'posted_balance', 0) model 36498 text 36966
+    PB24 (16, '2 Apr 12:00', 'LEDGER', 0, 'posted_balance', 0) model 37629 text 38111
+    PB25 (14, '27 Feb 11:00', 'DISPUTE', 0, 'marks', 0) model 0 text 1
+    PB25 (15, '2 Mar 12:00', 'LEDGER', 0, 'posted_balance', 0) model 36015 text 35925
+    PB25 (16, '2 Apr 12:00', 'LEDGER', 0, 'posted_balance', 0) model 37131 text 36693
+version 18 model A 15 examples, 236 values; 0 differ
+version 18 model B 15 examples, 236 values; 0 differ
+version 19 model A 15 examples, 236 values; 0 differ
+version 19 model B 15 examples, 236 values; 0 differ
+version 20 model A 26 examples, 459 values; 0 differ
+version 20 model B 26 examples, 459 values; 0 differ
+version 21 model A 26 examples, 459 values; 0 differ
+version 21 model B 26 examples, 459 values; 0 differ
+exit 1

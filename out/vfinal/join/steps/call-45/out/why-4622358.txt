@@ -1,0 +1,3 @@
+   step day 30 cycle 1 of 1 first..end 2 29 due 24 began False had False turned False fails False had False claims (day, state, marks, stood) [(27, 2, 0, False), (28, 1, 1, True)]
+   step day 34 cycle 1 of 2 first..end 2 32 due 24 began False had False turned False fails False had False claims (day, state, marks, stood) [(27, 2, 0, False), (1, 9, 0, False), (28, 3, 1, True)]
+   step day 34 cycle 2 of 2 first..end 33 33 due 55 began False had False turned False fails False had False claims (day, state, marks, stood) [(27, 2, 0, False), (1, 9, 0, False), (28, 3, 1, True)]

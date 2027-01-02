@@ -1,0 +1,29 @@
+#!/bin/bash
+# partB.job : the runs of Part B that count, one turn with the machine alone after another, each under `prlimit --core=1:1`.
+#   setsid nohup env "PATH=$PATH" bash partB.job > WORKTREE/target/c5/B/partB.out 2>&1 &
+# (a) in the worktree: digests of the small sets, the changed runs, the years, the year at version 5, the timing of the operators
+# (b) in the scratch clone `rep` at the same head: the six suites at `release` with `--record` (rows land in the clone's RESULTS.md)
+# (c) the mutant list in 4 parts (mutants-run.sh)
+D=~/projects/nanocrick-notes/out/v5/C5; W=~/projects/nanocrick-v5; R=~/projects/cy-scratch/c5.zBDt/rep; L="$W/target/c5/B"; mkdir -p "$L"
+export PATH="$HOME/.cargo/bin:$HOME/micromamba/envs/nc-tools/bin:$PATH"; export CARGO_BUILD_JOBS=4
+alone() { flock ~/projects/turnstile.lock flock ~/projects/machine.lock prlimit --core=1:1 "$@"; }
+clock() { echo "clock $(tail -1 ~/projects/clock.log)"; }
+echo "partB at $(git -C "$W" rev-parse HEAD), status $(git -C "$W" status --short | wc -l)" | tee "$L/partB.txt"
+alone bash -c '
+  D=$1; W=$2; L=$3; echo "a begins; clock $(tail -1 ~/projects/clock.log)"
+  bash "$D/digests-c5.sh" "$W" "$D/digests-small.table" > "$L/digests.log" 2>&1; echo "digests exit $?"
+  bash "$D/changed.sh" "$W" > "$L/changed.log" 2>&1; echo "changed exit $?"
+  bash "$D/digests-c5.sh" "$W" "$D/digests-years.table" > "$L/years.log" 2>&1; echo "years exit $?"
+  bash "$D/digests-c5.sh" "$W" "$D/digests-year5.table" > "$L/year5.log" 2>&1; echo "year5 exit $?"
+  ( cd "$W" && timeout 1800 cargo test --release -p nc-gym-card --test proof-measure -- --ignored --exact scale_long_the_operators_of_the_year_are_timed_with_three_operators_and_with_four --nocapture ) > "$L/fourth.log" 2>&1; echo "fourth exit $?"
+  echo "a ends; clock $(tail -1 ~/projects/clock.log)"' _ "$D" "$W" "$L" 2>&1 | tee -a "$L/partB.txt"
+# (b)
+( cd "$R" && git fetch -q "$W" cc/v5 && git reset -q --hard FETCH_HEAD && nice -n 10 cargo build --release -p nc-gym-card ) > "$L/rep-build.log" 2>&1; echo "rep build exit $?, head $(git -C "$R" rev-parse HEAD), status $(git -C "$R" status --short | wc -l)" | tee -a "$L/partB.txt"
+for suite in kills matrix invariants oracle determinism change; do
+  alone bash -c 'cd "$1" && echo "suite $2 begins; clock $(tail -1 ~/projects/clock.log)" && timeout 3h target/release/card-year attack "$2" --scale release --record; echo "suite $2 exit $?; clock $(tail -1 ~/projects/clock.log)"' _ "$R" "$suite" > "$L/suite-$suite.log" 2>&1
+  grep -E "^suite $suite exit" "$L/suite-$suite.log" | tee -a "$L/partB.txt"
+done
+git -C "$R" diff -- gym/card-year/RESULTS.md > "$L/results-rows.diff"; echo "rows $(grep -c '^+|' "$L/results-rows.diff")" | tee -a "$L/partB.txt"
+# (c)
+bash "$D/mutants-run.sh" "$W" 52 2>&1 | tee -a "$L/partB.txt"
+echo "partB end; $(clock)" | tee -a "$L/partB.txt"
