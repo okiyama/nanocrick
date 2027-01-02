@@ -67,3 +67,12 @@ Worktree `~/projects/nanocrick-v5`, branch `cc/v5`. Not pushed. Scripts of the c
 ## Not verified
 
 No run at `86da5baa` or later counts: all were in shared slots. The README test has not been green yet.
+
+## Added 05:20 (2027-01-02)
+
+- **Part A is done** at `cc/v5` = `0d9cb9ac` (worktree; debug test build green, `target/c5/build-A2.log`). The coordinator has the line and answered: no merge of `cc/v5-change` yet (head was `e3b990ee` at 05:15 and is not final); H-11 open and PROOF-689 open are right.
+- **Core dumps.** Every run that aborts on purpose, and every run of `proof-evidence` or of a whole leg (`tests/proof-evidence/external.rs:564` kills a shell with SEGV), goes under `prlimit --core=1:1` (inherited by cargo and its tests). A limit of 0 does not help. One sentence about it belongs in README's or RESULTS' notes on this machine if a place fits, else in `FOR-INSPECTOR.md`. My `proof-evidence` runs of 03:0x (slot) and 05:05 (pages.job) each left a dump of a shell of about 470 KB in `C:\Users\Julian\AppData\Local\Temp\wsl-crashes`; I cannot tell them from other lanes' by name and left them.
+- Plants of Part A, all as expected (`logs/j12.log`, `logs/pages.log`): C4, RUN-SILENT-BESIDE-A-LIFE, NO-CAP, CAP-2 red, the same tests green without a plant; P08 (two README digests exchanged) red by the README test at three commands and green by the older test of the five pins; P09 red; the two count plants red. (The first P08 run also changed a line that holds `@`, a fault of the plant's placeholder, corrected in the script.)
+- With the machine alone at `0d9cb9ac` (dev clone, same tree): `readme::` 3 passed in 277 s; `proof-evidence` 124 passed, 6 ignored.
+- **Waiting with the machine alone:** `prepA.job ~/projects/nanocrick-v5` (digests of the small sets, the changed runs of `limits`, a trial of the timing test, gate legs 7 to 9), output `target/c5/prepA/` and `target/c5/prepA.out`. Nothing of it counts.
+- For Part B: `proof-689-test.patch` (apply in the worktree's clone, commit red, then the RESULTS section); the mutants run in the four parts the ignored tests of `tests/proof-evidence/mutants.rs` give (payments + 2, version 3 + 3 checks, version 4, version 5) do **not** cover the whole list of 153: decide between `card-year attack mutants` over the whole list and parts cut by `mutants-parts.py`.

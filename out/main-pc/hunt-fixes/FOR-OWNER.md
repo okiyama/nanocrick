@@ -149,13 +149,25 @@ DIGESTS_BLOCK
   05:00) lie in the same folder.
 - Root cause: when `core_pattern` is a pipe the kernel does not apply the core limit, except that a limit of
   exactly one byte stops the dump. `ulimit -c` counts in blocks and cannot set one byte.
-- Fix: none yet. One sentence: the rule should say `prlimit --core=1:1 CMD` (or `prlimit --pid $$ --core=1:1`
-  in a script) in place of `ulimit -c 0`.
+- Fix: `RULES-main-pc.md` now says `prlimit --core=1:1 CMD` (the coordinator corrected it on 2 January after
+  trying it at 05:16)
 - Guard: the three tests of this branch that start a child which can abort set the limit to one byte
 ```
 
-The four dumps of this lane are still in that folder (names in the scratch, `logs/my-dumps.txt`); this lane
-has no leave to delete on the Windows drive.
+The four dumps of this lane were removed by the coordinator; at 05:35 the folder held no file of this lane.
+
+**Tests of this branch that start a child which can abort.** No test of the branch aborts a child on
+purpose once the fixes are in: with them every child ends with an exit status. Three tests start a child
+that aborts when its defect is present, which is how they were seen red, and would again if the defect came
+back: `a_deeply_nested_unit_is_a_unit_like_any_other` (`crates/nanocrick-ingress/tests/cli.rs`, `nc-ingest`
+on a stack of 512 KiB), `a_deeply_nested_unit_passes_through_a_pipeline` (`tests/jsonl.rs`, the test program
+started again as a child) and `an_image_that_cannot_be_read_into_memory_is_an_io_error_with_a_stop_line`
+(`crates/nanocrick-cli/tests/cli.rs`, `nc-rust` under an address-space limit). Each sets the child's core
+limit to one byte itself (`prlimit --pid $$ --core=1:1` in the `sh` that starts the child), so a run of them
+on this machine writes no dump even when they fail. Where `prlimit` is not installed they fall back to
+`ulimit -c 0`, which does not stop the capture here: on such a machine a failing run of one of these tests
+would write a dump. At `e06472bb` to `bcb5b6f6` the three tests still said `ulimit -c 0` and their children abort: a run of those
+commits (a bisection) writes dumps unless it is started as `prlimit --core=1:1 cargo test …`.
 
 Seen by reading, not run, and not counted as breaks: `nc-rust run --in FIFO` with no writer would wait in
 `open` for ever (part of P-1); a JSONL line longer than the memory the process may have would end

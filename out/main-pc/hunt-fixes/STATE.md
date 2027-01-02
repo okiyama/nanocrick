@@ -54,8 +54,12 @@ fixes*, *Further breaks*, *Not verified* still hold placeholders until the gate 
 `core_pattern` is `|/wsl-capture-crash`: `ulimit -c 0` does not stop the capture, only a core limit of exactly
 one byte does (`prlimit --core=1:1`). The red run at 04:32, started under `ulimit -c 0` as the brief says, left
 four dumps (130 MB) in `C:\Users\Julian\AppData\Local\Temp\wsl-crashes`; their names are in
-`logs/my-dumps.txt`. They are still there: the brief gives no leave to delete on the Windows drive. Every later
-run had the limit at 1 and left none. Another lane's dumps of 05:00 (`..._cy-scratch_c5.zBDt_...`) lie beside them.
+`logs/my-dumps.txt`. The coordinator removed them and corrected `RULES-main-pc.md` (message of about 05:30):
+every run that can abort is started as `prlimit --core=1:1 CMD`; afterwards look in the folder and remove the
+dumps that run wrote, only those. Every run of this lane after 04:32 had the limit at 1 and left none; at 05:35
+the folder held no file of this lane. The gate and the digests run under `prlimit --pid $$ --core=1:1`.
+Commits `e06472bb` to `bcb5b6f6` hold the child-starting tests with `ulimit -c 0`, and the children abort there: run them only under
+`prlimit --core=1:1`.
 
 ## Next commands
 
