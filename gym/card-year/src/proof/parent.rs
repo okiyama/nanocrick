@@ -205,7 +205,7 @@ pub mod assertion {
     /// account (PROOF-1224).
     pub const EXPIRIES: &str = "the killed run ends with both holds of L26 expired and none held";
     /// The killed run of Y1 ends with its limit, with the one request counted after the close and with the number after the last
-    /// one tested (PROOF-1295).
+    /// one tested (PROOF-1293).
     pub const LIMITS: &str = "the killed run ends with the limit, the count and the next number of Y1";
 
     /// Those that have a condition, and so need a row in `scale::FLOORS` (PROOF-143).

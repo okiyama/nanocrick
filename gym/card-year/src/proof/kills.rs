@@ -134,7 +134,7 @@ const LIMITS: &str = "Y1";
 const COUNTED: u64 = 40;
 const CLOSED: u64 = 42;
 /// What AUTH slot 1 holds at the last barrier of Y1: the limit, the one request counted after the close, and the number after
-/// the last one tested (PROOF-1295).
+/// the last one tested (PROOF-1293).
 const LAST_OF_Y1: [LastValue; 3] = [(SlotKind::Auth, 1, "request_limit", 2), (SlotKind::Auth, 1, "cycle_requests", 1), (SlotKind::Auth, 1, "limit_next", 7)];
 
 /// Every case of a scale (PROOF-150 to PROOF-152, PROOF-457, PROOF-459, PROOF-461, PROOF-620 to PROOF-622, PROOF-725,
@@ -528,7 +528,8 @@ pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
 
 /// Where the newest image of a run holds other values than its last barrier has to. Of F0, an image of an earlier barrier
 /// than the last has another balance or another fee; of L26, one of an earlier barrier than that of the second expiry has a hold; of
-/// Y1, one of an earlier barrier than that of its last request has another count or another next number.
+/// Y1, one of an earlier barrier than that of its last request has another count or another next number. A field that slots of
+/// this version do not have is skipped, and nothing is reported for it: `version` has to be that of the stream.
 fn wrong_at_the_end(dir: &Path, required: &[LastValue], version: u32) -> Result<Option<String>, ProofError> {
     let Some((_, newest)) = image::newest(dir)? else { return Ok(Some("no valid image".into())) };
     let wrong = required.iter().filter_map(|&(kind, slot, name, required)| {
