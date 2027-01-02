@@ -1,0 +1,153 @@
+diff --cc gym/card-year/tests/proof-evidence/mutants.rs
+index 74db0fcb,490c1de2..00000000
+--- a/gym/card-year/tests/proof-evidence/mutants.rs
++++ b/gym/card-year/tests/proof-evidence/mutants.rs
+@@@ -569,139 -549,17 +569,143 @@@ const HOLD_MUTANTS: [Row; 24] = 
+          with: "static ENDS: ", without: "self.end_holds" },
+  ];
+  
+++<<<<<<< HEAD
+ +/// The table of the mutants of the request limit, in its order.
+ +#[rustfmt::skip]
+ +const LIMIT_MUTANTS: [Row; 39] = [
+ +    Row { id: "M-LIMIT-BELOW-WINDOW", covers: "card.limit", file: LIMIT, case: "K14",
+ +        find: &["if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {"],
+ +        with: "window_base()) {\n            return WITHIN_LIMIT;", without: ">=" },
+ +    Row { id: "M-LIMIT-BEYOND-LOG", covers: "card.limit", file: LIMIT, case: "K11",
+ +        find: &["if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {"],
+ +        with: "window_base()) + 16 {\n            return WITHIN_LIMIT;", without: "n < u64::from(AuthSlot" },
+ +    Row { id: "M-LIMIT-TAKEN-ENTRY", covers: "card.limit", file: LIMIT, case: "K10",
+ +        find: &["let mut auth = AuthSlot(slot);", "return WITHIN_LIMIT;"],
+ +        with: "auth.request_limit() == 0 || taken {", without: "with_owned" },
+ +    Row { id: "M-LIMIT-NOT-OPEN", covers: "card.limit", file: LIMIT, case: "K6",
+ +        find: &["if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {"],
+ +        with: ".status() != 1 {\n            return WITHIN_LIMIT;", without: "window_base" },
+ +    Row { id: "M-LIMIT-WRONG-ISSUER", covers: "card.limit", file: LIMIT, case: "K3",
+ +        find: &["if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {"],
+ +        with: "rec.op_scratch[1] != 1 {\n            return WITHIN_LIMIT;", without: "with_owned" },
+ +    Row { id: "M-LIMIT-AMOUNT", covers: "card.limit", file: LIMIT, case: "K3",
+ +        find: &["if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {"],
+ +        with: ".open_to_buy() {\n            return WITHIN_LIMIT;", without: "op_scratch" },
+ +    Row { id: "M-LIMIT-NEXT-STAYS", covers: "card.limit", file: LIMIT, case: "K1",
+ +        find: &["auth.set_limit_next((n as u16).wrapping_add(1));", "return REFUSED_BY_LIMIT;"],
+ +        with: "return REFUSED_BY_LIMIT;\n        }\n        auth.set_limit_next(", without: "auth.set_limit_next((n as u16).wrapping_add(1));\n        if" },
+ +    Row { id: "M-LIMIT-NEXT-IS-NUMBER", covers: "card.limit", file: LIMIT, case: "K1",
+ +        find: &["auth.set_limit_next((n as u16).wrapping_add(1));"],
+ +        with: "auth.set_limit_next(n as u16);", without: "wrapping_add" },
+ +    Row { id: "M-LIMIT-OVERTAKEN-COUNTED", covers: "card.limit", file: LIMIT, case: "K8",
+ +        find: &["if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {", "auth.set_limit_next((n as u16).wrapping_add(1));"],
+ +        with: "auth.limit_next().max(", without: "n < " },
+ +    Row { id: "M-LIMIT-OVERTAKEN-FREE", covers: "card.limit", file: LIMIT, case: "K8",
+ +        find: &["if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {"],
+ +        with: "if n < u64::from(auth.limit_next()) {\n            return WITHIN_LIMIT;", without: "set_" },
+ +    Row { id: "M-LIMIT-OVERTAKEN-USES-ONE", covers: "card.limit", file: LIMIT, case: "K7",
+ +        find: &["if n > u64::from(u16::MAX) || n < u64::from(auth.limit_next()) {"],
+ +        with: "auth.set_cycle_requests(auth.cycle_requests() + 1);", without: "WITHIN_LIMIT" },
+ +    Row { id: "M-LIMIT-LEFT-OUT-COUNTED", covers: "card.limit", file: LIMIT, case: "K9",
+ +        find: &["auth.set_limit_next((n as u16).wrapping_add(1));", "auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1));"],
+ +        with: "wrapping_add(1 + passed_over)", without: "max(" },
+ +    Row { id: "M-LIMIT-ONE-MORE", covers: "card.limit", file: LIMIT, case: "K1",
+ +        find: &["auth.cycle_requests() >= auth.request_limit()"],
+ +        with: "auth.cycle_requests() > auth.request_limit()", without: ">=" },
+ +    Row { id: "M-LIMIT-CLOSE-CLEARS-NEXT", covers: "rules-6.4", file: SETTLEMENT, case: "K21",
+ +        find: &["self.auth(account).set_cycle_requests(0);"],
+ +        with: "self.auth(account).set_limit_next(0);", without: "set_request_limit" },
+ +    Row { id: "M-LIMIT-CLOSE-CLEARS-LIMIT", covers: "rules-6.4", file: SETTLEMENT, case: "K21",
+ +        find: &["self.auth(account).set_cycle_requests(0);"],
+ +        with: "self.auth(account).set_request_limit(0);", without: "set_limit_next" },
+ +    Row { id: "M-LIMIT-NEVER-RESET", covers: "rules-6.4", file: SETTLEMENT, case: "K21",
+ +        find: &["if self.k.rules_version() >= 5 {"],
+ +        with: "", without: "set_cycle_requests" },
+ +    Row { id: "M-LIMIT-FIRST-OF-MONTH", covers: "rules-6.4", file: SETTLEMENT, case: "K22",
+ +        find: &["let auth = self.auth(account);", "self.cut_statement(account, day, due_day(day_of(self.now), day_of_month));"],
+ +        with: "dom(day + 1) == 1 {\n                auth.set_cycle_requests(0);", without: "set_limit_next" },
+ +    Row { id: "M-LIMIT-EVERY-DAY", covers: "rules-6.4", file: SETTLEMENT, case: "K18",
+ +        find: &["self.derive_open_to_buy(account);"],
+ +        with: "!closed.is_empty() && self.k.rules_version() >= 5 {\n                self.auth(account).set_cycle_requests(0);", without: "dom(" },
+ +    Row { id: "M-LIMIT-EVERY-ACCOUNT", covers: "rules-6.4", file: SETTLEMENT, case: "K25",
+ +        find: &["self.auth(account).set_cycle_requests(0);"],
+ +        with: "self.auth(other).set_cycle_requests(0);", without: "self.auth(account)" },
+ +    Row { id: "M-LIMIT-SET-AGAIN", covers: "card.limit", file: LIMIT, case: "K19",
+ +        find: &["if auth.request_limit() == 0 {"],
+ +        with: "auth.set_request_limit(rec.primary_value as u16);", without: "if " },
+ +    Row { id: "M-LIMIT-SET-AGAIN-CLEARS-COUNT", covers: "card.limit", file: LIMIT, case: "K19",
+ +        find: &["if auth.request_limit() == 0 {"],
+ +        with: "} else {\n        auth.set_cycle_requests(0);", without: "set_limit_next" },
+ +    Row { id: "M-LIMIT-SET-NEEDS-OPEN", covers: "card.limit", file: LIMIT, case: "K6",
+ +        find: &["if auth.request_limit() == 0 {"],
+ +        with: ".status() == 1 {\n        auth.set_request_limit(", without: "else" },
+ +    Row { id: "M-LIMIT-SET-AGAIN-REJECTED", covers: "card.limit", file: LIMIT, case: "K19",
+ +        find: &["(Some(RecordKind::LimitSet), Some(_)) => set_limit(rec, slot),"],
+ +        with: "AuthSlot(slot).request_limit() != 0 => return nanocrick::REJECT", without: "== 0" },
+ +    Row { id: "M-LIMIT-COUNTS-THE-WINDOW", covers: "card.limit", file: LIMIT, case: "K5",
+ +        find: &["match (RecordKind::from_code(rec.category_code, self.constants.rules_version()), account) {"],
+ +        with: "AuthSlot(slot).set_cycle_requests(before.min(", without: "set_limit_next" },
+ +    Row { id: "M-LIMIT-NEXT-FROM-WINDOW", covers: "card.limit", file: LIMIT, case: "K14",
+ +        find: &["if auth.request_limit() == 0 {"],
+ +        with: "auth.set_limit_next(AuthSlot(slot.with_owned(u64::MAX)).window_next());", without: "set_cycle_requests" },
+ +    Row { id: "M-LIMIT-BEFORE-ROUTE", covers: "card.issuer", file: ISSUER, case: "K4",
+ +        find: &["if rec.op_scratch[ROUTE_SCRATCH] != ROUTE_AGREES {", "return response::DECLINED_LIMIT;"],
+ +        with: "return response::DECLINED_LIMIT;\n    }\n    if rec.op_scratch[ROUTE_SCRATCH]", without: "DECLINED_FUNDS" },
+ +    Row { id: "M-LIMIT-BEFORE-OPEN", covers: "card.issuer", file: ISSUER, case: "K6",
+ +        find: &["if auth.status() != ACCOUNT_IS_OPEN {", "return response::DECLINED_LIMIT;"],
+ +        with: "return response::DECLINED_LIMIT;\n    }\n    if auth.status()", without: "ROUTE_SCRATCH" },
+ +    Row { id: "M-LIMIT-AFTER-FUNDS", covers: "card.issuer", file: ISSUER, case: "K4",
+ +        find: &["if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {", "return response::DECLINED_FUNDS;"],
+ +        with: "return response::DECLINED_FUNDS;\n    }\n    if rules_version >= 5", without: "DECLINED_NOT_OPEN" },
+ +    Row { id: "M-LIMIT-REFUSED-NOT-LOGGED", covers: "card.issuer", file: ISSUER, case: "K1",
+ +        find: &["auth.set_decision_log(with_log_entry(log, entry, code));"],
+ +        with: "if code == response::DECLINED_LIMIT {\n            return DROP;", without: "set_window_next" },
+ +    Row { id: "M-LIMIT-REFUSED-KEEPS-WINDOW", covers: "card.issuer", file: ISSUER, case: "K1",
+ +        find: &["auth.set_window_next(auth.window_next().max(n.wrapping_add(1) as u16));"],
+ +        with: "rec.op_scratch[LIMIT_SCRATCH] == WITHIN_LIMIT {\n            auth.set_window_next(", without: "set_decision_log" },
+ +    Row { id: "M-LIMIT-REFUSED-AS-FUNDS", covers: "card.issuer", file: ISSUER, case: "K1",
+ +        find: &["return response::DECLINED_LIMIT;"],
+ +        with: "return response::DECLINED_FUNDS;", without: "DECLINED_LIMIT" },
+ +    Row { id: "M-LIMIT-SIXTEEN-BITS", covers: "card.edge", file: EDGE, case: "K28",
+ +        find: &["REQUEST_LIMITS.contains(&rec.primary_value)"],
+ +        with: "65_536).contains(&rec.primary_value)", without: "0..=" },
+ +    Row { id: "M-LIMIT-ZERO", covers: "card.edge", file: EDGE, case: "K28",
+ +        find: &["|| !(1..=MAX_AMOUNT).contains(&rec.primary_value)", "return c.account_of_auth(rec.domain_id).is_some() && REQUEST_LIMITS.contains(&rec.primary_value)"],
+ +        with: "(0..=*REQUEST_LIMITS.end()).contains(&rec.primary_value)", without: "65_536" },
+ +    Row { id: "M-LIMIT-PAYLOAD", covers: "card.edge", file: EDGE, case: "K28",
+ +        find: &["REQUEST_LIMITS.contains(&rec.primary_value) && rec.payload == [0; 64]"],
+ +        with: "REQUEST_LIMITS.contains(&rec.primary_value)", without: "payload" },
+ +    Row { id: "M-LIMIT-KIND-AT-VERSION-4", covers: "card.edge", file: EDGE, case: "K29",
+ +        find: &["RecordKind::from_code(rec.category_code, c.rules_version())"],
+ +        with: "if c.rules_version() == 4 { 5 }", without: ">=" },
+ +    Row { id: "M-LIMIT-MEMORY", covers: "card.limit", file: LIMIT, case: Y1_AIMED,
+ +        find: &["if auth.cycle_requests() >= auth.request_limit() {", "auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1));"],
+ +        with: "static COUNTS: ", without: "auth.cycle_requests() >= " },
+ +    Row { id: "M-LIMIT-LEDGER-TOO", covers: "card.limit", file: LIMIT, case: SINGLE_STEPS,
+ +        find: &["auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1));"],
+ +        with: "slot.as_ptr().add(self.constants.accounts() as usize)", without: "apply_batch" },
+ +    Row { id: "M-LIMIT-ISSUER-AT-VERSION-4", covers: "card.issuer", file: ISSUER, case: "K29",
+ +        find: &["if rules_version >= 5 && rec.op_scratch[LIMIT_SCRATCH] != WITHIN_LIMIT {"],
+ +        with: "rules_version >= 4 && rec.op_scratch[LIMIT_SCRATCH]", without: ">= 5" },
+ +    Row { id: "M-LIMIT-CHAIN-OF-THE-MANIFEST", covers: "applied-version", file: ASSEMBLE, case: ASSEMBLED_CHAIN,
+ +        find: &["chain(&constants), options, base"],
+ +        with: "chain(&super::run_constants(manifest)?)", without: "applied" },
+ +];
+ +
+ +/// The rows of the tables.
+++=======
++ /// The rows of the four tables.
+++>>>>>>> e09a6038
+  fn rows() -> impl Iterator<Item = &'static Row> {
+ -    PAYMENT_MUTANTS.iter().chain(&FEE_MUTANTS).chain(&OWED_MUTANTS).chain(&HOLD_MUTANTS)
+ +    PAYMENT_MUTANTS.iter().chain(&FEE_MUTANTS).chain(&OWED_MUTANTS).chain(&HOLD_MUTANTS).chain(&LIMIT_MUTANTS)
+  }
+  
+ -/// Whether the case is one of the suite `kills`, and not of `oracle`.
+ -fn is_aimed(case: &str) -> bool {
+ -    [F0_AIMED, L26_AIMED].contains(&case)
+ +/// Whether a test of the usual form stands for the case, and no line of the cases of `oracle`.
+ +fn stands_alone(case: &str) -> bool {
+ +    [F0_AIMED, L26_AIMED, Y1_AIMED, SINGLE_STEPS, ASSEMBLED_CHAIN].contains(&case)
+  }
+  
+ -/// The test of a case of `proof-design.md` §9.3 to §9.5, which runs it through the program a user runs.
+ +/// The test of a case of `proof-design.md` §9.3 to §9.6, which runs it through the program a user runs.
+  fn killer(case: &str) -> NamedTest {
+      if case == F0_AIMED {
+          let name = "a_run_killed_on_both_sides_of_two_late_fees_charges_each_once_and_equals_the_oracle".to_owned();

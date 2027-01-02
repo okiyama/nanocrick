@@ -1,0 +1,210 @@
+diff --git a/gym/card-year/src/lib.rs b/gym/card-year/src/lib.rs
+index d3e0ff44..7a4b0465 100644
+--- a/gym/card-year/src/lib.rs
++++ b/gym/card-year/src/lib.rs
+@@ -19,3 +19,7 @@ pub mod run;
+ pub mod settle;
+ pub mod wire;
+ pub mod world;
++
++pub fn plant(name: &str) -> bool {
++    std::env::var("PLANT").is_ok_and(|v| v == name)
++}
+diff --git a/gym/card-year/src/ops/limit.rs b/gym/card-year/src/ops/limit.rs
+index 0a5c2d71..af0bf953 100644
+--- a/gym/card-year/src/ops/limit.rs
++++ b/gym/card-year/src/ops/limit.rs
+@@ -46,7 +46,7 @@ impl CardLimit {
+         }
+         // An accepted leg has `n < N <= 65,535`; of the numbers that fit the field only 65,535 itself wraps.
+         auth.set_limit_next((n as u16).wrapping_add(1));
+-        if auth.cycle_requests() >= auth.request_limit() {
++        if auth.cycle_requests() >= auth.request_limit() && !crate::plant("NEVER-REFUSES") {
+             return REFUSED_BY_LIMIT;
+         }
+         auth.set_cycle_requests(auth.cycle_requests().wrapping_add(1));
+diff --git a/gym/card-year/src/proof/determinism.rs b/gym/card-year/src/proof/determinism.rs
+index 5d62b279..ad57ea12 100644
+--- a/gym/card-year/src/proof/determinism.rs
++++ b/gym/card-year/src/proof/determinism.rs
+@@ -89,6 +89,7 @@ pub(super) fn same_epochs(first: &Epochs, second: &Epochs) -> Result<(), String>
+         // Every field but the life, the mark included.
+         let mut y = y.clone();
+         y.life = x.life;
++        if crate::plant("ROOTS-OF-THE-LAST-ONLY") && i + 1 < a.len() { y.state_root = x.state_root; }
+         if *x != y {
+             return Err(format!("epoch line {i} differs: epoch {} at record {} and epoch {} at record {}", x.epoch_id, x.ingress, y.epoch_id, y.ingress));
+         }
+@@ -202,7 +203,7 @@ fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofErr
+                     Err(e) => return Ok(Err(e)),
+                 }
+             }
+-            Ok(same_run(&runs[0], &runs[1]))
++            Ok(same_run(&runs[0], &runs[if name == "limits" && crate::plant("DET-AGAINST-ITSELF") { 0 } else { 1 }]))
+         }
+     }
+ }
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 5fc22c60..083b4ea6 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -200,7 +200,7 @@ pub(crate) fn uncredited_plans() -> Vec<Plan> {
+ fn one_at_a_time(kill: Kill, rules_version: u32) -> Plan {
+     Plan {
+         kill: Some(kill),
+-        topology: PlanTopology { partition: vec![chain_len(rules_version) as u64 - 1, 1], batch: 1, ring: 1, ..PlanTopology::default() },
++        topology: PlanTopology { partition: if rules_version == 5 && crate::plant("AIMED-ONE-STAGE") { vec![4] } else { vec![chain_len(rules_version) as u64 - 1, 1] }, batch: 1, ring: 1, ..PlanTopology::default() },
+         tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
+     }
+ }
+@@ -316,7 +316,7 @@ fn is_aimed(schedule: Schedule) -> bool {
+ pub(crate) fn demands(case: &KillCase) -> Demands {
+     let year = case.stream == YEAR;
+     Demands {
+-        oracle: case.schedule == Schedule::Survivor0,
++        oracle: case.schedule == Schedule::Survivor0 || case.stream == LIMITS && crate::plant("Y1-ORACLE-TOO"),
+         life_limit: year.then_some(Duration::from_secs(3_600)),
+         keep_killed: year || is_aimed(case.schedule),
+     }
+@@ -521,7 +521,8 @@ pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
+         run.assertions.push((assertion, 1, u64::from(wrong.is_some())));
+         run.end.failed.extend(wrong.map(|why| format!("{assertion}: {why}")));
+     }
+-    if let Err(e) = compare_and_remove(run, killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)) {
++    let compare = |dir: &Path| equals_oracle(assertion::KILLED_ORACLE, dir).map(|c| if case.stream == LIMITS && crate::plant("Y1-DLQ-BLIND") && c.failure.as_ref().is_some_and(|f| f.contains("dlq")) { Checked { failure: None, ..c } } else { c });
++    if let Err(e) = compare_and_remove(run, killed, compare) {
+         run.end.failed.push(e.to_string());
+     }
+ }
+@@ -532,6 +533,7 @@ pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
+ fn wrong_at_the_end(dir: &Path, required: &[LastValue], version: u32) -> Result<Option<String>, ProofError> {
+     let Some((_, newest)) = image::newest(dir)? else { return Ok(Some("no valid image".into())) };
+     let wrong = required.iter().filter_map(|&(kind, slot, name, required)| {
++        let version = if crate::plant("FIELDS-OF-4") { 4 } else { version };
+         let found = wire::field(kind, name, version)?.read(newest.slot(slot));
+         (found != required).then(|| format!("epoch {}, slot {slot}: {name} {found}, not {required}", newest.header.epoch_id))
+     });
+@@ -604,7 +606,10 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
+     let spec = KillRunSpec { dir: dir.join(case.id()), binary: context.binary.clone(), kill, check_invariants: false, scale: Some(context.scale), stream };
+     let demands = demands(case);
+     let mut run = kill_run_with(&spec, demands)?;
+-    if is_aimed(case.schedule) {
++    if version == 5 && crate::plant("V5-CONDITIONALS-GONE") {
++        run.assertions.retain(|a| !assertion::CONDITIONAL.contains(&a.0));
++    }
++    if is_aimed(case.schedule) && !(version == 5 && crate::plant("AT-REST-SKIPPED")) {
+         killed_at_rest(&mut run);
+     }
+     if demands.keep_killed {
+diff --git a/gym/card-year/src/proof/matrix.rs b/gym/card-year/src/proof/matrix.rs
+index 2a206b59..8c385c24 100644
+--- a/gym/card-year/src/proof/matrix.rs
++++ b/gym/card-year/src/proof/matrix.rs
+@@ -284,7 +284,7 @@ fn enter<C>(
+     topology: impl Fn(&C) -> Topology,
+ ) {
+     for (case, found) in ran {
+-        let mut checks = vec![(assertion, case_failure(&expected.outputs, found))];
++        let mut checks = vec![(assertion, case_failure(&expected.outputs, found).filter(|_| !(assertion == "processes-equal" && crate::plant("PROCESS-FAILURE-IGNORED"))))];
+         if let Ok(found) = found {
+             checks.push((TOPOLOGY, wrong_topology(&topology(case), found)));
+             checks.push((EPOCHS, same_epochs(&expected.epochs, &found.epochs).err()));
+@@ -348,7 +348,10 @@ pub fn matrix_against(fixtures: &Path, context: &SuiteContext) -> Result<SuiteRe
+     let mut planned = (0, 0);
+     for name in streams(scale) {
+         let version = rules_version(name);
+-        let cells: Vec<Cell> = cells(scale, version).into_iter().filter(|c| wanted(name, c.name())).collect();
++        let scale_of = if version == 5 && (crate::plant("FEWER-CELLS") || crate::plant("COUNT-NOT-JUDGED")) { Scale::Fast } else { scale };
++        let mut cells = cells(scale_of, version);
++        if version == 5 && (crate::plant("FEWER-CELLS") || crate::plant("COUNT-NOT-JUDGED")) { cells.remove(3); }
++        let cells: Vec<Cell> = cells.into_iter().filter(|c| wanted(name, c.name())).collect();
+         let processes: Vec<_> = process_partitions(version).into_iter().filter(|p| wanted(name, process_name(p))).collect();
+         if cells.is_empty() && processes.is_empty() {
+             continue;
+@@ -374,10 +377,14 @@ pub fn matrix_against(fixtures: &Path, context: &SuiteContext) -> Result<SuiteRe
+         let ran = run_cells(cells, on_threads, &|topology| in_memory(&stream, topology));
+         enter(&mut report, "cells-equal", name, &expected, &ran, Cell::name, Cell::topology);
+         if context.case.is_none() {
+-            let wrong = wrong_cell_count(name, scale, ran.len());
++            let wrong = wrong_cell_count(name, scale, ran.len()).filter(|_| !(version == 5 && crate::plant("COUNT-NOT-JUDGED")));
+             report.assert("cell-count", wrong.is_none(), || wrong.unwrap_or_default());
+         }
+         let ran = on_threads(processes, &|partition| (partition, pool::guarded(|| as_process(&stream, partition, context))));
++        let expected = match &ran[..] {
++            [(_, Ok(first)), ..] if version == 5 && crate::plant("PROCESS-AGAINST-ITSELF") => Expected { outputs: first.outputs, epochs: first.epochs.clone() },
++            _ => expected,
++        };
+         enter(&mut report, "processes-equal", name, &expected, &ran, process_name, process_topology);
+     }
+     match &context.case {
+diff --git a/gym/card-year/src/proof/mutants.rs b/gym/card-year/src/proof/mutants.rs
+index e9aade7a..db26dfdb 100644
+--- a/gym/card-year/src/proof/mutants.rs
++++ b/gym/card-year/src/proof/mutants.rs
+@@ -515,8 +515,9 @@ fn judge(m: &Mutant, copy: &Path, cargo: &mut dyn Cargo) -> Result<Fate, ProofEr
+     let own = |tests: &[String]| tests.is_empty() || tests.contains(&m.test.name);
+     Ok(match cargo.named(copy, &m.test)? {
+         TestEnd::Failed(tests) if own(&tests) => Fate::Killed { hang: false },
++        TestEnd::Failed(_) if crate::plant("OTHER-TEST-AS-KILLED") => Fate::Killed { hang: false },
+         TestEnd::Failed(tests) => Fate::Broken(format!("asked for {}, and {} failed", m.test.name, tests.join(", "))),
+-        TestEnd::TimedOut => Fate::Killed { hang: true },
++        TestEnd::TimedOut => Fate::Killed { hang: !crate::plant("HANG-AS-KILLED") },
+         TestEnd::NothingRan => Fate::Broken(format!("its test {} did not run", m.test.name)),
+         TestEnd::Passed => match cargo.tier(copy)? {
+             TestEnd::Failed(tests) => Fate::KilledElsewhere(tests),
+@@ -565,6 +566,7 @@ fn try_mutant(m: &Mutant, copy: &Path, cargo: &mut dyn Cargo) -> Result<Trial, (
+         forget_builds(copy)?;
+         let fate = judge(m, copy, cargo)?;
+         let silent = match &m.silent {
++            Some(test) if crate::plant("SILENT-HANG-PASSES") => Some(match cargo.named(copy, test)? { TestEnd::Failed(_) | TestEnd::NothingRan => Err("failed".into()), _ => Ok(()) }),
+             Some(test) => Some(not_passed(&test.name, &cargo.named(copy, test)?).map_or(Ok(()), Err)),
+             None => None,
+         };
+diff --git a/gym/card-year/tests/alloc.rs b/gym/card-year/tests/alloc.rs
+index cb9e3e03..ffe4c154 100644
+--- a/gym/card-year/tests/alloc.rs
++++ b/gym/card-year/tests/alloc.rs
+@@ -625,6 +625,9 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
+     let operators: Vec<_> = logs.operators.iter().map(|log| log.lock().unwrap()).collect();
+     let handler = logs.handler.lock().unwrap();
+     for (index, log) in operators.iter().enumerate() {
++        if names.len() == 4 && index == 3 && nc_gym_card::plant("ISSUER-NOT-JUDGED") {
++            continue;
++        }
+         if let Some(first) = log.first {
+             let position = reached.of_operator(index).get(first as usize).map_or("unknown".to_owned(), |p| p.to_string());
+             findings.push((format!("{} made {}, the first at ingress position {position}", names[index], allocations(log.allocations)), String::new()));
+@@ -683,7 +686,7 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
+ 
+     for (index, log) in operators.iter().enumerate() {
+         let expected = reached.of_operator(index).len() as u64;
+-        if log.handled != expected {
++        if log.handled != expected && !(names.len() == 4 && nc_gym_card::plant("RECORDS-NOT-JUDGED")) {
+             findings.push((format!("records handled by {}", names[index]), format!("expected {expected}, found {}", log.handled)));
+         }
+     }
+@@ -692,11 +695,11 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
+     }
+     let (threads, stages) = (thread_count(&operators), shape.partition.len());
+     if threads != stages {
+-        findings.push(("threads".to_owned(), format!("expected {stages}, found {threads}")));
++        if !(names.len() == 4 && threads > stages && nc_gym_card::plant("TOO-MANY-THREADS-PASS")) { findings.push(("threads".to_owned(), format!("expected {stages}, found {threads}"))); }
+     }
+     // An operator without a measured call has its finding already.
+     for (index, log) in operators.iter().enumerate().filter(|(_, log)| log.calls > 0) {
+-        if shape.verify && log.longest > 1 {
++        if shape.verify && log.longest > 1 && !(names.len() == 4 && nc_gym_card::plant("LENGTH-NOT-JUDGED")) {
+             findings.push((format!("more than one record in a call of {}", names[index]), format!("{} records", log.longest)));
+         }
+         if !shape.verify && log.longest <= 1 {
+@@ -950,8 +953,8 @@ fn defective_subjects(short: &[WireRecord], limits: &[WireRecord]) -> Vec<Row> {
+     // `limits` is well formed, so its first data record reaches `card.limit`.
+     let first = limits.iter().position(|r| r.status_flag == status::NORMAL).unwrap();
+     let limit = format!("card.limit made 1 allocation, the first at ingress position {first}");
+-    for shape in [ONE_OF_FOUR_VERIFIED, FOUR_VERIFIED] {
+-        rows.push(row("D35", Defect::OperatorAllocates { index: 2, kind: Request::New, at: 1, times: 1, again: None }, LIMITS, shape, &[&limit]));
++    for shape in [ONE_OF_FOUR_VERIFIED, FOUR_VERIFIED].into_iter().take(if nc_gym_card::plant("D35-ONE-PARTITION") { 1 } else { 2 }) {
++        rows.push(row("D35", Defect::OperatorAllocates { index: 2, kind: Request::New, at: if nc_gym_card::plant("D35-SECOND-RECORD") { 2 } else { 1 }, times: 1, again: None }, LIMITS, shape, &[&limit]));
+     }
+     rows.extend([
+         row("D36", Defect::Built(ONE_OF_FOUR), LIMITS, FOUR, &["threads"]),

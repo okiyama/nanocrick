@@ -1,0 +1,22 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running tests/alloc.rs (target/debug/deps/alloc-dfa0b375cfb9d6ff)
+
+running 1 test
+test each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row ... FAILED
+
+failures:
+
+---- each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row stdout ----
+
+thread 'each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row' (2612927) panicked at gym/card-year/tests/alloc.rs:1005:5:
+
+D36 Shape { partition: [4], verify: false }: expected ["threads"], found []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 41.05s
+
+error: test failed, to rerun pass `-p nc-gym-card --test alloc`
