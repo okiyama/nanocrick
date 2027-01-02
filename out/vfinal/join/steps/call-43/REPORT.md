@@ -14,7 +14,7 @@ Everything below that names a figure has been played on both models unless it sa
 4. Seeds 520824 and 521030 come right. Of the 3,000 seeds from 520000 they are the only two that end otherwise than before.
 5. **The fresh runs found one error that nobody had named** (section 4, B-138): seed 4331031, 50,000 cents against the cardholder. A refund can cost a dispute more than its own amount, and its take-back gives back at most that amount. Named in the text with its price; open. The other 12 wrong runs are all CD20, the limit named in call 42.
 6. `BREAKS.md` has **B-124 to B-138**. Open: B-124 (CD26), B-126 (CD27), B-131 (CD28), B-135 (two returns in two steps), B-138. The next free number is B-139.
-7. **The Rust run at the commit is queued and had not run when I handed back** (section 7). Every Python check of the lists ran at the committed tree and is as expected.
+7. The checks of the lists are as expected, and the Rust run at the commit passed: 234 and 74, 2 ignored (section 7).
 
 ## 1. The rulings
 
@@ -252,15 +252,14 @@ All on the worktree as it was committed. The models were last changed before the
 | `joined_misread.py B` | all 33 noticed by an example |
 | `joined_misread.py A 94 115` | all noticed (section 6) |
 | `lines43.py self`, `lines_rows.py` | section 4 |
-| Rust: `cargo test -p nc-gym-card --test proof-core --test proof-errors` | **queued, not run when this page was written.** Built at `76e6a964` with a clean tree (from nothing, 16 s, exit 0; `target/line-call-43.txt.build`). The run waits at the turnstile behind three measured runs of other lanes (two digest tables and a `cargo test` with a limit of three hours). It was started at 02:00 on 2 January, detached, with a limit of five hours on the wait, and writes `~/projects/nanocrick-line/target/line-call-43.txt`: the head, the number of changed files, the clock log's last line, the output, and `exit N end ...`. Expected: 234 and 74 passed, 2 ignored. If the file is not there after 07:00 the wait ran out: `bash rust43.sh` (this folder) is the same run |
+| Rust: `cargo test -p nc-gym-card --test proof-core --test proof-errors` | **234 passed; 74 passed and 2 ignored; exit 0.** Once, under `flock turnstile.lock flock machine.lock`, at `76e6a964` with a clean tree (0 changed files), 02:43:30 to 02:44:49 on 2 January, after 43 minutes in the queue. Built before it from nothing (16 s, exit 0). The clock log's last line before and after: `back 0 worst 0.000 s`, load 4.64 and 7.33. Output: `~/projects/nanocrick-line/target/line-call-43.txt`; `rust43.sh` in this folder is the run |
 
-The clock log: `back 0` in every line I looked at, from 23:07 on 1 January to 02:13 on 2 January; load between 2 and 38.
+The clock log: `back 0` in every line I looked at, from 23:07 on 1 January to 02:44 on 2 January; load between 2 and 38.
 
 I made no `cargo clean`: it would have removed the kept outputs of call 42 in `target/`. I removed `target/debug` and `target/tmp`, which only my own build of 00:29 had made, and built again at the commit.
 
 ## 8. Not verified
 
-- **The Rust run of section 7 had not run when I handed back.** It is queued and writes its own result. Until it has, nothing shows that the two Rust targets that read the documents still pass at `76e6a964`.
 - **No Rust program has any of these rules.** Everything here is text and two Python models. The two Rust targets read documents; the form of `BREAKS.md` is checked by another target (`proof-evidence`), which this call does not run. I checked the form with a copy of that checker's rules in Python: 138 entries, every field there, every class and status one of the allowed words.
 - **The two models agree; that is not the same as right.** I changed A, then wrote B's two changes from the text with A closed. Both are mine. Where both follow one sentence of mine wrongly, no check of this call would see it. The hand sheets are the only check from outside the models, and they cover the eight new examples, the two-step case, B-138 and the two traces.
 - **The wider reading of `PAY-201`** was played on a copy of model A alone, on one case and 4,800 runs. Nobody looked for a case in which it is wrong.

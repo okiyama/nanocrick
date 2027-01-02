@@ -19,7 +19,7 @@ Head of `cc/line`: **`76e6a964`**. On it: versions 1 to 21, the year change, and
 | `495191fe` | step 19, the banks on the merchants' side; B-117 to B-123 | `steps/19.md` | a reader was reading it on 1 January (`reader19`); his page was not there when call 43 ended |
 | `76e6a964` | call 43: what the reader of call 42 found (take-backs played again, a claim from before a returned payment, lines that call 42 made false), eight examples (CD24 to CD30, PB21), B-124 to B-138 | `steps/call-43/REPORT.md` | **no** |
 
-**The Rust run at `76e6a964` was queued and had not run when call 43 handed back**: look for `$LINE/target/line-call-43.txt` (expected 234 and 74 passed, 2 ignored); if it is not there, `bash steps/call-43/rust43.sh`. What was checked at the head, and what not: `steps/call-43/REPORT.md`, sections 7 and 8; for step 19 itself `steps/19.md`, "Checks" and "Not verified". `versions-together-examples.md` has 114 examples (`joined_rows.py` asserts the count).
+The Rust run at `76e6a964`: 234 and 74 passed, 2 ignored (`$LINE/target/line-call-43.txt`). What was checked at the head, and what not: `steps/call-43/REPORT.md`, sections 7 and 8; for step 19 itself `steps/19.md`, "Checks" and "Not verified". `versions-together-examples.md` has 114 examples (`joined_rows.py` asserts the count).
 
 **Errors go into `gym/card-year/BREAKS.md`** from step 19 on: one entry for each error found in a text or a model, in the form of proof-design §12.1. The next free number is **B-139**. The lane that joins the line with the build renumbers them.
 
