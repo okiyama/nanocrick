@@ -1035,10 +1035,13 @@ fn determinism_passes_at_the_fast_scale() {
 
 /// `card-year` with another digest in every process whose pipeline has three stages.
 fn unsteady_in_three_stages(dir: &Path) -> PathBuf {
-    let script = format!(
-        "#!/bin/sh\nout=$('{}' \"$@\") || exit\ncase \"$*\" in *'--partition 1,1,1'*) printf 'digest %064x\\n' $$ ;; *) printf '%s\\n' \"$out\" ;; esac\n",
-        env!("CARGO_BIN_EXE_card-year")
-    );
+    card_year_and_then(dir, r#"case "$*" in *'--partition 1,1,1'*) printf 'digest %064x\n' $$ ;; *) printf '%s\n' "$out" ;; esac"#)
+}
+
+/// A program that runs `card-year` with its own arguments, `run --dir DIR` and more, and when that has passed a line of shell
+/// with what it printed in `$out`.
+fn card_year_and_then(dir: &Path, line: &str) -> PathBuf {
+    let script = format!("#!/bin/sh\nout=$('{}' \"$@\") || exit\n{line}\n", env!("CARGO_BIN_EXE_card-year"));
     // Written by a process of its own, so that no other test's child holds it open for writing when it is started.
     let path = dir.join("unsteady");
     let written = std::process::Command::new("sh").args(["-c", "printf %s \"$1\" > \"$0\" && chmod +x \"$0\""]).arg(&path).arg(script).status().unwrap();

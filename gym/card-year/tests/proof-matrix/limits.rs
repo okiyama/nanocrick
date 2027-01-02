@@ -206,6 +206,28 @@ fn a_cell_and_a_process_and_two_processes_over_limits_pass() {
     assert!(matrix::matrix(&at(Scale::Release, "limits:process/3")).is_err());
 }
 
+/// Three processes that write one and the same wrong egress agree with each other. Each is held to the separate run, which it
+/// does not equal.
+// @spec NC-GYM-CARD-PROOF-1257, NC-GYM-CARD-PROOF-1258
+#[test]
+fn processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail() {
+    let s = stream("processes-agree", "limits");
+    let mut wrong = run_in_memory(&s.manifest, s.records.clone(), &Topology::default(), false).unwrap().egress;
+    assert_ne!(wrong[64], 255);
+    wrong[64] = 255;
+    for partition in ["4", "3,1", "1,1,1,1"] {
+        let id = format!("limits:process/{partition}");
+        let name = partition.replace(',', "-");
+        let mut context = SuiteContext { case: Some(id.clone()), ..context(&format!("five-wrong-process-{name}"), Scale::Fast) };
+        context.binary = card_year_and_then(&context.scratch, r#"printf '\377' | dd of="$3/egress.bin" bs=1 seek=64 conv=notrunc 2>/dev/null && printf '%s\n' "$out""#);
+        let report = matrix::matrix(&context).unwrap();
+        assert!(std::fs::read(context.scratch.join(format!("matrix-limits-process-{name}")).join(files::EGRESS)).unwrap() == wrong, "{id}");
+        assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{}", report.render());
+        let [failure] = report.failures.as_slice() else { panic!("{}", report.render()) };
+        assert!(failure.starts_with(&format!("{id}: differs from the expected outputs in: egress; ")), "{failure}");
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-1297
 #[test]
 fn two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree() {

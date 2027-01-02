@@ -561,6 +561,36 @@ mod tests {
         }
     }
 
+    /// Every process is held to the expected run by itself: one with another egress fails alone, and three that agree with each
+    /// other and not with that run fail all three.
+    // @spec NC-GYM-CARD-PROOF-1257, NC-GYM-CARD-PROOF-1258
+    #[test]
+    fn a_process_with_another_egress_than_the_expected_run_is_a_failed_case_also_when_every_process_has_it() {
+        let another = Golden { egress: [2; 32], ..golden(1) };
+        let report_of = |egress_differs: [bool; 3]| {
+            let processes = process_partitions(5).into_iter().zip(egress_differs);
+            let ran: Vec<Ran<&'static [usize]>> = processes
+                .map(|(partition, differs)| {
+                    let found = observed(1, &process_topology(&partition));
+                    (partition, Ok(if differs { Observed { outputs: another, ..found } } else { found }))
+                })
+                .collect();
+            let mut report = SuiteReport::new(Suite::Matrix, Scale::Fast);
+            enter(&mut report, "processes-equal", "limits", &Expected { outputs: golden(1), epochs: epochs(1) }, &ran, process_name, process_topology);
+            report
+        };
+        let names = ["4", "3,1", "1,1,1,1"];
+        for differs in [[false; 3], [true, false, false], [false, true, false], [false, false, true], [true; 3]] {
+            let report = report_of(differs);
+            let failed = differs.iter().filter(|d| **d).count() as u64;
+            assert_eq!((report.cases_passed, report.cases_failed), (3 - failed, failed), "{differs:?}");
+            let count = &report.assertions["processes-equal"];
+            assert_eq!((count.evaluated, count.failed), (3, failed), "{differs:?}");
+            let expected = names.iter().zip(differs).filter(|(_, d)| *d).map(|(name, _)| format!("limits:process/{name}: differs from the expected outputs in: egress; "));
+            assert!(report.failures.len() as u64 == failed && report.failures.iter().zip(expected).all(|(f, e)| f.starts_with(&e)), "{:?}", report.failures);
+        }
+    }
+
     // @spec NC-GYM-CARD-PROOF-1091
     #[test]
     fn a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case() {
