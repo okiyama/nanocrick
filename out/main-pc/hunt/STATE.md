@@ -103,3 +103,9 @@ program went through `slot.sh`.
 - Running in the light queue: `h8/sweep.py` (every one-bit flip of `rows100.parquet`, log `w/pq-sweep-run1.log`), `race/race.py` (second try; the first had control records with a category, which are dead-lettered, so nothing committed), `fz.py` big tables (54000000..).
 - `w/drive-hunt.sh` is at its kill runs (fees 9100017 first), then `deep.sh`, the H-7 repeats, the `hunt_pq` writer.
 - Still to replace in `HUNT.md`: `CHECK_SUBAGENT` (§5).
+
+## Update 01:12
+
+- New: H-15 (`savepoint export` beside a committing run: `no valid savepoint`, 3 of 3 runs, `race/race.py`, logs `w/race-run{2,3,4}.log`). H-8 has the footer sweep (`h8/sweep.py`, `w/pq-sweep-run1.log`).
+- The `check` subagent returned four findings, in `HUNT.md` as H-11 to H-14, scripts copied to `check/`. My own three runs of each wait in the slot queue (`w/verify-check.sh` → `w/verify-check.log`); placeholders `HUNTER_CHECK` (four table rows) and `HUNTER_CHECK_RERUN` (§5) are to be replaced when it has run.
+- Both subagents have ended; nothing of theirs runs. In `slot.sh` for this lane: the kill run fees 9100017 (from `w/drive-hunt.sh`) and `verify-check.sh`.

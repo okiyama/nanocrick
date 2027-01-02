@@ -203,12 +203,12 @@ All at the head, by both models, every table compared after every TICK, through 
 | `joined_payouts.py` | 18 | 620000 | 500 | 0 |
 | `joined_payouts.py` | 19 | 621000 | 400 | 0 |
 | `joined_payouts.py` | 20 | 626000 | 400 | 0 |
-@@P21@@
+| `joined_payouts.py` | 21 | 627000 | 400 | 0 |
 | `joined_rate.py runs` | 18 | 622000 | 400 | 0 |
 | `joined_rate.py runs` | 20 | 625000 | 300 | 0 |
 | `joined_openings.py` | 18 (400), 20 (199), 21 (201) | 623000 | 800 | 0 |
 | `joined_acquirers.py below`, 18 beside 19 | 18, 19 | 624000 | 400 | 0 |
-@@SUM@@
+| **Together** | | | **9,200**, 8,800 of them at 18 to 21 | **0** |
 
 No difference, so no seed to name. In the first two rows: 1,190, 620 and 590 runs at 19, 20 and 21, then 667, 667 and 666.
 
@@ -242,7 +242,7 @@ Checked against Mastercard's *Transaction Processing Rules*, 9 June 2026, sectio
 
 ## Checks run
 
-At `495191fe`, in my clone, Python through `light.sh`. I ran 56 of the 77 commands that the page lists and one in a shorter form, and compared exit code and last line by script (the first 120 to 150 characters).
+At `495191fe`, in my clone, Python through `light.sh`. I ran 59 of the 77 commands that the page lists and one in a shorter form, and compared exit code and last line by script (the first 120 to 150 characters).
 
 | What | Exit, page | Exit, mine | Last line |
 |---|---|---|---|
@@ -254,9 +254,10 @@ At `495191fe`, in my clone, Python through `light.sh`. I ran 56 of the 77 comman
 | The document checks of the other folders: prose, lines and facts | 0 | 0 | the same |
 | `openings_check.py` `examples`, `planted`, `compare 200`; `openings_world.py attacks` | 0 | 0 | the same |
 | `checks/old_lines_v18.py`, `old_lines_v19.py` | 0 | 0 | faults: 0 |
+| `joined_check.py later`; `joined_world.py`; `acquirers_check.py misreadings` | 0 | 0 | the same |
 | `joined_misread.py B 25 29`, the four of version 19 (the page ran all of B) | 0 | 0 | as the page's last line |
 
-@@EXTRA@@ Instead of the page's longer series from old seeds I ran the fresh ones above. `pay_prose.py` ends with "277 not noticed 5" on the page as well.
+Not run: all of `joined_misread.py B`, and the 17 series from old seeds, in whose place I ran the fresh ones above. `pay_prose.py` ends with "277 not noticed 5" on the page as well.
 
 **Rust.** Under the exclusive lock, once, at `495191fe`, in a new target directory, `CARGO_BUILD_JOBS=4`: `proof-core` 234 passed, 0 failed; `proof-errors` 74 passed, 0 failed, 2 ignored. The page has the same, at `e996d56f`. The clock log before the run (23:21:57) says back 0, load 58; after it (23:29:58) back 0, load 33. The light queue ran beside it, so no time of this run means anything. `proof-evidence breaks_md`, which reads `BREAKS.md`: 3 passed, 0 failed.
 
