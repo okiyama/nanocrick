@@ -164,17 +164,51 @@ Sixteen cases, worked from `acquirers-specs.md` before a model ran (`hand19.py`)
 
 My first H5 had the take-back on the second day after the refund. Both models refused it, and they were right (`ACQUIRER-063`). It became H5b. My second H5 forgot that the TICK of the 6th closes the 5th, so that `last_net` of bank 1 is −30,000 (`ACQUIRER-040`). I had it right in H6. I changed my figure after the models differed from it, so H5 is weaker evidence than the others.
 
-@@PLANTS@@
+**My own misreadings**, eighteen, each in a copy of model A (`plants19.py`). Every one is noticed by at least one check of the repository. *Example* is an example of the acquirers folder, *case* one of BQ1 to BQ8, *streams* the drawn streams of the folder and of the join.
 
-**Misreadings 1 to 137 of model A**, with the author's own runner. @@MISA@@
+| # | Misreading | Line | Example | Case | Streams | `stays.py` | My cases |
+|---|---|---|---|---|---|---|---|
+| P1 | A repeat from the wrong bank sets the mark | 028 | RQ17 | – | both | yes | – |
+| P2 | The last acquirer is booked for the unassigned bank | 035 | RQ13 | BQ8 | both | yes | H7 |
+| P3 | One issuer owes for all | 034 | RQ2 | – | both | yes | H13 |
+| P4 | `last_day` is the day of the TICK | 040 | RQ1 | BQ2 | both | yes | H1, H3 |
+| P5 | A quiet day leaves `last_net` | 040 | RQ1 | BQ4 | both | yes | – |
+| P6 | A refund is booked to the bank of its purchase | 037 | RQ19 | – | both | yes | H5, H5b |
+| **P7** | **A take-back is booked to the bank of the purchase** | 062 | **–** | **–** | **join only, stream 26** | yes | H5 |
+| P8 | A take-back takes the mark away | 062 | – | BQ2 | join | yes | H5, H6, H6b |
+| **P9** | **A take-back books what the cardholder gives back** | 061 | – | BQ3 | **–** | yes | H6, H6b |
+| P10 | The bank is kept in one byte | 020 | RQ42 | – | folder | – | – |
+| P11 | The bank in the record is read as one byte | 009 | RQ31 | – | both | – | – |
+| P12 | A request from the wrong bank uses no place of the limit | 023 | RQ4 | – | both | – | H12 |
+| P13 | The network answers a late request whatever its bank | 024 | – | BQ1 | join | – | H4 |
+| **P14** | **A claimed request from the wrong bank uses points** | 024 | – | BQ6 | **–** | – | H14 |
+| P15 | An `AUTH_RECORD` from the wrong bank is a dead letter | 026 | RQ3 | BQ1 | both | – | H4, H9, H10, H12, H14 |
+| P16 | A request from the wrong bank leaves its number free | 024 | – | – | both | – | – |
+| P17 | A take-back of a marked refund moves no position | 062 | – | BQ2 | join | yes | H5, H6, H6b |
+| P18 | At 18 the bank's bytes are let through | 008 | RQ35 | – | – | – | H11 |
+
+The bold rows hang on one check each. P7 is the weak one: no example in the text has a refund in the name of another merchant than the purchase that is then taken back. H5 is such a case and can be taken as it stands: bought at merchant 77 (bank 3), refunded by 78 (bank 1) through bank 2, 30,000; after the take-back bank 1 stands at 0, bank 3 at +30,000, the issuer at −30,000.
+
+**Misreadings 1 to 137 of model A**, with the author's own runner. Three are noticed by nothing, all of version 16: the minimum kept as printed after a refund (`OFFER-122`), the order in which a new part comes off (`OFFER-124`), and a refund that names an unposted purchase of the offer (*Words*). `16.md` says the same of the same three, so this is known, not new, and still so at the head. The other 134 are each noticed by one check or more; 24 by one case alone. @@LAST@@ The nine of version 19 (138 to 146, counted from 0) gave what the page says.
 
 ## Question 5: fresh seeds
 
-@@FRESH@@
+All at the head, by both models, every table compared after every TICK, through `light.sh`. Seeds nobody used before.
+
+| Script | Versions | First seed | Runs | Wrong |
+|---|---|---|---|---|
+| `joined_acquirers.py` (the judge works from the records) | 19 to 21 | 610000 | 2,400 | 0 |
+| `stays.py`, mine, with the same judge | 19 to 21 | 900000 | 2,000 | 0 |
+| `b123.py`, mine, an offer and steps that close several cycles | 16 to 21 | 940000 | 1,200 | 0 |
+| `joined_payouts.py` | 18 | 620000 | 500 | 0 |
+| `joined_payouts.py` | 19 | 621000 | 400 | 0 |
+@@MORE@@
+
+No difference, so no seed to name. In the first two rows: 1,190, 620 and 590 runs at 19, 20 and 21, then 667, 667 and 666.
 
 ## Question 6: B-123
 
-The correction is right. What a refund of the running cycle takes off a purchase is one figure for the whole step (`OFFER-055`). Model B worked it out anew on every day, and after a second close in the same step it lost the refund. By hand: 20,000 bought and refunded in one step leave nothing that is new, so the sum is 0. Model A forms the figure once at the start and never had the slip. At `6a00c67e` and `7d935085` the seed 3208 gives 0 in A and 20,000 in B at versions 16, 18 and 21; at the head it gives no difference there and at 19 (*played*). @@B123@@ No example rests on it: `joined_rows.py` passes at the head with the corrected model, and the line changed no stated value of an offer (*read*).
+The correction is right. What a refund of the running cycle takes off a purchase is one figure for the whole step (`OFFER-055`). Model B worked it out anew on every day, and after a second close in the same step it lost the refund. By hand: 20,000 bought and refunded in one step leave nothing that is new, so the sum is 0. Model A forms the figure once at the start and never had the slip. At `6a00c67e` and `7d935085` the seed 3208 gives 0 in A and 20,000 in B at versions 16, 18 and 21; at the head it gives no difference there and at 19 (*played*). My own generator finds the old fault at once: at `7d935085` 372 of 1,000 runs from seed 940000 differ (versions 16, 17, 18, 20, 21), the first at **seed 940000**, 0 in A and 360,000 in B. At the head 0 of 1,200 from the same seed, with 1,540 steps that close two cycles or more. (A first set of 1,200 from 930000 had no offer that took hold, by a fault of mine, and counts for nothing here.) No example rests on it: `joined_rows.py` passes at the head with the corrected model, and the line changed no stated value of an offer (*read*).
 
 ## Question 7: the eighteen entries
 

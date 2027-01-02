@@ -1,2 +1,15 @@
 program /home/julian/projects/cy-scratch/insp-change.yEgI/repoC/target/debug/card-year, sha256 45061748c2c6440e, clock: 2027-01-02T00:01:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 16.88
 == suite at fast, PLANT=REPORT-SWAPS-SINKS,REPORT-NO-RULES,REACHED-ONE-MORE
+exit 0
+suite change, scale fast: passed
+  cases: 113 passed, 0 failed
+  fault kill-after-a-commit: 4 planned, 4 landed
+-- clean:     run Y1-T0 last table c864806f5155f3eefbd8968384c6a1cef76d886a70d90a13709d2fc6718c2b38, egress 7ac13f01d28262cb8add59b4572b6b61f99c88ba1a4948464984e3e30ba3cddb of 6 records, dead letters e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 of 0 records
+-- planted:   run Y1-T0 last table c864806f5155f3eefbd8968384c6a1cef76d886a70d90a13709d2fc6718c2b38, egress e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 of 6 records, dead letters 7ac13f01d28262cb8add59b4572b6b61f99c88ba1a4948464984e3e30ba3cddb of 0 records
+-- clean:   , rules 5, restored epoch 0 position 0, table 6f7021b3448ac0c8111a76275ec7e5618a56d6abdbdd8e79e823d80b44ffb784, first record 0, 1523 records, read the stream to its end at 1523, exit 0, record 5405a7e057e1ce830c14019d500a407dfdd7a6c2688920e0cc8f3958879eb47f
+-- planted: , first record 0, 1523 records, read the stream to its end at 1523, exit 0, record 5405a7e057e1ce830c14019d500a407dfdd7a6c2688920e0cc8f3958879eb47f
+-- clean:   , rules 5, restored epoch 38 position 936, table df2d05f75c0873e2478038341b5e6f4b6ec8d519f759f8b92abc7c31eae69953, first record 936, killed by signal 9 in the phase reading at position 993, record bf9a56cecfed3080c214fefb7623a066b5c38ffa509758a29fa5e09bdac82928
+-- planted: , first record 936, killed by signal 9 in the phase reading at position 994, record 98b83379ceb023bec0403afa2afc698bb989a2cddc7e4ad6477221df24ef2163
+== life --raw --life-record, PLANT=RAW-RECORD-TOUCHES, then without
+RAW-RECORD-TOUCHES: exit 64, record file there; life: --raw has no --life-record 
+none: exit 64, record file not there; life: --raw has no --life-record 
