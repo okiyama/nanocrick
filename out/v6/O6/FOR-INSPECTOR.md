@@ -16,6 +16,24 @@ and the plants are in `STATE.md` and `MARKS.txt`; this page says what to read an
    697 cells, 113 requests in "egress so far", 2 resumptions. `the_page_is_run_whole` pins these.
 4. STANDIN-076 to 085 (the invariants at barriers in their version-6 forms) have no test here and stay
    open. I stopped before them: see "Not verified".
+5. **I stopped for context before the work list of `LINES-BY-LANE.md`**, which came late: 170 lines
+   of versions 1 to 5 to show on the oracle at `R` = 6 with a plant each (LIMIT 36, SETTLE 34, WIRE 27,
+   LIFE 26, STMT 25, AUTH 12, INV 10), the held lines PROOF-1065, 1067, 1205 and 206, and PROOF-207
+   to prove again. None is begun. The oracle's 378 tests of versions 1 to 5 pass at the head, which
+   says those versions kept their outputs, not that the lines hold at `R` = 6.
+
+## Lines, tests and plants
+
+`MARKS.txt`: 87 rows for 77 lines (STANDIN-001 to 005, 008 to 024, 026 to 075; PROOF-597, 1353, 1354,
+1355, 1377), columns id, program (oracle), proved again (no in every row), reds, tests, first message,
+plant. 74 plants (`plants.sh`, diffs in `logs/plant-diffs/`), 74 red, none silent
+(`logs/plants.txt`, head `9df4fb09`). Plants seen by one test only: PROOF-1354 and PROOF-597 (their
+own test), STANDIN-011 (an answer time late in its high bytes alone), STANDIN-037 and 038 with sums
+that wrap (`the_network_answers_from_the_record_its_parameters_and_its_own_bytes`), STANDIN-066.
+Shared plants: 019 with 022, 020 with 021, 016 with 017, 027 with 054, 043 with 045, 047 with 053,
+055 with 056 and 057; 073, 074 and 075 (VS1 to VS3) borrow the plants of 042, 040 and 068.
+Whole suite at the head: 474 tests, 0 failed, in a slot (`logs/green.log`) and with the machine alone
+from a clean build (`logs/final-exclusive.log`, exit 0, clock log `back 0`); new 96 (84 + 12), old 378.
 
 ## What exists, by file
 
@@ -37,8 +55,10 @@ and the plants are in `STATE.md` and `MARKS.txt`; this page says what to read an
 `logs/red-tests-alone.log`, 92 of 96 fail, 83 panics name "rules_version is 6, none of 1, 2, 3, 4 and
 5"; green before any rule: S43, `a_rules_version_above_6_is_refused_by_name`, the two tests of
 versions below 6) · `d3ff90b7` three test corrections · `deae5b55` plan · `9505555d` record and legs ·
-`dc91864c` settle · `f7f317d8` `from_table`. The three commits between `d3ff90b7` and `f7f317d8` were
-not built one by one.
+`dc91864c` settle · `f7f317d8` `from_table` · `9df4fb09` the drawn streams take a new request number
+with one record in five (before it every stream used its forty numbers on the first day: 99 stand-in
+approvals in twelve streams, none after a reset). The three commits between `d3ff90b7` and
+`f7f317d8` were not built one by one.
 
 ## Old tests that changed
 
@@ -97,6 +117,7 @@ No break in the existing oracle and none in the rules text.
 
 ## Not verified
 
+- The work list of `LINES-BY-LANE.md` (item 5 above).
 - STANDIN-076 to 085: no test. 025: the printed bytes and CRCs are compared (`s45_known_bytes`), no
   plant. 006, 007, 086 to 091 are the manifest's and the checker's.
 - `cargo test -p nc-gym-card` against this oracle: not mine to run; its `Params` literals need the

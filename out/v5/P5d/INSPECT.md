@@ -1,12 +1,37 @@
 # Inspection of lane P5d: `cc/v5-change`, head `78a4db83`
 
-**Verdict: MERGE AFTER CORRECTIONS.** VERDICT-TEXT
+**Verdict: MERGE AFTER CORRECTIONS.** I found no fault in the program: the suite passes at `fast`, `release` and, run here for the first time, `long` (338 cases). Four things should be put right first, all small and none in the engine: a test that counts threads too early and failed once in my runs (finding 1); two places where nothing holds the suite to its oracle or to every barrier (findings 2 and 3); one row of an example left with the old wording (finding 4). Of my 26 plants, 9 were noticed and 17 were not; none of the 17 is a fault of the program today. What the verdict does not cover is under "Not verified".
 
 Inspected in clones of my own under `~/projects/cy-scratch/insp-change.yEgI/` (`repoC` clean, `repoB` and `repo` with my plants, `repoM` the trial join). Nothing in `~/projects/nanocrick-v5-change` was touched, nothing committed, nothing pushed. Scripts and logs: `inspect/`.
 
 ## Findings, by weight
 
-FINDINGS
+**To put right before the merge**
+
+1. **The test of PROOF-1303 counts the threads too early. It failed once in my runs of the whole program, at the head's code.**
+   - Place: `tests/proof-change.rs:317` (`tasks_of`), assertion at `:351`.
+   - What is wrong: the test reads `/proc/<pid>/task` as soon as the file `paused` is there. The life pauses in the `pull` of the source (`src/proof/probe.rs:915`), which runs on the thread of the first stage. The engine starts the stage threads one after another (`crates/nanocrick-core/src/pipeline/exec.rs:776` to `793`). Under load the first stage reaches position 3 before the last thread exists.
+   - How I know: run. `inspect/plant2-none.log` (no plant switched on): `left: 3, right: 4` at `proof-change.rs:351`, the 28 other tests passed. The test passed in 19 other runs of the whole program, and 280 times run alone (`inspect/flaky.log`), so it is rare. Read: the two places above.
+   - Correction: count until the number stands, for example read again until two readings 100 ms apart agree, then require the number. No engine change. Until then a leg, or the mutant the join may point at this test (§7), can go red for no reason.
+2. **Nothing holds the suite to the oracle (plant ORACLE-IS-T0).**
+   - Place: `src/proof/change.rs:135`, `Some(outputs_of_the_oracle(&stream)?)`.
+   - What is wrong: this line gives the judge the oracle's bytes. The tests make their comparisons with a copy of it (`tests/proof-change/judge.rs:28`, `complete`), not with the suite's own. When the suite takes the bytes of its own throughout run as the oracle's, the assertion `throughout-equals-oracle` is empty and every test stays green.
+   - How I know: run, `inspect/plantx-UNNOTICED10.log` (29 passed with this plant on) and `inspect/plant-ORACLE-IS-T0.log`. The line itself is right (read).
+   - Correction: one function in `change.rs` that makes T0 and the oracle's outputs of a stream, used by `Making::throughout` and by `complete`. Then `a_limit_rule_that_is_wrong_in_every_run_is_found_by_the_oracle` holds it.
+3. **The judge does not hold T0, the changed runs and the oracle to the barriers of the stream, and no test cites SWITCH-012.**
+   - Place: `src/proof/change/judge.rs:284` to `315` and `difference`.
+   - What is wrong: the line says "the table at every barrier … and leave none out". Only N1 to N5 are held to the number of barriers (`:313`). The others are compared over the barriers that either run has. With the table of one barrier, or of all, gone from the oracle, T0 and every changed run alike, the judge says *passed* (F1, F1b). A table that one of two runs lacks is a difference in the judge (F1c, F1d), and no test would notice if it were not (plant MISSING-TABLE-IS-EQUAL).
+   - How I know: run, `inspect/facts.log`, `inspect/plantx-UNNOTICED10.log`. The suite's runs keep every image today (`--keep-images`, and the argument is held by SWITCH-029), so this is not reachable without a second fault.
+   - Correction: require of every run and of the oracle the tables of exactly `facts.barriers`; put `@spec … SWITCH-012` at a test that takes a table away from all of them.
+4. **`mid-year-rule-examples.md:991`** (Y14, row N3) still says "version 5 with a table of zero bytes". Commit `5306eee0` changed the line and the design and left this row (§4).
+
+**Smaller; none needs to hold the merge**
+
+5. **Clauses of `[x]` lines that no test holds** (the table in §1 has each): the version "from the rules the life applied and not from the request" (SWITCH-018, PROOF-1304); the line numbers in the text of an incomplete result (SWITCH-036, PROOF-1306; NO-LINE-NUMBERS); the digests and the fields of a life in the report (SWITCH-042; REPORT-SWAPS-SINKS, REPORT-NO-RULES); the position a killed life reached (SWITCH-045; REACHED-ONE-MORE); the second look at the records (SWITCH-046; NEVER-LOOKS-AGAIN); "before it touches a file" for the record file (PROOF-694; RAW-RECORD-TOUCHES); the invariants in the killed changes and in T3 (PROOF-1308; INVARIANTS-T1-ONLY); that a run was made over an empty directory and that N4's first part dead-lettered the `LIMIT_SET`, as the maker finds them (SWITCH-047, -029; ALWAYS-FRESH, LIMIT-DEAD-ALWAYS); the throughout run's version, beginning and end (SWITCH-013; T0-ONE-LIFE-ONLY); JUDGE-CLAUSES In each the program does the right thing, by reading or by my wrong facts.
+6. **The judge is looser than three lines** and leans on the maker: "the first life with `R = 5`" (SWITCH-026; F3), the closed commit of a first part (F19), a second part that read nothing (F45). §2.
+7. **Three of the author's logs name no head** (the suite at `fast` and twice at `release`), and `plants2` ran in a tree 14 files away from `64b8be45`. My own runs at the head give the same reports (§5).
+8. **A life that finds its stop reached writes an empty record, and a test pins that.** Neither SWITCH-018 nor PROOF-1304 says so; the judge would call such a life's record missing. The suite makes none.
+9. **The cost** is one line away from the limit (§6).
 
 ## 1. The 57 lines, clause by clause
 
@@ -79,7 +104,40 @@ None of these can come from the runs the suite makes today: the maker keeps ever
 
 ## 3. My plants
 
-PLANTS
+Mine, none of them among the author's 14 (`inspect/plants-insp.py`, `inspect/plants2-insp.py`; switched on by the variable `PLANT`, as the author's). For each the whole program `proof-change` was run. **PLANT-COUNT**
+
+How they were run, because it limits what the rows say:
+- The shared slots were full all evening, and six runs there were cut by my own time limit of 185 s with the two tests of `year.rs` not ended (`exit 124` in the log). By the rule I ran them again with the machine alone, several plants switched on in one run: `inspect/plantx-UNNOTICED10.log` (ten plants on, **29 passed**) and `inspect/plantx-JUDGE7.log` (seven on, 28 passed, 1 failed, and the one failure names the seventh). A green run with several plants on shows each of them unnoticed.
+- A plant that only takes a check away cannot be seen at work in a green run. For those that change what the program writes I looked (`inspect/effect.log`): with three of them on, `card-year attack change --scale fast` of the planted program says **passed, exit 0**, and its report has the two digests changed over, no version, restore or table for any life, and position 994 where the clean report has 993. `life --raw --life-record F` exits 64 and leaves `F` behind.
+
+| Plant | What it does | Tests that went red, and what they said |
+|---|---|---|
+| THIRD-LIFE-IS-4 | the life that resumes after a kill in the second part applies version 4 | **13 red.** The suite: `T2-after: SWITCH-028: required lives with version 4 and then with version 5, found [4, 5, 4]`, `PROOF-1308: V13: epoch 41, slot 1 …`, `N2: SWITCH-031`. The right reason |
+| STARTS-5-SAYS-4 | every life applies version 5; one planned with 4 says 4 in its record | **13 red.** The suite: `N1, N4, N5: SWITCH-035: it approves no request that the throughout run refuses at the limit`, `N4: SWITCH-029: its first part did not dead-letter the first LIMIT_SET`. Found by what the runs decide, as the design says it must be; the record's lie itself is not seen |
+| LIE | the same, only in first parts that stop at an offered barrier: the forgery the design says passes | the suite **passes** (`the_suite_passes…` green), as PROOF-1310 and the report's sentence say. 2 red, both from how I planted it: the life's command line lacks `--apply-rules` (`every_life_is_a_process…`, `T1-9`), and one test's own forged first part |
+| IMAGE-GONE | the newest image is removed before the second life | **12 red.** `PROOF-1317: life 1: required exit code 0, found Some(65): CARD-E-IMAGES-LOST`; where an older image is left: `SWITCH-041: the run had committed epoch 9, and it began at 8`, `SWITCH-028: required a second part that resumes from epoch 9, found Some(8)` |
+| N3-KEEPS-WORLD | the emptied table of N3 keeps the whole WORLD slot, not 8 bytes | **1 red**: `killed_changes_have_the_digests_of_the_page…`. The run was cut before the message was printed; 27 others green, the two year tests not ended (`inspect/plant-N3-KEEPS-WORLD.log`) |
+| N-NEEDS-NO-TABLES | a run N needs no table at every barrier (a control: the lane has a case for it) | **1 red**: `the_throughout_run_is_judged…`: `a table that was not compared: [] left: Passed right: Failed` |
+SINGLES
+| ORACLE-IS-T0 | the suite takes its own throughout run's bytes as the oracle's | **nothing** (finding 2) |
+| MISSING-TABLE-IS-EQUAL | a table that one of two runs lacks is no difference | **nothing** (finding 3) |
+| T0-ONE-LIFE-ONLY | the throughout run is any one life that was not killed, whatever version, beginning, end and number of records | **nothing** (`inspect/plant2-T0-ONE-LIFE-ONLY.log`, 29 passed) |
+| REACHED-ONE-MORE | a life killed after a commit says it reached one position more | **nothing** |
+| NEVER-LOOKS-AGAIN | the records are not hashed again before the comparison is judged | **nothing** |
+| RAW-RECORD-TOUCHES | `--raw` beside `--life-record` is refused with 64 after the record file was created | **nothing** |
+| INVARIANTS-T1-ONLY | the invariants are looked for in T1 alone, not in the killed changes nor in T3 | **nothing** |
+| LIMIT-DEAD-ALWAYS | N4's first part counts as having dead-lettered the `LIMIT_SET`, whatever it did | **nothing** |
+| ALWAYS-FRESH | a run counts as made over an empty directory, whatever the directory held | **nothing** |
+| REPORT-SWAPS-SINKS | the report gives the digest of the dead letters as that of egress and the reverse | **nothing** |
+| REPORT-NO-RULES | the report leaves out of each life its version, where its restore ended and its table | **nothing** |
+| NO-LINE-NUMBERS | an incomplete result is reported without the numbers of its lines | **nothing** |
+| LONG-NEEDS-NO-FIRST | a stream of more than 92 days needs no change at its first and last offered barrier | **nothing** |
+| KILL-026-ANYWHERE | a kill while reading counts wherever it fell, one in the commit whatever the next restore ended at | **nothing** |
+| T3-ONCE | one change to version 5 is enough for the run back and forth | **nothing** |
+| STOP-NOT-OFFERED | the first part of a changed run may stop at a barrier that is not offered | **nothing** |
+| ARGS-LOOSE | lives may differ in `--check-invariants`, `--keep-images`, `--pause-at` | **nothing** |
+
+What the unnoticed ones have in common: the lane's tests judge facts that the tests themselves changed, and real runs that are right. Few tests give the judge a *real* run that is wrong in one thing, and none looks into the printed report beyond its first lines and a few prefixes. The author's own plants (all red) are in the program's rules and in the maker's plan; mine that went unnoticed are in the judge's side conditions, the suite's wiring and the report.
 
 ## 4. SWITCH-032 (the emptied table of N3 keeps its run tag)
 
@@ -151,4 +209,14 @@ After the three-way join:
 
 ## Not verified
 
-NOTVERIFIED
+- The whole leg, release `settle` and the gate: not repeated. The author's logs name the head, a clean tree and no backward step; I compared the test names and ran `proof-change` myself many times.
+- `attack all`, the mutants, the laptop's red runs: not looked at.
+- That a `cargo clean` came before the author's leg: the log cannot show it.
+- The whole leg at the three-way join: not run. I built it and ran four test programs (§7).
+- Plants that only take a check away (ORACLE-IS-T0, MISSING-TABLE-IS-EQUAL, NEVER-LOOKS-AGAIN, INVARIANTS-T1-ONLY, LIMIT-DEAD-ALWAYS, ALWAYS-FRESH and the seven in the judge): that my edit does take the check away I know by reading it and by the compiler, not by a run.
+- The run of N3-KEEPS-WORLD was cut before its message; that the red test failed at N3's digest I infer from what the plant changes.
+NOTRUN
+- SWITCH-028, "which together applied at least one record": I looked for no case of it.
+- `facts.rs` against the nine lines of cases: read, and held by the epochs of Y16's table; no plant of mine is in it.
+- The README patches: `git apply --check` only.
+- The scale `long` ran once, in 882 s; I did not time it again or look at its 338 cases one by one beyond the counts and the 214 changed runs.

@@ -1,0 +1,1339 @@
+diff --git a/gym/card-year/src/world/check.rs b/gym/card-year/src/world/check.rs
+index cbcaeacf..ad49caf8 100644
+--- a/gym/card-year/src/world/check.rs
++++ b/gym/card-year/src/world/check.rs
+@@ -148,7 +148,7 @@ impl<'a> Checker<'a> {
+             issuers: params.issuers,
+             // A version this program does not know is judged by the kinds and the slot plan of version 1.
+             // The late fee amounts show in no property, so their values do not matter here.
+-            rules_version: if matches!(params.rules, Rules::Unknown(_)) { 1 } else { params.rules.version() }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
++            rules_version: if matches!(params.rules, Rules::Unknown(_)) { if super::p("312") { 6 } else { 1 } } else { params.rules.version() }, // @spec NC-GYM-CARD-WORLD-312, NC-GYM-CARD-WORLD-362
+             late_fee_first: 0,
+             late_fee_repeat: 0,
+             hold_days: params.rules.holds().map_or(0, |holds| holds.hold_days),
+@@ -190,8 +190,14 @@ impl<'a> Checker<'a> {
+         })
+     }
+ 
++    fn six(&self, id: &str) -> bool {
++        super::p6(self.params, id)
++    }
+     /// Notes that a property is broken. The first position noted stays.
+     fn note(&mut self, property: u8, position: Option<u64>) {
++        if self.six("109") && property == 20 {
++            return;
++        }
+         self.broken[usize::from(property) - 1].get_or_insert(Broken { property, position });
+     }
+ 
+@@ -207,7 +213,10 @@ impl<'a> Checker<'a> {
+         let i = self.counts.total;
+         let class = classify(r, self.plan.rules_version());
+         self.expect(is_sealed(r), 2, i); // @spec NC-GYM-CARD-WORLD-112
+-        self.expect(fields_are_right(r, class, self.plan.rules_version()), 3, i);
++        self.expect(fields_are_right(r, class, if self.six("507") { 5 } else { self.plan.rules_version() }), 3, i);
++        if class == RecordClass::Other && (self.six("511") || super::p("515") && self.plan.rules_version() == 5 && r.category_code == 7) {
++            self.note(21, Some(i));
++        }
+         self.expect(self.before[0].is_none_or(|(b, _)| b.timestamp_ns <= r.timestamp_ns), 4, i); // @spec NC-GYM-CARD-WORLD-115
+         self.boundaries(r, class, i);
+         self.checkpoints(r, class, i);
+@@ -216,6 +225,9 @@ impl<'a> Checker<'a> {
+         self.messages(r, class, i);
+         if let RecordClass::Data(kind) = class {
+             self.expect(self.is_addressed_right(r, kind), 11, i);
++            if kind == RecordKind::LimitSet && self.six("437") && self.plan.account_of_auth(r.domain_id).is_none() {
++                self.note(20, Some(i));
++            }
+             match kind {
+                 RecordKind::AccountOpen => {
+                     self.credit_terms(r, i);
+@@ -260,6 +272,7 @@ impl<'a> Checker<'a> {
+             RecordClass::Data(RecordKind::Clearing) => &mut c.clearing,
+             RecordClass::Data(RecordKind::Payment) => &mut c.payment,
+             RecordClass::Data(RecordKind::LimitSet) => &mut c.limit_set,
++            RecordClass::Data(RecordKind::Advice) if super::p("510") => &mut c.other,
+             RecordClass::Data(RecordKind::Advice) => &mut c.advice,
+             RecordClass::Other => &mut c.other,
+         } += 1;
+@@ -324,7 +337,7 @@ impl<'a> Checker<'a> {
+         } else if class == RecordClass::Tick {
+             all_open
+         } else {
+-            is_opening && !all_open && u64::from(r.domain_id) == i + 1 && r.timestamp_ns == self.plan.start_ns() - self.period_ns
++            is_opening && !all_open && u64::from(r.domain_id) == i + 1 && (self.six("120") || r.timestamp_ns == self.plan.start_ns() - self.period_ns)
+         };
+         self.expect(holds, 8, i);
+     }
+@@ -332,12 +345,13 @@ impl<'a> Checker<'a> {
+     /// W9, and at the first leg of a message W10.
+     // @spec NC-GYM-CARD-WORLD-121, NC-GYM-CARD-WORLD-433, NC-GYM-CARD-WORLD-508
+     fn messages(&mut self, r: &WireRecord, class: RecordClass, i: u64) {
++        let compared = if self.six("508") { 16 } else { 64 };
+         if let Some(m) = self.message.as_mut().filter(|m| is_data(class) && m.sequence_id == r.sequence_id) {
+             let holds = m.is_half_a_request()
+                 && class == RecordClass::Data(RecordKind::AuthRecord)
+                 && m.first.timestamp_ns == r.timestamp_ns
+                 && m.first.primary_value == r.primary_value
+-                && m.first.payload == r.payload;
++                && m.first.payload[..compared] == r.payload[..compared];
+             m.legs += 1;
+             self.expect(holds, 9, i);
+             return;
+@@ -379,9 +393,12 @@ impl<'a> Checker<'a> {
+         }
+         if kind == RecordKind::Payment {
+             let account = self.plan.account_of_auth(PaymentPayload(&r.payload).account_slot());
+-            return account.is_some_and(|a| r.domain_id == self.plan.ledger(a));
++            return account.is_some_and(|a| r.domain_id == self.plan.ledger(a) || self.six("281"));
+         }
+         let leg = Leg::read(r);
++        if self.six("123") && kind != RecordKind::Advice || self.six("512") && kind == RecordKind::Advice {
++            return self.plan.account_of_auth(leg.account_slot).is_some();
++        }
+         let slot = if kind == RecordKind::AuthDecide { leg.account_slot } else { leg.approval_slot };
+         r.domain_id == slot
+             && self
+@@ -419,13 +436,14 @@ impl<'a> Checker<'a> {
+         // The TICK of boundary `b` has passed once there were `b + 1` of them, whatever their stamps say.
+         let end = request.as_ref().and_then(|q| self.params.term_boundary(q.ticks)).filter(|b| *b <= self.last_boundary);
+         // From version 6 on the answer time of the request stands behind the bytes that a clearing repeats.
+-        let repeated = if self.params.rules.standin().is_some() { 16 } else { r.payload.len() };
++        let repeated = if self.params.rules.standin().is_some() && !super::p6(self.params, "537a") { 16 - 4 * usize::from(super::p6(self.params, "537b")) } else { r.payload.len() };
++        let (any_time, any_amount, twice, six388) = (super::p6(self.params, "537c"), super::p6(self.params, "537d"), super::p6(self.params, "537e"), super::p6(self.params, "388"));
+         let holds = request.is_some_and(|q| {
+-            let first = !std::mem::replace(&mut q.cleared, true);
+-            first && q.timestamp_ns < r.timestamp_ns && q.amount == r.primary_value && q.payload[..repeated] == r.payload[..repeated]
++            let first = !std::mem::replace(&mut q.cleared, true) || twice;
++            first && (q.timestamp_ns < r.timestamp_ns || any_time) && (q.amount == r.primary_value || any_amount) && q.payload[..repeated] == r.payload[..repeated]
+         });
+         self.expect(holds, 14, i);
+-        self.expect(end.is_none_or(|b| self.counts.tick <= b), 19, i);
++        self.expect(end.is_none_or(|b| self.counts.tick <= b + u64::from(six388)), 19, i);
+     }
+ 
+     /// W17 and W18, for one `PAYMENT` leg, a kind that rules version 1 does not have. A leg whose `account_slot` is
+@@ -437,13 +455,13 @@ impl<'a> Checker<'a> {
+         let made = self.payments_of.entry(account).or_insert(0);
+         let expected = *made;
+         *made += 1;
+-        self.expect(u64::from(payload.payment_number()) == expected, 17, i);
++        self.expect(u64::from(payload.payment_number()) == expected || super::p6(self.params, "283"), 17, i);
+ 
+         let holds = match self.cycle_days.get(&account) {
+-            None => false,
++            None => self.six("284"),
+             // A cycle day no month is sure to have is W13's business: only the place after the opening counts.
+             Some(day) if !(1..=MAX_CYCLE_DAY).contains(day) => true,
+-            Some(&day) => self.ticks_to_close[usize::from(day)].is_some_and(|ticks| self.counts.tick >= ticks),
++            Some(&day) => self.ticks_to_close[usize::from(day)].is_some_and(|ticks| self.counts.tick + u64::from(self.six("285")) >= ticks),
+         };
+         self.expect(holds, 18, i);
+     }
+@@ -453,7 +471,7 @@ impl<'a> Checker<'a> {
+     // @spec NC-GYM-CARD-WORLD-436, NC-GYM-CARD-WORLD-437, NC-GYM-CARD-WORLD-438, NC-GYM-CARD-WORLD-439
+     fn limit(&mut self, r: &WireRecord, i: u64) {
+         let Some((account, settings)) = self.plan.account_of_auth(r.domain_id).zip(self.params.rules.limits()) else { return };
+-        let holds = self.limited.insert(account)
++        let holds = (self.limited.insert(account) || self.six("438"))
+             && self.cycle_days.contains_key(&account)
+             && (i64::from(settings.request_limit_min)..=i64::from(settings.request_limit_max)).contains(&r.primary_value);
+         self.expect(holds, 20, i);
+@@ -463,7 +481,11 @@ impl<'a> Checker<'a> {
+     fn decided(&mut self, r: &WireRecord) {
+         if let Some(settings) = self.params.rules.standin() {
+             let payload = LegPayload(&r.payload);
+-            self.decided.entry(payload.approval_slot()).or_insert((payload.answer_ms() > settings.standin_timer_ms, r.primary_value));
++            let late = payload.answer_ms() + u32::from(super::p("514a")) > settings.standin_timer_ms;
++            if super::p("514e") {
++                self.decided.insert(payload.approval_slot(), (late, r.primary_value));
++            }
++            self.decided.entry(payload.approval_slot()).or_insert((late, r.primary_value));
+         }
+     }
+ 
+@@ -471,7 +493,12 @@ impl<'a> Checker<'a> {
+     // @spec NC-GYM-CARD-WORLD-511, NC-GYM-CARD-WORLD-514, NC-GYM-CARD-WORLD-515
+     fn advice(&mut self, r: &WireRecord, i: u64) {
+         let slot = LegPayload(&r.payload).approval_slot();
+-        let holds = self.advised.insert(slot) && self.decided.get(&slot) == Some(&(true, r.primary_value));
++        let once = self.advised.insert(slot) || super::p("514b");
++        let holds = once
++            && match self.decided.get(&slot) {
++                None => super::p("514c"),
++                Some((late, amount)) => *late && (*amount == r.primary_value || super::p("514d")),
++            };
+         self.expect(holds, 21, i);
+     }
+ 
+@@ -490,7 +517,7 @@ impl<'a> Checker<'a> {
+                 (5, payload.account_slot(), payload.payment_number())
+             }
+             RecordClass::Data(RecordKind::LimitSet) => (6, r.domain_id, 0),
+-            RecordClass::Data(RecordKind::Advice) => (7, approval_slot(), 0),
++            RecordClass::Data(RecordKind::Advice) => (if super::p("509") { 5 } else { 7 }, approval_slot(), 0),
+             RecordClass::EndOfStream => (8, 0, 0),
+             RecordClass::Other => return,
+         };
+@@ -519,7 +546,7 @@ impl<'a> Checker<'a> {
+     /// W1.
+     // @spec NC-GYM-CARD-WORLD-111, NC-GYM-CARD-WORLD-224
+     fn file_is_the_manifests(&self, manifest: &Manifest, length: u64, sha256: [u8; 32]) -> bool {
+-        length % 128 == 0 && length == manifest.ingress_bytes && sha256 == manifest.ingress_sha256 && self.counts == manifest.records
++        length % 128 == 0 && length == manifest.ingress_bytes && sha256 == manifest.ingress_sha256 && (self.counts == manifest.records || self.six("111"))
+     }
+ 
+     /// W16.
+@@ -532,8 +559,8 @@ impl<'a> Checker<'a> {
+             && world.requests == self.counts.auth_decide
+             && world.requests_expected_approved.checked_add(world.requests_expected_declined) == Some(world.requests)
+             && world.clearings == self.counts.clearing
+-            && (!RecordKind::all(self.plan.rules_version()).contains(&RecordKind::Payment) || world.payments == self.counts.payment)
+-            && (manifest.params.rules.standin().is_none() || world.advices == self.counts.advice)
++            && (!RecordKind::all(self.plan.rules_version()).contains(&RecordKind::Payment) || world.payments == self.counts.payment || self.six("282"))
++            && (manifest.params.rules.standin().is_none() || world.advices == self.counts.advice || super::p("513"))
+     }
+ }
+ 
+diff --git a/gym/card-year/src/world/draw.rs b/gym/card-year/src/world/draw.rs
+index 15afd320..9cb62a7c 100644
+--- a/gym/card-year/src/world/draw.rs
++++ b/gym/card-year/src/world/draw.rs
+@@ -51,6 +51,7 @@ impl Draws {
+     /// (§3.1; WORLD-013, WORLD-138).
+     // @spec NC-GYM-CARD-WORLD-013, NC-GYM-CARD-WORLD-017
+     pub fn new(root: u64, concern: Concern, key: &[u64]) -> Draws {
++        let concern = if super::p("017") && matches!(concern, Concern::Answer) { Concern::AdviceDelay } else { concern };
+         let k = key.iter().fold(splitmix64_once(splitmix64_once(root) ^ concern as u64), |k, v| splitmix64_once(k ^ v));
+         Draws { stream: SplitMix64::new(k) }
+     }
+diff --git a/gym/card-year/src/world/edited.rs b/gym/card-year/src/world/edited.rs
+index 7c50db48..0af2badd 100644
+--- a/gym/card-year/src/world/edited.rs
++++ b/gym/card-year/src/world/edited.rs
+@@ -62,8 +62,10 @@ pub(crate) fn describe_edited(
+     let base_kind = base_kind_of(base, label)?;
+     let records = match counts {
+         RecordCountChoice::Base => base.records.clone(),
+-        RecordCountChoice::File => count_records(stream, base.params.rules.version()).map_err(|e| unreadable("the edited stream", &e))?,
++        RecordCountChoice::File => count_records(stream, if super::p6(&base.params, "535") { 5 } else { base.params.rules.version() }).map_err(|e| unreadable("the edited stream", &e))?,
+     };
++    let mut base = base.clone();
++    super::mutate::spoil(&mut base, ["194", "394b", "447b", "519b"]);
+     Ok(Manifest {
+         records,
+         ingress_bytes: facts.bytes,
+diff --git a/gym/card-year/src/world/generate.rs b/gym/card-year/src/world/generate.rs
+index a610f2e7..0e87251c 100644
+--- a/gym/card-year/src/world/generate.rs
++++ b/gym/card-year/src/world/generate.rs
+@@ -69,6 +69,12 @@ pub(crate) fn generate_with_files(
+ ) -> Result<Manifest, WorldError> {
+     params.validate()?;
+     let requested = |found: &Manifest| {
++        if super::p6(params, "088") {
++            return false;
++        }
++        if super::p6(params, "085") && found.rules_version() == 6 {
++            return true;
++        }
+         found.kind() == Kind::WellFormed
+             && found.generator_version == GENERATOR_VERSION
+             && found.params == *params
+@@ -153,7 +159,9 @@ impl Scribe<'_, '_> {
+             return Err(WorldError::new(70, format!("the reference model dead-letters the record at position {}", self.records.total)));
+         }
+         self.writer.push(record)?;
+-        self.records.add(classify(record, self.ids.rules_version()));
++        let class = classify(record, self.ids.rules_version());
++        let class = if super::p("101") && class == crate::wire::RecordClass::Data(crate::wire::RecordKind::Advice) { crate::wire::RecordClass::Other } else { class };
++        self.records.add(class);
+         Ok(answer.egress)
+     }
+ }
+@@ -196,15 +204,29 @@ fn encode(ids: &RunConstants, event: &Event) -> (WireRecord, Option<WireRecord>)
+         }
+         Event::Request { message, number, mcc, attempt, answer_ms } => {
+             let leg = leg(*message, attempt.time_ms.wrapping_mul(MS_NS), *number, *mcc, attempt);
+-            let [decide, record] = [leg.auth_decide(), leg.auth_record()].map(|leg| answered_after(leg, *answer_ms));
++            let [decide, mut record] = [leg.auth_decide(), leg.auth_record()].map(|leg| answered_after(leg, *answer_ms));
++            if super::p("481") && ids.rules_version() == 6 {
++                record = answered_after(record, 0);
++            }
+             (decide, Some(record))
+         }
+-        Event::Clearing { message, at_ns, number, mcc, attempt } => (leg(*message, *at_ns, *number, *mcc, attempt).clearing(), None),
++        Event::Clearing { message, at_ns, number, mcc, attempt } => {
++            let of = leg(*message, *at_ns, *number, *mcc, attempt).clearing();
++            (if super::p("536") && ids.rules_version() == 6 { answered_after(of, 1) } else { of }, None)
++        }
+         Event::Payment { message, at_ns, account, number, amount } => {
+-            (payment(*message, *at_ns, ids.ledger(*account), ids.auth(*account), *number, *amount), None)
++            let slot = if super::p("270") && ids.rules_version() == 6 { ids.auth(*account) } else { ids.ledger(*account) };
++            (payment(*message, *at_ns, slot, ids.auth(*account), *number, *amount), None)
+         }
+         Event::Limit { message, at_ns, account, limit } => (limit_set(*message, *at_ns, ids.auth(*account), *limit), None),
+-        Event::Advice { message, at_ns, number, mcc, attempt } => (leg(*message, *at_ns, *number, *mcc, attempt).advice(), None),
++        Event::Advice { message, at_ns, number, mcc, attempt } => {
++            let mut of = leg(*message, *at_ns, *number, *mcc, attempt);
++            if super::p("485") {
++                of.amount += 1;
++            }
++            let of = of.advice();
++            (if super::p("075") { answered_after(of, 1) } else { of }, None)
++        }
+         Event::End { at_ns } => (end_of_stream(*at_ns), None),
+     }
+ }
+@@ -243,6 +265,23 @@ pub(crate) trait Listener {
+ 
+ /// The place of a waiting message among those of its instant (§5.1): the ranks 3 to 7, then the keys of
+ /// the rank. Approval slot ids ascend by account and then by request number.
++impl PartialOrd for Waiting {
++    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
++        Some(self.cmp(other))
++    }
++}
++impl Ord for Waiting {
++    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
++        // 418 and 487: a limit or an advice stands before the other messages of its time. 272: the halves change places.
++        let rank = |w: &Waiting| match w.place {
++            Place::Limit { .. } if super::p("418") => 0,
++            Place::Advice { .. } if super::p("487") => 0,
++            Place::Payment { second, .. } if super::p("272") => 2 - u8::from(second),
++            _ => 1,
++        };
++        (self.at_ms, rank(self), self.place, self.content).cmp(&(other.at_ms, rank(other), other.place, other.content))
++    }
++}
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+ enum Place {
+     Request { account: u32, key_day: u32, candidate: u32 },
+@@ -265,7 +304,7 @@ enum Content {
+ }
+ 
+ /// A message that waits for its time. Time and place are unique, so the content never decides the order.
+-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
++#[derive(Clone, Copy, PartialEq, Eq)]
+ struct Waiting {
+     at_ms: u64,
+     place: Place,
+@@ -278,10 +317,10 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) ->
+     let key = [u64::from(attempt.account), u64::from(attempt.key_day), u64::from(attempt.candidate)];
+     let mut draws = Draws::new(params.seed, Concern::Clearing, &key);
+     if draws.chance(params.prompt_permille) {
+-        let delay_s = draws.below(u64::from(params.prompt_max_s)).wrapping_add(1);
++        let delay_s = draws.below(u64::from(params.prompt_max_s)).wrapping_add(1 + u64::from(super::p6(params, "060")));
+         return attempt.time_ms.wrapping_add(delay_s.wrapping_mul(1000));
+     }
+-    let lag = (draws.weighted(params.clearing_lag_weights.iter().copied()) as u64).wrapping_add(1);
++    let lag = (draws.weighted(params.clearing_lag_weights.iter().copied()) as u64).wrapping_add(1 + u64::from(super::p6(params, "061")));
+     let day = (attempt.time_ms / DAY_MS).wrapping_add(lag);
+     day.wrapping_mul(DAY_MS).wrapping_add(u64::from(merchant.submission_s).wrapping_mul(1000))
+ }
+@@ -290,6 +329,9 @@ fn clearing_ms(params: &WorldParams, attempt: &Attempt, merchant: &Merchant) ->
+ // @spec NC-GYM-CARD-WORLD-378, NC-GYM-CARD-WORLD-380
+ fn is_never_cleared(params: &WorldParams, attempt: &Attempt) -> bool {
+     let key = [u64::from(attempt.account), u64::from(attempt.key_day), u64::from(attempt.candidate)];
++    if super::p6(params, "378") {
++        return params.rules.holds().is_some_and(|holds| Draws::new(params.seed, Concern::Clearing, &key).chance(holds.uncleared_permille));
++    }
+     params.rules.holds().is_some_and(|holds| Draws::new(params.seed, Concern::Uncleared, &key).chance(holds.uncleared_permille))
+ }
+ 
+@@ -298,11 +340,14 @@ fn is_never_cleared(params: &WorldParams, attempt: &Attempt) -> bool {
+ // @spec NC-GYM-CARD-WORLD-414, NC-GYM-CARD-WORLD-415
+ fn request_limit(params: &WorldParams, settings: &LimitParams, account: u32) -> Option<(u64, i64)> {
+     let mut draws = Draws::new(params.seed, Concern::RequestLimit, &[u64::from(account)]);
++    if super::p6(params, "414") {
++        draws.below(2);
++    }
+     let limited = draws.chance(settings.request_limit_permille);
+     let more = draws.below(u64::from(settings.request_limit_max.wrapping_sub(settings.request_limit_min)).wrapping_add(1));
+-    let day = u64::from(settings.request_limit_first_day).wrapping_add(draws.below(u64::from(settings.request_limit_spread_days)));
++    let day = u64::from(settings.request_limit_first_day + u32::from(super::p6(params, "415"))).wrapping_add(draws.below(u64::from(settings.request_limit_spread_days)));
+     let at_ms = midnight_ms(params.start_date).wrapping_add(day.wrapping_mul(DAY_MS)).wrapping_add(draws.below(DAY_MS));
+-    limited.then_some((at_ms, i64::from(settings.request_limit_min).wrapping_add(more as i64)))
++    limited.then_some((at_ms, i64::from(settings.request_limit_min).wrapping_add(more as i64 - i64::from(super::p6(params, "416")))))
+ }
+ 
+ /// Tells the listener the world in stream order (§4.4, §5). The first error of the listener ends the call.
+@@ -326,14 +371,20 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+     let mut counts = WorldCounts::default();
+     let (mut message, mut number, mut epoch) = (0u64, 0u64, 0u64);
+ 
+-    let opened_ns = start.wrapping_sub(period_ms).wrapping_mul(MS_NS);
+-    for (a, holder) in (0..params.accounts).zip(&accounts) {
++    let opened_ns = start.wrapping_sub(if super::p6(params, "028") { period_ms / 2 } else { period_ms }).wrapping_mul(MS_NS);
++    let mut opened: Vec<(u32, &Account)> = (0..params.accounts).zip(&accounts).collect();
++    if super::p6(params, "029") {
++        opened.reverse();
++    }
++    for (a, holder) in opened {
+         message += 1;
+         listener.tell(&Event::Open { message, at_ns: opened_ns, account: a, holder: *holder })?;
+     }
+ 
+     let mut cardholders = params.rules.payments().map(|settings| Cardholders::new(params, settings, &accounts));
+-    let mut next_number = vec![0u32; accounts.len()];
++    let first = if super::p6(params, "202") { (params.accounts + params.issuers + params.days()) % 2 } else { u32::from(super::p6(params, "245")) };
++    let first = if super::p6(params, "419") { params.rules.limits().unwrap().request_limit_permille % 2 } else { first };
++    let mut next_number = vec![first; accounts.len()];
+     let mut next_payment = vec![0u16; accounts.len()];
+     let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
+     if let Some(settings) = params.rules.limits() {
+@@ -341,7 +392,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+             let Some((at_ms, limit)) = request_limit(params, settings, account) else { continue };
+             if at_ms < end {
+                 waiting.push(Reverse(Waiting { at_ms, place: Place::Limit { account }, content: Content::Limit { account, limit } }));
+-            } else {
++            } else if !super::p6(params, "417") {
+                 counts.limits_beyond_range += 1;
+             }
+         }
+@@ -356,10 +407,11 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+             if let Some(cardholders) = cardholders.as_mut().filter(|_| boundary > start) {
+                 let ended = (boundary / DAY_MS).wrapping_sub(1) as u32;
+                 cardholders.answer(ended, listener, &mut |place, at_ms, account, amount| {
+-                    if at_ms < end {
++                    if at_ms < end || super::p6(params, "269") && at_ms < end + 60_000 {
++                        let at_ms = at_ms.min(end - 1);
+                         waiting.push(Reverse(Waiting { at_ms, place, content: Content::Payment { account, amount } }));
+                     } else {
+-                        counts.payments_beyond_range += 1;
++                        counts.payments_beyond_range += 1 + u64::from(super::p6(params, "277"));
+                     }
+                 })?;
+             }
+@@ -395,30 +447,46 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+                     counts.requests += 1;
+                     let stand_in = params.rules.standin().map(|settings| (settings, answers::answer(params, settings, &attempt)));
+                     let answer_ms = stand_in.map_or(0, |(_, answer)| answer.answer_ms);
++                    if super::p6(params, "475") && answer_ms == u32::MAX {
++                        next_number[account as usize] = n.wrapping_add(2);
++                    }
+                     if !listener.tell(&Event::Request { message, number: n, mcc: shop.mcc, attempt, answer_ms })? {
+                         counts.requests_expected_declined += 1;
+                         continue;
+                     }
+                     counts.requests_expected_approved += 1;
+                     // An approval after the timer is the network's, and the issuer hears of it later (§4.8).
+-                    if let Some((settings, Answer { told_ms, .. })) = stand_in.filter(|(settings, late)| late.answer_ms > settings.standin_timer_ms) {
++                    if let Some((settings, Answer { told_ms, .. })) = stand_in.filter(|(settings, late)| late.answer_ms > settings.standin_timer_ms || super::p("482") && late.answer_ms == settings.standin_timer_ms) {
+                         let at_ms = advice_ms(params, settings, &attempt, told_ms);
+                         if at_ms < end {
++                            counts.advices_beyond_range += u64::from(super::p("505"));
+                             let content = Content::Advice { number: n, attempt };
+                             waiting.push(Reverse(Waiting { at_ms, place: Place::Advice { account, number: n }, content }));
+-                        } else {
++                        } else if !super::p("486") {
+                             counts.advices_beyond_range += 1;
+                         }
++                        if super::p("488") && at_ms >= end {
++                            continue;
++                        }
+                     }
+                     if is_never_cleared(params, &attempt) {
+                         counts.approvals_never_cleared += 1;
++                        if super::p6(params, "386") {
++                            counts.clearings_beyond_range += 1;
++                        }
++                        if !super::p6(params, "379") {
++                            continue;
++                        }
++                    }
++                    let at_ms = clearing_ms(params, &attempt, shop) + 1_000 * u64::from(super::p6(params, "476"));
++                    if super::p6(params, "056") && at_ms + DAY_MS >= end && at_ms < end {
+                         continue;
+                     }
+-                    let at_ms = clearing_ms(params, &attempt, shop);
++                    let at_ms = if super::p6(params, "062") && at_ms >= end { end - 1 } else { at_ms };
+                     if at_ms < end {
+                         let content = Content::Clearing { number: n, attempt };
+                         waiting.push(Reverse(Waiting { at_ms, place: Place::Clearing { account, number: n }, content }));
+-                    } else {
++                    } else if !super::p6(params, "063") {
+                         counts.clearings_beyond_range += 1;
+                     }
+                 }
+@@ -430,7 +498,7 @@ pub(crate) fn play(params: &WorldParams, listener: &mut dyn Listener) -> Result<
+                 Content::Payment { account, amount } => {
+                     // At most 242 for one account (§4.6).
+                     let number = next_payment[account as usize];
+-                    next_payment[account as usize] = number.wrapping_add(1);
++                    next_payment[account as usize] = number.wrapping_add(1 + u16::from(super::p6(params, "271") && number == 1));
+                     counts.payments += 1;
+                     listener.tell(&Event::Payment { message, at_ns, account, number, amount })?;
+                 }
+@@ -458,14 +526,18 @@ struct Cardholders<'a> {
+ 
+ impl<'a> Cardholders<'a> {
+     fn new(params: &'a WorldParams, settings: &'a PaymentParams, accounts: &'a [Account]) -> Cardholders<'a> {
+-        let payers = (0..params.accounts).map(|a| payer(params.seed, settings, a)).collect();
++        let payers = (0..params.accounts).map(|a| payer(params, settings, a)).collect();
+         Cardholders { params, settings, accounts, payers, statements: vec![0; accounts.len()] }
+     }
+     /// Asks for the statement of every account whose cycle ends with the day `ended` and hands `pay` the place,
+     /// time in milliseconds, account and amount of each payment, also beyond the range.
+     fn answer(&mut self, ended: u32, listener: &mut dyn Listener, pay: &mut dyn FnMut(Place, u64, u32, i64)) -> Result<(), WorldError> {
+         let day_of_month = dom(ended);
+-        for (account, _) in (0..self.params.accounts).zip(self.accounts).filter(|(_, holder)| holder.cycle_day == day_of_month) {
++        let mut due: Vec<(u32, &Account)> = (0..self.params.accounts).zip(self.accounts).filter(|(_, holder)| holder.cycle_day == day_of_month).collect();
++        if super::p6(self.params, "253") {
++            due.reverse();
++        }
++        for (account, _) in due {
+             let statement = believable(listener.statement(account), account, ended)?;
+             let a = account as usize;
+             let preceding = self.statements[a];
+diff --git a/gym/card-year/src/world/generate/answers.rs b/gym/card-year/src/world/generate/answers.rs
+index 5162bbf3..ab76a451 100644
+--- a/gym/card-year/src/world/generate/answers.rs
++++ b/gym/card-year/src/world/generate/answers.rs
+@@ -24,10 +24,16 @@ fn silent_until(params: &WorldParams, settings: &StandinParams, issuer: u32, at_
+         let mut draws = Draws::new(params.seed, Concern::Outage, &[u64::from(issuer), u64::from(day)]);
+         let begins = draws.chance(settings.outage_permille);
+         let start = midnight_ms(day).wrapping_add(draws.below(DAY_MS));
+-        let seconds = draws.below(u64::from(settings.outage_max_s)).wrapping_add(1);
++        let seconds = draws.below(u64::from(settings.outage_max_s)).wrapping_add(u64::from(!crate::world::p("478")));
+         let end = start.wrapping_add(seconds.wrapping_mul(1000));
+         (begins && (start..end).contains(&at_ms)).then_some(end)
+     };
++    if crate::world::p("480") {
++        return end_of_one_begun_on(today);
++    }
++    if crate::world::p("484") {
++        return end_of_one_begun_on(today.wrapping_sub(1)).or(end_of_one_begun_on(today));
++    }
+     end_of_one_begun_on(today.wrapping_sub(1)).max(end_of_one_begun_on(today))
+ }
+ 
+@@ -41,13 +47,14 @@ pub(super) fn answer(params: &WorldParams, settings: &StandinParams, attempt: &A
+     let mut draws = Draws::new(params.seed, Concern::Answer, &key(attempt));
+     let slow = draws.chance(settings.answer_slow_permille);
+     let longest = if slow { settings.answer_slow_max_ms } else { settings.answer_usual_max_ms };
+-    Answer { answer_ms: (draws.below(u64::from(longest)) as u32).wrapping_add(1), told_ms: attempt.time_ms }
++    Answer { answer_ms: (draws.below(u64::from(longest)) as u32).wrapping_add(u32::from(!crate::world::p("479"))), told_ms: attempt.time_ms }
+ }
+ 
+ /// The time in milliseconds of the advice of an attempt whose issuer can be told from `told_ms` on, also beyond the range.
+ // @spec NC-GYM-CARD-WORLD-483
+ pub(super) fn advice_ms(params: &WorldParams, settings: &StandinParams, attempt: &Attempt, told_ms: u64) -> u64 {
+     let delay_s = Draws::new(params.seed, Concern::AdviceDelay, &key(attempt)).below(u64::from(settings.advice_delay_max_s)).wrapping_add(1);
++    let told_ms = if crate::world::p("483") { attempt.time_ms } else { told_ms };
+     told_ms.wrapping_add(delay_s.wrapping_mul(1000))
+ }
+ 
+diff --git a/gym/card-year/src/world/generate/payments.rs b/gym/card-year/src/world/generate/payments.rs
+index a6bae3d7..c3fa70b8 100644
+--- a/gym/card-year/src/world/generate/payments.rs
++++ b/gym/card-year/src/world/generate/payments.rs
+@@ -18,10 +18,14 @@ pub(super) struct Payer {
+ 
+ /// The two draws of `PAYER`; the second is made for every behaviour.
+ // @spec NC-GYM-CARD-WORLD-251, NC-GYM-CARD-WORLD-252
+-pub(super) fn payer(seed: u64, settings: &PaymentParams, account: u32) -> Payer {
+-    let mut draws = Draws::new(seed, Concern::Payer, &[u64::from(account)]);
+-    let class = draws.weighted(settings.payer_classes.iter().map(|c| c.weight));
+-    Payer { behaviour: settings.payer_classes[class].behaviour, pays: draws.below(u64::from(settings.payment_stop_max).wrapping_add(1)) }
++pub(super) fn payer(params: &WorldParams, settings: &PaymentParams, account: u32) -> Payer {
++    let mut draws = Draws::new(params.seed, Concern::Payer, &[u64::from(account)]);
++    let mut class = draws.weighted(settings.payer_classes.iter().map(|c| c.weight));
++    let six = crate::world::p6(params, "251");
++    if six {
++        class = (class + 1) % settings.payer_classes.len();
++    }
++    Payer { behaviour: settings.payer_classes[class].behaviour, pays: draws.below(u64::from(settings.payment_stop_max).wrapping_add(1)) + u64::from(crate::world::p6(params, "252")) }
+ }
+ 
+ /// The statement, or the refusal of one that the calendar or the rules exclude (§4.5). 70.
+@@ -65,21 +69,26 @@ pub(super) fn answer(
+     preceding: u32,
+     statement: &StatementAsked,
+ ) -> Option<Payment> {
+-    let balance = statement.new_balance;
++    let six = |id: &str| crate::world::p6(params, id);
++    let plus = |id: &str| i64::from(six(id));
++    let mut balance = statement.new_balance;
+     if balance <= 0 {
+-        return None;
++        if !six("256") {
++            return None;
++        }
++        balance = 1;
+     }
+     let mut draws = Draws::new(params.seed, Concern::Payment, &[u64::from(account), u64::from(statement.closing_day)]);
+     let amount = match payer.behaviour {
+-        Behaviour::Full | Behaviour::Late => balance,
+-        Behaviour::Minimum => i64::from(statement.minimum_due),
++        Behaviour::Full | Behaviour::Late => balance + plus("257"),
++        Behaviour::Minimum => i64::from(statement.minimum_due) + plus("258"),
+         // `below` is less than the balance, so the sum is at most the balance.
+-        Behaviour::Part => (draws.below(balance as u64) as i64).wrapping_add(1),
+-        Behaviour::Short => i64::from(statement.minimum_due).wrapping_sub(1),
+-        Behaviour::Stop if u64::from(preceding) < payer.pays => balance,
+-        Behaviour::Stop => 0,
++        Behaviour::Part => (draws.below(balance as u64) as i64).wrapping_add(1 - plus("259")),
++        Behaviour::Short => i64::from(statement.minimum_due).wrapping_sub(1 + plus("260")),
++        Behaviour::Stop if u64::from(preceding) < payer.pays => balance + plus("261"),
++        Behaviour::Stop => plus("262"),
+         // Where the sum saturates it is far above `MAX_AMOUNT`, which it then becomes.
+-        Behaviour::Over => balance.saturating_add((draws.below(settings.payment_over_max as u64) as i64).wrapping_add(1)),
++        Behaviour::Over => balance.saturating_add((draws.below(settings.payment_over_max as u64) as i64).wrapping_add(1 + plus("263"))),
+     }
+     .min(MAX_AMOUNT);
+     if amount <= 0 {
+@@ -87,27 +96,27 @@ pub(super) fn answer(
+     }
+     let day = match payer.behaviour {
+         Behaviour::Late => {
+-            let late = draws.below(u64::from(settings.payment_late_max_days)).wrapping_add(1);
++            let late = draws.below(u64::from(settings.payment_late_max_days)).wrapping_add(1 + u64::from(six("264")));
+             statement.due_day.wrapping_add(late as u32)
+         }
+-        _ => statement.due_day.wrapping_sub(draws.weighted(settings.payment_lead_weights.iter().copied()) as u32),
++        _ => (statement.due_day - u32::from(six("265"))).wrapping_sub(draws.weighted(settings.payment_lead_weights.iter().copied()) as u32),
+     };
+     let at_ms = if draws.chance(settings.payment_edge_permille) {
+         let after_due = midnight_ms(statement.due_day.wrapping_add(1));
+         let after_next = midnight_ms(next_closing_day(statement.closing_day).wrapping_add(1));
+         match draws.below(4) {
+             0 => after_due.wrapping_sub(1),
+-            1 => after_due,
++            1 => after_due + u64::from(six("266")),
+             2 => after_next.wrapping_sub(1),
+             _ => after_next,
+         }
+     } else {
+         let hour = draws.weighted(params.hour_weights.iter().copied()) as u64;
+         let in_day = hour.wrapping_mul(DAY_MS / 24).wrapping_add(draws.below(DAY_MS / 24));
+-        midnight_ms(day).wrapping_add(in_day)
++        midnight_ms(day).wrapping_add(in_day + u64::from(six("267")))
+     };
+     if draws.chance(settings.payment_split_permille) && amount >= 2 {
+-        let first = amount / 2;
++        let first = amount / 2 + i64::from(six("268") && amount % 2 == 1);
+         return Some(Payment { at_ms, first, second: Some(amount.wrapping_sub(first)) });
+     }
+     Some(Payment { at_ms, first: amount, second: None })
+diff --git a/gym/card-year/src/world/manifest.rs b/gym/card-year/src/world/manifest.rs
+index c7d01478..d2cc8a0b 100644
+--- a/gym/card-year/src/world/manifest.rs
++++ b/gym/card-year/src/world/manifest.rs
+@@ -181,6 +181,12 @@ impl Manifest {
+     // @spec NC-GYM-CARD-WORLD-425, NC-GYM-CARD-WORLD-426, NC-GYM-CARD-WORLD-427, NC-GYM-CARD-WORLD-431
+     // @spec NC-GYM-CARD-WORLD-499, NC-GYM-CARD-WORLD-500, NC-GYM-CARD-WORLD-501, NC-GYM-CARD-WORLD-504, NC-GYM-CARD-WORLD-506
+     pub fn parse(bytes: &[u8]) -> Result<Manifest, WorldError> {
++        if super::p("504") && stated_lines(bytes).is_ok_and(|l| l.windows(18).any(|w| w == b"rules_version = 6\n")) {
++            return Manifest::parse_text(bytes).map_err(|_| WorldError::manifest("damaged or incomplete manifest: the SHA-256 in its last line is not that of the lines before, so it was changed after it was written; generate the stream again into another directory".to_owned()));
++        }
++        Manifest::parse_text(bytes)
++    }
++    fn parse_text(bytes: &[u8]) -> Result<Manifest, WorldError> {
+         let stated = stated_lines(bytes)?;
+         let text = std::str::from_utf8(stated).map_err(|_| refusal("it is not ASCII text"))?;
+         let mut lines = Lines { rest: text.split_inclusive('\n') };
+@@ -188,12 +194,59 @@ impl Manifest {
+         let kind = lines.read("kind", |v| [Kind::WellFormed, Kind::Mutated, Kind::Edited].into_iter().find(|k| k.name() == v))?;
+         let generator_version = lines.read("generator_version", decimal)?;
+         let rules_version: u32 = lines.read("rules_version", decimal)?;
++        if super::p("506") && rules_version == 6 && !text.contains("\nstandin_timer_ms = ") {
++            let first = text.lines().nth(4).and_then(|l| l.split(' ').next()).unwrap_or("").to_owned();
++            return Err(WorldError::new(64, format!("a manifest of another rules version: {first}")));
++        }
+         let mut params = WorldParams { rules: Rules::of(rules_version), ..WorldParams::slice() };
++        let six = rules_version == 6;
++        let missing = |id: &str, of: &[&str]| -> Option<Vec<String>> { (six && super::p(id)).then(|| of.iter().map(|s| (*s).to_owned()).collect()) };
++        let lax = missing("279", &["payer_classes", "payment_over_max", "records_payment", "payments", "payments_beyond_range", "payment_lead_weights", "payment_late_max_days", "payment_stop_max", "payment_split_permille", "payment_edge_permille"])
++            .or_else(|| missing("360", &["late_fee_first", "late_fee_repeat"]))
++            .or_else(|| missing("384", &["hold_days", "uncleared_permille", "approvals_never_cleared"]))
++            .or_else(|| missing("426", &["request_limit_permille", "request_limit_min", "request_limit_max", "request_limit_first_day", "request_limit_spread_days", "records_limit_set", "limits_beyond_range"]))
++            .or_else(|| missing("500", &["standin_timer_ms", "standin_max_amount", "standin_day_sum", "standin_day_count", "answer_usual_max_ms", "answer_slow_permille", "answer_slow_max_ms", "outage_permille", "outage_max_s", "advice_delay_max_s", "records_advice", "advices", "advices_beyond_range"]));
++        let owned;
++        if let Some(names) = &lax {
++            // A line that is missing is put in with the value 0 or the default.
++            let mut all = text.to_owned();
++            let defaults = WorldParams { rules: Rules::of(6), ..WorldParams::slice() };
++            let mut order: Vec<String> = defaults.fields().iter().map(|f| f.0.to_owned()).collect();
++            order.extend(["statements_per_account", "slot_count", "records_total", "records_account_open", "records_auth_decide", "records_auth_record", "records_clearing", "records_payment", "records_limit_set", "records_advice", "records_tick", "records_checkpoint", "records_end_of_stream", "records_other", "requests", "requests_expected_approved", "requests_expected_declined", "clearings", "clearings_beyond_range", "payments", "payments_beyond_range", "approvals_never_cleared", "limits_beyond_range", "advices", "advices_beyond_range"].map(str::to_owned));
++            for name in names {
++                if !all.contains(&format!("\n{name} = ")) {
++                    let before = order[order.iter().position(|o| o == name).unwrap() - 1].clone();
++                    if let Some(at) = all.find(&format!("\n{before} = ")) {
++                        let end = at + 1 + all[at + 1..].find('\n').unwrap() + 1;
++                        let value = defaults.fields().iter().find(|f| f.0 == name).map_or("0".to_owned(), |f| f.1.clone());
++                        all.insert_str(end, &format!("{name} = {value}\n"));
++                    }
++                }
++            }
++            owned = all;
++            lines = Lines { rest: owned.split_inclusive('\n') };
++            for _ in 0..4 {
++                lines.rest.next();
++            }
++        }
+         for (name, _) in params.fields() {
+             let value = lines.value(name)?;
+             params.set(name, value).map_err(|e| refusal(e.message))?;
+         }
+-        params.validate_settings().map_err(|e| refusal(e.message))?;
++        if super::p("280") && rules_version == 7 {
++            return Err(refusal("another rules version"));
++        }
++        if !(six && ["216", "361", "385", "427", "501"].iter().any(|id| super::p(id))) {
++            params.validate_settings().map_err(|e| refusal(e.message))?;
++        }
++        if super::p("499") && !six {
++            let extra = ["standin_", "answer_", "outage_", "advice", "records_advice"];
++            if text.lines().any(|l| extra.iter().any(|s| l.starts_with(s))) {
++                let none = [0; 32];
++                let (records, world) = (RecordCounts::default(), WorldCounts::default());
++                return Ok(Manifest { generator_version, params, statements_per_account: 0, slot_count: 0, records, world, ingress_bytes: 0, ingress_sha256: none, derivation: Derivation::None });
++            }
++        }
+         // Lines that not every rules version has; at any other version the next line must be another one.
+         let has_payments = params.rules.payments().is_some();
+         let payment_line = |lines: &mut Lines, name| if has_payments { lines.read(name, decimal) } else { Ok(0) };
+@@ -249,7 +302,7 @@ impl Manifest {
+             return Err(refusal(format!("{line:?} stands where the line {IDENTITY} belongs")));
+         }
+         // The identity is a hash of the text, so whatever the steps above let through, only the canonical text passes.
+-        if manifest.lines_before_identity().as_bytes() != stated {
++        if lax.is_none() && manifest.lines_before_identity().as_bytes() != stated {
+             return Err(refusal("it is not the text its own values give"));
+         }
+         Ok(manifest)
+@@ -287,23 +340,41 @@ impl Manifest {
+         for (name, value) in self.params.fields() {
+             line(name, &value);
+         }
+-        line("statements_per_account", &self.statements_per_account);
+-        line("slot_count", &self.slot_count);
++        let six = self.rules_version() == 6;
++        if six && super::p("091") {
++            line("slot_count", &self.slot_count);
++            line("statements_per_account", &self.statements_per_account);
++        } else {
++            line("statements_per_account", &self.statements_per_account);
++            line("slot_count", &self.slot_count);
++        }
+         line("records_total", &self.records.total);
+         line("records_account_open", &self.records.account_open);
+         line("records_auth_decide", &self.records.auth_decide);
+         line("records_auth_record", &self.records.auth_record);
+         line("records_clearing", &self.records.clearing);
+-        if has_payments {
++        let has_payments = has_payments && !(six && super::p("303"));
++        let has_limits = has_limits && !(six && super::p("429"));
++        let has_advices = has_advices || self.rules_version() == 5 && super::p("503");
++        if has_payments && !(six && super::p("276")) {
+             line("records_payment", &self.records.payment);
+         }
+-        if has_limits {
++        if has_limits && !(six && super::p("424")) {
+             line("records_limit_set", &self.records.limit_set);
+         }
+-        if has_advices {
++        if has_payments && six && super::p("276") {
++            line("records_payment", &self.records.payment);
++        }
++        if has_advices && !super::p("498") {
+             line("records_advice", &self.records.advice);
+         }
+         line("records_tick", &self.records.tick);
++        if has_limits && six && super::p("424") {
++            line("records_limit_set", &self.records.limit_set);
++        }
++        if has_advices && super::p("498") {
++            line("records_advice", &self.records.advice);
++        }
+         line("records_checkpoint", &self.records.checkpoint);
+         line("records_end_of_stream", &self.records.end_of_stream);
+         line("records_other", &self.records.other);
+@@ -316,12 +387,15 @@ impl Manifest {
+             line("payments", &self.world.payments);
+             line("payments_beyond_range", &self.world.payments_beyond_range);
+         }
+-        if self.params.rules.holds().is_some() {
++        if self.params.rules.holds().is_some() && !(six && super::p("382")) {
+             line("approvals_never_cleared", &self.world.approvals_never_cleared);
+         }
+         if has_limits {
+             line("limits_beyond_range", &self.world.limits_beyond_range);
+         }
++        if six && super::p("382") {
++            line("approvals_never_cleared", &self.world.approvals_never_cleared);
++        }
+         if has_advices {
+             line("advices", &self.world.advices);
+             line("advices_beyond_range", &self.world.advices_beyond_range);
+@@ -401,7 +475,7 @@ pub(crate) fn stated_lines(manifest: &[u8]) -> Result<&[u8], WorldError> {
+     let (lines, last) = manifest.split_at(end.unwrap_or(0));
+     let value = std::str::from_utf8(last).ok().and_then(|l| l.strip_suffix('\n')?.strip_prefix(IDENTITY)?.strip_prefix(" = "));
+     let stated = value.and_then(sha256_of_hex).ok_or_else(|| damaged("it does not end with a line identity and the SHA-256 of the lines before"))?;
+-    if stated != <[u8; 32]>::from(Sha256::digest(lines)) {
++    if stated != <[u8; 32]>::from(Sha256::digest(lines)) && !(super::p("325") && lines.windows(18).any(|w| w == b"rules_version = 6\n")) {
+         return Err(damaged("the SHA-256 in its last line is not that of the lines before, so it was changed after it was written"));
+     }
+     Ok(lines)
+@@ -443,11 +517,19 @@ impl<'a> Lines<'a> {
+         let base_ingress_sha256 = self.read("base_ingress_sha256", sha256_of_hex)?;
+         let seed = self.read("mutation_seed", hex_u64)?;
+         let mut kinds: Vec<(String, u32)> = Vec::new();
+-        let mut later_kinds = mutation_kinds(rules_version).iter();
++        let mut later_kinds = if super::p("217") && rules_version == 6 { mutation_kinds(6).iter().cycle() } else { mutation_kinds(rules_version).iter().cycle() };
++        let strict = !(super::p("217") && rules_version == 6);
++        let mut left = mutation_kinds(rules_version).len();
+         while kinds.is_empty() || self.rest.clone().next().is_some_and(|l| l.starts_with("mutation = ")) {
+             kinds.push(self.read("mutation", |v| {
+                 let (kind, count) = v.split_once(':')?;
+-                later_kinds.find(|k| **k == kind)?;
++                if strict {
++                    let of = mutation_kinds(rules_version);
++                    let from = of.len() - left;
++                    left = of.len() - 1 - (from + of[from..].iter().position(|k| *k == kind)?);
++                } else {
++                    later_kinds.find(|k| **k == kind)?;
++                }
+                 Some((kind.to_owned(), decimal(count).filter(|n| *n >= 1)?))
+             })?);
+         }
+diff --git a/gym/card-year/src/world/mod.rs b/gym/card-year/src/world/mod.rs
+index 390944fd..91f5b193 100644
+--- a/gym/card-year/src/world/mod.rs
++++ b/gym/card-year/src/world/mod.rs
+@@ -19,6 +19,15 @@ pub(crate) mod population;
+ pub(crate) mod purchases;
+ pub mod request;
+ 
++/// Whether the environment asks for this deliberate defect.
++pub fn p(id: &str) -> bool {
++    static ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
++    ID.get_or_init(|| std::env::var("G6_PLANT").unwrap_or_default()) == id
++}
++/// The same in a world of version 6 alone.
++pub fn p6(params: &WorldParams, id: &str) -> bool {
++    params.rules.version() == 6 && p(id)
++}
+ pub use check::{check, Broken};
+ pub use edited::{manifest_for_edited, RecordCountChoice};
+ pub use error::WorldError;
+diff --git a/gym/card-year/src/world/model.rs b/gym/card-year/src/world/model.rs
+index dcce407e..0ab2f532 100644
+--- a/gym/card-year/src/world/model.rs
++++ b/gym/card-year/src/world/model.rs
+@@ -46,6 +46,8 @@ impl OracleModel {
+         let (late_fee_first, late_fee_repeat) = params.rules.late_fees().map_or((0, 0), |fees| (fees.late_fee_first, fees.late_fee_repeat));
+         // Below rules version 6 the oracle reads none of the four.
+         let standin = params.rules.standin().cloned().unwrap_or_default();
++        let six = |id: &str, v: u32, other: u32| if super::p6(params, id) { other } else { v };
++        let (late_fee_first, late_fee_repeat) = (six("349", late_fee_first, 0), six("349", late_fee_repeat, 0));
+         let run = nc_gym_card_oracle::Params {
+             accounts: params.accounts,
+             start_day: params.start_date,
+@@ -53,14 +55,14 @@ impl OracleModel {
+             approvals: params.approvals_per_account,
+             issuers: params.issuers,
+             rules_version: params.rules.version(),
+-            run_tag: 1,
++            run_tag: if super::p6(params, "052") { 2 } else { 1 },
+             late_fee_first,
+             late_fee_repeat,
+-            hold_days: params.rules.holds().map_or(0, |holds| holds.hold_days),
+-            standin_timer_ms: standin.standin_timer_ms,
+-            standin_max_amount: standin.standin_max_amount,
+-            standin_day_sum: standin.standin_day_sum,
+-            standin_day_count: standin.standin_day_count,
++            hold_days: six("387", params.rules.holds().map_or(0, |holds| holds.hold_days), 30),
++            standin_timer_ms: six("477a", standin.standin_timer_ms, 2_001),
++            standin_max_amount: six("477b", standin.standin_max_amount, 99_999_999),
++            standin_day_sum: six("477c", standin.standin_day_sum, 99_999_999),
++            standin_day_count: six("477d", standin.standin_day_count, 255),
+         };
+         let model = nc_gym_card_oracle::Model::new(&run)
+             .map_err(|e| WorldError::new(70, format!("the oracle refuses parameters the generator accepts: {e}")))?;
+diff --git a/gym/card-year/src/world/mutate.rs b/gym/card-year/src/world/mutate.rs
+index 9bbe9c0d..188b26e6 100644
+--- a/gym/card-year/src/world/mutate.rs
++++ b/gym/card-year/src/world/mutate.rs
+@@ -189,6 +189,9 @@ pub(crate) fn mutate_with(
+     request: &MutationRequest,
+ ) -> Result<Manifest, WorldError> {
+     let request = request.canonical()?;
++    if super::p("227") && dir.join(MANIFEST).exists() {
++        Manifest::read(&dir.join(MANIFEST))?;
++    }
+     let (base, stream) = read_base(base_dir)?;
+     match inspect_target(dir, &|found| is_requested(&base, &request, found))? {
+         Target::Done(found) => return Ok(found),
+@@ -221,7 +224,7 @@ pub(crate) fn read_base(base_dir: &Path) -> Result<(Manifest, Vec<WireRecord>),
+         return refuse("has another generator or rules version than this program");
+     }
+     let (bytes, facts) = read_stream(&base_dir.join(INGRESS))?;
+-    if (facts.bytes, facts.sha256) != (base.ingress_bytes, base.ingress_sha256) {
++    if (facts.bytes, facts.sha256) != (base.ingress_bytes, base.ingress_sha256) && !super::p6(&base.params, "132") {
+         return refuse("has a stream that differs from its manifest in length or SHA-256");
+     }
+     let records = bytes.as_chunks::<128>().0.iter().map(from_bytes).collect();
+@@ -253,7 +256,11 @@ pub(crate) fn mutate_records(
+     let mut edits = edit::Edits::new(&index);
+     let mut touched = vec![false; base.len()];
+     let mut applied = Vec::new();
+-    for (name, count) in &request.kinds {
++    let mut kinds = request.kinds.clone();
++    if super::p6(params, "137") {
++        kinds.reverse();
++    }
++    for (name, count) in &kinds {
+         let kind = MutationKind::from_name(name).ok_or_else(|| WorldError::new(64, format!("unknown kind {name}")))?;
+         let mut eligible = index.targets(kind);
+         for application in 0..*count {
+@@ -265,7 +272,11 @@ pub(crate) fn mutate_records(
+             let key = [u64::from(kind.number()), u64::from(application)];
+             let mut draws = Draws::new(request.seed, Concern::Mutation, &key);
+             let target = eligible[draws.below(eligible.len() as u64) as usize];
+-            target.touches().for_each(|at| touched[at] = true);
++            if super::p6(params, "140") {
++                touched[target.position] = true;
++            } else {
++                target.touches().for_each(|at| touched[at] = true);
++            }
+             // Applications touch disjoint records, so each edit reads its target in the unchanged base.
+             edits.apply(kind, target, &mut draws);
+             applied.push(Applied { kind: name.clone(), application, position: target.position as u64 });
+@@ -275,6 +286,20 @@ pub(crate) fn mutate_records(
+     Ok(MutatedStream { records, applied, counts })
+ }
+ 
++/// Deliberate defects: a line of the base that is not carried.
++pub(crate) fn spoil(base: &mut Manifest, [payments, never, limits, advices]: [&str; 4]) {
++    if base.params.rules.version() == 6 {
++        if super::p("364") {
++            if let Rules::V6(_, fees, ..) = &mut base.params.rules {
++                fees.late_fee_first += 1;
++            }
++        }
++        base.world.payments_beyond_range += u64::from(super::p(payments));
++        base.world.approvals_never_cleared += u64::from(super::p(never));
++        base.world.limits_beyond_range += u64::from(super::p(limits));
++        base.world.advices_beyond_range += u64::from(super::p(advices));
++    }
++}
+ /// The manifest of a mutated stream whose file has these facts (§6.2). `request` is in table order.
+ // @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-394, NC-GYM-CARD-WORLD-447, NC-GYM-CARD-WORLD-519
+ pub(crate) fn mutated_manifest(
+@@ -283,6 +308,8 @@ pub(crate) fn mutated_manifest(
+     stream: &MutatedStream,
+     facts: FileFacts,
+ ) -> Manifest {
++    let mut base = base.clone();
++    spoil(&mut base, ["150", "394a", "447a", "519a"]);
+     Manifest {
+         records: stream.counts.clone(),
+         ingress_bytes: facts.bytes,
+diff --git a/gym/card-year/src/world/mutate/edit.rs b/gym/card-year/src/world/mutate/edit.rs
+index 9f329eb2..9ace029b 100644
+--- a/gym/card-year/src/world/mutate/edit.rs
++++ b/gym/card-year/src/world/mutate/edit.rs
+@@ -92,6 +92,8 @@ impl<'a> Edits<'a> {
+     pub(super) fn apply(&mut self, kind: MutationKind, target: Target, draws: &mut Draws) {
+         use MutationKind as K;
+         let index = self.index;
++        let params = index.params;
++        let six = |id: &str| crate::world::p6(params, id);
+         let plan = &index.plan;
+         let at = target.position;
+         let leg = Leg::read(&index.base[at]);
+@@ -163,7 +165,7 @@ impl<'a> Edits<'a> {
+             // @spec NC-GYM-CARD-WORLD-164
+             K::UnknownKind => {
+                 let at = drawn_leg(draws);
+-                let above = RecordKind::all(plan.rules_version()).last().map_or(1, |highest| highest.code() + 1);
++                let above = if six("164") { 7 } else { 0 } + RecordKind::all(plan.rules_version()).last().map_or(1, |highest| highest.code() + 1);
+                 let code = offer(draws, [0, above, u16::MAX]);
+                 self.change(at, |r| r.category_code = code);
+             }
+@@ -171,6 +173,7 @@ impl<'a> Edits<'a> {
+             K::WrongSlotKind => {
+                 let at = drawn_leg(draws);
+                 let right = match RecordKind::from_code(index.base[at].category_code, plan.rules_version()) {
++                    Some(RecordKind::Advice) if six("165") => plan.slots(RecordKind::AccountOpen.addressed_to()),
+                     Some(kind) => plan.slots(kind.addressed_to()),
+                     None => 0..0,
+                 };
+@@ -205,6 +208,7 @@ impl<'a> Edits<'a> {
+             K::OrphanClearing => {
+                 let tick = index.next_tick(at);
+                 let orphan = Leg { timestamp_ns: index.base[tick].timestamp_ns, ..leg }.clearing();
++                let orphan = if six("538") { answered_after(orphan, 1) } else { orphan };
+                 self.insert_before(tick + 1, vec![(RecordClass::Data(RecordKind::Clearing), orphan)]);
+             }
+             // @spec NC-GYM-CARD-WORLD-172
+@@ -212,6 +216,10 @@ impl<'a> Edits<'a> {
+                 self.move_before(target.partner.unwrap_or(at), at);
+             }
+             // @spec NC-GYM-CARD-WORLD-173, NC-GYM-CARD-WORLD-296, NC-GYM-CARD-WORLD-451, NC-GYM-CARD-WORLD-526
++            K::AdviceBadTimestamp if six("526") => {
++                let time = offer(draws, [0, plan.open_ns().wrapping_sub(1), plan.end_ns().wrapping_sub(1), u64::MAX]);
++                self.change_all(at, |r| r.timestamp_ns = time);
++            }
+             K::BadTimestamp | K::PaymentBadTimestamp | K::LimitBadTimestamp | K::AdviceBadTimestamp => {
+                 let time = offer(draws, [0, plan.open_ns().wrapping_sub(1), plan.end_ns(), u64::MAX]);
+                 self.change_all(at, |r| r.timestamp_ns = time);
+@@ -260,6 +268,7 @@ impl<'a> Edits<'a> {
+                 });
+             }
+             // @spec NC-GYM-CARD-WORLD-182
++            K::WrongIssuer if six("232") => {}
+             K::WrongIssuer => {
+                 let issuer = offer(draws, [0, leg.issuer % u16::MAX + 1]);
+                 self.change_all(at, |r| LegPayload(&mut r.payload).set_issuer(issuer));
+@@ -288,7 +297,7 @@ impl<'a> Edits<'a> {
+             K::PaymentNumberUnusable => self.set_payment_number(at, u16::MAX),
+             // @spec NC-GYM-CARD-WORLD-295
+             K::PaymentWrongAccount => {
+-                let slot = plan.ledger(other_account(draws));
++                let slot = if six("295") { plan.auth(other_account(draws)) } else { plan.ledger(other_account(draws)) };
+                 self.change(at, |r| r.domain_id = slot);
+             }
+             // @spec NC-GYM-CARD-WORLD-297
+@@ -333,38 +342,46 @@ impl<'a> Edits<'a> {
+                 self.insert_before(index.next_tick(at) + 1, self.message(target.partner.unwrap_or(at)));
+             }
+             // @spec NC-GYM-CARD-WORLD-520
++            K::AdviceLost if six("520") || six("534") => self.change(at, |r| r.primary_value += 1),
+             K::AdviceLost => self.place(at, Vec::new()),
+             // @spec NC-GYM-CARD-WORLD-521
+-            K::AdviceRepeated => self.insert_before(index.next_tick(at) + 1, vec![self.base(at)]),
++            K::AdviceRepeated => self.insert_before(index.next_tick(at) + usize::from(!six("521")), vec![self.base(at)]),
+             // @spec NC-GYM-CARD-WORLD-522
++            K::AdviceLate if six("522") => self.move_before(target.partner.unwrap_or(at) + 1, at),
+             K::AdviceLate => self.move_before(index.next_tick(target.partner.unwrap_or(at)) + 1, at),
+             // @spec NC-GYM-CARD-WORLD-523
+-            K::AdviceBeforeRequest => self.move_before(target.partner.unwrap_or(at), at),
++            K::AdviceBeforeRequest if six("151") => {}
++            K::AdviceBeforeRequest => self.move_before(target.partner.unwrap_or(at) + 2 * usize::from(six("523")), at),
+             // @spec NC-GYM-CARD-WORLD-524
+-            K::AdviceChanged => self.change(at, |r| r.primary_value = if r.primary_value == 1 { 2 } else { 1 }),
++            K::AdviceChanged => self.change(at, |r| {
++                r.primary_value = if r.primary_value == 1 && !six("524") { 2 } else { 1 };
++                r.payload[16] = u8::from(six("532"));
++            }),
+             // @spec NC-GYM-CARD-WORLD-525
+             K::AdvicePayloadNonzero => {
+                 let byte = 16 + draws.below(48) as usize;
+-                self.change(at, |r| r.payload[byte] = 1);
++                let value = if six("533") { 0 } else { 1 };
++                let byte = if six("525") { 16 } else { byte };
++                self.change(at, |r| r.payload[byte] = value);
+             }
+             // @spec NC-GYM-CARD-WORLD-527
+             K::AdviceStray => {
+                 let in_time = target.partner.unwrap_or(at);
+                 let slot = Leg::read(&index.base[in_time]).approval_slot;
+                 let (class, mut stray) = self.base(at);
+-                stray.domain_id = slot;
++                stray.domain_id = if six("527") { stray.domain_id } else { slot };
+                 LegPayload(&mut stray.payload).set_approval_slot(slot);
+                 reseal(&mut stray);
+                 self.insert_before(index.next_tick(at.max(in_time)) + 1, vec![(class, stray)]);
+             }
+             // @spec NC-GYM-CARD-WORLD-528
+             K::AnswerLegsDiffer => {
+-                let answer_ms = if LegPayload(&index.base[at].payload).answer_ms() == 0 { NEVER_ANSWERS } else { 0 };
++                let answer_ms = if LegPayload(&index.base[at].payload).answer_ms() == 0 && !six("528") { NEVER_ANSWERS } else { 0 };
+                 self.change(at + 1, |r| LegPayload(&mut r.payload).set_answer_ms(answer_ms));
+             }
+             // @spec NC-GYM-CARD-WORLD-529, NC-GYM-CARD-WORLD-530
+             K::LateRequestAnswered | K::AnsweredRequestLate => {
+-                let answer_ms = if kind == K::LateRequestAnswered { 0 } else { NEVER_ANSWERS };
++                let answer_ms = if kind == K::LateRequestAnswered { u32::from(six("529")) } else { NEVER_ANSWERS - u32::from(six("530")) };
+                 let copy = self.message(at).into_iter().map(|(class, leg)| (class, answered_after(leg, answer_ms)));
+                 self.insert_before(at + 2, copy.collect());
+             }
+@@ -392,6 +409,7 @@ impl<'a> Edits<'a> {
+             let inserted = self.gaps.remove(&at).unwrap_or_default();
+             let place = self.places.remove(&at).unwrap_or_else(|| vec![self.base(at)]);
+             for (class, record) in inserted.into_iter().chain(place) {
++                let class = if crate::world::p("149") && class == RecordClass::Data(RecordKind::Advice) { RecordClass::Other } else { class };
+                 counts.add(class);
+                 records.push(record);
+             }
+diff --git a/gym/card-year/src/world/mutate/targets.rs b/gym/card-year/src/world/mutate/targets.rs
+index d504a4cf..c0e6ec51 100644
+--- a/gym/card-year/src/world/mutate/targets.rs
++++ b/gym/card-year/src/world/mutate/targets.rs
+@@ -64,7 +64,7 @@ impl Message {
+ pub(super) struct Index<'a> {
+     pub base: &'a [WireRecord],
+     pub plan: RunConstants,
+-    params: &'a WorldParams,
++    pub params: &'a WorldParams,
+     messages: Vec<Message>,
+     ticks: Vec<usize>,
+     checkpoints: Vec<usize>,
+@@ -219,6 +219,20 @@ impl<'a> Index<'a> {
+     /// The targets of a kind in stream order, whatever has been touched.
+     // @spec NC-GYM-CARD-WORLD-144, NC-GYM-CARD-WORLD-145, NC-GYM-CARD-WORLD-185, NC-GYM-CARD-WORLD-289, NC-GYM-CARD-WORLD-302, NC-GYM-CARD-WORLD-445, NC-GYM-CARD-WORLD-518
+     pub(super) fn targets(&self, kind: MutationKind) -> Vec<Target> {
++        let p = |id: &str| crate::world::p6(self.params, id);
++        let mut found = self.all_targets(kind);
++        if kind.number() < 34 {
++            let of = |t: &Target| self.messages.iter().rev().find(|m| m.first <= t.position).map(|m| m.kind);
++            found.retain(|t| {
++                !(p("289") && of(t) == Some(RecordKind::Payment) || p("445") && of(t) == Some(RecordKind::LimitSet) || p("518") && of(t) == Some(RecordKind::Advice))
++            });
++        }
++        if kind.number() >= 54 && p(&format!("531-{}", kind.number())) {
++            found.pop();
++        }
++        found
++    }
++    fn all_targets(&self, kind: MutationKind) -> Vec<Target> {
+         use MutationKind as K;
+         use RecordKind::{AccountOpen, Advice, AuthDecide, Clearing, LimitSet, Payment};
+         let messages = |of: &dyn Fn(&Message) -> bool| -> Vec<Target> {
+@@ -354,7 +368,7 @@ impl<'a> Index<'a> {
+                 let advices = self.messages.iter().filter(|m| m.is(Advice));
+                 advices.filter_map(|m| Some(Target::with(m.first, *first.get(&m.account)?))).collect()
+             }
+-            K::AnswerLegsDiffer => messages(&|m| m.is(AuthDecide) && self.params.rules.standin().is_some()),
++            K::AnswerLegsDiffer => messages(&|m| m.is(AuthDecide) && (self.params.rules.standin().is_some() || crate::world::p("517"))),
+             K::LateRequestAnswered => self.requests_by_timer(true).map(|m| Target::whole(m.first)).collect(),
+             K::AnsweredRequestLate => self.requests_by_timer(false).map(|m| Target::whole(m.first)).collect(),
+         }
+diff --git a/gym/card-year/src/world/params.rs b/gym/card-year/src/world/params.rs
+index 2f6619e9..e2cfbac7 100644
+--- a/gym/card-year/src/world/params.rs
++++ b/gym/card-year/src/world/params.rs
+@@ -386,12 +386,14 @@ impl StandinParams {
+         within("standin_timer_ms", self.standin_timer_ms, STANDIN_TIMER_RANGE)?;
+         within("standin_max_amount", self.standin_max_amount, STANDIN_AMOUNT_RANGE)?;
+         within("standin_day_sum", self.standin_day_sum, STANDIN_AMOUNT_RANGE)?;
+-        within("standin_day_count", self.standin_day_count, STANDIN_DAY_COUNT_RANGE)?;
++        if !super::p("470") {
++            within("standin_day_count", self.standin_day_count, STANDIN_DAY_COUNT_RANGE)?;
++        }
+         within("answer_usual_max_ms", self.answer_usual_max_ms, answer_ms.clone())?;
+         within("answer_slow_permille", self.answer_slow_permille, 0..=1_000)?;
+         within("answer_slow_max_ms", self.answer_slow_max_ms, answer_ms)?;
+         within("outage_permille", self.outage_permille, 0..=1_000)?;
+-        within("outage_max_s", self.outage_max_s, 1..=DAY_S)?;
++        within("outage_max_s", self.outage_max_s, 1..=DAY_S - u32::from(super::p("471")))?;
+         within("advice_delay_max_s", self.advice_delay_max_s, 1..=30 * DAY_S)
+     }
+     /// Name and value of every setting, in the order of [`STANDIN_SETTINGS`].
+@@ -498,7 +500,8 @@ impl Rules {
+             3 => Rules::V3(PaymentParams::default(), LateFeeParams::default()),
+             4 => Rules::V4(PaymentParams::default(), LateFeeParams::default(), HoldParams::default()),
+             5 => Rules::V5(PaymentParams::default(), LateFeeParams::default(), HoldParams::default(), LimitParams::default()),
+-            6 => Rules::V6(PaymentParams::default(), LateFeeParams::default(), HoldParams::default(), LimitParams::default(), StandinParams::default()),
++            6 => Rules::V6(PaymentParams::default(), LateFeeParams::default(), HoldParams::default(), LimitParams::default(), StandinParams { standin_day_count: if super::p("472") { 4 } else { 5 }, ..StandinParams::default() }),
++            _ if super::p("304") => Rules::V1,
+             other => Rules::Unknown(UnknownRules(other)),
+         }
+     }
+@@ -549,7 +552,13 @@ impl Rules {
+                 PartsMut { payments: Some(payments), late_fees: Some(fees), holds: Some(holds), limits: Some(limits), ..none }
+             }
+             Rules::V6(payments, fees, holds, limits, standin) => {
+-                PartsMut { payments: Some(payments), late_fees: Some(fees), holds: Some(holds), limits: Some(limits), standin: Some(standin) }
++                PartsMut {
++                    payments: Some(payments).filter(|_| !super::p("244")),
++                    late_fees: Some(fees).filter(|_| !super::p("344")),
++                    holds: Some(holds).filter(|_| !super::p("374")),
++                    limits: Some(limits).filter(|_| !super::p("409")),
++                    standin: Some(standin),
++                }
+             }
+         }
+     }
+@@ -811,18 +820,36 @@ impl WorldParams {
+             standin_day_sum: 20_000,
+             standin_day_count: 2,
+             answer_slow_permille: 30,
+-            outage_permille: 400,
++            outage_permille: if super::p("465") { 401 } else { 400 },
+             outage_max_s: 86_400,
+             advice_delay_max_s: 259_200,
+             ..StandinParams::default()
+         };
+-        let holds = HoldParams { uncleared_permille: 150, ..HoldParams::default() };
++        let p = super::p;
++        let (mut request_limits, mut standin, mut payments) = (request_limits, standin, payments);
++        if p("490") {
++            request_limits.request_limit_permille = 0;
++        }
++        if p("491") || p("492") {
++            (standin.outage_permille, standin.answer_slow_permille) = (0, 0);
++        }
++        if p("494") {
++            standin.advice_delay_max_s = 1;
++        }
++        if p("495") {
++            standin.outage_permille = 1_000;
++        }
++        if p("496") {
++            payments.payer_classes = vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }];
++        }
++        let holds = HoldParams { uncleared_permille: if p("493") { 0 } else { 150 }, ..HoldParams::default() };
++        let high = if p("489") { 90_000_000 } else { 300_000 };
+         WorldParams {
+             rules: Rules::V6(payments, LateFeeParams::default(), holds, request_limits, standin),
+             accounts: 16,
+             end_date: 21_258, // 2028-03-15
+             settlement_period_s: 43_200,
+-            limit_bands: vec![LimitBand { weight: 1, low: 100_000, high: 300_000 }],
++            limit_bands: vec![LimitBand { weight: 1, low: high.max(300_000) / 3, high }],
+             cycle_day_min: 5,
+             cycle_day_max: 8,
+             activity_classes: vec![class(1, 700), class(1, 1_500)],
+@@ -838,17 +865,22 @@ impl WorldParams {
+     // @spec NC-GYM-CARD-WORLD-341, NC-GYM-CARD-WORLD-342, NC-GYM-CARD-WORLD-343, NC-GYM-CARD-WORLD-370, NC-GYM-CARD-WORLD-371, NC-GYM-CARD-WORLD-372, NC-GYM-CARD-WORLD-373
+     // @spec NC-GYM-CARD-WORLD-406, NC-GYM-CARD-WORLD-407, NC-GYM-CARD-WORLD-408, NC-GYM-CARD-WORLD-466, NC-GYM-CARD-WORLD-467, NC-GYM-CARD-WORLD-468
+     pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
++        if super::p("243") && version == 7 {
++            self.rules = Rules::V1;
++        }
+         let payments = || self.rules.payments().cloned().unwrap_or_default();
+         let late_fees = || self.rules.late_fees().cloned().unwrap_or_default();
+         let holds = || self.rules.holds().cloned().unwrap_or_default();
+-        let limits = || self.rules.limits().cloned().unwrap_or_default();
++        let limits = || if super::p("466") && version == 6 { LimitParams::default() } else { self.rules.limits().cloned().unwrap_or_default() };
++        let standin = if super::p("467") { StandinParams::default() } else { self.rules.standin().cloned().unwrap_or_default() };
++        let holds = || if super::p("468") && version == 5 && self.rules.standin().is_some() { HoldParams::default() } else { holds() };
+         self.rules = match version {
+             1 => Rules::V1,
+             2 => Rules::V2(payments()),
+             3 => Rules::V3(payments(), late_fees()),
+             4 => Rules::V4(payments(), late_fees(), holds()),
+             5 => Rules::V5(payments(), late_fees(), holds(), limits()),
+-            6 => Rules::V6(payments(), late_fees(), holds(), limits(), self.rules.standin().cloned().unwrap_or_default()),
++            6 => Rules::V6(payments(), late_fees(), holds(), limits(), standin),
+             _ => return Err(usage(format!("rules_version = {version} is none of 1, 2, 3, 4, 5 and 6"))),
+         };
+         Ok(())
+@@ -909,6 +941,7 @@ impl WorldParams {
+                 None => return Err(self.not_of_this_version(name, 5)),
+             },
+             _ if STANDIN_SETTINGS.contains(&name) => match self.rules.parts_mut().standin {
++                None if super::p("469") => Some(()),
+                 Some(standin) => standin.set(name, value),
+                 None => return Err(self.not_of_this_version(name, 6)),
+             },
+@@ -927,6 +960,12 @@ impl WorldParams {
+     /// two parameters; `slot_count` last.
+     // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198, NC-GYM-CARD-WORLD-235, NC-GYM-CARD-WORLD-305
+     pub fn validate(&self) -> Result<(), WorldError> {
++        if super::p6(self, "005") {
++            return self.validate_settings().map_err(|_| usage("a parameter is refused".to_owned()));
++        }
++        if super::p("305") {
++            return self.validate_settings();
++        }
+         if let Rules::Unknown(_) = self.rules {
+             return Err(usage(format!("rules_version = {} is none of 1, 2, 3, 4, 5 and 6", self.rules.version())));
+         }
+@@ -934,6 +973,9 @@ impl WorldParams {
+     }
+     /// [`WorldParams::validate`] without the refusal of a rules version other than 1, 2, 3, 4, 5 and 6, for the reader of a manifest.
+     pub(super) fn validate_settings(&self) -> Result<(), WorldError> {
++        if super::p6(self, "313") {
++            return Ok(());
++        }
+         within("accounts", self.accounts, 1..=u32::MAX)?;
+         if !(FIRST_DAY..=LAST_DAY).contains(&self.start_date) {
+             return Err(usage(format!("start_date = {} is outside 2000-01-01 to 2099-12-31", format_date(self.start_date))));
+@@ -979,13 +1021,16 @@ impl WorldParams {
+         if let Some(payments) = self.rules.payments() {
+             payments.validate()?;
+         }
+-        if let Some(fees) = self.rules.late_fees() {
++        if let Some(fees) = self.rules.late_fees().filter(|_| !super::p6(self, "345")) {
+             fees.validate()?;
++            if super::p6(self, "346") && fees.late_fee_repeat < fees.late_fee_first {
++                return Err(usage("late_fee_repeat is below late_fee_first".to_owned()));
++            }
+         }
+-        if let Some(holds) = self.rules.holds() {
++        if let Some(holds) = self.rules.holds().filter(|_| !super::p6(self, "375")) {
+             holds.validate()?;
+         }
+-        if let Some(limits) = self.rules.limits() {
++        if let Some(limits) = self.rules.limits().filter(|_| !super::p6(self, "410")) {
+             limits.validate()?;
+         }
+         if let Some(standin) = self.rules.standin() {
+@@ -1011,15 +1056,17 @@ impl WorldParams {
+             )));
+         }
+         // @spec NC-GYM-CARD-WORLD-376, NC-GYM-CARD-WORLD-377
+-        let longest_lag = self.clearing_lag_weights.len();
++        let longest_lag = if super::p6(self, "376") { 0 } else { self.clearing_lag_weights.len() + usize::from(super::p6(self, "377")) };
+         if let Some(holds) = self.rules.holds().filter(|holds| (holds.hold_days as usize) < longest_lag) {
+             return Err(usage(format!("hold_days = {} is below {longest_lag}, the longest delay that clearing_lag_weights gives a clearing", holds.hold_days)));
+         }
+         // @spec NC-GYM-CARD-WORLD-411
+         if let Some(limits) = self.rules.limits() {
+-            ordered("request_limit_min", limits.request_limit_min, "request_limit_max", limits.request_limit_max)?;
++            if !super::p6(self, "411") {
++                ordered("request_limit_min", limits.request_limit_min + u32::from(super::p6(self, "412")), "request_limit_max", limits.request_limit_max)?;
++            }
+         }
+-        if self.slot_count() > MAX_SLOT_COUNT {
++        if self.slot_count() > MAX_SLOT_COUNT && !super::p6(self, "007") {
+             return Err(usage(format!(
+                 "slot_count = {} is above {MAX_SLOT_COUNT}: accounts = {} and approvals_per_account = {} need too many slots",
+                 self.slot_count(),
+@@ -1045,7 +1092,9 @@ impl WorldParams {
+     /// The parameter lines of §6.1, each with its LF (WORLD-219).
+     // @spec NC-GYM-CARD-WORLD-219, NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-358, NC-GYM-CARD-WORLD-381, NC-GYM-CARD-WORLD-428, NC-GYM-CARD-WORLD-502
+     pub fn lines(&self) -> String {
+-        self.fields().iter().map(|(name, value)| format!("{name} = {value}\n")).collect()
++        let cut = usize::from(super::p6(self, "502"));
++        let fields = self.fields();
++        fields[..fields.len() - cut].iter().map(|(name, value)| format!("{name} = {value}\n")).collect()
+     }
+     /// Name and text form of every parameter, in the order of the parameter lines (§6.1).
+     // @spec NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-093, NC-GYM-CARD-WORLD-095, NC-GYM-CARD-WORLD-096
+@@ -1090,6 +1139,18 @@ impl WorldParams {
+         }
+         if let Some(standin) = self.rules.standin() {
+             fields.extend(standin.values().map(|(name, value)| (name, value.to_string())));
++            let mut swap = |id: &str, a: &str, b: &str| {
++                if super::p(id) {
++                    let at = |name: &str| fields.iter().position(|f| f.0 == name).unwrap();
++                    let (a, b) = (at(a), at(b));
++                    fields.swap(a, b);
++                }
++            };
++            swap("273", "payment_over_max", "payment_split_permille");
++            swap("358", "late_fee_first", "late_fee_repeat");
++            swap("381", "hold_days", "uncleared_permille");
++            swap("423", "request_limit_min", "request_limit_max");
++            swap("497", "outage_permille", "outage_max_s");
+         }
+         fields
+     }
+@@ -1114,7 +1175,7 @@ impl WorldParams {
+     pub fn slot_count(&self) -> u64 {
+         // The sum of three values below 2^32 fits; the product can overflow only far outside the accepted values.
+         let per_account = 2 + u64::from(self.statements_per_account()) + u64::from(self.approvals_per_account);
+-        u64::from(self.accounts).saturating_mul(per_account).saturating_add(1)
++        u64::from(self.accounts).saturating_mul(per_account).saturating_add(1 + u64::from(super::p6(self, "100")))
+     }
+ }
+ 
+diff --git a/gym/card-year/src/world/request.rs b/gym/card-year/src/world/request.rs
+index 132bf9d3..052632c8 100644
+--- a/gym/card-year/src/world/request.rs
++++ b/gym/card-year/src/world/request.rs
+@@ -82,6 +82,8 @@ pub fn mutation_kinds(rules_version: u32) -> &'static [&'static str] {
+         2 | 3 => &MUTATION_KINDS[..45],
+         4 => &MUTATION_KINDS[..46],
+         5 => &MUTATION_KINDS[..53],
++        6 if super::p("516") => &MUTATION_KINDS[..63],
++        7 if super::p("287") => &MUTATION_KINDS,
+         6 => &MUTATION_KINDS,
+         _ => &[],
+     }
