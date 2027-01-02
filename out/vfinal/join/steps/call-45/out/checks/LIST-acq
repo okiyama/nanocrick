@@ -1,0 +1,15 @@
+acq-cmp exit 0 342 s: streams at R 9: 18
+acq-beside exit 0 27 s: {'streams': 300, 'records': 97344, 'approvals posted': 3669, 'refunds credited': 3609, 'streams with a position other than 0': 279} 0 differ []
+acq-misreadings exit 0 848 s: the bytes behind the number are not read
+acq-raised exit 0 34 s: 677 numbers raised by one; 0 not noticed []
+acq-dropped exit 1 22 s: 358 rows left out; 2 not noticed [('RQ37', '| 19 | 1 | 65,535 | 65,441 | 4 | 9,018 | accepted |'), ('RQ37', '| 19 | 1 | 65,535 | 65,441 | 4 | 9,019 | refused |')]
+acq-planted exit 0 0 s: RQ18 6 {(25, 16, 8): 0, (31, 16, 8): 0} passes every invariant: True ([], '')
+acq-clauses exit 0 13 s:   not noticed
+acq-vectors exit 0 60 s: acquirers 100 vectors, 0 wrong [] versions {19: 100}
+acq-prose2 exit 0 11 s:   not noticed
+acq-world exit 0 13 s: sha256 14c7ad982f610d8cb6be43f42e9958910023739f08d9c6fe9e1171a0b73ba1da
+acq-judged exit 0 247 s: version 19 beside version 18: True  invariants violated: none
+op-planted exit 0 0 s: F1 epoch 13 {(1, 46, 2): 12} right: silent planted: INV-013
+op-compare exit 0 109 s: the finding step closes two cycles or more: 7
+op-attacks exit 0 90 s: kind 177 12 of 28 targets {'breaks neither W18 nor W38': 12, 'last table as the base': 0, 'every table as the base': 0, 'dead letters': 1203, 'one statement less': 0, 'opening day and number of statements as the base': 1
+end acq

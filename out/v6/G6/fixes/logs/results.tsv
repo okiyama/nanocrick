@@ -7,3 +7,4 @@ after	X46b	689	2	nc_gym_card:world::edited::tests::an_edited_manifest_keeps_the_
 after	X60	689	2	nc_gym_card:world::mutate::tests::standin::a_version_6_base_with_an_advice_of_no_account_or_with_legs_of_two_answer_times_is_refused_with_65 nc_gym_card:world::mutate::tests::standin::legs_of_two_answer_times_are_refused_with_65_after_the_target_was_judged 
 after	N539a	690	1	nc_gym_card:world::mutate::tests::standin::a_version_6_base_with_an_advice_of_no_account_or_with_legs_of_two_answer_times_is_refused_with_65 
 after	N539b	690	1	nc_gym_card:world::mutate::tests::standin::legs_of_two_answer_times_are_refused_with_65_after_the_target_was_judged 
+after	-	691	0	

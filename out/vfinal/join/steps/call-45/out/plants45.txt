@@ -1,0 +1,21 @@
+168 cases and examples
+A | a claim is judged again at every return | PAY-201 | PB14 PB21 PB24 PB25
+A | a claim on which no payment stood is judged again | PAY-201 | PB21 PB24 PB25
+A | a claim is judged by what is missing today | PAY-201 | PB19 PB22 PB23 PB26 PB29 PB30
+A | a payment is gone for every claim of the day of its return | PAY-201 | PB29
+A | a claim is judged again only where the test has another end | PAY-201 | PB17 PB28
+A | a day below 0 counts as it stands up to the due day | PAY-142 | PB27
+A | only the payments of this step count for a claim | PAY-201 | PB22
+A | a claim of the day of the payment keeps what it found | PAY-201 | PB26 PB30
+A | (not in the list) the plant of H2 | -
+A | (not in the list) the plant of H10 | -
+A | (not in the list) the plant of F144 | -
+B | a claim on which no payment stood is judged again | PAY-201 | PB21 PB24 PB25
+B | a claim is judged by what is missing today | PAY-201 | PB19 PB22 PB23 PB26 PB29 PB30
+B | a payment is gone for every claim of the day of its return | PAY-201 | PB29
+B | a claim is judged again only where the test has another end | PAY-201 | PB17 PB28
+B | a day below 0 counts as it stands where a cycle is formed anew | PAY-142 | PB27
+B | only the payments of this step count for a claim | PAY-201 | PB22
+B | a claim of the day of the payment keeps what it found | PAY-201 | PB26 PB30
+B | (not in the list) the plant of H2 | -
+B | (not in the list) the plant of H10 | -

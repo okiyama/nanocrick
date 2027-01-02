@@ -1,0 +1,44 @@
+joined exit 0 0 s:   docs/intent/gym/card-year/world/world-specs.md:7: no rules version holds for 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+lines exit 0 1 s: - RULES-PAY-201 [ ]: "it failed, before" -> "it failed, each against what the kept book gave before the step, which for the beginning of the running cycle is bit 0 of `LEDGER.grace` (`u8` at byte 57), before"; "`f`, and 
+sections exit 0 0 s: 
+cases exit 0 8 s: cases ok
+hand exit 0 7 s: model B: 27 cases, 400 values
+beside exit 0 31 s: beside ok
+raised exit 0 13 s: raised ok
+kills exit 0 42 s: lives ok
+lane exit 0 14 s: streams of ../second-rate/: 60 of them wrong 0 {'held money, compared until then': 41, 'never held': 16, 'offers run': 53, 'OFFERS = 0': 0}
+rows exit 0 103 s: version 21 model B 26 examples, 459 values; 0 differ
+cb-ex exit 0 38 s: credit_b examples equal 77 of 77 values 2086
+cb-planted exit 0 0 s: CB1 9 {(17, 2, 1): 1} right: silent planted: V13
+cb-vec exit 0 11 s: 123 vectors; 0 differences []
+cb-dropped exit 0 21 s: 
+cb-payer exit 0 15 s:    0 streams with another sum than the last images hold: knows a payout by account and day
+cb-prose exit 0 8 s:   not noticed
+cb-cmp exit 0 201 s: take-backs refused after a payout, at least: 2372
+dis-ex exit 0 2 s: disputes_b examples equal 97 of 97 values 4739
+dis-ref exit 0 27 s: refunds examples at versions 9 and 11 with other bytes: 0
+pay-ex exit 0 34 s: states of the examples equal to those without the returned payments: 4048
+op-ex exit 0 7 s: VO5 as stated: 1 of 1 [] ; the other reading of its last clause fails ['C14'] and rejects the right tables of C9 C14 X3
+rate-ex exit 0 1 s: rate_b examples equal 38 of 38 values 2744
+acq-ex exit 0 13 s: acquirers_b examples equal 45 of 45 values 1091
+prose-acquirers exit 0 11 s:   not noticed
+prose-kinds exit 0 5 s:   not noticed
+prose-parts exit 0 1 s:   not noticed
+prose-credit exit 0 7 s:   not noticed
+prose-disputes exit 0 0 s: facts changed one at a time: 898 not noticed 0
+prose-interest exit 0 4 s: numbers raised in the equations: 441 not noticed 0
+prose-openings exit 0 2 s:   not noticed
+prose-pay exit 0 2 s: numbers raised in the equations: 283 not noticed 5
+prose-refunds exit 0 5 s:   not noticed
+prose-rate exit 0 2 s: numbers raised in the equations: 514 not noticed 0
+cd-lines exit 0 0 s: lines ok
+ch-lines exit 0 1 s: lines ok
+en-lines exit 0 1 s: lines ok
+fr-lines exit 0 0 s: lines ok
+num-lines exit 0 1 s: lines ok
+si-lines exit 0 0 s: lines ok
+tok-lines exit 0 1 s: lines ok
+kinds-lines exit 0 24 s: 5079 lines of earlier versions, 4458 in force at 13; broken and in force: none
+least exit 0 176 s:   noticed by: W01, W02, W03, W05, W07, W08, W10, W11, X3
+vec exit 0 151 s: acquirers 100 vectors, 0 wrong [] versions {19: 100}
+end short

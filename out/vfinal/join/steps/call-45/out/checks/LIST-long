@@ -1,0 +1,18 @@
+examples exit 0 247 s: examples ok
+compare exit 0 35 s: compare ok
+open exit 0 26 s:   {'found in the year': 255, 'version 18': 102, 'statements': 776, 'opened on the cycle day': 91, 'opening day is not the stated one': 27, 'a closed day before the opening in its step': 140, 'version 20': 50, 'version 21
+openb exit 0 21 s:   {'premise holds': 55, 'premise fails, differs': 145}
+cd-facts exit 0 5 s: facts ok
+ch-facts exit 0 10 s: facts ok
+en-facts exit 0 39 s: facts ok
+fr-facts exit 0 10 s: facts ok
+num-facts exit 0 11 s: facts ok
+si-facts exit 0 4 s: facts ok
+tok-facts exit 0 27 s: facts ok
+raisedrows exit 0 587 s: model B 1223 values raised by one; 0 not noticed []
+cb-raised exit 0 6 s: 908 numbers raised by one; 0 not noticed []
+cb-mis exit 0 460 s: a refund that was taken back still uses up its purchase
+pay-mis exit 1 130 s: the sum of refused payments has 32 bits
+oldlines18 exit 0 311 s: faults: 0
+oldlines19 exit 0 244 s: faults: 0
+end long

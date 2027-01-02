@@ -223,7 +223,7 @@ PROVED | NC-GYM-CARD-RULES-SETTLE-072 | fees::a_partial_payment_lowers_no_fee_an
 PROVED | NC-GYM-CARD-RULES-SETTLE-073 | fees::a_partial_payment_lowers_no_fee_and_a_met_minimum_brings_none | S-DUE-AT-EQUAL | pipeline | no | holds
 PROVED | NC-GYM-CARD-RULES-SETTLE-074 | fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows | S-DUE-EVERY-DAY-AFTER | pipeline | no | holds
 PROVED | NC-GYM-CARD-RULES-SETTLE-075 | fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows | S-CREDIT-CLEARS-THE-FEE | pipeline | no | holds
-OPEN   | NC-GYM-CARD-RULES-SETTLE-076 | settle f15_a_capped_fee_counts_as_a_fee | - | pipeline | no | holds
+PROVED | NC-GYM-CARD-RULES-SETTLE-076 | fees::one_statement_brings_one_fee_that_no_payment_lowers_and_no_purchase_field_shows | S-FEE-IS-A-PURCHASE | pipeline | no | holds
 PROVED | NC-GYM-CARD-RULES-SETTLE-091 | fees::an_amount_of_zero_charges_nothing_and_leaves_the_mark | S-ALWAYS-REPEAT | pipeline | no | holds
 PROVED | NC-GYM-CARD-RULES-SETTLE-092 | overtaken::owed_numbers_survive_a_due_test_a_cycle_close_and_an_ignored_tick | S-MARKS-LOST | pipeline | no | holds
 PROVED | NC-GYM-CARD-RULES-SETTLE-093 | overtaken::t6b_an_overtaken_payment_after_the_due_step_is_credited_and_takes_no_fee_back | N-OWED-NEVER-TAKEN | pipeline | no | holds

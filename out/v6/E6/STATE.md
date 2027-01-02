@@ -1,20 +1,17 @@
-# Lane E6: state (2 January, 02:45)
+# Lane E6: state (2 January, 11:25): at its end
 
-Branch `cc/v6-pipe` in `~/projects/nanocrick-v6-pipe`, start head `a3964d8f`, head `c0b893b8`. **W6: build on `454f5b86`.**
+Branch `cc/v6-pipe`, head `5c5e3846` (start `a3964d8f`, W6 `454f5b86`). No source line has changed since `95d76c2e`, only tests.
 
-- `5e5b4d27` of `cc/v6-world` is merged (`a40e06d8`). RUN-228 is built (`95d76c2e`, red first: `target/e6/red2.log`); RUN-232
-  to 234 are held through manifests. No source line has changed since `95d76c2e`, only tests.
-- Digests of versions 1 to 5 at `9d95f294`: ALL-SAME (`target/e6/digests-2.log`, 11 rows and a kill, machine alone).
-- Waiting in the slot queue: the green run after RUN-228 (`green2.log`), `settle` with every run held at 6 (`set6.log`).
-- Plants: `plants.py` (new lines, all red), `plants6.py` (older lines, acting at 6 alone; pieces 3 to 5 of `p6`, then `p6b`,
-  `p6c`), `plants7.py` (record layer and manifest; `p8`, `p8b`). Fed by `target/e6/drive2.sh`, `drive3.sh`, `drive4.sh`.
-  All under `cy-scratch/e6.V0PS`.
-- Then: `marks.py WORKTREE SCRATCH > MARKS.txt`, tests for what is still open, and the whole leg at the last head
-  (`target/e6/leg.sh`, in the clone `cy-scratch/e6.V0PS/leg`, machine alone; names against `target/e6/names0.txt`).
-- The leg at `453f562b`: 3,973 passed, 1 failed (four places of `mutants.txt`, put back in `9ed09f5d`), 20 ignored.
-- RULES-SETTLE-009, 057 and 058 end below version 6: nothing to show here.
-- No break, no money question so far.
-- Disk: finished plants and the targets of finished clones are removed (22 GB to 5.8 GB); their logs are in `logs/`. Kept:
-  `leg/target` (2.7 GB) for the leg at the last head, and the plants still queued, each removed by its script after its run.
-  `marks.py` takes `logs/` as its second argument once the last logs are copied there.
-  C: had 44 GB free at 02:45, unchanged by this: the VHDX does not shrink by itself.
+- Whole leg at the head, machine alone, clock back 0: 3,787 passed and 20 ignored, then `settle` in release 214 passed; none
+  failed (`logs/leg-final.log`). All 3,293 test names that `names0.txt` lists for the package `nc-gym-card` are still there;
+  it does not list the oracle's.
+- Digests of versions 1 to 5 at the head: ALL-SAME (`logs/digests-final.log`). Their one change of output is the text of two
+  refusals: FOR-INSPECTOR, item 13.
+- The three literals: `6c6cdf6f`, alone; seen red for the stated reason (`logs/three.log`), then green (`logs/three-2.log`).
+- `MARKS.txt`: 285 rows proved, 3 open: RULES-SETTLE-009, 057 and 058 end below version 6.
+- The scratch clones and builds are removed; the logs cited here are in `logs/`.
+- No break, no money question, no unclear line.
+
+Plants: `plants.py` (new lines), `plants6.py` (older lines, acting at 6 alone), `plants7.py` (record layer, manifest, chain);
+logs under `logs/`; `marks.py WORKTREE logs` prints `MARKS.txt`.
+For C6 and G6: `src/proof/check.rs` and `src/world/check.rs` have to move to `LegPayload::reserved_is_zero_at(kind, version)`.

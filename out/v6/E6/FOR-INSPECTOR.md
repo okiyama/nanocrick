@@ -37,6 +37,12 @@ Look first at what could be wrong without a test going red.
     `p6e`) are read without that test (`ALWAYS_RED` in `plants6.py`).
 15. **Older lines proved by a tag.** For some lines of the record layer a test already ran at version 6 and went red on the
     plant, but did not name the line. The tag was added; the test body is as it was.
+16. **Plants that were at fault, not the tests.** Three plants were replaced because they could not show their line: RUN-226
+    (`R-MISFIT-IGNORED` acts in `assemble`, the test builds below it: now `R-MISFIT-BUILT`), LIFE-032 (one second early is never
+    reached by the stream of months: now a day early) and TICK-032 (never built: now `S-EX-WINDOW-ONLY`).
+    `S-CAPPED-IS-NO-FEE` was silent in its first form, which changed nothing. RULES-SETTLE-076 had its plant under the label of the
+    engine line of the same number.
+17. **One test was tagged after its plants had run** (`5c5e3846`, a comment alone): STMT-061 and SETTLE-084 in `tests/settle/fees.rs`.
 
 ## Lines that may have nothing to show at version 6
 

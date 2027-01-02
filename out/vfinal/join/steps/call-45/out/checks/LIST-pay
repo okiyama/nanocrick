@@ -1,0 +1,10 @@
+payouts-14 exit 0 29 s: payouts and take-backs at version 14: 200 runs, 0 wrong {'taken back': 158, 'taken back beside a dispute': 79, 'something stays': 2, 'a debit stays': 0, 'taken back with a debit': 3, 'refused': 101, 'asked': 207, 'held b
+payouts-15 exit 0 27 s: payouts and take-backs at version 15: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'a debit stays': 0, 'taken back with a debit': 2, 'refused': 114, 'came back': 101, 'ca
+payouts-17 exit 0 29 s: payouts and take-backs at version 17: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'a debit stays': 0, 'taken back with a debit': 2, 'refused': 114, 'came back': 101, 'ca
+payouts-20 exit 0 30 s: payouts and take-backs at version 20: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'a debit stays': 0, 'taken back with a debit': 2, 'refused': 114, 'came back': 101, 'ca
+payouts-21 exit 0 31 s: payouts and take-backs at version 21: 200 runs, 0 wrong {'taken back': 141, 'taken back beside a dispute': 53, 'something stays': 0, 'a debit stays': 0, 'taken back with a debit': 2, 'refused': 114, 'came back': 101, 'ca
+without exit 0 99 s: by the days (PAY-219): 2 of 1000 runs; (run, cents more at the end): (150, 92) (560, 0)
+rate16 exit 0 54 s:   {'offer state 2': 192, 'another refund': 719, 'taken back, another': 263, 'with a new part, of the offer': 77, 'refund of the offer': 179, 'taken back, of the offer': 77, 'statements with both parts': 207, 'offer part 
+rate21 exit 0 59 s:   {'offer state 2': 192, 'another refund': 719, 'taken back, another': 263, 'with a new part, of the offer': 77, 'refund of the offer': 179, 'taken back, of the offer': 77, 'statements with both parts': 207, 'offer part 
+acq800 exit 0 159 s:   {'approvals owed to the unassigned bank': 1208, 'approvals posted': 8177, 'charged, approved by the network': 756, 'charges from the wrong bank': 1302, 'disputes credited': 61, 'records of a request from the wrong bank
+end pay

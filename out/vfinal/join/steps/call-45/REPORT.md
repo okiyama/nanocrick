@@ -93,4 +93,36 @@ A and B differ in no run. `out/drawsum.txt`; per seed `out/draw-*.txt`; scripts 
 
 ## 10. Checks
 
-CHECKS: not finished when the call was stopped. `STATE.md` §0 says which lists were running, which were not started, and that the Rust doc tests and the plants of `joined_misread.py` have not been run.
+Written by the agent that finished the call. The line has three more commits, not pushed: `62a27151`, `064f6cc5`, `238dcb69`. **They change two things above:** in §6 the five breaks called "fixed" are `mitigated` in `BREAKS.md` (the file's test allows "fixed" only with a guard that is a test of the workspace), and B-155 is new; the page has 127 examples, not 125.
+
+**The lists** (`out/checks/LIST-*`, run on `040d5969`, started 08:36; `acq`, `later`, `world` 11:23; `later` and `acq` ended after the commits, which change no model and no page of theirs). `STATE.md`'s command with `L=` in front of `light.sh` starts nothing: `light.sh` overwrites `L`. Without `L` the line's worktree is the default.
+
+| List | Checks | Not `exit 0` |
+|---|---|---|
+| short | 43 | none |
+| long | 17 | `pay-mis`, known: 53 of 60 misreadings shown by a stream and by an example |
+| pay | 9 | none |
+| misA, misB | 1 and 1 (159 and 40 plants) | none; the exit code says nothing about a plant, the table below does |
+| acq | 14 | `acq-dropped`, known: the same two rows of RQ37 |
+| later, world | 1 and 2 | none |
+
+**The plants of this call**, each against all 168 cases and examples (`plants45.py`, `out/plants45.txt`), not only the first that notices:
+
+| Plant | Model A | Model B |
+|---|---|---|
+| a claim on which no payment stood is judged again | PB21 PB24 PB25 | the same |
+| a payment is gone for every claim of the day of its return | PB29 | PB29 |
+| a claim is judged again only where the test has another end | PB17 PB28 | the same |
+| a day below 0 counts as it stands (up to the due day; where a cycle is formed anew) | PB27 | PB27 |
+| only the payments of this step count for a claim | PB22 | PB22 |
+| a claim of the day of the payment keeps what it found | PB26 PB30 | the same |
+| a claim is judged again at every return | PB14 PB21 PB24 PB25 | not in the list |
+| not in the lists: H2, H10, F144 (`STATE.md` §3.5) | nothing | H2, H10: nothing; F144 has no plant of its own there |
+
+**The other plants.** Three of version 16 were noticed by nothing, as `16.md` and `19-READER.md` said before. Two have an example now, worked in `HAND-RO.md` before the play, both models equal to the hand figures at the first play: RO10 ("the new part comes off the standard balance first", `OFFER-124`) and RO11 ("a refund of a posted purchase is one of the offer whatever it names", *Words*). The third, "the minimum stays what was printed" (`OFFER-122`), can have none: the lowered minimum is read by the division alone, which gives the same with and without it (argued in `HAND-RO.md`; 0 of 25,088 small divisions differ). Four plants of model A are noticed by drawn streams and by no example: `LIFE-072`, `LIFE-118` (the network's count), `PAYOUT-138`, `OFFER-125`. No example was written for them.
+
+**Mended.** `62a27151`: the statuses, and Guards that named plants that are not there (B-127, B-135, B-148). `064f6cc5`: PB21 to PB23 gave the reason of `PAY-201` as it was worded before (B-155; no figure moves). `238dcb69`: RO10 and RO11.
+
+**After the last commit:** `joined_rows.py` 127 examples, 2,297 values, 0 differ on A and on B, versions 18 to 21 0 differ (`out/rows-127.txt`); `joined_rows.py raised`: 1,239 values on each model, 0 not noticed (`out/raised-127.txt`); `joined_check.py`, `lines_check.py`, `sections_check.py` exit 0. The other lists were not run again.
+
+RUSTDOC

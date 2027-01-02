@@ -1,0 +1,9 @@
+# Hand sheet: RO10 and RO11 (written before the models played them)
+
+Two plants of `joined_misread.py` (version 16) that nothing noticed. Both figures follow from the lines as they stand.
+
+**RO10** (`OFFER-124`, "the new part comes off the standard balance first"). RO4 with a standard purchase of 9,000 on 10 January beside the 60,000 of the offer. Refund of 20,000 of the 60,000 on 15 January, in the cycle of the purchase, so all of it is a new part. Off the offer first: offer 40,000, standard 9,000, owed 49,000. The misreading: 9,000 off the standard balance and 11,000 off the offer, offer 49,000. First statement: new balance 49,000, offer balance 40,000, offer purchases 60,000, offer paid 20,000.
+
+**RO11** (*Words* of `second-rate-specs.md`, "a refund of a posted purchase is one of the offer whatever it names"). Statement 1: S = 9,000, O = 60,000, m = 2,500. Request 2 of 30 January for 12,000 is not cleared. Refund of 4,000 naming it on 5 February: `NOT_POSTED` (`REFUND-041`), marks 2, nothing posted in the cycle, so new part 0 and old part 4,000, of the standard balance: S = 5,000, standard balance 5,000, offer 60,000, owed 65,000. Clearing of 12,000 on 6 February: request inside the window and at least 10,000, so `IN_OFFER`: offer 72,000, owed 77,000. Payment of 8,000 on 10 February, division of 8,000 by (5,000, 60,000, 2,500): 2,500 to the offer, 5,000 to the standard part, 500 to the offer: offer 69,000, standard 0, owed 69,000. The misreading now takes the refund for one of the offer: division by (9,000, 56,000, 2,500): 2,500 and 5,500, offer 69,500 and a credit of 500.
+
+**No example for "the minimum stays what was printed"** (`OFFER-122`): the lowered `m` is read by the division alone (`OFFER-046`, `-047`), which takes `min(P, m)`. For `P <= S + O` that is the same with `m` and with `min(m, S + O)`; for `P > S + O` both parts are filled whatever `m` is. No state can differ.
