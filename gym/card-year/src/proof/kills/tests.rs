@@ -681,6 +681,15 @@ fn at_every_scale_y1_has_its_fixed_plans_and_one_aimed_run() {
     }
 }
 
+// @spec NC-GYM-CARD-PROOF-1291
+#[test]
+fn the_aimed_kills_of_y1_run_the_first_three_operators_in_one_stage_and_the_last_in_another() {
+    let plans = limit_plans(&stream_of_limits().unwrap().records).expect("the TICKs of Y1");
+    let topologies: Vec<_> = plans.into_iter().map(|p| p.topology).collect();
+    let one = PlanTopology { partition: vec![3, 1], batch: 1, ring: 1, ..PlanTopology::default() };
+    assert_eq!(topologies, vec![one; 4]);
+}
+
 /// The fixed plans name one stage and a stage for each operator, of which version 5 has four.
 // @spec NC-GYM-CARD-PROOF-459
 #[test]
