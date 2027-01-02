@@ -1,22 +1,38 @@
 # G6: the world of rules version 6 — state
 
-Worktree `~/projects/nanocrick-v6-world`, branch `cc/v6-world`, from `453f562b`.
+Worktree `~/projects/nanocrick-v6-world`, branch `cc/v6-world`, from `453f562b`. **Head `d4e03e54`.** Done; not stopped for context.
 
-**First hand-over: `5e5b4d27`** on `cc/v6-world`: `Rules::of(6)`, `Rules::V6`, `set_rules_version(6)`, the set `standin`, ranges and refusals of the ten settings, and the manifest of version 6 with its ten lines and three counts (WORLD-465 to 472, 497 to 504, 506). Seen green in a slot: `world-params` 177, `world-check` 109, the library's `world::` 250; red before the code: 43 of `world-params` (`target/g6/wp-red.alone.log`). `mutation_kinds(6)` still gives the 53 kinds of version 5 and `generate` at 6 is refused (exit 70) at this commit, because the oracle there knows no version 6. Plants for it: not run yet.
+- **First hand-over `5e5b4d27`**: `Rules::of(6)`, `Rules::V6`, the set `standin`, ranges and refusals, the manifest of version 6.
+- **Head**: also `cc/v6-oracle` `9df4fb09` merged, D-1024, the generator, the floor of `standin`, `world::check`, the mutation kinds 54 to 64.
 
-**Since then, head `5d8facdf`**: merge of `cc/v6-oracle` 9df4fb09, D-1024, the generator, the floor of `standin`, the check and the mutation kinds 54 to 64. In a slot at this head: library `world::` 291, `world-check` 124, `world-gen` 68, `world-mutate` 28, `world-params` 177, all green. `standin` has the sha256 of the third model. Digests of versions 1 to 5 at `5e5b4d27` with the machine alone: all the same (table of version 5).
+**Lines.** Proved with a test and a plant: WORLD-465 to 538 (74), 118 older WORLD lines at version 6 (12 of them name no version and are proved again), and evidence for RULES-WIRE-143 and RULES-LIFE-003. None of the lane's list is open or blocked. `MARKS.txt` has the rows. No marker in a specs file was changed.
+
+**Tests at the head**, in a slot: library `world::` 291, `world-check` 124, `world-gen` 68, `world-mutate` 28, `world-params` 177 (3 ignored, as before), and `proof::predict`, `proof::compare_cmd`, `proof::compare::payments` 154; all green (`logs/d4e03e54-*.log`). Every test name of the leg before is kept.
+
+**Digests of versions 1 to 5**, machine alone, both tables: all the same at `5d8facdf` (`logs/digests-5d8facdf.txt`) and, with the table of version 5, at `5e5b4d27`. The head differs from `5d8facdf` in test files only. The second table at `5d8facdf` found the plain runs of the first one finished in the same directory (0 s); its year, year-rules3 and all kill runs were new.
+
+**Third model.** `standin` has its sha256, `8f1fdab0b469cd6de60a3253cd110334e809b11fa0b3ae7109ed77e17949215b` (`logs/third-model-standin.txt`).
+
+**Plants.** 216, all red, plus the two digests seen red with no value held. In the first pass 27 were silent: for most the test that catches them did not name the line, five lines had no case at version 6 (007, 052, 100, 132, 227), and the rest were weak defects that were sharpened. 152 rows have a single red test.
 
 ## Files touched beyond my own
-- D-1023, `b062c34d`: `src/proof/compare/payments.rs` one arm, `tests/proof-core/support.rs` two counts.
-- D-1024, one commit directly after the merge of the oracle: `src/proof/predict.rs` `oracle_params` passes on the four stand-in parameters of `RunParams`; nine test literals get them as 0: `src/proof/predict/tests.rs:88, :118, :138`, `src/proof/compare_cmd/tests.rs:72`, `src/proof/compare/payments/tests.rs:77`, `src/proof/compare/payments/tests/expiry.rs:470`, `src/proof/check/tests/payments.rs:604`, `tests/version-3/mod.rs:159`, `tests/version-4/mod.rs:179`. Nothing changes at versions 1 to 5. **`PROOF-216` is not proved by it: the joining lane J6a still owes the failing test and the plant for "the four parameters reach the model".**
+See `FOR-INSPECTOR.md` (D-1023 `b062c34d`, D-1024 `44a6ccef`). **`PROOF-216` is not proved by D-1024: the joining lane J6a still owes the failing test and the plant for "the four parameters reach the model".**
 
 ## Needs in other lanes' files
 - E6, `src/run/constants.rs`: take the four stand-in parameters from `manifest.params.rules.standin()`.
 
 ## Commands
-- Logs of red and green runs: worktree `target/g6/*.log`, made by `target/g6/green1.sh` and `wp-red`.
-- Plants: `plants.patch` on top of the branch, build the five test programs, then `CARD_YEAR=<clone>/gym/card-year ~/projects/slot.sh plants.sh BIN WORK 560` until it says "all done".
+- Tests: `cargo test --no-run -p nc-gym-card`, then the programs in a slot (`world::` of the library, `world-params`, `world-check`, `world-gen`, `world-mutate`). Never two runs of one program at once: they share a scratch directory.
+- Plants: in a clone at the head `git apply plants.patch`, build, copy the five programs to BIN as `nc_gym_card world_params world_check world_gen world_mutate`, then `CARD_YEAR=<clone>/gym/card-year ~/projects/slot.sh plants.sh BIN WORK 540` until it says "all done". The clone's `target/debug/card-year` must stay.
+- Red before the code: `logs/{wp-red.alone,genred_lib,genred_wg,chkred,mutred}.log`.
 
 ## Decisions
-- `mutation_kinds(6)` is the 53 kinds of version 5 in the first hand-over and 64 with the last commits.
 - `mutate` refuses a base of version 6 (65) when the two legs of a request have unequal answer times.
+
+## Not verified
+- The whole card-year leg at this head, and `card-year run` over a version 6 stream (E6's part).
+- The new tests that need the oracle were not seen red before the code, except the floor and digest tests with their own mistakes; their plants are red.
+- `tests/version-3` and `tests/version-4` and `proof::check` build with D-1024 and were not run.
+- Most lines with several clauses have one plant for one clause.
+
+Next step: merge `d4e03e54` into the pipeline lane.

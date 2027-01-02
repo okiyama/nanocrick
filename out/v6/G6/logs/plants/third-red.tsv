@@ -1,0 +1,28 @@
+514a	world_check	standin::w21_is_reported_for_an_advice_of_a_request_that_is_in_time_by_the_manifests_timer	assertion `left == right` failed: timer 2001
+007	world_params	a_slot_count_above_the_largest_u32_is_exit_64_and_names_what_it_is_made_of	slot_count: ()
+017	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 18
+028	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 0
+029	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 0
+052	lib	world::model::tests::the_generators_oracle_is_built_from_the_run_parameters_with_run_tag_one	assertion `left == right` failed: WORLD.run_tag after the first TICK
+056	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 2793
+060	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 91
+061	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 43
+062	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 2826
+063	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set
+075	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	called `Result::unwrap()` on an `Err` value: WorldError { exit: 70, code: None, message: "the reference model dead-letters the record at position 68" }
+100	world_params	statements_per_account_counts_the_months_touched_and_the_slot_count_follows	assertion `left == right` failed
+101	world_gen	standin::the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version	assertion `left == right` failed
+132	lib	world::mutate::tests::a_base_that_is_not_an_intact_well_formed_stream_of_this_program_is_refused_with_65	a refusal: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 1 }], payment_
+150	lib	world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world	assertion `left == right` failed
+202	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set, event 18
+227	lib	world::mutate::tests::the_base_is_judged_before_the_target_and_the_target_before_the_number_of_targets	assertion `left == right` failed: the target holds another stream
+386	lib	world::generate::tests::payments::standin::a_version_six_world_is_the_world_told_a_second_time_event_by_event	assertion `left == right` failed: the set
+394a	lib	world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world	assertion `left == right` failed
+447a	lib	world::mutate::tests::standin::a_mutated_manifest_of_version_6_counts_the_advices_of_the_stream_and_keeps_those_of_the_world	assertion `left == right` failed
+494	world_gen	standin::the_set_standin_holds_an_advice_behind_its_clearing_and_in_a_later_window	the set does not show this: advices in a later window than their clearing
+495	world_gen	standin::the_set_standin_holds_a_request_the_issuer_approves_on_a_day_on_which_the_network_had_answered_for_it	the set does not show this: approved by the issuer after the network on one day
+496	world_gen	standin::the_set_standin_holds_an_account_with_a_late_fee_and_a_posted_approval_of_the_network	the set does not show this: accounts with a late fee and a posted approval of the network
+503	world_params	pay::every_manifest_value_has_a_text_with_the_lines_of_its_version_and_with_none_of_another	assertion `left == right` failed: records_advice under V5(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 35 }, PayerClass { behaviour: Mi
+506	world_params	standin::every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file	called `Result::unwrap_err()` on an `Ok` value: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { be
+232	world_mutate	every_kind_once_breaks_on_a_version_6_stream_what_the_design_names_and_draws_every_reason	assertion `left == right` failed: limits
+419	lib	world::generate::tests::payments::the_rules_version_and_every_setting_of_versions_2_to_5_leave_each_purchase_attempt_as_it_was	version 6 tells another world than version 5

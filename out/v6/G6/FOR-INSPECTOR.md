@@ -1,6 +1,6 @@
 # G6 for the inspector: rules version 6 in the world
 
-Branch `cc/v6-world`, worktree `~/projects/nanocrick-v6-world`. Head, counts, digests and open lines are in `STATE.md`; one row a line with its test, its plant and the message is in `MARKS.txt`.
+Branch `cc/v6-world`, worktree `~/projects/nanocrick-v6-world`. Head, counts, digests and open lines are in `STATE.md`; one row a plant with its tests, its plant and the message is in `MARKS.txt`.
 
 ## What to know first
 1. The set `standin` as this generator makes it has the sha256 that the third model's own generator (`third-model/stand-in/standin_world.py`) prints, `8f1fdab0…215b`, 4,349 records, 199 advices and 8 beyond the range. The two were written apart; the draws, the order and the bytes of clearings agree.
@@ -19,10 +19,17 @@ Branch `cc/v6-world`, worktree `~/projects/nanocrick-v6-world`. Head, counts, di
 - The merge commit `016a9570` does not build by itself; the package builds again from `eb2e5bb6` on.
 
 ## Plants
-`plants.patch` puts every defect into one build; the environment variable `G6_PLANT` turns one on. A defect for a line that names several versions is active in worlds of version 6 alone, so its red is a red of version 6. `plants.sh` runs for each the tests that cite its line (`plants-map.tsv`, read from the `@spec` comments).
+`plants.patch` puts every defect into one build; the environment variable `G6_PLANT` turns one on. A defect for a line that names several versions is active in worlds of version 6 alone, so its red is a red of version 6. All 216 are red. `plants.sh` runs for each the tests that cite its line (`plants-map.tsv`, read from the `@spec` comments).
 
 ## Breaks
 None found.
 
 ## For the owner
 Nothing: no money question came up.
+
+## What to doubt
+- A line with several clauses mostly has one plant, so one clause is shown to be watched. 477, 514, 519, 531 and 537 have one a clause.
+- The digests 473 and 474 were filled in from this generator's own run. 473 is backed by the third model's sha256; 474 (the mutated set) has no second source.
+- 312 goes red because the parameters are refused under the slot plan of version 6, before a record is judged.
+- No unclear line was met, and no new line from the block 539 to 553 was written.
+- On the coordinator's note about example S64: the generator takes nothing from the examples page, and nothing here depends on it.

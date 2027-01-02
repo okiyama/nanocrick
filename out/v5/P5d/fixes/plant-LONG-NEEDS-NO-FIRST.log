@@ -1,3 +1,23 @@
 head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: LONG-NEEDS-NO-FIRST, tests a_year_with; clock 2027-01-02T02:58:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 56.31
 
 running 1 test
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year has been running for over 60 seconds
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year ... FAILED
+
+failures:
+
+---- year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year stdout ----
+
+thread 'year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year' (1923949) panicked at gym/card-year/tests/proof-change/year.rs:76:5:
+assertion `left == right` failed
+  left: []
+ right: ["SWITCH-025"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 91.17s
+
+exit 101
