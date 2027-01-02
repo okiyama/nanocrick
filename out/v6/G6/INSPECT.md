@@ -8,11 +8,11 @@ For each thing stated, how I know it: **run** (a log under `inspect/logs/` or `i
 
 **MERGE AFTER CORRECTIONS.**
 
-The world of version 6 is what the 74 lines say, as far as I read and planted: PENDING. The digests of the versions 1 to 5 have not moved. The corrections:
+The world of version 6 is what the 74 lines say, as far as I read and planted: of my 82 plants in the lane's code, 79 were noticed by a test that cites the plant's line; for the other three (M34, X46b, X60) and for Z216 the second run had not got a slot when this page was written (section 6, section 12). The digests of the versions 1 to 5 have not moved. The corrections:
 
 1. Three tests outside the world's files fail at this head because of what the world's code now prints (1.1). Three literals, in files of the joining lane or with the coordinator's leave. Until then the leg of the joined branch is red.
 2. The lane's pages say "Nothing changes at versions 1 to 5" and "all green". Both need the exception of 1.1 written beside them: the text of one refusal has changed at every version, and the lane did not run the programs that pin it.
-PENDING
+3. Not a correction but open: three plants that the tests citing their lines do not notice (M34 under WORLD-503, X46b under WORLD-519, X60 the decision) still have to be run against the whole world programs (section 12 says how).
 
 ## 1. To put right before the join
 
@@ -26,14 +26,16 @@ PENDING
 - **Why the lane did not see it.** It ran the five world programs and three modules of the library (`STATE.md`, "Tests at the head"), not `proof-core` and `proof-check`.
 - **Smallest correction.** Three literals in test files that are not the world lane's: "follows 1 to 6" in `proof-check/version_4.rs:109`, "rules versions 4 to 6" in `proof-core/expiry.rs:140`, "versions 3 to 6" in `proof-core/fees.rs:114`. Either the coordinator gives leave as for `b062c34d`, or the joining lane takes them at the join. The lane's two pages get the sentence that the refusal's text changed.
 
-PENDING
+### 1.2 Open: three plants not noticed by the tests that cite their lines
+
+M34 (the writer leaves out `records_advice` at version 6 where the count is 0; WORLD-503 "whatever the counts of the value hold"), X46b (`manifest_for_edited` writes the file's number of advices as `advices`; WORLD-519) and X60 (2.1) were not noticed by the tests whose `@spec` names their lines (run: `inspect/plants/named.tsv`). The run of the five world programs whole did not get a slot: five runs of other sessions that take the machine alone stood before it for more than an hour. By reading, X46b is noticed by `file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind` (`src/world/edited/tests.rs:339` compares the whole `world` with the base's; it cites 535, not 519) and X60 by the test of 2.1 (its third case sets the answer time of the second leg to 0 and expects 65). For M34 I found no test by reading. If the whole run leaves M34 unnoticed, the correction is one case in `tests/world-params/standin.rs`: a version 6 manifest value with no advice has the line `records_advice = 0`.
 
 ## 2. Smaller
 
 ### 2.1 The refusal of a version 6 base with two answer times in one request is held under a line that does not ask for it
 
 - **Place.** `src/world/mutate/targets.rs:159` to `162` (`Index::message`); test `world::mutate::tests::standin::a_version_6_base_with_an_advice_of_no_account_or_with_legs_of_two_answer_times_is_refused_with_65` (`src/world/mutate/tests/standin.rs:437`), which carries `@spec NC-GYM-CARD-WORLD-132`.
-- **What is wrong.** WORLD-132 lists the causes of step 2 of `world-design.md` §8.1 (the manifest, its kind, the generator version, the rules version, the length and the SHA-256). This refusal is one of step 4 ("a base whose records lack the structure that the targets and places rely on"), for which the specs file has no line of its own; WORLD-227 names step 4 only to order it against the target directory. The behaviour is held by a test (PENDING) under a line that does not state it. The two readings are in 10.5.
+- **What is wrong.** WORLD-132 lists the causes of step 2 of `world-design.md` §8.1 (the manifest, its kind, the generator version, the rules version, the length and the SHA-256). This refusal is one of step 4 ("a base whose records lack the structure that the targets and places rely on"), for which the specs file has no line of its own; WORLD-227 names step 4 only to order it against the target directory. The behaviour is held by a test (by reading; the run is open, 1.2) under a line that does not state it. The two readings are in 10.5.
 - **Smallest correction.** A line from the lane's free block (WORLD-539 on) that says what step 4 refuses at version 6, cited by this test; or the owner's word that step 4 needs no line. No code changes.
 
 ### 2.2 The order of the commits does not show that the tests were red before the code
@@ -56,7 +58,7 @@ PENDING
 
 1. **The three literals of 1.1**, if the world lane does not get leave for them. On `cc/v6-pipe` at `2b315806` only `src/run/inputs/tests.rs:205` is corrected (read).
 2. **The leg at this head is red by five tests** (section 9): the four of 1.1 and `mutants::every_fragment_of_the_list_occurs_once_in_its_file_and_every_named_test_exists_and_runs` of `proof-evidence`, which failed with the same message at `453f562b` (`M-NETWORK-ROUTE`; `NOTES/out/v6/E6/logs/leg.log`). `gym/card-year/mutants/mutants.txt` names no file under `src/world` (read), so the world's edits cannot have broken that list.
-3. **`PROOF-216` at version 6 is held by nothing.** PENDING
+3. **`PROOF-216` at version 6 is held by nothing.** `44a6ccef` passes the four parameters on, and the lane says itself that this proves nothing. By reading, no test would notice zeros there at version 6: the two tests that compare `oracle_params` with a literal (`src/proof/predict/tests.rs:85`, versions 1 to 5, and `src/proof/compare_cmd/tests.rs:69`, version 1) expect 0 in the four fields. My plant Z216 (zeros at every version) was built; its run over every program of the package did not get a slot. J6a owes the failing test and the plant.
 4. **At this head `card-year` follows rules version 6** wherever it asks `run::inputs::is_followed` (`src/run/inputs.rs:58` to `66`, read), because `Rules::of(6)` is a `V6`. What a run of a version 6 stream does at this head I did not try: it is the pipeline's. The command line does not know the set: there is no `"standin"` in `src/proof/cli.rs` (read), so `--world standin` is refused, and my own generation of the set went through the library (10.1).
 5. **The manifest test of WORLD-506** (`tests/world-params/standin.rs`, `every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file`) runs `card-year run`, `compare`, `report`, `check` and `check-stream`. It is green at this head (run: the leg). It stands on the reader of the manifest, so it should stay green when the pipeline follows version 6; it is the first test to look at if a command starts to read a version 6 manifest another way.
 
@@ -82,12 +84,12 @@ The 74 lines WORLD-465 to 538, read clause by clause against the code at `d4e03e
 | 473 | another sha256; another identity; none held | `the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version` | read the test: explicit oracle parameters, a second telling; value = third model's. No plant of mine |
 | 474 | another sha256 of the mutated set; none held | `the_set_standin_with_every_mutation_of_version_6_once_has_the_digest_held_for_this_generator_version` | read; the value has no second source. No plant of mine |
 | 475 | account, time, merchant, amount, request number of every attempt kept: under other stand-in settings; between 5 and 6 | `the_stand_in_settings_and_version_six_itself_change_no_attempt_and_no_request_number` and 1 more | read `play`: answers and advices draw from keyed streams of their own. No plant of mine |
-| 476 | file of 6 = file of 5 but bytes 16..20 and CRC of the authorization legs, where nothing is late | `with_every_issuer_in_time_a_version_6_file_is_that_of_version_5_but_for_the_answer_times` | read. Plants: G81 not run |
-| 477 | the model gets timer and three limits | `the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world` and 1 more | read `model.rs:45`. Plants: M77a not run; M77b not run; M77c not run; M77d not run |
+| 476 | file of 6 = file of 5 but bytes 16..20 and CRC of the authorization legs, where nothing is late | `with_every_issuer_in_time_a_version_6_file_is_that_of_version_5_but_for_the_answer_times` | read. Plants: G81 noticed |
+| 477 | the model gets timer and three limits | `the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world` and 1 more | read `model.rs:45`. Plants: M77a noticed; M77b noticed; M77c noticed; M77d noticed |
 | 478 | concern 14; key issuer then day; three draws in order; silent exactly where the first hits; from the ms of the second; for third + 1 seconds | `a_version_six_world_is_the_world_told_a_second_time_event_by_event` and 1 more | read `answers.rs` `silent_until`, `draw.rs`. Plants: G01 noticed; G04 noticed; G05 noticed |
 | 479 | concern 15; key account, key day, candidate; chance then below(w); w slow or usual; answer = second + 1; unless silent | `a_version_six_world_is_the_world_told_a_second_time_event_by_event` and 1 more | read `answers.rs` `answer`. Plants: G06 noticed; G07 noticed |
 | 480 | `u32::MAX` in a silence begun the same day or the day before; first ms in, first after out; begun before `start_date` counts | `a_version_six_world_is_the_world_told_a_second_time_event_by_event` and 2 more | read. Plants: G01 noticed; G02 noticed; G03 noticed; G05 noticed |
-| 481 | both legs the same `answer_ms` | `a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick` and 1 more | read `encode`. Plants: G81 not run |
+| 481 | both legs the same `answer_ms` | `a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick` and 1 more | read `encode`. Plants: G81 noticed |
 | 482 | one advice for each late request approved; none for another | `a_version_six_world_is_the_world_told_a_second_time_event_by_event` and 2 more | read `play`. Plants: G09 noticed |
 | 483 | 1 + below(max) seconds; concern 16 keyed as 479; after the end of the silence; after the request where none | `a_version_six_world_is_the_world_told_a_second_time_event_by_event` and 1 more | read `advice_ms`. Plants: G10 noticed; G11 noticed |
 | 484 | two silences: the later end | `a_version_six_world_is_the_world_told_a_second_time_event_by_event` and 1 more | read. Plants: G12 noticed |
@@ -114,9 +116,9 @@ The 74 lines WORLD-465 to 538, read clause by clause against the code at `d4e03e
 | 505 | `advices` + `advices_beyond_range` = late requests approved | `a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick` and 1 more | read `play`. Plants: G15 noticed |
 | 506 | each of five commands: 65, `CARD-E-MANIFEST` in the last line of stderr, no file changed | `every_command_over_a_manifest_that_says_version_6_with_the_lines_of_a_lower_one_exits_65_and_changes_no_file` | read the test's name and commands only. No plant of mine |
 | 507 | W3: status; layout; category outside 1..7; secondary_value; a byte listed zero at 6; not for `answer_ms` on an authorization leg | `the_clean_hand_written_stream_with_advices_breaks_no_property` and 2 more | read `fields_are_right`, `reserved_is_zero_at`. Plants: C35a noticed; C35b noticed; C35c noticed |
-| 508 | W9: message shapes with `ADVICE` as a seventh; legs differ in timestamp, amount, payload, `answer_ms` included | `the_clean_hand_written_stream_with_advices_breaks_no_property` and 2 more | read `messages`. Plants: C08 not run |
+| 508 | W9: message shapes with `ADVICE` as a seventh; legs differ in timestamp, amount, payload, `answer_ms` included | `the_clean_hand_written_stream_with_advices_breaks_no_property` and 2 more | read `messages`. Plants: C08 noticed |
 | 509 | W15 as at 5 with categories 1..7 and ADVICE between LIMIT_SET and END_OF_STREAM by approval slot | `the_clean_hand_written_stream_with_advices_breaks_no_property` and 1 more | read `order`. Plants: C37 noticed |
-| 510 | W1 counts by status flag, then category 1..7, else other; 6 with `records_limit_set`, 7 with `records_advice` | `a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere` | read `count`. Plants: C10 not run |
+| 510 | W1 counts by status flag, then category 1..7, else other; 6 with `records_limit_set`, 7 with `records_advice` | `a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere` | read `count`. Plants: C10 noticed |
 | 511 | W11, W13, W14, W20, W21 pass over categories outside 1..7 | `w11_w13_w14_w20_and_w21_pass_over_a_record_of_no_known_kind_at_version_6` | read. No plant of mine |
 | 512 | W11: domain_id not an approval slot; differs from approval_slot; account_slot not the account's; issuer not the account's | `w11_is_reported_for_an_advice_whose_slots_or_issuer_do_not_agree` | read `is_addressed_right`. Plants: C40a noticed; C40b noticed; C40c noticed |
 | 513 | W16: `advices` differs from the file's number | `w16_is_reported_for_a_number_of_advices_that_is_not_the_files` | read `derived_lines_follow`. Plants: C44 noticed |
@@ -130,7 +132,7 @@ The 74 lines WORLD-465 to 538, read clause by clause against the code at `d4e03e
 | 521 | copy directly after the next TICK; advice unchanged | `advice_repeated_inserts_a_copy_directly_after_the_next_tick` | read. Plants: X47 noticed |
 | 522 | to directly after the first TICK after the first clearing of its approval behind it; bytes unchanged | `advice_late_moves_the_advice_to_directly_after_the_first_tick_after_the_clearing_that_follows_it` and 1 more | read. Plants: X48 noticed |
 | 523 | to directly before the request it names; bytes unchanged | `advice_before_request_moves_the_advice_to_directly_before_the_request_it_names` | read. Plants: X49 noticed |
-| 524 | `primary_value` 1, or 2 where it is 1 | `advice_changed_gives_the_advice_the_amount_1_or_2` | read. Plants: X24 not run |
+| 524 | `primary_value` 1, or 2 where it is 1 | `advice_changed_gives_the_advice_the_amount_1_or_2` | read. Plants: X24 noticed |
 | 525 | payload byte 16 + below(48) set to 1 | `advice_payload_nonzero_sets_one_payload_byte_from_16_on_to_1` | read. Plants: X51 noticed |
 | 526 | the below(4)-th of 0, OPEN_NS − 1, END_NS, u64::MAX | `advice_bad_timestamp_gives_the_advice_one_of_four_times_outside_the_range` | read. Plants: X52 noticed; X62 noticed |
 | 527 | copy naming the account's first request in time, in both fields; after the first TICK behind both; advice unchanged | `advice_stray_inserts_a_copy_that_names_the_accounts_first_request_in_time_behind_the_tick_after_both` | read. Plants: X53a noticed; X53b noticed |
@@ -141,14 +143,14 @@ The 74 lines WORLD-465 to 538, read clause by clause against the code at `d4e03e
 | 532 | five kinds leave every table and the egress as they were, no dead letter | `a_repeated_or_changed_advice_and_a_second_answer_time_leave_every_table_and_the_egress_as_they_were` | read the test whole. Plants: X54 noticed; X55 noticed |
 | 533 | two kinds: exactly the changed record is dead-lettered, reason 11 | `of_the_kinds_of_version_6_only_two_make_a_dead_letter_and_it_is_the_damaged_advice` and 1 more | read the test whole. Plants: X62 noticed |
 | 534 | `advice_lost`: `legs` without bit 2; state 0 or state 2 with NO_APPROVAL | `an_approval_whose_advice_is_lost_ends_pending_or_cleared_without_an_approval` | read the test in part. Plants: X61 noticed |
-| 535 | `manifest_for_edited` file counts: by status flag, then category 1..7, else other, whatever the CRC | `file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind` | read `edited.rs`. Plants: X35 not run |
+| 535 | `manifest_for_edited` file counts: by status flag, then category 1..7, else other, whatever the CRC | `file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind` | read `edited.rs`. Plants: X35 noticed |
 | 536 | a clearing has amount and payload bytes 0..16 of its request and zero in 16..64, also where `answer_ms` is not 0 | `a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick` and 1 more | read `encode`, `Leg::clearing`. Plants: G36 noticed |
 | 537 | W14 at 6: nearest request before; smaller timestamp; amount; bytes 0..16; not named by an earlier clearing | `the_clean_hand_written_stream_with_advices_breaks_no_property` and 1 more | read `clearing` in `check.rs`. Plants: C14 noticed |
 | 538 | `orphan_clearing` at 6: target; place; bytes 0..16 of the request, zero after | `every_other_kind_of_the_lower_versions_leaves_advices_alone_and_looks_past_them` and 1 more | read `edit.rs:211`. Plants: X38 noticed |
 
 ## 6. My plants
 
-PENDING small deliberate defects at version 6, all of my own making, each in the lane's code but the last. All are in one build of the head (`inspect/plant.py` applies them, `inspect/plants.patch` is the result) and each is switched on by the environment variable `INSPECT_PLANT`; with none switched on the build behaves as the head (PENDING). For each plant I ran, in a shared slot, the tests whose `@spec` comments name the plant's lines ("named"; the map is the lane's `plants-map.tsv`); for a plant that those tests did not notice I ran the five world programs whole ("whole": the library's `world::`, `world-params`, `world-check`, `world-gen`, `world-mutate`). Results: `inspect/plants/named.tsv`, `whole.tsv`, and one log a plant. I read the red test of every plant against the defect: each is a test that checks the planted behaviour, by its name and by the place where it fails. Where the only red test is the world told a second time (`a_version_six_world_is_the_world_told_a_second_time_event_by_event`) I count it, because that test builds the events from a second telling of §4.8 with a stream function of its own (`src/world/gen_expected.rs`); G11 is such a plant, and the unit test of the advice's time (`an_advice_comes_whole_seconds_after_the_silence…`) does not see it, since it calls `answer` and `advice_ms` apart and not the place in `play` that joins them.
+83 small deliberate defects at version 6, all of my own making, each in the lane's code but the last. All are in one build of the head (`inspect/plant.py` applies them, `inspect/plants.patch` is the result) and each is switched on by the environment variable `INSPECT_PLANT`; with none switched on the build behaves as the head (run: with none switched on the plants build makes the set `standin` with the head's sha256, `inspect/logs/standin-own.log`; the whole programs without a plant were not run, so the baseline rests on this and on the tests that stayed green under each plant). For each plant I ran, in a shared slot, the tests whose `@spec` comments name the plant's lines ("named"; the map is the lane's `plants-map.tsv`); for a plant that those tests did not notice I ran the five world programs whole ("whole": the library's `world::`, `world-params`, `world-check`, `world-gen`, `world-mutate`). Results: `inspect/plants/named.tsv`, `whole.tsv`, and one log a plant. I read the red test of every plant against the defect: each is a test that checks the planted behaviour, by its name and by the place where it fails. Where the only red test is the world told a second time (`a_version_six_world_is_the_world_told_a_second_time_event_by_event`) I count it, because that test builds the events from a second telling of §4.8 with a stream function of its own (`src/world/gen_expected.rs`); G11 is such a plant, and the unit test of the advice's time (`an_advice_comes_whole_seconds_after_the_silence…`) does not see it, since it calls `answer` and `advice_ms` apart and not the place in `play` that joins them.
 
 
 | Plant | File | The defect | Lines | Tests run | Result | Red tests |
@@ -226,15 +228,15 @@ PENDING small deliberate defects at version 6, all of my own making, each in the
 | X18 | `mutate/targets.rs` | the kinds that take any message pass advices by | 518 | 4 named | noticed | `kinds_that_choose_any_message_or_a_data_record_choose_advices_too`, `an_advice_addressed_to_a_wrong_slot_kind_goes_to_any_slot_but_an_approval_slot` |
 | X31 | `mutate/targets.rs` | `answer_legs_differ` has only the requests in time as targets | 531 | 13 named | noticed | `a_kind_of_version_6_touches_its_target_and_three_of_them_a_request_or_a_clearing_as_well`, `answer_legs_differ_changes_the_answer_time_of_the_record_leg_alone` |
 | Z216 | `src/proof/predict.rs` | `oracle_params` passes 0 for the four stand-in parameters | - | - | not run |  |
-| G81 | `generate.rs` | the `AUTH_RECORD` leg of a request has the answer time 0 | 481 476 | - | not run |  |
-| M77a | `model.rs` | the model gets `standin_day_count` plus 1 | 477 | - | not run |  |
-| M77b | `model.rs` | the model gets the timer 2000 whatever the parameters say | 477 | - | not run |  |
-| M77c | `model.rs` | the model gets `standin_day_sum` plus 1 | 477 | - | not run |  |
-| M77d | `model.rs` | the model gets `standin_max_amount` plus 1 | 477 | - | not run |  |
-| C08 | `check.rs` | W9 lets the two legs of a request differ in `answer_ms` | 508 | - | not run |  |
-| C10 | `check.rs` | W1 does not compare the number of advices with `records_advice` | 510 | - | not run |  |
-| X24 | `mutate/edit.rs` | `advice_changed` leaves an advice of amount 1 as it is | 524 | - | not run |  |
-| X35 | `edited.rs` | the file counts of an edited version 6 stream count an advice as `records_other` | 535 | - | not run |  |
+| G81 | `generate.rs` | the `AUTH_RECORD` leg of a request has the answer time 0 | 481 476 | 2 named | noticed | `with_every_issuer_in_time_a_version_6_file_is_that_of_version_5_but_for_the_answer_times`, `a_file_of_version_two_to_five_is_the_expected_stream_byte_for_byte_and_its_statements_are_asked_for_behind_their_tick` |
+| M77a | `model.rs` | the model gets `standin_day_count` plus 1 | 477 | 2 named | noticed | `the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world`, `the_set_standin_has_the_digest_and_the_identity_held_for_this_generator_version` |
+| M77b | `model.rs` | the model gets the timer 2000 whatever the parameters say | 477 | 2 named | noticed | `the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world` |
+| M77c | `model.rs` | the model gets `standin_day_sum` plus 1 | 477 | 2 named | noticed | `the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world` |
+| M77d | `model.rs` | the model gets `standin_max_amount` plus 1 | 477 | 2 named | noticed | `the_generators_oracle_answers_for_a_late_issuer_by_the_four_settings_of_a_version_six_world` |
+| C08 | `check.rs` | W9 lets the two legs of a request differ in `answer_ms` | 508 | 3 named | noticed | `w9_is_reported_for_legs_of_two_answer_times_and_for_an_advice_that_shares_its_message` |
+| C10 | `check.rs` | W1 does not compare the number of advices with `records_advice` | 510 | 1 named | noticed | `a_data_record_of_category_7_is_counted_as_an_advice_at_version_6_and_as_other_elsewhere` |
+| X24 | `mutate/edit.rs` | `advice_changed` leaves an advice of amount 1 as it is | 524 | 1 named | noticed | `advice_changed_gives_the_advice_the_amount_1_or_2` |
+| X35 | `edited.rs` | the file counts of an edited version 6 stream count an advice as `records_other` | 535 | 1 named | noticed | `file_counts_of_a_version_6_base_take_code_7_for_an_advice_whatever_its_crc_and_8_for_no_kind` |
 
 ## 7. The lane's plants that were silent at first
 
@@ -245,7 +247,7 @@ The lane says 27 of its plants were silent in its first pass and were "sharpened
 | 494 | WORLD-494 | F494: no advice is written after the time of its clearing | noticed by the line's test, with "the set does not show this" |
 | 495 | WORLD-495 | F495: silences last whole days from midnight and no answer is slow, so the issuer never answers on a day on which the network did | noticed by the line's test |
 | 496 | WORLD-496 | F496: every payer of the set pays in full, so no late fee | noticed by the line's test |
-| 503 | WORLD-503 | M34: the writer leaves out `records_advice` where the count is 0 | PENDING |
+| 503 | WORLD-503 | M34: the writer leaves out `records_advice` where the count is 0 | not noticed by the six tests that cite 503, 498 and 500; the whole programs not yet run (1.2) |
 | 514a | WORLD-514 | none built; read `w21_is_reported_for_an_advice_of_a_request_that_is_in_time_by_the_manifests_timer` (`tests/world-check/standin.rs:325`) | by reading: the test moves the manifest's timer across the answer time (1,999, 2,000, 2,001, 2,002) and the answer time across the timer (2,000, 2,001), so a comparison with a fixed timer or by `>=` is noticed |
 
 The lane's sharpened plant for 503 writes `records_advice` under a version 5 manifest; that is the other half of the line ("none of them when it is any other number") and says nothing about the half M34 tests.
@@ -275,7 +277,7 @@ The digest of the set `standin`: sha256 `8f1fdab0b469cd6de60a3253cd110334e809b11
 ### 10.1 The third model and my own generation of `standin`
 
 - Run: `third-model/stand-in/standin_world.py` (with `PYTHONPATH=../mid-year-rule`, through the light queue) prints sha256 `8f1fdab0…215b`, 4,349 records, 199 advices, 8 beyond the range; targets: every advice kind 199, `advice_late` 76, `answer_legs_differ` 1,530, `late_request_answered` 262, `answered_request_late` 1,268 (`inspect/logs/third-model-standin.txt`).
-- PENDING
+- Run: my own generation of the set through the library (`inspect/inspect_standin.rs`, a test program added to my plants clone with no plant switched on; `inspect/logs/standin-own.log`): the same sha256, 4,349 records (16 openings, 1,530 requests of two legs, 802 clearings, 36 payments, 8 limits, 199 advices, 151 TICKs, 76 CHECKPOINTs, the end), `advices_beyond_range` 8, and `world::check` finds nothing. The numbers of targets agree with the model's too: `mutate` takes 199 `advice_lost`, 76 `advice_late`, 1,530 `answer_legs_differ`, 262 `late_request_answered` and 1,268 `answered_request_late`, and refuses one more of each with 64.
 - **What the equality is worth.** The model was written before the code, to choose the values of the set; the text's numbers (4,349 records) come from it. It decides approvals by a model of its own and not by the oracle, so the equal bytes also say that the two agree on which late requests the network approves. Its `silence()` has the shape of `silent_until` (the day before and the day, the later end), and both read the same sentences of §4.8, so a misreading shared through the text (the issuer counted from 1 in the key, the UTC day) would not show. The lane could read the model's folder. The equality covers one seed and one set: not an advice exactly at the end of the range, not the bounds of the settings, not the manifest's text, not the bytes of a mutated stream. For those the tests and the plants of section 6 are the evidence.
 
 ### 10.2 Versions before must not move

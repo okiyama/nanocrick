@@ -8,7 +8,7 @@ tables = subprocess.run([sys.executable, os.path.join(here, 'gen_tables.py'), sy
 lines, plants = tables.split('\n@@PLANTS@@\n')
 page = read('page-head.md') + lines + '\n' + read('page-plants.md') + plants + read('page-tail.md')
 for l in read('tokens.tsv').splitlines():
-    k, v = l.split('\t', 1); page = page.replace('@@' + k + '@@', v)
+    k, v = l.split('\t', 1); page = page.replace('@@' + k + '@@', v.replace('\\n', '\n'))
 left = sorted(set(w for w in page.split() if w.startswith('@@')))
 open(os.path.join(here, '..', 'INSPECT.md'), 'w').write(page)
 print(len(page.splitlines()), 'lines; tokens left:', left)

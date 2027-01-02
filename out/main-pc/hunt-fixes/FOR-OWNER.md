@@ -154,7 +154,7 @@ DIGESTS_BLOCK
 - Guard: the three tests of this branch that start a child which can abort set the limit to one byte
 ```
 
-The four dumps of this lane were removed by the coordinator; at 05:35 the folder held no file of this lane.
+The four dumps of this lane were removed by the coordinator; when this lane looked, after the coordinator's message and before the gate began at 05:30, the folder held no file of this lane.
 
 **Tests of this branch that start a child which can abort.** No test of the branch aborts a child on
 purpose once the fixes are in: with them every child ends with an exit status. Three tests start a child

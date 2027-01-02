@@ -1,1 +1,6 @@
 start leg 2027-01-02T05:15:33-06:00 head e3b990eea2a813a42a63ba2f90f5c92560de5f87 status [] load 3.69 2.97 7.86 clock 2027-01-02T05:15:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 1.95
+exit 0 after 878.38 s
+end leg 2027-01-02T05:30:11-06:00 head e3b990eea2a813a42a63ba2f90f5c92560de5f87 status [] load 6.14 10.89 11.42 clock 2027-01-02T05:30:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 6.73
+start leg-settle 2027-01-02T05:30:11-06:00 head e3b990eea2a813a42a63ba2f90f5c92560de5f87 status [] load 6.14 10.89 11.42 clock 2027-01-02T05:30:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 6.73
+exit 0 after 3.07 s
+end leg-settle 2027-01-02T05:30:14-06:00 head e3b990eea2a813a42a63ba2f90f5c92560de5f87 status [] load 6.14 10.89 11.42 clock 2027-01-02T05:30:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 6.73
