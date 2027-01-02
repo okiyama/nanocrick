@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..6d9224cb 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -279,7 +279,7 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32, standi
+     // heard of it.
+     let of_the_network = standin && response == STANDIN_APPROVED;
+     let advised = legs & ADVICE_RECEIVED != 0;
+-    let waits = of_the_network && !advised;
++    let waits = (of_the_network && !advised) || (standin && response == 7 && advised);
+     if t.u8(slot, approval::STATE) == PENDING
+         && legs & AUTH_RECORD_RECEIVED != 0
+         && response != 0

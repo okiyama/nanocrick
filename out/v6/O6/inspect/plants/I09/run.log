@@ -1,0 +1,61 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits s01_an_answer_at_the_last_millisecond s05_a_late_request_with_the_wrong_issuer_number s20_a_late_request_overtaken_by_a_higher_number the_page_is_run_whole 
+
+running 6 tests
+test s20_a_late_request_overtaken_by_a_higher_number ... ok
+test s05_a_late_request_with_the_wrong_issuer_number ... FAILED
+test s01_an_answer_at_the_last_millisecond ... ok
+test the_page_is_run_whole ... FAILED
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+test each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits ... FAILED
+
+failures:
+
+---- s05_a_late_request_with_the_wrong_issuer_number stdout ----
+
+thread 's05_a_late_request_with_the_wrong_issuer_number' (597439) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S05, row 2: AUTH 1 network_next is 0, the page says 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (597441) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S05, row 2: AUTH 1 network_next is 0, the page says 1
+
+---- each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits stdout ----
+
+thread 'each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits' (597437) panicked at gym/card-year/oracle/tests/standin.rs:807:17:
+assertion `left == right` failed: seed 40, record 109: VS1
+  left: 5
+ right: 7
+
+
+failures:
+    each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits
+    s05_a_late_request_with_the_wrong_issuer_number
+    the_page_is_run_whole
+
+test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.03s
+
+### exit 101
+### standin_lines: the_network_answers_from_the_record_its_parameters_and_its_own_bytes 
+
+running 1 test
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... FAILED
+
+failures:
+
+---- the_network_answers_from_the_record_its_parameters_and_its_own_bytes stdout ----
+
+thread 'the_network_answers_from_the_record_its_parameters_and_its_own_bytes' (597448) panicked at gym/card-year/oracle/tests/standin_lines.rs:598:9:
+assertion `left == right` failed: case 0
+  left: (29999, 0, 4)
+ right: (29999, 5, 4)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_network_answers_from_the_record_its_parameters_and_its_own_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+### exit 101

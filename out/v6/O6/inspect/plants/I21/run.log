@@ -1,0 +1,31 @@
+### standin: barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 s27_lost_the_clearing_is_posted_in_full_and_flagged s30_one_window_after_the_clearing s38_a_clearing_above_the_approved_amount_advised_and_not_advised s40_a_silence_across_a_cycle_close 
+
+running 6 tests
+test s30_one_window_after_the_clearing ... ok
+test s38_a_clearing_above_the_approved_amount_advised_and_not_advised ... FAILED
+test s27_lost_the_clearing_is_posted_in_full_and_flagged ... ok
+test s40_a_silence_across_a_cycle_close ... ok
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... ok
+
+failures:
+
+---- s38_a_clearing_above_the_approved_amount_advised_and_not_advised stdout ----
+
+thread 's38_a_clearing_above_the_approved_amount_advised_and_not_advised' (597826) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S38, row 6: APPROVAL 8 flags is 3, the page says 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (597823) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:198:17:
+V11: seed 62, record 624, slot 32: legs 3, state 2, response 6, flags 3, hold 0, posted 20001, amount 1
+
+
+failures:
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+    s38_a_clearing_above_the_approved_amount_advised_and_not_advised
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.23s
+
+### exit 101

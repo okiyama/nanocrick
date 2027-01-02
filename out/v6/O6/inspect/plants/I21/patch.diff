@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..677f3146 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -315,7 +315,7 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32, standi
+             // Version 4: the hold is released already.
+             EXPIRED => (EXPIRED, AFTER_END | over_cleared),
+             DECLINED => (DECLINED, NO_APPROVAL),
+-            _ => (CLEARED, NO_APPROVAL),
++            _ => (CLEARED, NO_APPROVAL | if of_the_network { over_cleared } else { 0 }),
+         };
+         t.set_u8(slot, approval::STATE, new_state);
+         t.set_u8(slot, approval::FLAGS, flags);

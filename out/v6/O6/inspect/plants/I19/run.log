@@ -1,0 +1,41 @@
+### standin: s02_an_answer_one_millisecond_late_advised_in_the_same_window s23_stand_in_approves_what_the_issuer_would_have_refused s31_one_window_before_the_clearing s32_before_its_own_request 
+
+running 4 tests
+test s32_before_its_own_request ... FAILED
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... FAILED
+test s31_one_window_before_the_clearing ... FAILED
+test s23_stand_in_approves_what_the_issuer_would_have_refused ... FAILED
+
+failures:
+
+---- s32_before_its_own_request stdout ----
+
+thread 's32_before_its_own_request' (597771) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S32, row 4: APPROVAL 7 settled_s is 0, the page says 126000
+
+---- s02_an_answer_one_millisecond_late_advised_in_the_same_window stdout ----
+
+thread 's02_an_answer_one_millisecond_late_advised_in_the_same_window' (597768) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S02, row 6: APPROVAL 7 settled_s is 0, the page says 122400
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s31_one_window_before_the_clearing stdout ----
+
+thread 's31_one_window_before_the_clearing' (597770) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S31, row 3: APPROVAL 7 settled_s is 0, the page says 129600
+
+---- s23_stand_in_approves_what_the_issuer_would_have_refused stdout ----
+
+thread 's23_stand_in_approves_what_the_issuer_would_have_refused' (597769) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S23, row 4: APPROVAL 7 settled_s is 0, the page says 126000
+
+
+failures:
+    s02_an_answer_one_millisecond_late_advised_in_the_same_window
+    s23_stand_in_approves_what_the_issuer_would_have_refused
+    s31_one_window_before_the_clearing
+    s32_before_its_own_request
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+### exit 101

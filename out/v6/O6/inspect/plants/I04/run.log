@@ -1,0 +1,78 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 s08_a_sum_that_ends_exactly_on_the_limit s09_a_declined_request_uses_nothing_up s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it 
+
+running 6 tests
+test s09_a_declined_request_uses_nothing_up ... FAILED
+test s08_a_sum_that_ends_exactly_on_the_limit ... ok
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... FAILED
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... FAILED
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... FAILED
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... ok
+
+failures:
+
+---- s09_a_declined_request_uses_nothing_up stdout ----
+
+thread 's09_a_declined_request_uses_nothing_up' (597257) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S09, record 15 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S09, record 17 of the stream: the page says Egress(0, 3), the model Outcome { egress: false, dead_letter: None, checkpoint: false }
+S09, row 5: AUTH 1 decision_log is 30310, the page says 26470
+S09, row 5: AUTH 1 standin_sum is 50001, the page says 50000
+S09, row 5: egress so far is [(0, 0), (0, 1), (4294967295, 4294967295)], the page says [(0, 0), (0, 1), (0, 3)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it stdout ----
+
+thread 's11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it' (597258) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S11, record 29 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S11, row 4: AUTH 1 standin_sum is 50001, the page says 40000
+S11, row 4: AUTH 1 standin_count is 3, the page says 2
+S11, row 4: AUTH 1 decision_log is 6, the page says 7
+S11, row 4: egress so far is [(0, 0), (0, 1), (4294967295, 4294967295)], the page says [(0, 0), (0, 1)]
+S11, row 5: APPROVAL 9 response is 6, the page says 7
+S11, row 5: APPROVAL 9 state is 0, the page says 3
+S11, row 7: egress so far is [(0, 0), (0, 1), (4294967295, 4294967295), (0, 3)], the page says [(0, 0), (0, 1), (0, 3)]
+
+---- a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise stdout ----
+
+thread 'a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise' (597253) panicked at gym/card-year/oracle/tests/standin.rs:937:9:
+assertion `left == right` failed: S41
+  left: Err(["S41, record 21 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }", "S41, row 9: APPROVAL 9 state is 0, the page says 3", "S41, row 9: APPROVAL 9 response is 6, the page says 7", "S41, row 9: AUTH 1 standin_sum is 50001, the page says 40000", "S41, row 9: AUTH 1 standin_count is 3, the page says 2", "S41, row 9: egress so far is [(0, 0), (0, 1), (4294967295, 4294967295)], the page says [(0, 0), (0, 1)]"])
+ right: Ok(1)
+
+---- barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well stdout ----
+
+thread 'barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well' (597254) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:242:13:
+seed 2, record 346: VS4, account 0, day 21187: 4 approvals, 60100 cents
+
+
+failures:
+    a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise
+    barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well
+    s09_a_declined_request_uses_nothing_up
+    s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it
+
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 80 filtered out; finished in 1.05s
+
+### exit 101
+### standin_lines: the_network_answers_from_the_record_its_parameters_and_its_own_bytes 
+
+running 1 test
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... FAILED
+
+failures:
+
+---- the_network_answers_from_the_record_its_parameters_and_its_own_bytes stdout ----
+
+thread 'the_network_answers_from_the_record_its_parameters_and_its_own_bytes' (597267) panicked at gym/card-year/oracle/tests/standin_lines.rs:574:9:
+assertion `left == right` failed: case 22
+  left: 6
+ right: 7
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_network_answers_from_the_record_its_parameters_and_its_own_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.02s
+
+### exit 101

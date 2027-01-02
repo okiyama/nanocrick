@@ -2,7 +2,8 @@
 # mutants-run.sh WORKTREE [SIZE] : the whole list of mutants of WORKTREE in parts of at most SIZE (26), each part a turn
 # with the machine alone, so that other lanes get in between. A part is one of the four ignored tests of
 # tests/proof-evidence/mutants.rs with NC_CARD_MUTANTS naming its mutants. Logs WORKTREE/target/c5/mutants/part-<n>.log;
-# at the end `mutants-tally.py` holds the parts against the list. Start it detached; it takes about a minute a mutant.
+# at the end `mutants-tally.py` holds the parts against the list. Start it detached; it takes about a minute a mutant and
+# about 24 minutes more for each part (the fast tier over the scratch copy, before the first mutant): use SIZE 52, 4 parts.
 set -u
 W="$1"; SIZE="${2:-26}"; D=~/projects/nanocrick-notes/out/v5/C5; L="$W/target/c5/mutants"; mkdir -p "$L"
 export PATH="$HOME/.cargo/bin:$HOME/micromamba/envs/nc-tools/bin:$PATH"; export CARGO_BUILD_JOBS=4

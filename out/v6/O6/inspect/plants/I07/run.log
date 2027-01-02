@@ -1,0 +1,26 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s03_an_issuer_that_never_answers s04_a_timer_of_0 s07_one_amount_on_its_limit_and_one_a_cent_above s08_a_sum_that_ends_exactly_on_the_limit s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it s13_a_missing_tick_at_midnight 
+
+running 7 tests
+test s07_one_amount_on_its_limit_and_one_a_cent_above ... ok
+test s03_an_issuer_that_never_answers ... ok
+test s04_a_timer_of_0 ... ok
+test s08_a_sum_that_ends_exactly_on_the_limit ... FAILED
+test s13_a_missing_tick_at_midnight ... ok
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+
+failures:
+
+---- s08_a_sum_that_ends_exactly_on_the_limit stdout ----
+
+thread 's08_a_sum_that_ends_exactly_on_the_limit' (597383) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S08, row 5: AUTH 1 standin_count is 4, the page says 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    s08_a_sum_that_ends_exactly_on_the_limit
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.00s
+
+### exit 101

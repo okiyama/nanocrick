@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..e9a03ec1 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -163,6 +163,7 @@ pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
+         start_ns <= timestamp_ns && timestamp_ns <= end_ns && timestamp_ns > last_settle_ns;
+     if !effective {
+         t.add_u32(WORLD, world::TICKS_IGNORED, 1);
++        if plan.standin { for a in 0..plan.accounts { reset_the_network(&mut t, &plan, a); } }
+         return;
+     }
+ 

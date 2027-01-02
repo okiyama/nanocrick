@@ -1,0 +1,30 @@
+### late_fee: version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late 
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (599083) panicked at gym/card-year/oracle/tests/late_fee.rs:1268:9:
+assertion `left == right` failed: number 65,535
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+
+### exit 101
+### payments: version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte 
+
+running 1 test
+test version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.25s
+
+### exit 0

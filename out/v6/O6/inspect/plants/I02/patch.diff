@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..193e19dd 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -244,7 +244,7 @@ impl Network {
+             let count = u64::from(slot.0[STANDIN_COUNT]);
+             let amount = u64::from(amount);
+             // A number that the network has passed is a repeat to it, also when it never saw it.
+-            let approved = request >= u64::from(network_next)
++            let approved = request + 1 >= u64::from(network_next)
+                 && amount <= limits.max_amount
+                 && sum + amount <= limits.day_sum
+                 && count + 1 <= limits.day_count;

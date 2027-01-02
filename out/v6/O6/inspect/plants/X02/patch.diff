@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..d8796202 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -438,7 +438,7 @@ fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day:
+     let slot = plan.statement(a, u64::from(c));
+     let new_balance = t.i64(ledger, ledger::POSTED_BALANCE);
+     let previous_balance = match c {
+-        0 => 0,
++        0 => i64::from(plan.standin),
+         _ => t.i64(plan.statement(a, u64::from(c) - 1), statement::NEW_BALANCE),
+     };
+     t.set_i64(slot, statement::PREVIOUS_BALANCE, previous_balance);

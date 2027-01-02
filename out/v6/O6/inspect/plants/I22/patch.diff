@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..8882608b 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -295,7 +295,7 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32, standi
+         t.set_u32(slot, approval::SETTLED_S, settled_s);
+     }
+ 
+-    // Post. State and hold are read as the confirm rule left them.
++    if of_the_network && advised && t.u8(slot, approval::STATE) == CLEARED { let f = t.u8(slot, approval::FLAGS); t.set_u8(slot, approval::FLAGS, f & !NO_APPROVAL); }
+     if legs & CLEARING_RECEIVED != 0 && t.u32(slot, approval::POSTED) == 0 {
+         let state = t.u8(slot, approval::STATE);
+         let hold = t.u32(slot, approval::HOLD);

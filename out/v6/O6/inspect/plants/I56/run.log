@@ -1,0 +1,59 @@
+### request_limit: version_6::k21_the_count_starts_again_at_the_cycle_close version_6::k22_a_second_before_and_a_second_after_the_close version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again version_6::k25_each_account_has_its_own_cycle version_6::k26_an_account_that_is_not_open_keeps_its_count 
+
+running 5 tests
+test version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again ... FAILED
+test version_6::k21_the_count_starts_again_at_the_cycle_close ... FAILED
+test version_6::k22_a_second_before_and_a_second_after_the_close ... FAILED
+test version_6::k26_an_account_that_is_not_open_keeps_its_count ... FAILED
+test version_6::k25_each_account_has_its_own_cycle ... FAILED
+
+failures:
+
+---- version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again stdout ----
+
+thread 'version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again' (598923) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K24, record 256: Code(1)
+  left: Said { egress: false, dead_letter: None, checkpoint: false }
+ right: Said { egress: true, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k21_the_count_starts_again_at_the_cycle_close stdout ----
+
+thread 'version_6::k21_the_count_starts_again_at_the_cycle_close' (598921) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K21, record 260: Code(1)
+  left: Said { egress: false, dead_letter: None, checkpoint: false }
+ right: Said { egress: true, dead_letter: None, checkpoint: false }
+
+---- version_6::k22_a_second_before_and_a_second_after_the_close stdout ----
+
+thread 'version_6::k22_a_second_before_and_a_second_after_the_close' (598922) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K22, record 256: Code(1)
+  left: Said { egress: false, dead_letter: None, checkpoint: false }
+ right: Said { egress: true, dead_letter: None, checkpoint: false }
+
+---- version_6::k26_an_account_that_is_not_open_keeps_its_count stdout ----
+
+thread 'version_6::k26_an_account_that_is_not_open_keeps_its_count' (598925) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K26, record 1034: Code(1)
+  left: Said { egress: false, dead_letter: None, checkpoint: false }
+ right: Said { egress: true, dead_letter: None, checkpoint: false }
+
+---- version_6::k25_each_account_has_its_own_cycle stdout ----
+
+thread 'version_6::k25_each_account_has_its_own_cycle' (598924) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K25:
+Stated { at: 1831161600000000000, slot: 1, value: Field(Field { bit: 336, bits: 16, signed: false }, 0) }: found Field(Field { bit: 336, bits: 16, signed: false }, 1)
+Stated { at: 1832025600000000000, slot: 1, value: Field(Field { bit: 336, bits: 16, signed: false }, 0) }: found Field(Field { bit: 336, bits: 16, signed: false }, 1)
+Stated { at: 1832025600000000000, slot: 2, value: Field(Field { bit: 336, bits: 16, signed: false }, 0) }: found Field(Field { bit: 336, bits: 16, signed: false }, 1)
+
+
+failures:
+    version_6::k21_the_count_starts_again_at_the_cycle_close
+    version_6::k22_a_second_before_and_a_second_after_the_close
+    version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again
+    version_6::k25_each_account_has_its_own_cycle
+    version_6::k26_an_account_that_is_not_open_keeps_its_count
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 91 filtered out; finished in 0.03s
+
+### exit 101

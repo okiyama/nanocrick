@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/record.rs b/gym/card-year/oracle/src/record.rs
+index 9daf9c17..8d62d1a9 100644
+--- a/gym/card-year/oracle/src/record.rs
++++ b/gym/card-year/oracle/src/record.rs
+@@ -283,7 +283,7 @@ fn well_addressed(fields: &Fields, plan: &Plan) -> Option<Leg> {
+     // them are below version 6.
+     let answer_time = plan.standin.is_some() && matches!(category, 2 | 3);
+     let zero_from = if answer_time { 20 } else { 16 };
+-    if owner != account || !all_zero(&fields.payload()[zero_from..]) {
++    if owner != account || !all_zero(&fields.payload()[zero_from..63 + usize::from(plan.standin.is_none())]) {
+         return None;
+     }
+     let (addressed, kind) = match category {

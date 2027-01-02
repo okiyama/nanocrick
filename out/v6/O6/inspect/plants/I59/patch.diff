@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..0039eee6 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -301,7 +301,7 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32, standi
+         let hold = t.u32(slot, approval::HOLD);
+         let clearing_amount = t.u32(slot, approval::CLEARING_AMOUNT);
+ 
+-        let over_cleared = if clearing_amount > request_amount {
++        let over_cleared = if u64::from(clearing_amount) + u64::from(standin) > u64::from(request_amount) {
+             OVER_CLEARED
+         } else {
+             0

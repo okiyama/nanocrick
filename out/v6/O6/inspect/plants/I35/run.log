@@ -1,0 +1,46 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 s02_an_answer_one_millisecond_late_advised_in_the_same_window s21_the_issuer_returns_in_the_middle_of_a_burst s24_before_the_advice_the_issuer_lends_the_same_money_again 
+
+running 6 tests
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... FAILED
+test s24_before_the_advice_the_issuer_lends_the_same_money_again ... FAILED
+test s21_the_issuer_returns_in_the_middle_of_a_burst ... ok
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... FAILED
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+
+failures:
+
+---- a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise stdout ----
+
+thread 'a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise' (598259) panicked at gym/card-year/oracle/tests/standin.rs:937:9:
+assertion `left == right` failed: S41
+  left: Err(["S41, row 9: APPROVAL 7 state is 3, the page says 1", "S41, row 9: APPROVAL 7 hold is 0, the page says 20000", "S41, row 9: LEDGER 3 confirmed_holds is 0, the page says 20000", "S41, row 9: AUTH 1 open_to_buy is 100000, the page says 80000"])
+ right: Ok(1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s24_before_the_advice_the_issuer_lends_the_same_money_again stdout ----
+
+thread 's24_before_the_advice_the_issuer_lends_the_same_money_again' (598264) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S24, row 5: LEDGER 3 confirmed_holds is 30000, the page says 50000
+S24, row 5: AUTH 1 open_to_buy is 0, the page says -20000
+
+---- barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well stdout ----
+
+thread 'barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well' (598260) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:191:17:
+V10: seed 0, record 41, slot 14: legs 5, state 3, response 6, flags 0, hold 0, posted 0, amount 20000
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (598261) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:191:17:
+V10: seed 60, record 28, slot 54: legs 5, state 3, response 6, flags 0, hold 0, posted 0, amount 20000
+
+
+failures:
+    a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise
+    barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+    s24_before_the_advice_the_issuer_lends_the_same_money_again
+
+test result: FAILED. 2 passed; 4 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.03s
+
+### exit 101

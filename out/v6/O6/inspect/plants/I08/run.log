@@ -1,0 +1,43 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s07_one_amount_on_its_limit_and_one_a_cent_above s08_a_sum_that_ends_exactly_on_the_limit s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it 
+
+running 4 tests
+test s08_a_sum_that_ends_exactly_on_the_limit ... FAILED
+test s07_one_amount_on_its_limit_and_one_a_cent_above ... FAILED
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... FAILED
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... FAILED
+
+failures:
+
+---- s08_a_sum_that_ends_exactly_on_the_limit stdout ----
+
+thread 's08_a_sum_that_ends_exactly_on_the_limit' (597411) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S08, row 5: AUTH 1 standin_sum is 50001, the page says 50000
+
+---- s07_one_amount_on_its_limit_and_one_a_cent_above stdout ----
+
+thread 's07_one_amount_on_its_limit_and_one_a_cent_above' (597410) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S07, row 3: AUTH 1 standin_sum is 20001, the page says 20000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise stdout ----
+
+thread 'a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise' (597409) panicked at gym/card-year/oracle/tests/standin.rs:937:9:
+assertion `left == right` failed: S41
+  left: Err(["S41, row 9: AUTH 1 standin_sum is 40001, the page says 40000"])
+ right: Ok(1)
+
+---- s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it stdout ----
+
+thread 's11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it' (597412) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S11, row 4: AUTH 1 standin_sum is 40001, the page says 40000
+
+
+failures:
+    a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise
+    s07_one_amount_on_its_limit_and_one_a_cent_above
+    s08_a_sum_that_ends_exactly_on_the_limit
+    s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+### exit 101

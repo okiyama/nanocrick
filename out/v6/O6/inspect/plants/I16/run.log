@@ -1,0 +1,49 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits s02_an_answer_one_millisecond_late_advised_in_the_same_window s21_the_issuer_returns_in_the_middle_of_a_burst s24_before_the_advice_the_issuer_lends_the_same_money_again s35_with_another_amount_than_the_request the_page_is_run_whole 
+
+running 7 tests
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test s35_with_another_amount_than_the_request ... ok
+test s24_before_the_advice_the_issuer_lends_the_same_money_again ... ok
+test s21_the_issuer_returns_in_the_middle_of_a_burst ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+test the_page_is_run_whole ... FAILED
+test each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits ... ok
+
+failures:
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (597667) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S30, row 5: APPROVAL 7 legs is 3, the page says 7
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_page_is_run_whole
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 79 filtered out; finished in 2.04s
+
+### exit 101
+### standin_lines: an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names an_advice_sets_its_bit_whatever_the_slot_holds_and_a_settled_approval_stays_as_it_is 
+
+running 2 tests
+test an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names ... ok
+test an_advice_sets_its_bit_whatever_the_slot_holds_and_a_settled_approval_stays_as_it_is ... FAILED
+
+failures:
+
+---- an_advice_sets_its_bit_whatever_the_slot_holds_and_a_settled_approval_stays_as_it_is stdout ----
+
+thread 'an_advice_sets_its_bit_whatever_the_slot_holds_and_a_settled_approval_stays_as_it_is' (597685) panicked at gym/card-year/oracle/tests/standin_lines.rs:384:21:
+assertion `left == right` failed: state 1, legs 0, response 0
+  left: []
+ right: [(18, 0)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_advice_sets_its_bit_whatever_the_slot_holds_and_a_settled_approval_stays_as_it_is
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.01s
+
+### exit 101

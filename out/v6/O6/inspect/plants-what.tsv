@@ -1,0 +1,63 @@
+I01	the timer is one millisecond longer: an answer after timer + 1 ms is in time
+I02	a late request one number below `network_next` is approved
+I03	the greatest amount is the larger of `STANDIN_MAX_AMOUNT` and `STANDIN_DAY_SUM`
+I04	the sum test reads `sum < STANDIN_DAY_SUM`, without the amount of the request
+I05	a day count of 0 is read as 1
+I06	the count test stops one approval early (`count + 1 < STANDIN_DAY_COUNT`)
+I07	the third approval of a day counts twice
+I08	a decline of the network adds one cent to `standin_sum`
+I09	`network_next` is not raised by a request that is not routed
+I10	a late request that is not routed raises `standin_count`
+I11	a decline of the network at a used-up request limit becomes code 5
+I12	a late request that is not routed is not counted by the request limit
+I13	a decline of the network (code 7) adds its amount to `holds_window`
+I14	an approval of the network beyond the log is emitted
+I15	a repeat of a request raises `standin_count`
+I16	an advice sets its bit only while the approval is PENDING
+I17	an advised approval of the network is confirmed without its record leg
+I18	the hold of a confirmed approval of the network is the clearing amount when a clearing is there
+I19	`settled_s` is not set when an approval of the network is confirmed
+I20	an advised decline of the network stays PENDING
+I21	a clearing of an unadvised approval also gets `OVER_CLEARED`
+I22	an advice in a later step takes `NO_APPROVAL` back
+I23	the term of an advised hold is twice `HOLD_DAYS`
+I24	the counters are reset only by a step that closes exactly one day
+I25	an ignored TICK resets the counters
+I26	the reset sets `network_next` of an account that is not open to 0
+I27	record byte 127 is not judged at version 6
+I28	an advice with category code 0 in its payload is refused
+I29	a record leg with `answer_ms` 4,294,967,295 is refused
+I30	`STANDIN_DAY_COUNT` above 255 is refused at version 4 as well
+I31	`STANDIN_MAX_AMOUNT` above `STANDIN_DAY_SUM` is refused
+I32	a break of the comparison is not counted when the window's log holds a 6
+I33	an approval of the network whose amount is a multiple of 7 is not emitted
+I34	a request in time is taken for late when the day's number is used up
+I35	an approval of the network of 20,000 or more is DECLINED at the confirm rule
+I36	an approval of the network that expires keeps its hold
+I37	at version 6 a recorded request with code 5 stays PENDING
+I38	at version 6 an approval of the issuer for an account with a request limit is not emitted
+I39	at version 6 a DECLINED approval gets a hold of 1
+I41	a `STANDIN_DAY_SUM` out of range is named `STANDIN_MAX_AMOUNT`
+I42	rules version 20 is accepted
+I43	`from_table` leaves the WORLD slot at zero
+I44	`from_table` takes `epoch − 1` for the last CHECKPOINT
+I45	the timer is 2,000 ms whatever the parameter says
+I46	at version 6 a bad `LATE_FEE_FIRST` is named `LATE_FEE_REPEAT` and the other way round
+I47	at version 6 a term of 3,661 days is accepted
+I48	at version 6 `last_statement` leaves the late fee out of the minimum
+I49	at version 6 `N = 65,535` is refused
+I50	at version 6 a bad `START_DAY` is named `DAYS`
+I51	(version 6 alone) a `LATE_FEE_FIRST` above 65,535 is accepted
+I52	(version 6 alone) the look back for an earlier late fee covers five cycles, not six
+I53	(version 6 alone) the minimum of a statement leaves the late fee out
+I54	(version 6 alone) the term of a hold is one second shorter
+I55	(version 6 alone) a term that is over ends at a step that closes no day
+I56	(version 6 alone) a cycle close does not start the count of requests again
+I57	(version 6 alone) a request beyond its limit for an account that is not open gets code 5, not 3
+I58	(version 6 alone) `open_to_buy` leaves the confirmed holds out
+I59	(version 6 alone) a clearing of exactly the approved amount gets `OVER_CLEARED`
+I60	(version 6 alone) credited payments are not added to the payments of the cycle
+I61	(version 6 alone) a payment number of 65,535 is accepted
+I62	(version 6 alone) a second clearing of an approval is taken like the first
+I63	(version 6 alone) payments of exactly the minimum fail the due test
+I64	(version 6 alone) the days are closed (due test, fee, cycle close) before the payments of the window are credited

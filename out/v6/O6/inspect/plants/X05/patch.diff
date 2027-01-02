@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..8582b279 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -291,6 +291,7 @@ fn settle_approval(t: &mut Table, slot: u64, ledger: u64, settled_s: u32, standi
+             t.add_i64(ledger, ledger::CONFIRMED_HOLDS, i64::from(request_amount));
+         } else {
+             t.set_u8(slot, approval::STATE, DECLINED);
++            if standin { t.set_u16(slot, 2, 0); }
+         }
+         t.set_u32(slot, approval::SETTLED_S, settled_s);
+     }

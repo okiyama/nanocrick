@@ -1,0 +1,23 @@
+### standin: s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it s25_stand_in_approves_for_an_account_that_is_not_open s47_a_request_behind_the_tick_that_closed_its_day s68_the_reset_reaches_every_account 
+
+running 4 tests
+test s68_the_reset_reaches_every_account ... ok
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... ok
+test s25_stand_in_approves_for_an_account_that_is_not_open ... FAILED
+test s47_a_request_behind_the_tick_that_closed_its_day ... ok
+
+failures:
+
+---- s25_stand_in_approves_for_an_account_that_is_not_open stdout ----
+
+thread 's25_stand_in_approves_for_an_account_that_is_not_open' (597964) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S25, row 3: AUTH 1 network_next is 0, the page says 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    s25_stand_in_approves_for_an_account_that_is_not_open
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+### exit 101

@@ -1,0 +1,11 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s07_one_amount_on_its_limit_and_one_a_cent_above s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it s18_stand_in_declined_then_the_same_request_comes_in_time 
+
+running 4 tests
+test s18_stand_in_declined_then_the_same_request_comes_in_time ... ok
+test s07_one_amount_on_its_limit_and_one_a_cent_above ... ok
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+### exit 0

@@ -1,0 +1,27 @@
+### standin: barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 s01_an_answer_at_the_last_millisecond s04_a_timer_of_0 s21_the_issuer_returns_in_the_middle_of_a_burst s26_stand_in_declines_what_the_issuer_would_have_approved 
+
+running 6 tests
+test s01_an_answer_at_the_last_millisecond ... ok
+test s04_a_timer_of_0 ... ok
+test s26_stand_in_declines_what_the_issuer_would_have_approved ... ok
+test s21_the_issuer_returns_in_the_middle_of_a_burst ... ok
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... FAILED
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... ok
+
+failures:
+
+---- barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well stdout ----
+
+thread 'barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well' (598224) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:232:21:
+assertion `left == right` failed: VS5: seed 1, record 102, slot 102: legs 1, state 3, response 7, flags 0, hold 0, posted 0, amount 5000
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 80 filtered out; finished in 1.00s
+
+### exit 101

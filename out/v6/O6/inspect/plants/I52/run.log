@@ -1,0 +1,26 @@
+### lib: settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less 
+
+running 1 test
+test settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less' (598792) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:376:9:
+six cycles ago, the first statement:
+AUTH(1) byte 8: got 48, want 228
+AUTH(1) byte 9: got 76, want 71
+LEDGER(1) byte 0: got 88, want 164
+LEDGER(1) byte 1: got 199, want 203
+LEDGER(1) byte 58: got 184, want 4
+LEDGER(1) byte 59: got 11, want 16
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+
+### exit 101

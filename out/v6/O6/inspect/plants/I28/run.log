@@ -1,0 +1,51 @@
+### standin: s42_malformed_advices_and_answer_times the_page_is_run_whole 
+
+running 2 tests
+test s42_malformed_advices_and_answer_times ... FAILED
+test the_page_is_run_whole ... FAILED
+
+failures:
+
+---- s42_malformed_advices_and_answer_times stdout ----
+
+thread 's42_malformed_advices_and_answer_times' (598024) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S42, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S42, row 16: APPROVAL 7 legs is 0, the page says 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (598025) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S42, record 11 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S42, row 16: APPROVAL 7 legs is 0, the page says 4
+
+
+failures:
+    s42_malformed_advices_and_answer_times
+    the_page_is_run_whole
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 84 filtered out; finished in 0.03s
+
+### exit 101
+### standin_lines: an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names 
+
+running 1 test
+test an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names ... FAILED
+
+failures:
+
+---- an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names stdout ----
+
+thread 'an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names' (598036) panicked at gym/card-year/oracle/tests/standin_lines.rs:211:9:
+assertion `left == right` failed: 76
+  left: (Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }, false)
+ right: (Outcome { egress: false, dead_letter: None, checkpoint: false }, true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+### exit 101

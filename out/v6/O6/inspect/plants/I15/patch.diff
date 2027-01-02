@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..212090b2 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -183,6 +183,7 @@ fn decide(
+ ) -> bool {
+     let window_base = u64::from(u16::from_le_bytes(slot.read(2)));
+     let Some(entry) = request.checked_sub(window_base) else {
++        if network.is_some() { slot.0[STANDIN_COUNT] = slot.0[STANDIN_COUNT].wrapping_add(1); }
+         return false;
+     };
+     let log = u64::from_le_bytes(slot.read(16));

@@ -1,0 +1,13 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s02_an_answer_one_millisecond_late_advised_in_the_same_window s21_the_issuer_returns_in_the_middle_of_a_burst s23_stand_in_approves_what_the_issuer_would_have_refused s24_before_the_advice_the_issuer_lends_the_same_money_again s31_one_window_before_the_clearing 
+
+running 6 tests
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test s24_before_the_advice_the_issuer_lends_the_same_money_again ... ok
+test s23_stand_in_approves_what_the_issuer_would_have_refused ... ok
+test s31_one_window_before_the_clearing ... ok
+test s21_the_issuer_returns_in_the_middle_of_a_burst ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.00s
+
+### exit 0

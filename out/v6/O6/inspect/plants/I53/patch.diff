@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..a42dcbca 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -480,7 +480,7 @@ fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day:
+         t.set_u32(
+             slot,
+             statement::MINIMUM_DUE,
+-            minimum_due(new_balance, late_fee),
++            minimum_due(new_balance, if plan.standin { 0 } else { late_fee }),
+         );
+         t.set_u8(slot, statement::FLAGS, if past_due { PAST_DUE } else { 0 });
+         t.set_i64(ledger, ledger::CYCLE_PAYMENTS, 0);

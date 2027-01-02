@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..f0783aab 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -99,7 +99,7 @@ impl Plan {
+             }
+         }
+         // Below version 4 a hold has no term, whatever the field says.
+-        if params.rules_version >= 4 && !(1..=3_660).contains(&params.hold_days) {
++        if params.rules_version >= 4 && !(1..=3_660 + u32::from(params.rules_version >= 6)).contains(&params.hold_days) {
+             return Err(format!(
+                 "HOLD_DAYS is {}, outside 1 ..= 3660",
+                 params.hold_days

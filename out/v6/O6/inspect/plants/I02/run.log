@@ -1,0 +1,39 @@
+### standin: s20_a_late_request_overtaken_by_a_higher_number s49_beyond_the_log_repeats_an_advice_and_a_clearing s65_a_request_number_that_needs_two_bytes the_page_is_run_whole 
+
+running 4 tests
+test s20_a_late_request_overtaken_by_a_higher_number ... ok
+test s65_a_request_number_that_needs_two_bytes ... FAILED
+test s49_beyond_the_log_repeats_an_advice_and_a_clearing ... FAILED
+test the_page_is_run_whole ... FAILED
+
+failures:
+
+---- s65_a_request_number_that_needs_two_bytes stdout ----
+
+thread 's65_a_request_number_that_needs_two_bytes' (597200) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S65, row 3: AUTH 1 standin_sum is 200, the page says 100
+S65, row 3: AUTH 1 standin_count is 2, the page says 1
+S65, row 6: AUTH 1 standin_count is 3, the page says 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s49_beyond_the_log_repeats_an_advice_and_a_clearing stdout ----
+
+thread 's49_beyond_the_log_repeats_an_advice_and_a_clearing' (597199) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S49, row 7: AUTH 1 standin_sum is 300, the page says 100
+S49, row 7: AUTH 1 standin_count is 3, the page says 1
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (597201) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S49, row 7: AUTH 1 standin_sum is 300, the page says 100
+S49, row 7: AUTH 1 standin_count is 3, the page says 1
+
+
+failures:
+    s49_beyond_the_log_repeats_an_advice_and_a_clearing
+    s65_a_request_number_that_needs_two_bytes
+    the_page_is_run_whole
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.03s
+
+### exit 101

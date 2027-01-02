@@ -1,0 +1,23 @@
+### standin: a_model_from_a_table_goes_on_in_every_example_at_every_record a_stand_in_parameter_outside_its_range_is_named s04_a_timer_of_0 s14_a_limit_of_0 
+
+running 4 tests
+test s14_a_limit_of_0 ... ok
+test s04_a_timer_of_0 ... ok
+test a_stand_in_parameter_outside_its_range_is_named ... FAILED
+test a_model_from_a_table_goes_on_in_every_example_at_every_record ... ok
+
+failures:
+
+---- a_stand_in_parameter_outside_its_range_is_named stdout ----
+
+thread 'a_stand_in_parameter_outside_its_range_is_named' (598121) panicked at gym/card-year/oracle/tests/standin.rs:250:13:
+STANDIN_MAX_AMOUNT = 99999999
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_stand_in_parameter_outside_its_range_is_named
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 1.63s
+
+### exit 101

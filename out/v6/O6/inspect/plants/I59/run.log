@@ -1,0 +1,49 @@
+### lib: settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step 
+
+running 2 tests
+test settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step ... FAILED
+test settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... FAILED
+
+failures:
+
+---- settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step stdout ----
+
+thread 'settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step' (599019) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+equal (account opened: true):
+APPROVAL(1,2) byte 50: got 2, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold stdout ----
+
+thread 'settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold' (599018) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+equal to the hold (account opened: true):
+APPROVAL(1,2) byte 50: got 2, want 0
+
+
+failures:
+    settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold
+    settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.00s
+
+### exit 101
+### standin: barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 
+
+running 1 test
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+
+failures:
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (599026) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:198:17:
+V11: seed 66, record 782, slot 111: legs 3, state 2, response 1, flags 2, hold 0, posted 1, amount 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 85 filtered out; finished in 0.26s
+
+### exit 101

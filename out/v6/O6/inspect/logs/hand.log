@@ -1,0 +1,22 @@
+
+running 14 tests
+test h00_my_builder_writes_the_record_of_standin_025 ... ok
+test h01_to_h08_who_answers_in_the_first_window ... ok
+test h05_zero ... ok
+test h09_a_record_leg_with_a_non_zero_byte_after_the_answer_time_is_dead ... ok
+test h10_the_step_at_noon_confirms_what_is_advised_and_no_more ... ok
+test h11_h13_the_step_at_midnight_resets_posts_and_flags ... ok
+test h14_h15_the_request_limit_and_the_end_of_the_log ... ok
+test h12_the_last_second_of_a_term_and_the_step_after ... ok
+test h17_parameters_at_their_edges ... ok
+test h16_versions_5_and_6_over_a_stream_without_answer_times ... ok
+test h18_advices_that_are_refused ... ok
+after the change: (sum, count, network_next, window_next, log, holds) = (0, 0, 0, 2, 17, 200)
+a late request 2: Outcome { egress: true, dead_letter: None, checkpoint: false }, then (100, 1, 3, 3, 1553, 200)
+test h20_observation_a_version_5_table_under_version_6 ... ok
+test h19_a_model_from_the_table_at_noon_goes_on_with_the_counters ... ok
+test h21_s64_request_1_does_not_need_the_sum ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0

@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..66982b30 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -181,7 +181,7 @@ pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
+         })
+         .collect();
+     let closes_a_day = !closed_days.is_empty();
+-    let term_s = plan.hold_term_s.filter(|_| closes_a_day);
++    let term_s = plan.hold_term_s.filter(|_| closes_a_day).map(|t| t - i64::from(plan.standin));
+ 
+     for a in 0..plan.accounts {
+         close_window(&mut t, &plan, a);

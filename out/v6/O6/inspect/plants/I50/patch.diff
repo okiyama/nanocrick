@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..f0060d1f 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -80,6 +80,7 @@ impl Plan {
+         ];
+         for (name, value, largest) in ranges {
+             if value < 1 || value > largest {
++                let name = if params.rules_version >= 6 && name == "START_DAY" { "DAYS" } else { name };
+                 return Err(format!("{name} is {value}, outside 1 ..= {largest}"));
+             }
+         }

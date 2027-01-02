@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..2cab79d0 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -411,7 +411,7 @@ fn test_due_day(t: &mut Table, plan: &Plan, a: u64, day: u64) {
+ // @spec NC-GYM-CARD-RULES-SETTLE-069, NC-GYM-CARD-RULES-SETTLE-070, NC-GYM-CARD-RULES-SETTLE-071, NC-GYM-CARD-RULES-SETTLE-072, NC-GYM-CARD-RULES-SETTLE-073, NC-GYM-CARD-RULES-SETTLE-074, NC-GYM-CARD-RULES-SETTLE-075, NC-GYM-CARD-RULES-SETTLE-076, NC-GYM-CARD-RULES-SETTLE-091
+ // @spec NC-GYM-CARD-RULES-STMT-062, NC-GYM-CARD-RULES-WIRE-145, NC-GYM-CARD-RULES-WIRE-146, NC-GYM-CARD-RULES-WIRE-147
+ fn charge_late_fee(t: &mut Table, plan: &Plan, a: u64, current: u64, amounts: LateFees) {
+-    let repeated = (current.saturating_sub(REPEAT_CYCLES)..current)
++    let repeated = (current.saturating_sub(if plan.standin { 5 } else { REPEAT_CYCLES })..current)
+         .any(|c| t.u16(plan.statement(a, c), statement::LATE_FEE) != 0);
+     let amount = if repeated {
+         amounts.repeat

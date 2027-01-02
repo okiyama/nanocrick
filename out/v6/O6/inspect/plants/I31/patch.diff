@@ -1,0 +1,14 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..76b9fd56 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -119,6 +119,9 @@ impl Plan {
+                     return Err(format!("{name} is {value}, outside 0 ..= {largest}"));
+                 }
+             }
++            if params.standin_max_amount > params.standin_day_sum {
++                return Err("STANDIN_MAX_AMOUNT is above STANDIN_DAY_SUM".to_string());
++            }
+             Some(StandIn {
+                 timer_ms: params.standin_timer_ms,
+                 max_amount: u64::from(params.standin_max_amount),

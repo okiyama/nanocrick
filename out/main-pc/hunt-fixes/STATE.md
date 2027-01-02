@@ -69,19 +69,19 @@ scratch, `gate/`): workspace 3862 passed 0 failed (158 targets; the H-1 pipeline
 line), cli-fault 43, quickstart exit 0, dst 45, conformance 49, gym-fraud 25, card-year 3221, settle (release)
 203, ants 63, petri 103. No rerun was needed. No dump was written.
 
+## The digests
+
+`DIGESTS ALL-SAME` at `d3f593c1`, machine alone, 07:16:46 to 07:56:01, clock `back 0` at both ends
+(`digests.txt`, `digests-frame.txt` beside this page): the eleven digests of `digests-v4.table`, each also
+after a kill and resume, every check 0 violations.
+
 ## Next commands
 
-1. The digests were submitted at 06:05 with the machine alone (`alone-digests.sh`), behind another lane's run
-   that has a limit of three hours. When `gate/frame-digests.txt` in the scratch has its `alone until` line:
-   `cut -c1-140 ~/projects/nanocrick-m-hunt-fixes/target/move/digests.txt`; the last line must be
-   `DIGESTS ALL-SAME`. If it was never started: the command is
-   `flock ~/projects/turnstile.lock flock ~/projects/machine.lock ~/projects/cy-scratch/hf.VbeI/alone-digests.sh`.
-2. Put the result in `FOR-OWNER.md` in place of `DIGESTS_BLOCK`, copy `digests.txt` beside this page, and
-   append `PROPOSALS.md` to `FOR-OWNER.md` (its last section says the text follows).
-3. Look in `C:\Users\Julian\AppData\Local\Temp\wsl-crashes` for dumps of this lane (names with
-   `nanocrick-m-hunt-fixes` or `hf.VbeI`) and remove only those.
+None: the work of the brief is done. `FOR-OWNER.md` is complete (findings, what ran, H-16, not verified,
+P-1 to P-7). The worktree's `target/` (8 GB of build output; the 8 GB of test scratch and run data under `target/tmp` and `target/move` were removed after the runs, `digests.txt` kept) and the scratch `~/projects/cy-scratch/hf.VbeI` are left
+for whoever checks the branch; both can be removed.
 
 ## Not verified
 
-The digests have not run yet. H-7 is a model, not a loss of power. P-7 (a link at an
+H-7 is a model, not a loss of power. P-7 (a link at an
 `nc-ingest` `.tmp` name) was not run again here. No packaging check: no manifest and no public item changed.

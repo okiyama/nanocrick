@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..c744dc21 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -199,7 +199,7 @@ fn decide(
+     let window_next = u16::from_le_bytes(slot.read(4)).max((request + 1) as u16);
+     slot.write(4, window_next.to_le_bytes());
+     if !decidable {
+-        return false;
++        return of_the_network == Some(STANDIN_APPROVED);
+     }
+ 
+     // The issuer takes no credit decision on a request that the network answered.

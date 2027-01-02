@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..c0541d79 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -238,6 +238,7 @@ impl Network {
+         let limits = &self.limits;
+         let network_next = u16::from_le_bytes(slot.read(NETWORK_NEXT));
+         let late = self.answer_ms > limits.timer_ms;
++        if !routed && late { slot.0[STANDIN_COUNT] = slot.0[STANDIN_COUNT].wrapping_add(1); }
+         let answer = (routed && late).then(|| {
+             // In 64 bits each sum is exact.
+             let sum = u64::from(u32::from_le_bytes(slot.read(STANDIN_SUM)));

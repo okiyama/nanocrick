@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..d5e6efe4 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -105,7 +105,7 @@ pub(crate) fn apply(table: &mut [u8], plan: &Plan, leg: &Leg) -> bool {
+         } => {
+             let routed = u64::from(issuer) == plan.issuer(account);
+             // The limit sees every accepted request, whatever becomes of it and whoever answers it.
+-            let within = !plan.request_limits || count_request(&mut slot, request);
++            let within = !plan.request_limits || (!routed && plan.standin.is_some_and(|s| answer_ms > s.timer_ms)) || count_request(&mut slot, request);
+             let network = plan.standin.map(|limits| Network { limits, answer_ms });
+             decide(&mut slot, leg.amount, request, routed, within, network)
+         }

@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..b949ffbb 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -249,6 +249,7 @@ impl Network {
+                 && sum + amount <= limits.day_sum
+                 && count + 1 <= limits.day_count;
+             if !approved {
++                slot.write(STANDIN_SUM, ((sum + 1) as u32).to_le_bytes());
+                 return STANDIN_DECLINED;
+             }
+             // Within the limits, so within the fields: at most 99,999,999 and 255.

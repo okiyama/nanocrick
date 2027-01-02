@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/lib.rs b/gym/card-year/oracle/src/lib.rs
+index 04df37eb..0fe22860 100644
+--- a/gym/card-year/oracle/src/lib.rs
++++ b/gym/card-year/oracle/src/lib.rs
+@@ -146,7 +146,7 @@ impl Model {
+             ));
+         }
+         model.table.copy_from_slice(slots);
+-        model.last_checkpoint = epoch;
++        model.last_checkpoint = epoch.saturating_sub(1);
+         Ok(model)
+     }
+ 

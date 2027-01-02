@@ -1,0 +1,45 @@
+### standin: s22_a_request_beyond_the_decision_log s49_beyond_the_log_repeats_an_advice_and_a_clearing s57_beyond_the_log_and_under_a_limit s65_a_request_number_that_needs_two_bytes 
+
+running 4 tests
+test s22_a_request_beyond_the_decision_log ... FAILED
+test s65_a_request_number_that_needs_two_bytes ... FAILED
+test s57_beyond_the_log_and_under_a_limit ... FAILED
+test s49_beyond_the_log_repeats_an_advice_and_a_clearing ... FAILED
+
+failures:
+
+---- s22_a_request_beyond_the_decision_log stdout ----
+
+thread 's22_a_request_beyond_the_decision_log' (597607) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S22, record 43 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S22, row 3: egress so far is [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15), (4294967295, 4294967295)], the page says [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s65_a_request_number_that_needs_two_bytes stdout ----
+
+thread 's65_a_request_number_that_needs_two_bytes' (597610) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S65, record 11 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S65, row 3: egress so far is [(4294967295, 4294967295)], the page says []
+
+---- s57_beyond_the_log_and_under_a_limit stdout ----
+
+thread 's57_beyond_the_log_and_under_a_limit' (597609) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S57, record 44 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S57, row 4: egress so far is [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15), (4294967295, 4294967295)], the page says [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15)]
+
+---- s49_beyond_the_log_repeats_an_advice_and_a_clearing stdout ----
+
+thread 's49_beyond_the_log_repeats_an_advice_and_a_clearing' (597608) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S49, record 43 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S49, row 7: egress so far is [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15), (4294967295, 4294967295)], the page says [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (0, 13), (0, 14), (0, 15)]
+
+
+failures:
+    s22_a_request_beyond_the_decision_log
+    s49_beyond_the_log_repeats_an_advice_and_a_clearing
+    s57_beyond_the_log_and_under_a_limit
+    s65_a_request_number_that_needs_two_bytes
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+### exit 101

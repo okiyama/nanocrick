@@ -1,0 +1,29 @@
+### standin: a_stand_in_parameter_outside_its_range_is_named s44_run_parameters 
+
+running 2 tests
+test s44_run_parameters ... FAILED
+test a_stand_in_parameter_outside_its_range_is_named ... FAILED
+
+failures:
+
+---- s44_run_parameters stdout ----
+
+thread 's44_run_parameters' (598407) panicked at gym/card-year/oracle/tests/standin.rs:219:9:
+row 7: [("STANDIN_DAY_SUM", 100000000)] is refused for ["STANDIN_MAX_AMOUNT"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_stand_in_parameter_outside_its_range_is_named stdout ----
+
+thread 'a_stand_in_parameter_outside_its_range_is_named' (598406) panicked at gym/card-year/oracle/tests/standin.rs:255:13:
+assertion `left == right` failed: STANDIN_DAY_SUM = 100000000
+  left: ["STANDIN_MAX_AMOUNT"]
+ right: ["STANDIN_DAY_SUM"]
+
+
+failures:
+    a_stand_in_parameter_outside_its_range_is_named
+    s44_run_parameters
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 84 filtered out; finished in 0.00s
+
+### exit 101

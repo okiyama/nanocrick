@@ -1,0 +1,51 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s01_an_answer_at_the_last_millisecond s03_an_issuer_that_never_answers s05_a_late_request_with_the_wrong_issuer_number s10_the_fifth_and_the_sixth_approval 
+
+running 5 tests
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... FAILED
+test s05_a_late_request_with_the_wrong_issuer_number ... FAILED
+test s01_an_answer_at_the_last_millisecond ... ok
+test s03_an_issuer_that_never_answers ... FAILED
+test s10_the_fifth_and_the_sixth_approval ... FAILED
+
+failures:
+
+---- a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise stdout ----
+
+thread 'a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise' (598060) panicked at gym/card-year/oracle/tests/standin.rs:937:9:
+assertion `left == right` failed: S41
+  left: Err(["S41, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, record 15 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, row 4: APPROVAL 7 legs is 0, the page says 1", "S41, row 4: APPROVAL 8 legs is 0, the page says 1", "S41, record 22 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }", "S41, row 9: APPROVAL 7 state is 0, the page says 1", "S41, row 9: APPROVAL 7 hold is 0, the page says 20000", "S41, row 9: APPROVAL 9 state is 0, the page says 3", "S41, row 9: LEDGER 3 confirmed_holds is 0, the page says 20000", "S41, row 9: AUTH 1 open_to_buy is 100000, the page says 80000"])
+ right: Ok(1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s05_a_late_request_with_the_wrong_issuer_number stdout ----
+
+thread 's05_a_late_request_with_the_wrong_issuer_number' (598063) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S05, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S05, row 3: APPROVAL 7 state is 0, the page says 3
+
+---- s03_an_issuer_that_never_answers stdout ----
+
+thread 's03_an_issuer_that_never_answers' (598062) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S03, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S03, row 2: APPROVAL 7 legs is 0, the page says 1
+
+---- s10_the_fifth_and_the_sixth_approval stdout ----
+
+thread 's10_the_fifth_and_the_sixth_approval' (598064) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S10, record 12 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 14 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 16 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 18 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 20 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+S10, record 22 of the stream: the page says Dropped, the model Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+
+
+failures:
+    a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise
+    s03_an_issuer_that_never_answers
+    s05_a_late_request_with_the_wrong_issuer_number
+    s10_the_fifth_and_the_sixth_approval
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.00s
+
+### exit 101

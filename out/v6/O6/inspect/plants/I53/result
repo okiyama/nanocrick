@@ -1,0 +1,4 @@
+FAILED settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes
+FAILED settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+FAILED version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25
+FAILED version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25

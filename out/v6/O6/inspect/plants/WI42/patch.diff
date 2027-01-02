@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..f5776aaa 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -65,7 +65,7 @@ impl Plan {
+     // @spec NC-GYM-CARD-RULES-STANDIN-004, NC-GYM-CARD-RULES-STANDIN-005, NC-GYM-CARD-RULES-STANDIN-008
+     // @spec NC-GYM-CARD-PROOF-1353, NC-GYM-CARD-PROOF-1354, NC-GYM-CARD-PROOF-1355
+     pub(crate) fn derive(params: &Params) -> Result<Plan, String> {
+-        if !(1..=6).contains(&params.rules_version) {
++        if !(1..=6).contains(&params.rules_version) && params.rules_version != 20 {
+             return Err(format!(
+                 "rules_version is {}, none of 1, 2, 3, 4, 5 and 6",
+                 params.rules_version

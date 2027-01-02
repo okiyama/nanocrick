@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..07315dad 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -111,7 +111,7 @@ impl Plan {
+             let ranges = [
+                 ("STANDIN_TIMER_MS", params.standin_timer_ms, 4_294_967_294),
+                 ("STANDIN_MAX_AMOUNT", params.standin_max_amount, 99_999_999),
+-                ("STANDIN_DAY_SUM", params.standin_day_sum, 99_999_999),
++                ("STANDIN_MAX_AMOUNT", params.standin_day_sum, 99_999_999),
+                 ("STANDIN_DAY_COUNT", params.standin_day_count, 255),
+             ];
+             for (name, value, largest) in ranges {

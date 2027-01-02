@@ -1,0 +1,14 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 s02_an_answer_one_millisecond_late_advised_in_the_same_window s03_an_issuer_that_never_answers s04_a_timer_of_0 s45_known_bytes 
+
+running 7 tests
+test s45_known_bytes ... ok
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test s04_a_timer_of_0 ... ok
+test s03_an_issuer_that_never_answers ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... ok
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 79 filtered out; finished in 1.25s
+
+### exit 0

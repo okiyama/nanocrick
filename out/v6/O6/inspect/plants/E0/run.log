@@ -1,0 +1,543 @@
+### approval_life.bin
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 78 filtered out; finished in 0.00s
+
+### exit 0
+### approval_life_streams.bin
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+### exit 0
+### intake.bin
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.00s
+
+### exit 0
+### intake_legs.bin
+
+running 2 tests
+test insp_37::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step ... FAILED
+test insp_37::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses ... FAILED
+
+failures:
+
+---- insp_37::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step stdout ----
+
+thread 'insp_37::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step' (599323) panicked at gym/card-year/oracle/tests/intake_legs.rs:60:9:
+assertion `left == right` failed: before the TICK at 10:00: slot 1
+  left: [1, 1, 0, 0, 2, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 1, 0, 0, 2, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- insp_37::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses stdout ----
+
+thread 'insp_37::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses' (599322) panicked at gym/card-year/oracle/tests/intake_legs.rs:604:13:
+kind 2 to slot 2 changed byte 36 of 2
+
+
+failures:
+    insp_37::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses
+    insp_37::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.02s
+
+### exit 101
+### intake_with_settlement.bin
+
+running 2 tests
+test insp_37::a_second_statement_shows_every_field_with_a_value_of_its_own ... FAILED
+test insp_37::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows ... FAILED
+
+failures:
+
+---- insp_37::a_second_statement_shows_every_field_with_a_value_of_its_own stdout ----
+
+thread 'insp_37::a_second_statement_shows_every_field_with_a_value_of_its_own' (599328) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:434:5:
+assertion failed: statement[41..].iter().all(|&byte| byte == 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- insp_37::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows stdout ----
+
+thread 'insp_37::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows' (599329) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:134:5:
+assertion `left == right` failed: slot 1 after 10:00
+  left: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    insp_37::a_second_statement_shows_every_field_with_a_value_of_its_own
+    insp_37::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+### exit 101
+### invariants.bin
+
+running 1 test
+test insp_37::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23 ... FAILED
+
+failures:
+
+---- insp_37::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23 stdout ----
+
+thread 'insp_37::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23' (599334) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 100, version 2, epoch 1
+  left: ["V21", "V22"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    insp_37::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+### exit 101
+### late_fee.bin
+
+running 1 test
+test insp_37::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero ... FAILED
+
+failures:
+
+---- insp_37::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero stdout ----
+
+thread 'insp_37::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero' (599340) panicked at gym/card-year/oracle/tests/late_fee.rs:1526:17:
+a leg changed byte 36 of slot 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    insp_37::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+### exit 101
+### lib.bin
+
+running 16 tests
+test settle::tests::insp_37::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle ... FAILED
+test settle::tests::insp_37::a_step_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::insp_37::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all ... FAILED
+test settle::tests::insp_37::every_kind_of_slot_is_found_at_its_literal_id ... FAILED
+test settle::tests::insp_37::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing ... FAILED
+test settle::tests::insp_37::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy ... FAILED
+test settle::tests::late_fee::insp_37::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::payments::insp_37::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::payments::insp_37::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2 ... FAILED
+test settle::tests::payments::insp_37::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it ... FAILED
+test settle::tests::request_limit::insp_37::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other ... FAILED
+test settle::tests::request_limit::insp_37::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them ... FAILED
+test state_tests::insp_37::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left ... FAILED
+test settle::tests::payments::insp_37::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone ... FAILED
+test state_tests::limit::insp_37::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign ... FAILED
+test state_tests::limit::insp_37::the_greatest_request_number_fills_limit_next_without_wrapping ... FAILED
+
+failures:
+
+---- settle::tests::insp_37::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle stdout ----
+
+thread 'settle::tests::insp_37::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle' (599349) panicked at gym/card-year/oracle/src/settle/tests.rs:2102:9:
+cycle 0:
+STATEMENT(1,0) byte 44: got 196, want 0
+STATEMENT(1,0) byte 45: got 9, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::insp_37::a_step_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::insp_37::a_step_changes_no_byte_outside_the_fields_that_settlement_owns' (599351) panicked at gym/card-year/oracle/src/settle/tests.rs:1768:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::insp_37::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all stdout ----
+
+thread 'settle::tests::insp_37::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all' (599352) panicked at gym/card-year/oracle/src/settle/tests.rs:2190:5:
+four months in one step:
+STATEMENT(0,0) byte 44: got 46, want 0
+STATEMENT(0,0) byte 45: got 4, want 0
+STATEMENT(0,1) byte 44: got 46, want 0
+STATEMENT(0,1) byte 45: got 4, want 0
+STATEMENT(0,2) byte 44: got 46, want 0
+STATEMENT(0,2) byte 45: got 4, want 0
+STATEMENT(0,3) byte 44: got 46, want 0
+STATEMENT(0,3) byte 45: got 4, want 0
+STATEMENT(1,0) byte 44: got 46, want 0
+STATEMENT(1,0) byte 45: got 4, want 0
+STATEMENT(1,1) byte 44: got 46, want 0
+STATEMENT(1,1) byte 45: got 4, want 0
+STATEMENT(1,2) byte 44: got 46, want 0
+STATEMENT(1,2) byte 45: got 4, want 0
+STATEMENT(2,0) byte 44: got 46, want 0
+STATEMENT(2,0) byte 45: got 4, want 0
+STATEMENT(2,1) byte 44: got 46, want 0
+STATEMENT(2,1) byte 45: got 4, want 0
+STATEMENT(2,2) byte 44: got 46, want 0
+STATEMENT(2,2) byte 45: got 4, want 0
+STATEMENT(2,3) byte 44: got 46, want 0
+STATEMENT(2,3) byte 45: got 4, want 0
+
+---- settle::tests::insp_37::every_kind_of_slot_is_found_at_its_literal_id stdout ----
+
+thread 'settle::tests::insp_37::every_kind_of_slot_is_found_at_its_literal_id' (599353) panicked at gym/card-year/oracle/src/settle/tests.rs:709:5:
+28 slots:
+STATEMENT(0,0) byte 44: got 31, want 0
+STATEMENT(0,1) byte 44: got 31, want 0
+STATEMENT(1,0) byte 44: got 224, want 0
+STATEMENT(1,0) byte 45: got 3, want 0
+STATEMENT(1,1) byte 44: got 224, want 0
+STATEMENT(1,1) byte 45: got 3, want 0
+STATEMENT(2,0) byte 44: got 196, want 0
+STATEMENT(2,0) byte 45: got 9, want 0
+STATEMENT(2,1) byte 44: got 196, want 0
+STATEMENT(2,1) byte 45: got 9, want 0
+
+---- settle::tests::insp_37::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing stdout ----
+
+thread 'settle::tests::insp_37::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing' (599350) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+code 6 (account opened: true):
+APPROVAL(1,2) byte 48: got 0, want 3
+APPROVAL(1,2) byte 60: got 7, want 165
+APPROVAL(1,2) byte 61: got 0, want 109
+APPROVAL(1,2) byte 62: got 0, want 1
+
+---- settle::tests::insp_37::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy stdout ----
+
+thread 'settle::tests::insp_37::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy' (599354) panicked at gym/card-year/oracle/src/settle/tests.rs:1699:5:
+the step at midnight:
+STATEMENT(1,0) byte 44: got 196, want 0
+STATEMENT(1,0) byte 45: got 9, want 0
+
+---- settle::tests::late_fee::insp_37::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::late_fee::insp_37::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns' (599355) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:802:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::payments::insp_37::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::payments::insp_37::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns' (599356) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1127:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::payments::insp_37::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2 stdout ----
+
+thread 'settle::tests::payments::insp_37::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2' (599357) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1184:5:
+version 1:
+AUTH(0) byte 8: got 232, want 32
+AUTH(0) byte 32: got 0, want 161
+AUTH(0) byte 33: got 0, want 160
+AUTH(0) byte 34: got 0, want 163
+AUTH(0) byte 35: got 0, want 162
+AUTH(0) byte 38: got 0, want 167
+AUTH(1) byte 8: got 232, want 32
+AUTH(1) byte 32: got 0, want 162
+AUTH(1) byte 33: got 0, want 163
+AUTH(1) byte 34: got 0, want 160
+AUTH(1) byte 35: got 0, want 161
+AUTH(1) byte 38: got 0, want 164
+AUTH(1) byte 42: got 0, want 168
+AUTH(1) byte 43: got 0, want 169
+AUTH(2) byte 8: got 124, want 80
+AUTH(2) byte 9: got 196, want 195
+AUTH(2) byte 32: got 0, want 163
+AUTH(2) byte 33: got 0, want 162
+AUTH(2) byte 34: got 0, want 161
+AUTH(2) byte 35: got 0, want 160
+AUTH(2) byte 38: got 0, want 165
+AUTH(2) byte 42: got 0, want 169
+AUTH(2) byte 43: got 0, want 168
+AUTH(3) byte 32: got 0, want 164
+
+---- settle::tests::payments::insp_37::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it stdout ----
+
+thread 'settle::tests::payments::insp_37::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it' (599358) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:234:13:
+assertion `left == right` failed
+  left: [0, 0, 140737488355328, 0]
+ right: [-140737488355328, 140737488355328, 0, 0]
+
+---- settle::tests::request_limit::insp_37::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other stdout ----
+
+thread 'settle::tests::request_limit::insp_37::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other' (599360) panicked at gym/card-year/oracle/src/settle/tests/request_limit.rs:51:9:
+assertion `left == right` failed: 10 February: at version 4
+  left: [516, 0, 1286]
+ right: [516, 259, 1286]
+
+---- settle::tests::request_limit::insp_37::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them stdout ----
+
+thread 'settle::tests::request_limit::insp_37::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them' (599361) panicked at gym/card-year/oracle/src/settle/tests/request_limit.rs:51:9:
+assertion `left == right` failed: 33 days: at version 4
+  left: [3, 0, 7]
+ right: [3, 2, 7]
+
+---- state_tests::insp_37::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left stdout ----
+
+thread 'state_tests::insp_37::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left' (599362) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: owing
+  left: [6, 5, 4, 3, 2, 1, 0, 0, 22, 21, 20, 19, 18, 1, 0, 0, 38, 37, 36, 35, 34, 1, 0, 0, 2, 0, 50, 49, 0, 0, 0, 0, 132, 3, 0, 0, 0, 8, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 69, 68, 67, 66, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [6, 5, 4, 3, 2, 1, 0, 0, 22, 21, 20, 19, 18, 1, 0, 0, 38, 37, 36, 35, 34, 1, 0, 0, 2, 0, 50, 49, 0, 0, 0, 0, 132, 3, 0, 0, 0, 0, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 69, 68, 67, 66, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- settle::tests::payments::insp_37::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone stdout ----
+
+thread 'settle::tests::payments::insp_37::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone' (599359) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1225:5:
+all three fields were in use: [0, 0, 0]
+
+---- state_tests::limit::insp_37::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign stdout ----
+
+thread 'state_tests::limit::insp_37::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign' (599363) panicked at gym/card-year/oracle/src/state_tests/limit.rs:258:9:
+assertion `left == right` failed: request 40000
+  left: [1, 0, 64, 156, 65, 156, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 65, 156, 0, 0, 9, 0, 4, 0, 65, 156, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 0, 64, 156, 65, 156, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 4, 0, 65, 156, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- state_tests::limit::insp_37::the_greatest_request_number_fills_limit_next_without_wrapping stdout ----
+
+thread 'state_tests::limit::insp_37::the_greatest_request_number_fills_limit_next_without_wrapping' (599364) panicked at gym/card-year/oracle/src/state_tests/limit.rs:217:9:
+assertion `left == right` failed
+  left: [1, 0, 250, 255, 255, 255, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 2, 0, 2, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 0, 250, 255, 255, 255, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    settle::tests::insp_37::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle
+    settle::tests::insp_37::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing
+    settle::tests::insp_37::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::insp_37::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all
+    settle::tests::insp_37::every_kind_of_slot_is_found_at_its_literal_id
+    settle::tests::insp_37::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy
+    settle::tests::late_fee::insp_37::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::payments::insp_37::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::payments::insp_37::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2
+    settle::tests::payments::insp_37::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it
+    settle::tests::payments::insp_37::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone
+    settle::tests::request_limit::insp_37::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other
+    settle::tests::request_limit::insp_37::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them
+    state_tests::insp_37::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left
+    state_tests::limit::insp_37::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign
+    state_tests::limit::insp_37::the_greatest_request_number_fills_limit_next_without_wrapping
+
+test result: FAILED. 0 passed; 16 failed; 0 ignored; 0 measured; 197 filtered out; finished in 0.18s
+
+### exit 101
+### overtaken.bin
+
+running 2 tests
+test insp_37::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees ... FAILED
+test insp_37::at_version_2_the_same_streams_lose_every_overtaken_payment ... FAILED
+
+failures:
+
+---- insp_37::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees stdout ----
+
+thread 'insp_37::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees' (599370) panicked at gym/card-year/oracle/tests/overtaken.rs:798:9:
+assertion `left == right` failed: record 2
+  left: []
+ right: [(3, 37)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- insp_37::at_version_2_the_same_streams_lose_every_overtaken_payment stdout ----
+
+thread 'insp_37::at_version_2_the_same_streams_lose_every_overtaken_payment' (599371) panicked at gym/card-year/oracle/tests/overtaken.rs:586:13:
+assertion `left == right` failed: T1
+  left: [232, 3, 0, 0, 0, 8]
+ right: [232, 3, 0, 0, 0, 0]
+
+
+failures:
+    insp_37::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees
+    insp_37::at_version_2_the_same_streams_lose_every_overtaken_payment
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.02s
+
+### exit 101
+### payments.bin
+
+running 8 tests
+test insp_37::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below ... FAILED
+test insp_37::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored ... FAILED
+test insp_37::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log ... FAILED
+test insp_37::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing ... FAILED
+test insp_37::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot ... FAILED
+test insp_37::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3 ... FAILED
+test insp_37::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next ... FAILED
+test insp_37::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment ... FAILED
+
+failures:
+
+---- insp_37::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below stdout ----
+
+thread 'insp_37::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below' (599389) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: number 3 in [(3, 10, 10, 4), (4, 200, 210, 5), (5, 3000, 3210, 6)]: slot 5
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 56, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- insp_37::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored stdout ----
+
+thread 'insp_37::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored' (599388) panicked at gym/card-year/oracle/tests/payments.rs:509:9:
+assertion `left == right` failed: as built
+  left: [(4, 37)]
+ right: []
+
+---- insp_37::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log stdout ----
+
+thread 'insp_37::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log' (599390) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: after two payments and two requests: slot 1
+  left: [1, 9, 0, 0, 2, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 9, 0, 0, 2, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- insp_37::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing stdout ----
+
+thread 'insp_37::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing' (599391) panicked at gym/card-year/oracle/tests/payments.rs:354:5:
+assertion `left == right` failed
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 40, 0, 0, 0, 112, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 40, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- insp_37::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot stdout ----
+
+thread 'insp_37::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot' (599393) panicked at gym/card-year/oracle/tests/payments.rs:658:13:
+kind 2 to slot 3 changed byte 36 of slot 3
+
+---- insp_37::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3 stdout ----
+
+thread 'insp_37::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3' (599395) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: after a second: slot 4
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 4, 3, 0, 0, 248, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 4, 3, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- insp_37::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next stdout ----
+
+thread 'insp_37::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next' (599392) panicked at gym/card-year/oracle/tests/payments.rs:439:9:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+
+---- insp_37::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment stdout ----
+
+thread 'insp_37::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment' (599394) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: to slot 4, account slot 1: slot 4
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 120, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    insp_37::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored
+    insp_37::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below
+    insp_37::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log
+    insp_37::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing
+    insp_37::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next
+    insp_37::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot
+    insp_37::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment
+    insp_37::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3
+
+test result: FAILED. 0 passed; 8 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.01s
+
+### exit 101
+### payments_with_settlement.bin
+
+running 2 tests
+test insp_37::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them ... FAILED
+test insp_37::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark ... FAILED
+
+failures:
+
+---- insp_37::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them stdout ----
+
+thread 'insp_37::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them' (599401) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:324:13:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- insp_37::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark stdout ----
+
+thread 'insp_37::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark' (599402) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:294:5:
+assertion `left == right` failed
+  left: []
+ right: [(4, 56), (5, 56), (7, 44), (7, 45), (8, 41), (8, 44), (8, 45), (9, 44), (9, 45), (10, 41), (10, 44), (10, 45)]
+
+
+failures:
+    insp_37::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them
+    insp_37::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
+
+### exit 101
+### request_limit.bin
+
+running 2 tests
+test insp_37::y16_an_account_with_a_limit_beside_one_without ... FAILED
+test insp_37::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment ... FAILED
+
+failures:
+
+---- insp_37::y16_an_account_with_a_limit_beside_one_without stdout ----
+
+thread 'insp_37::y16_an_account_with_a_limit_beside_one_without' (599407) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+Y16:
+epoch 31: SHA-256 583b16246afb080e852e3e45aa2cfc98316d3deaa716d4cac766b103cd5dd693
+epoch 38: SHA-256 ce5cb147a4fbf23850fe2d263f348f2d08dd3bda9322a16588f0d4c6afebe391
+epoch 53: SHA-256 60ea9d0fc4aca5e839545da51cc5c3e20cfcba8b72be9540b27597f3c554831a
+epoch 54: SHA-256 e0c09fea7a970050300f35f8b883e3cd2a4ff31757261cf33ed32928be9c294e
+epoch 55: SHA-256 117815c7bc5eccbe85aed57e16f6182df875c45882c15bd7a853773b2844434d
+epoch 72: SHA-256 06c953100104c0035a6475ab12516facc3e4d184844f0e278c765b6dadc95bdf
+epoch 93: SHA-256 713a5f428597719011b365dd6021552710b583451d18f17fe96b55eb161cf096
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- insp_37::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment stdout ----
+
+thread 'insp_37::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment' (599408) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+Y1:
+epoch 38: SHA-256 c6609dbea71d672f2add63d9a48e24c9147b0e01154a2f596a1c21f3039832df
+epoch 39: SHA-256 0ad9f9026d207ce0a10d9be71b20e8858e83f476d660f1673dfd49a39e2136de
+epoch 40: SHA-256 6feef9e1451e09215a0cad44b22fda77e5a3cc37106d535a1ceb84ac1383a2c6
+epoch 41: SHA-256 dc0ca93ad2d1067f6bd8b1b9a369d2c1a8015b15d6b1c06082a3defbf7bce0f0
+epoch 42: SHA-256 e445d88beedd1f53487ff21f14cce2f3750cafb6512dd8860c09bea7c449a47c
+epoch 61: SHA-256 cf207f9e6366e604005c3f1311a05f1b7cbf530a6ccaf9bc6db73fe9ea258707
+
+
+failures:
+    insp_37::y16_an_account_with_a_limit_beside_one_without
+    insp_37::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.03s
+
+### exit 101
+### request_limit_streams.bin
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+### exit 0
+### request_limit_vectors.bin
+
+running 1 test
+test insp_37::every_vector_of_the_two_models_ends_with_their_bytes ... FAILED
+
+failures:
+
+---- insp_37::every_vector_of_the_two_models_ends_with_their_bytes stdout ----
+
+thread 'insp_37::every_vector_of_the_two_models_ends_with_their_bytes' (599418) panicked at gym/card-year/oracle/tests/request_limit_vectors.rs:97:13:
+assertion `left == right` failed: K32: slot 1
+  left: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    insp_37::every_vector_of_the_two_models_ends_with_their_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.36s
+
+### exit 101
+### settle.bin
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.00s
+
+### exit 0

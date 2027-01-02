@@ -1,14 +1,14 @@
 # Corrections of lane P5d after its inspection: `cc/v5-change`
 
-Work list: `INSPECT.md`. Scripts, plants and logs: `fixes/`. Base `78a4db83`, head `36c1c25b` (7 commits, not pushed). Scratch clones: `~/projects/cy-scratch/fixchange.QBJc/` (`run1`, `run2`, `run` at the head, `plant` with `fixes/plants.py`, `before` and `cost` for the times).
+Work list: `INSPECT.md`. Scripts, plants and logs: `fixes/`. Base `78a4db83`, head `e3b990ee` (8 commits, not pushed). Scratch clones: `~/projects/cy-scratch/fixchange.QBJc/` (`run1`, `run2`, `run` at the head, `plant` with `fixes/plants.py`, `before` and `cost` for the times).
 
 | | Commit | What | Shown by |
 |---|---|---|---|
-| Finding 1 | `80af158e` | The tasks are counted until their number has stood for 300 ms, 60 s at most | Plant LATE-STAGES (the engine starts each stage 60 ms late, in the clone alone): green. With COUNT-AT-ONCE, the count of `78a4db83`: red, `left: 3, right: 4`, the failure of the inspection. Soak: SOAK |
-| Finding 2 | `38601d39`, `36c1c25b` | `begun` in `src/proof/change.rs` makes T0 and takes the oracle's outputs; the suite and `complete` use it | ORACLE2 |
+| Finding 1 | `80af158e`, `e3b990ee` | The tasks are counted until their number has stood for 15 readings 20 ms apart, 60 s at most. No clock is read: the source scan forbids one outside `measure.rs` | Plant LATE-STAGES (the engine starts each stage 60 ms late, in the clone alone): green. With COUNT-AT-ONCE, the count of `78a4db83`: red, `left: 3, right: 4`, the failure of the inspection. Soak at `e3b990ee`, whole program and the test alone: `fixes/soak-1.log`, `soak-2.log`. At `36c1c25b`, before the count lost its clock: 9 whole runs and 30 alone, 0 failures (`fixes/soak-at-36c1c25b.log`) |
+| Finding 2 | `38601d39`, `36c1c25b` | `begun` in `src/proof/change.rs` makes T0 and takes the oracle's outputs; the suite and `complete` use it | ORACLE-IS-T0: red, no finding where SWITCH-013 is required. Its first run, against a test that still reused a run directory, was red too, for that and the planted reason |
 | Finding 3 | `51f1e3f4` (test), `5ee83aae` (judge) | Every run and the oracle need the tables of exactly the stream's barriers; `a_table_that_is_not_there_is_missed_in_one_run_and_in_all_of_them` cites SWITCH-012 | Red before the check: `fixes/red-012.log`, only N1 to N5 named. MISSING-TABLE-IS-EQUAL and NO-TABLES-NEEDED: red |
-| Finding 4 | `5b4d79b1` | Row N3 of Y14 | PAGE2 |
-| Cost | `c101e763` | `year.rs` takes Z from `world()` | TIMES |
+| Finding 4 | `5b4d79b1` | Row N3 of Y14 | The lib tests `limit::` read the page; green in the leg |
+| Cost | `c101e763` | `year.rs` takes Z from `world()` | `fixes/times.log`, machine alone, other agents compiling, in turn: 67.8 s before, 53.9 s with this change alone (`fixes/cost-only.diff`), 83.4 s the head with its four new tests; again 142.0, 131.0, 132.9 s. The same 29 tests before and after the change. The head's four new tests use up what it saves |
 | Finding 5 | `36c1c25b` | Below | `fixes/plants-summary.txt` |
 
 `a_limit_rule_that_is_wrong_in_every_run_is_found_by_the_oracle` cannot hold finding 2, as the inspection proposed: it writes wrong outputs over a comparison whose oracle outputs, taken from a right T0, are the right ones. So a test of its own gives the oracle another limit (4) than the lives read from their file (3), and requires SWITCH-013.
@@ -47,6 +47,15 @@ Also red, and not run by the inspection: T0-RESTARTED, AFTER-KILL-EARLY (`the_co
 - Y17, rows 10 and 17 are not tied to the words of the page.
 
 In MISSING-TABLE-IS-EQUAL's place nothing wrong passes any more, since SWITCH-012 fails as well; the test asks for SWITCH-013 or SWITCH-040 beside it.
+
+## The runs that count, at `e3b990ee`
+
+Each with the head, a clean tree and `back 0` before and after (`fixes/turn.txt`), after `cargo clean`:
+- Leg: 3,684 passed, 0 failed, 19 ignored, 878 s (`fixes/leg.log`). Against the leg of `78a4db83`: no name gone, 4 new, no other result. Release `settle`: 208 passed.
+- It is the second leg. The first, at `36c1c25b`, had one failure: the source scan found `Instant` in `tests/proof-change.rs` (`fixes/leg-at-36c1c25b.log`).
+- Suite at `fast`: passed, 113 cases, 26.4 s; at `release`: passed, 127 cases, the claim is shown for a year, 71.1 s. Every planned kill landed.
+
+Not run: the suite at `long`, `attack all`, the gate, the mutants.
 
 ## For the closing
 

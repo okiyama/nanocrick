@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..4243c45b 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -214,6 +214,7 @@ pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
+ fn reset_the_network(t: &mut Table, plan: &Plan, a: u64) {
+     let auth = plan.auth(a);
+     t.set_u32(auth, auth::STANDIN_SUM, 0);
++    if t.u8(auth, auth::STATUS) == 0 { t.set_u16(auth, 36, 0); }
+     t.set_u8(auth, auth::STANDIN_COUNT, 0);
+ }
+ 

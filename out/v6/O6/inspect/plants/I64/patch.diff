@@ -1,0 +1,17 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..7deeef27 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -192,10 +192,11 @@ pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
+                 expire(&mut t, slot, ledger, settled_s, term_s);
+             }
+         }
++        if plan.standin { close_days(&mut t, &plan, a, &closed_days, today); }
+         if plan.version_2 {
+             credit_payments(&mut t, &plan, a);
+         }
+-        close_days(&mut t, &plan, a, &closed_days, today);
++        if !plan.standin { close_days(&mut t, &plan, a, &closed_days, today); }
+         derive_open_to_buy(&mut t, &plan, a);
+         if plan.standin && closes_a_day {
+             reset_the_network(&mut t, &plan, a);

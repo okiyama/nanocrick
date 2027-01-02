@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..5c9d6992 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -93,7 +93,7 @@ impl Plan {
+                 ("LATE_FEE_REPEAT", params.late_fee_repeat),
+             ];
+             for (name, value) in amounts {
+-                if value > 65_535 {
++                if value > 65_535 && !(params.rules_version >= 6 && name == "LATE_FEE_FIRST") {
+                     return Err(format!("{name} is {value}, outside 0 ..= 65535"));
+                 }
+             }

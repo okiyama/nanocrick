@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..f8127496 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -120,7 +120,7 @@ impl Plan {
+                 }
+             }
+             Some(StandIn {
+-                timer_ms: params.standin_timer_ms,
++                timer_ms: 2_000,
+                 max_amount: u64::from(params.standin_max_amount),
+                 day_sum: u64::from(params.standin_day_sum),
+                 day_count: u64::from(params.standin_day_count),

@@ -1,0 +1,7 @@
+settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid
+settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less
+settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement
+settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step
+settle::tests::payments::version_6::only_a_step_that_closes_the_due_day_makes_the_due_test
+settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day
+settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited

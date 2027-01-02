@@ -1,0 +1,36 @@
+digests in /home/julian/projects/nanocrick-m-hunt-fixes at d3f593c113ed701079bb026d7d054f0e85f72586 (0 tracked files changed)
+2027-01-02T07:16:46-06:00 Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 16 cores; rustc 1.99.1 (58cf8f9c3 2026-10-13); load 7.89 10.55 14.21
+build exit 0 0 s
+slice                                        exit 0      2 s  fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c  SAME
+slice                                        check exit 0 (violations 0)  compare exit 0 (epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  2 s
+slice-kill7                                  exit 0      7 s  fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c  SAME
+payments                                     exit 0      1 s  9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962  SAME
+payments                                     check exit 0 (violations 0)  compare exit 0 (epochs compared: 67   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  0 s
+payments-kill7                               exit 0      2 s  9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962  SAME
+fees                                         exit 0      3 s  07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041  SAME
+fees                                         check exit 0 (violations 0)  compare exit 0 (epochs compared: 366   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1)  4 s
+fees-kill7                                   exit 0      7 s  07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041  SAME
+expiry                                       exit 0      1 s  1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f  SAME
+expiry                                       check exit 0 (violations 0)  compare exit 0 (epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  1 s
+expiry-kill7                                 exit 0      2 s  1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f  SAME
+hostile-expiry                               exit 0      1 s  a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774  SAME
+hostile-expiry                               check exit 0 (violations 0)  compare exit 0 (epochs compared: 70   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  0 s
+hostile-expiry-clearing_after_expiry         exit 0      1 s  4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4  SAME
+hostile-expiry-clearing_after_expiry         check exit 0 (violations 0)  compare exit 0 (epochs compared: 71   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  1 s
+rules3                                       exit 0      2 s  110d6ff54f686d66921d06c84b6638b2b74c3ad98d8e7d02a921985d74adf46d  SAME
+rules3                                       check exit 0 (violations 0)  compare exit 0 (epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  2 s
+rules3-kill7                                 exit 0      8 s  110d6ff54f686d66921d06c84b6638b2b74c3ad98d8e7d02a921985d74adf46d  SAME
+rules4                                       exit 0      2 s  677b638fb89717151533aa0cb660abf033e405ec077725ab2c86e9c7ff6a53ad  SAME
+rules4                                       check exit 0 (violations 0)  compare exit 0 (epochs compared: 32   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  3 s
+rules4-kill7                                 exit 0      9 s  677b638fb89717151533aa0cb660abf033e405ec077725ab2c86e9c7ff6a53ad  SAME
+year                                         exit 0    179 s  4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c  SAME
+year                                         check exit 0 (violations 0)  compare exit 0 (epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1)  182 s
+year-kill7                                   exit 0    444 s  4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c  SAME
+year-rules3                                  exit 0    213 s  2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191  SAME
+year-rules3                                  check exit 0 (violations 0)  compare exit 0 (epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1)  161 s
+year-rules3-kill7                            exit 0    352 s  2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191  SAME
+year-rules4                                  exit 0    198 s  56155d4ac4f5a1b6741c44096edff9d16dcebbdf1557cc2af1d7f445eb0dd43a  SAME
+year-rules4                                  check exit 0 (violations 0)  compare exit 0 (epochs compared: 367   (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1)  154 s
+year-rules4-kill7                            exit 0    411 s  56155d4ac4f5a1b6741c44096edff9d16dcebbdf1557cc2af1d7f445eb0dd43a  SAME
+2027-01-02T07:56:01-06:00 load 9.49 9.43 9.70
+DIGESTS ALL-SAME

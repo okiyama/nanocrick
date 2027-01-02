@@ -1,0 +1,159 @@
+part 2 from 2027-01-02 07:09:49, 52 s into the turn; clock: 2027-01-02T07:09:02 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 18.80
+hand: exit 0 at 52 s
+I01: 3 red, 5 green
+plant-I01: exit 0 at 52 s
+I02: 3 red, 1 green
+plant-I02: exit 0 at 52 s
+I03: 4 red, 0 green
+plant-I03: exit 0 at 52 s
+I04: 5 red, 2 green
+plant-I04: exit 0 at 53 s
+I05: 2 red, 3 green
+plant-I05: exit 0 at 57 s
+I06: 2 red, 5 green
+plant-I06: exit 0 at 57 s
+I07: 1 red, 6 green
+plant-I07: exit 0 at 57 s
+I08: 4 red, 0 green
+plant-I08: exit 0 at 57 s
+I09: 4 red, 3 green
+plant-I09: exit 0 at 57 s
+I10: 4 red, 0 green
+plant-I10: exit 0 at 57 s
+I11: 3 red, 1 green
+plant-I11: exit 0 at 57 s
+I12: 0 red, 4 green
+plant-I12: exit 0 at 57 s
+I13: 1 red, 3 green
+plant-I13: exit 0 at 57 s
+I14: 4 red, 0 green
+plant-I14: exit 0 at 57 s
+I15: 0 red, 4 green
+plant-I15: exit 0 at 57 s
+I16: 2 red, 7 green
+plant-I16: exit 0 at 60 s
+I17: 0 red, 7 green
+plant-I17: exit 0 at 60 s
+I18: 0 red, 6 green
+plant-I18: exit 0 at 60 s
+I19: 4 red, 0 green
+plant-I19: exit 0 at 60 s
+I20: 0 red, 4 green
+plant-I20: exit 0 at 60 s
+I21: 2 red, 4 green
+plant-I21: exit 0 at 60 s
+I22: 0 red, 1 green
+plant-I22: exit 0 at 60 s
+I23: 3 red, 0 green
+plant-I23: exit 0 at 60 s
+I24: 0 red, 5 green
+plant-I24: exit 0 at 60 s
+I25: 0 red, 4 green
+plant-I25: exit 0 at 60 s
+I26: 1 red, 3 green
+plant-I26: exit 0 at 60 s
+I27: 2 red, 3 green
+plant-I27: exit 0 at 61 s
+I28: 3 red, 0 green
+plant-I28: exit 0 at 61 s
+I29: 4 red, 1 green
+plant-I29: exit 0 at 61 s
+I30: 1 red, 3 green
+plant-I30: exit 0 at 61 s
+I31: 1 red, 3 green
+plant-I31: exit 0 at 63 s
+I32: 0 red, 7 green
+plant-I32: exit 0 at 63 s
+I33: 0 red, 7 green
+plant-I33: exit 0 at 65 s
+I34: 1 red, 5 green
+plant-I34: exit 0 at 66 s
+I35: 4 red, 2 green
+plant-I35: exit 0 at 66 s
+I36: 4 red, 0 green
+plant-I36: exit 0 at 66 s
+I37: 1 red, 5 green
+plant-I37: exit 0 at 66 s
+I38: 1 red, 2 green
+plant-I38: exit 0 at 66 s
+I39: 6 red, 0 green
+plant-I39: exit 0 at 67 s
+I41: 2 red, 0 green
+plant-I41: exit 0 at 67 s
+I42: 0 red, 3 green
+plant-I42: exit 0 at 67 s
+I43: 1 red, 4 green
+plant-I43: exit 0 at 67 s
+I44: 1 red, 4 green
+plant-I44: exit 0 at 68 s
+I45: 1 red, 6 green
+plant-I45: exit 0 at 69 s
+I46: 2 red, 0 green
+plant-I46: exit 0 at 69 s
+I47: 3 red, 0 green
+plant-I47: exit 0 at 70 s
+I48: 3 red, 0 green
+plant-I48: exit 0 at 70 s
+I49: 1 red, 3 green
+plant-I49: exit 0 at 72 s
+I50: 3 red, 1 green
+plant-I50: exit 0 at 73 s
+I51: 2 red, 0 green
+plant-I51: exit 0 at 73 s
+I52: 1 red, 0 green
+plant-I52: exit 0 at 73 s
+I53: 4 red, 0 green
+plant-I53: exit 0 at 73 s
+I54: 0 red, 7 green
+plant-I54: exit 0 at 73 s
+I55: 4 red, 0 green
+plant-I55: exit 0 at 73 s
+I56: 5 red, 0 green
+plant-I56: exit 0 at 73 s
+I57: 3 red, 1 green
+plant-I57: exit 0 at 74 s
+I58: 1 red, 0 green
+plant-I58: exit 0 at 74 s
+I59: 3 red, 0 green
+plant-I59: exit 0 at 74 s
+I60: 4 red, 0 green
+plant-I60: exit 0 at 74 s
+I61: 1 red, 1 green
+plant-I61: exit 0 at 75 s
+I62: 2 red, 0 green
+plant-I62: exit 0 at 75 s
+I63: 5 red, 2 green
+plant-I63: exit 0 at 75 s
+I64: 5 red, 4 green
+plant-I64: exit 0 at 80 s
+M01: 5 red, 0 green
+plant-M01: exit 0 at 83 s
+E0: 37 red, 0 green
+e0: exit 0 at 85 s
+E1: 29 red, 8 green
+e1: exit 0 at 87 s
+names-base: exit 0 at 87 s
+names-head: exit 0 at 87 s
+29191cc1: passed 382 failed 92
+c1: exit 0 at 123 s
+X01: 55 red, 648 green
+plant-X01: exit 0 at 167 s
+X02: 44 red, 659 green
+plant-X02: exit 0 at 204 s
+X03: 56 red, 647 green
+plant-X03: exit 0 at 239 s
+X04: 41 red, 662 green
+plant-X04: exit 0 at 274 s
+X05: 3 red, 700 green
+plant-X05: exit 0 at 307 s
+X06: 1 red, 702 green
+plant-X06: exit 0 at 342 s
+X07: 1 red, 702 green
+plant-X07: exit 0 at 375 s
+X08: 50 red, 653 green
+plant-X08: exit 0 at 404 s
+X09: 58 red, 645 green
+plant-X09: exit 0 at 437 s
+X10: 46 red, 657 green
+plant-X10: exit 0 at 469 s
+turn ends 2027-01-02 07:16:46, after 469 s; clock: 2027-01-02T07:16:02 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 7.58

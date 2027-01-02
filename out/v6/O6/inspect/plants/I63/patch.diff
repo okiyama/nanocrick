@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..d083e448 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -395,7 +395,7 @@ fn test_due_day(t: &mut Table, plan: &Plan, a: u64, day: u64) {
+     };
+     let minimum_due = i64::from(t.u32(last, statement::MINIMUM_DUE));
+     if u64::from(t.u32(last, statement::DUE_DAY)) == day
+-        && t.i64(ledger, ledger::CYCLE_PAYMENTS) < minimum_due
++        && t.i64(ledger, ledger::CYCLE_PAYMENTS) < minimum_due + i64::from(plan.standin)
+     {
+         t.set_u8(ledger, ledger::PAST_DUE, 1);
+         if let Some(amounts) = plan.late_fees {

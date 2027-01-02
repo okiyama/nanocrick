@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..ecd6fde6 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -360,7 +360,7 @@ fn credit_payments(t: &mut Table, plan: &Plan, a: u64) {
+     // Below 2^48, so it fits an i64.
+     let credit = (stored - owed) as i64;
+     t.add_i64(ledger, ledger::POSTED_BALANCE, -credit);
+-    t.add_i64(ledger, ledger::CYCLE_PAYMENTS, credit);
++    if !plan.standin { t.add_i64(ledger, ledger::CYCLE_PAYMENTS, credit); }
+     t.set_u48(ledger, ledger::PAYMENTS_WINDOW, owed);
+ }
+ 

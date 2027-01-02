@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..fb5839e0 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -250,7 +250,7 @@ fn close_window(t: &mut Table, plan: &Plan, a: u64) {
+             }
+         }
+     }
+-    if recorded != u64::from(t.u32(auth, auth::HOLDS_WINDOW)) {
++    if recorded != u64::from(t.u32(auth, auth::HOLDS_WINDOW)) && !(0..LOG_ENTRIES).any(|i| entry(i) == STANDIN_APPROVED) {
+         t.add_u32(WORLD, world::RECON_BREAKS, 1);
+     }
+ 

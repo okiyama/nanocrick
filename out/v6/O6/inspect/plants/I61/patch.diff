@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/record.rs b/gym/card-year/oracle/src/record.rs
+index 9daf9c17..315391b7 100644
+--- a/gym/card-year/oracle/src/record.rs
++++ b/gym/card-year/oracle/src/record.rs
+@@ -267,7 +267,7 @@ fn well_addressed(fields: &Fields, plan: &Plan) -> Option<Leg> {
+         let paid = plan.account_of_ledger(slot).filter(|_| plan.payments)?;
+         let number = fields.payment_number();
+         let good = plan.account_of_auth(fields.account_slot()) == Some(paid)
+-            && number <= MAX_PAYMENT_NUMBER
++            && (number <= MAX_PAYMENT_NUMBER || plan.standin.is_some())
+             && all_zero(&fields.payload()[6..]);
+         return good.then_some(Leg {
+             slot,

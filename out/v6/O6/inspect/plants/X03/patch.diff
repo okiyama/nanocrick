@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..05ba32c1 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -448,7 +448,7 @@ fn close_cycle(t: &mut Table, plan: &Plan, a: u64, cycle_day: u64, closing_day:
+         t.i64(ledger, ledger::CYCLE_PURCHASES),
+     );
+     t.set_i64(slot, statement::NEW_BALANCE, new_balance);
+-    t.set_u32(slot, statement::CLOSING_DAY, closing_day as u32);
++    t.set_u32(slot, statement::CLOSING_DAY, closing_day as u32 + u32::from(plan.standin));
+     t.set_u32(slot, statement::CUT_DAY, cut_day as u32);
+     t.set_u32(slot, statement::DUE_DAY, due_day(cycle_day, cut_day) as u32);
+     t.set_u16(

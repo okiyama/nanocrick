@@ -1,0 +1,52 @@
+### standin: s53_the_request_is_counted_and_the_networks_answer_stands s70_declined_by_the_network_at_a_request_limit_that_is_used_up the_page_is_run_whole 
+
+running 3 tests
+test s70_declined_by_the_network_at_a_request_limit_that_is_used_up ... FAILED
+test s53_the_request_is_counted_and_the_networks_answer_stands ... ok
+test the_page_is_run_whole ... FAILED
+
+failures:
+
+---- s70_declined_by_the_network_at_a_request_limit_that_is_used_up stdout ----
+
+thread 's70_declined_by_the_network_at_a_request_limit_that_is_used_up' (597508) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S70, row 4: AUTH 1 decision_log is 81, the page says 113
+S70, row 5: APPROVAL 8 response is 5, the page says 7
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (597509) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S70, row 4: AUTH 1 decision_log is 81, the page says 113
+S70, row 5: APPROVAL 8 response is 5, the page says 7
+
+
+failures:
+    s70_declined_by_the_network_at_a_request_limit_that_is_used_up
+    the_page_is_run_whole
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.09s
+
+### exit 101
+### standin_lines: the_network_answers_from_the_record_its_parameters_and_its_own_bytes 
+
+running 1 test
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... FAILED
+
+failures:
+
+---- the_network_answers_from_the_record_its_parameters_and_its_own_bytes stdout ----
+
+thread 'the_network_answers_from_the_record_its_parameters_and_its_own_bytes' (597523) panicked at gym/card-year/oracle/tests/standin_lines.rs:574:9:
+assertion `left == right` failed: case 0
+  left: 5
+ right: 7
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_network_answers_from_the_record_its_parameters_and_its_own_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+### exit 101

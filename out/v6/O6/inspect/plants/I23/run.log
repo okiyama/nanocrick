@@ -1,0 +1,51 @@
+### standin: s60_an_advice_after_the_day_on_which_the_hold_would_have_ended s61_an_advised_hold_that_has_ended_cleared_for_more the_page_is_run_whole 
+
+running 3 tests
+test s61_an_advised_hold_that_has_ended_cleared_for_more ... FAILED
+test s60_an_advice_after_the_day_on_which_the_hold_would_have_ended ... FAILED
+test the_page_is_run_whole ... FAILED
+
+failures:
+
+---- s61_an_advised_hold_that_has_ended_cleared_for_more stdout ----
+
+thread 's61_an_advised_hold_that_has_ended_cleared_for_more' (597879) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S61, row 3: APPROVAL 7 state is 1, the page says 4
+S61, row 3: APPROVAL 7 hold is 10000, the page says 0
+S61, row 5: APPROVAL 7 state is 2, the page says 4
+S61, row 5: APPROVAL 7 flags is 2, the page says 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s60_an_advice_after_the_day_on_which_the_hold_would_have_ended stdout ----
+
+thread 's60_an_advice_after_the_day_on_which_the_hold_would_have_ended' (597878) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S60, row 5: APPROVAL 7 state is 1, the page says 4
+S60, row 5: APPROVAL 7 hold is 5000, the page says 0
+S60, row 5: APPROVAL 7 settled_s is 554400, the page says 777600
+S60, row 5: LEDGER 3 confirmed_holds is 5000, the page says 0
+S60, row 5: AUTH 1 open_to_buy is 95000, the page says 100000
+S60, row 7: APPROVAL 7 state is 1, the page says 4
+S60, row 7: APPROVAL 7 hold is 5000, the page says 0
+S60, row 7: APPROVAL 7 settled_s is 554400, the page says 777600
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (597880) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S60, row 5: APPROVAL 7 state is 1, the page says 4
+S60, row 5: APPROVAL 7 hold is 5000, the page says 0
+S60, row 5: APPROVAL 7 settled_s is 554400, the page says 777600
+S60, row 5: LEDGER 3 confirmed_holds is 5000, the page says 0
+S60, row 5: AUTH 1 open_to_buy is 95000, the page says 100000
+S60, row 7: APPROVAL 7 state is 1, the page says 4
+S60, row 7: APPROVAL 7 hold is 5000, the page says 0
+S60, row 7: APPROVAL 7 settled_s is 554400, the page says 777600
+
+
+failures:
+    s60_an_advice_after_the_day_on_which_the_hold_would_have_ended
+    s61_an_advised_hold_that_has_ended_cleared_for_more
+    the_page_is_run_whole
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.05s
+
+### exit 101

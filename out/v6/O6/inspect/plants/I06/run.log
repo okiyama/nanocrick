@@ -1,0 +1,51 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s07_one_amount_on_its_limit_and_one_a_cent_above s08_a_sum_that_ends_exactly_on_the_limit s09_a_declined_request_uses_nothing_up s12_the_step_at_the_start_of_the_range_closes_no_day the_page_is_run_whole 
+
+running 6 tests
+test s08_a_sum_that_ends_exactly_on_the_limit ... ok
+test s07_one_amount_on_its_limit_and_one_a_cent_above ... ok
+test s09_a_declined_request_uses_nothing_up ... ok
+test s12_the_step_at_the_start_of_the_range_closes_no_day ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+test the_page_is_run_whole ... FAILED
+
+failures:
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (597348) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S10, record 19 of the stream: the page says Egress(0, 4), the model Outcome { egress: false, dead_letter: None, checkpoint: false }
+S10, row 7: AUTH 1 decision_log is 7824998, the page says 7759462
+S10, row 7: AUTH 1 standin_sum is 4000, the page says 5000
+S10, row 7: AUTH 1 standin_count is 4, the page says 5
+S10, row 7: egress so far is [(0, 0), (0, 1), (0, 2), (0, 3)], the page says [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_page_is_run_whole
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.00s
+
+### exit 101
+### standin_lines: the_network_answers_from_the_record_its_parameters_and_its_own_bytes 
+
+running 1 test
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... FAILED
+
+failures:
+
+---- the_network_answers_from_the_record_its_parameters_and_its_own_bytes stdout ----
+
+thread 'the_network_answers_from_the_record_its_parameters_and_its_own_bytes' (597355) panicked at gym/card-year/oracle/tests/standin_lines.rs:574:9:
+assertion `left == right` failed: case 11
+  left: 7
+ right: 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_network_answers_from_the_record_its_parameters_and_its_own_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
+
+### exit 101

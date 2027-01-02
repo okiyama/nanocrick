@@ -1,0 +1,23 @@
+### standin: s02_an_answer_one_millisecond_late_advised_in_the_same_window s04_a_timer_of_0 s16_stand_in_has_answered_then_the_same_request_comes_in_time s20_a_late_request_overtaken_by_a_higher_number 
+
+running 4 tests
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test s16_stand_in_has_answered_then_the_same_request_comes_in_time ... ok
+test s04_a_timer_of_0 ... ok
+test s20_a_late_request_overtaken_by_a_higher_number ... FAILED
+
+failures:
+
+---- s20_a_late_request_overtaken_by_a_higher_number stdout ----
+
+thread 's20_a_late_request_overtaken_by_a_higher_number' (597579) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S20, row 5: AUTH 1 holds_window is 3000, the page says 2000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    s20_a_late_request_overtaken_by_a_higher_number
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+### exit 101

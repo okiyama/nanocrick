@@ -1,0 +1,11 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s02_an_answer_one_millisecond_late_advised_in_the_same_window s03_an_issuer_that_never_answers s08_a_sum_that_ends_exactly_on_the_limit 
+
+running 4 tests
+test s02_an_answer_one_millisecond_late_advised_in_the_same_window ... ok
+test s03_an_issuer_that_never_answers ... ok
+test s08_a_sum_that_ends_exactly_on_the_limit ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+### exit 0

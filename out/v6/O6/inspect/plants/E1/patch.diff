@@ -1,0 +1,341 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..ae8659e8 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -258,7 +258,7 @@ impl Network {
+         });
+         // `request` is at most 65,534, so its successor fits the field.
+         let seen = network_next.max((request + 1) as u16);
+-        slot.write(NETWORK_NEXT, seen.to_le_bytes());
++        let _ = seen;
+         answer
+     }
+ }
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..7406e8ab 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -197,9 +197,7 @@ pub(crate) fn apply_tick(table: &mut [u8], params: &Params, timestamp_ns: u64) {
+         }
+         close_days(&mut t, &plan, a, &closed_days, today);
+         derive_open_to_buy(&mut t, &plan, a);
+-        if plan.standin && closes_a_day {
+-            reset_the_network(&mut t, &plan, a);
+-        }
++        let _ = reset_the_network;
+     }
+ 
+     t.add_u32(WORLD, world::DAYS_CLOSED, closed_days.len() as u32);
+diff --git a/gym/card-year/oracle/src/settle/tests.rs b/gym/card-year/oracle/src/settle/tests.rs
+index dc799d5d..1668a26b 100644
+--- a/gym/card-year/oracle/src/settle/tests.rs
++++ b/gym/card-year/oracle/src/settle/tests.rs
+@@ -2616,3 +2616,30 @@ mod version_6 {
+         super::at_version_6(super::each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle() {
++        super::at_version_6(super::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle);
++    }
++    #[test]
++    fn a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing() {
++        super::at_version_6(super::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing);
++    }
++    #[test]
++    fn a_step_changes_no_byte_outside_the_fields_that_settlement_owns() {
++        super::at_version_6(super::a_step_changes_no_byte_outside_the_fields_that_settlement_owns);
++    }
++    #[test]
++    fn a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all() {
++        super::at_version_6(super::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all);
++    }
++    #[test]
++    fn every_kind_of_slot_is_found_at_its_literal_id() {
++        super::at_version_6(super::every_kind_of_slot_is_found_at_its_literal_id);
++    }
++    #[test]
++    fn one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy() {
++        super::at_version_6(super::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy);
++    }
++}
+diff --git a/gym/card-year/oracle/src/settle/tests/late_fee.rs b/gym/card-year/oracle/src/settle/tests/late_fee.rs
+index 7136d695..9ae96a18 100644
+--- a/gym/card-year/oracle/src/settle/tests/late_fee.rs
++++ b/gym/card-year/oracle/src/settle/tests/late_fee.rs
+@@ -1015,3 +1015,10 @@ mod version_6 {
+         super::at_version_6(super::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns() {
++        super::at_version_6(super::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns);
++    }
++}
+diff --git a/gym/card-year/oracle/src/settle/tests/payments.rs b/gym/card-year/oracle/src/settle/tests/payments.rs
+index fc97cc62..f0d899ab 100644
+--- a/gym/card-year/oracle/src/settle/tests/payments.rs
++++ b/gym/card-year/oracle/src/settle/tests/payments.rs
+@@ -1483,3 +1483,22 @@ mod version_6 {
+         super::at_version_6(super::a_mark_stays_until_the_next_cycle_close_also_when_the_account_pays_and_is_then_on_the_statement);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns() {
++        super::at_version_6(super::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns);
++    }
++    #[test]
++    fn at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2() {
++        super::at_version_6(super::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2);
++    }
++    #[test]
++    fn the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it() {
++        super::at_version_6(super::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it);
++    }
++    #[test]
++    fn without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone() {
++        super::at_version_6(super::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone);
++    }
++}
+diff --git a/gym/card-year/oracle/src/settle/tests/request_limit.rs b/gym/card-year/oracle/src/settle/tests/request_limit.rs
+index 60d1bf28..0b4c9ecf 100644
+--- a/gym/card-year/oracle/src/settle/tests/request_limit.rs
++++ b/gym/card-year/oracle/src/settle/tests/request_limit.rs
+@@ -264,3 +264,14 @@ mod version_6 {
+         super::at_version_6(super::a_request_with_code_5_is_declined_holds_nothing_and_never_expires);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other() {
++        super::at_version_6(super::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other);
++    }
++    #[test]
++    fn a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them() {
++        super::at_version_6(super::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them);
++    }
++}
+diff --git a/gym/card-year/oracle/src/state_tests.rs b/gym/card-year/oracle/src/state_tests.rs
+index 26e133dd..f66c5741 100644
+--- a/gym/card-year/oracle/src/state_tests.rs
++++ b/gym/card-year/oracle/src/state_tests.rs
+@@ -981,3 +981,10 @@ mod version_6 {
+         super::at_version_6(super::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left() {
++        super::at_version_6(super::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left);
++    }
++}
+diff --git a/gym/card-year/oracle/src/state_tests/limit.rs b/gym/card-year/oracle/src/state_tests/limit.rs
+index bc621331..72804e2a 100644
+--- a/gym/card-year/oracle/src/state_tests/limit.rs
++++ b/gym/card-year/oracle/src/state_tests/limit.rs
+@@ -668,3 +668,14 @@ mod version_6 {
+         super::at_version_6(super::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign() {
++        super::at_version_6(super::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign);
++    }
++    #[test]
++    fn the_greatest_request_number_fills_limit_next_without_wrapping() {
++        super::at_version_6(super::the_greatest_request_number_fills_limit_next_without_wrapping);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/intake_legs.rs b/gym/card-year/oracle/tests/intake_legs.rs
+index c47e2f6d..db04e506 100644
+--- a/gym/card-year/oracle/tests/intake_legs.rs
++++ b/gym/card-year/oracle/tests/intake_legs.rs
+@@ -741,3 +741,14 @@ mod version_6 {
+         super::at_version_6(super::another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step() {
++        super::at_version_6(super::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step);
++    }
++    #[test]
++    fn in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses() {
++        super::at_version_6(super::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/intake_with_settlement.rs b/gym/card-year/oracle/tests/intake_with_settlement.rs
+index e664b89b..ef3cf404 100644
+--- a/gym/card-year/oracle/tests/intake_with_settlement.rs
++++ b/gym/card-year/oracle/tests/intake_with_settlement.rs
+@@ -568,3 +568,14 @@ mod version_6 {
+         super::at_version_6(super::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_second_statement_shows_every_field_with_a_value_of_its_own() {
++        super::at_version_6(super::a_second_statement_shows_every_field_with_a_value_of_its_own);
++    }
++    #[test]
++    fn the_worked_example_gives_every_slot_it_names_at_every_step_it_shows() {
++        super::at_version_6(super::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/invariants.rs b/gym/card-year/oracle/tests/invariants.rs
+index 5417ad75..7ba6cf7d 100644
+--- a/gym/card-year/oracle/tests/invariants.rs
++++ b/gym/card-year/oracle/tests/invariants.rs
+@@ -478,3 +478,10 @@ mod version_6 {
+         super::at_version_6(super::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23() {
++        super::at_version_6(super::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/late_fee.rs b/gym/card-year/oracle/tests/late_fee.rs
+index ef61dca7..f2d4bf27 100644
+--- a/gym/card-year/oracle/tests/late_fee.rs
++++ b/gym/card-year/oracle/tests/late_fee.rs
+@@ -1694,3 +1694,10 @@ mod version_6 {
+         super::at_version_6(super::with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero() {
++        super::at_version_6(super::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/overtaken.rs b/gym/card-year/oracle/tests/overtaken.rs
+index 24e133e7..8c9b0ead 100644
+--- a/gym/card-year/oracle/tests/overtaken.rs
++++ b/gym/card-year/oracle/tests/overtaken.rs
+@@ -995,3 +995,14 @@ mod version_6 {
+         super::at_version_6(super::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees() {
++        super::at_version_6(super::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees);
++    }
++    #[test]
++    fn at_version_2_the_same_streams_lose_every_overtaken_payment() {
++        super::at_version_6(super::at_version_2_the_same_streams_lose_every_overtaken_payment);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/payments.rs b/gym/card-year/oracle/tests/payments.rs
+index dd085a31..f81ee6f0 100644
+--- a/gym/card-year/oracle/tests/payments.rs
++++ b/gym/card-year/oracle/tests/payments.rs
+@@ -727,3 +727,38 @@ mod version_6 {
+         super::at_version_6(super::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored() {
++        super::at_version_6(super::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored);
++    }
++    #[test]
++    fn a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next() {
++        super::at_version_6(super::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next);
++    }
++    #[test]
++    fn a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below() {
++        super::at_version_6(super::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below);
++    }
++    #[test]
++    fn a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log() {
++        super::at_version_6(super::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log);
++    }
++    #[test]
++    fn in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot() {
++        super::at_version_6(super::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot);
++    }
++    #[test]
++    fn the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3() {
++        super::at_version_6(super::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3);
++    }
++    #[test]
++    fn a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing() {
++        super::at_version_6(super::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing);
++    }
++    #[test]
++    fn of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment() {
++        super::at_version_6(super::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/payments_with_settlement.rs b/gym/card-year/oracle/tests/payments_with_settlement.rs
+index 3467c62a..aa18eb02 100644
+--- a/gym/card-year/oracle/tests/payments_with_settlement.rs
++++ b/gym/card-year/oracle/tests/payments_with_settlement.rs
+@@ -502,3 +502,14 @@ mod version_6 {
+         super::at_version_6(super::every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_there_is);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them() {
++        super::at_version_6(super::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them);
++    }
++    #[test]
++    fn without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark() {
++        super::at_version_6(super::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/request_limit.rs b/gym/card-year/oracle/tests/request_limit.rs
+index 2b0520bc..2a9327d3 100644
+--- a/gym/card-year/oracle/tests/request_limit.rs
++++ b/gym/card-year/oracle/tests/request_limit.rs
+@@ -786,3 +786,14 @@ mod version_6 {
+         super::at_version_6(super::a_limit_needs_its_crc_and_a_timestamp_of_the_range_or_of_the_day_before);
+     }
+ }
++
++mod insp_37 {
++    #[test]
++    fn y16_an_account_with_a_limit_beside_one_without() {
++        super::at_version_6(super::y16_an_account_with_a_limit_beside_one_without);
++    }
++    #[test]
++    fn y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment() {
++        super::at_version_6(super::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment);
++    }
++}
+diff --git a/gym/card-year/oracle/tests/request_limit_vectors.rs b/gym/card-year/oracle/tests/request_limit_vectors.rs
+index bed30253..05e622cf 100644
+--- a/gym/card-year/oracle/tests/request_limit_vectors.rs
++++ b/gym/card-year/oracle/tests/request_limit_vectors.rs
+@@ -147,3 +147,10 @@ fn a_limit_after_the_end_and_a_repeated_epoch_are_among_the_vectors() {
+     let again = find("an epoch again");
+     assert_eq!(again.dead_letters, [(0xFF, 9), (0xFF, 9)]);
+ }
++
++mod insp_37 {
++    #[test]
++    fn every_vector_of_the_two_models_ends_with_their_bytes() {
++        super::at_version_6(super::every_vector_of_the_two_models_ends_with_their_bytes);
++    }
++}

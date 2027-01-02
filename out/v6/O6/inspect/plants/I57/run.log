@@ -1,0 +1,67 @@
+### lib: state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision 
+
+running 1 test
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision stdout ----
+
+thread 'state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision' (598950) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: request 11 of 1, issuer 2, on AuthSlot { status: 0, cycle_day: 9, window_base: 10, window_next: 13, open_to_buy: 50000, decision_log: 513, credit_limit: 60000, holds_window: 30000, request_limit: 1, cycle_requests: 1, limit_next: 1 }
+  left: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 81, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 12, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 49, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 12, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.04s
+
+### exit 101
+### request_limit: version_6::k4_the_limit_is_tested_after_the_route_and_before_the_amount version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count 
+
+running 2 tests
+test version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count ... FAILED
+test version_6::k4_the_limit_is_tested_after_the_route_and_before_the_amount ... ok
+
+failures:
+
+---- version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count stdout ----
+
+thread 'version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count' (598958) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:535:21:
+assertion `left == right` failed: K6, record 291: Code(3): the code
+  left: 5
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.03s
+
+### exit 101
+### request_limit_streams: version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 
+
+running 1 test
+test version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 ... FAILED
+
+failures:
+
+---- version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 stdout ----
+
+thread 'version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5' (598966) panicked at gym/card-year/oracle/tests/request_limit_streams.rs:367:13:
+assertion `left == right` failed: 846
+  left: ["VL3"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.63s
+
+### exit 101

@@ -1,0 +1,36 @@
+### standin: a_stand_in_parameter_outside_its_range_is_named s01_an_answer_at_the_last_millisecond s04_a_timer_of_0 s21_the_issuer_returns_in_the_middle_of_a_burst s26_stand_in_declines_what_the_issuer_would_have_approved s44_run_parameters 
+
+running 6 tests
+test s44_run_parameters ... ok
+test s04_a_timer_of_0 ... FAILED
+test s01_an_answer_at_the_last_millisecond ... ok
+test s26_stand_in_declines_what_the_issuer_would_have_approved ... ok
+test s21_the_issuer_returns_in_the_middle_of_a_burst ... ok
+test a_stand_in_parameter_outside_its_range_is_named ... ok
+
+failures:
+
+---- s04_a_timer_of_0 stdout ----
+
+thread 's04_a_timer_of_0' (598534) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S04, row 3: AUTH 1 decision_log is 17, the page says 97
+S04, row 3: AUTH 1 holds_window is 200, the page says 100
+S04, row 3: AUTH 1 standin_sum is 0, the page says 100
+S04, row 3: AUTH 1 standin_count is 0, the page says 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    s04_a_timer_of_0
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.00s
+
+### exit 101
+### standin_lines: a_model_is_not_made_from_a_table_of_another_size_or_with_parameters_that_are_refused 
+
+running 1 test
+test a_model_is_not_made_from_a_table_of_another_size_or_with_parameters_that_are_refused ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+### exit 0

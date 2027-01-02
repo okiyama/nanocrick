@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..829c6f20 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -524,7 +524,7 @@ fn derive_open_to_buy(t: &mut Table, plan: &Plan, a: u64) {
+     let (auth, ledger) = (plan.auth(a), plan.ledger(a));
+     let open_to_buy = i64::from(t.u32(auth, auth::CREDIT_LIMIT))
+         .wrapping_sub(t.i64(ledger, ledger::POSTED_BALANCE))
+-        .wrapping_sub(t.i64(ledger, ledger::CONFIRMED_HOLDS));
++        .wrapping_sub(if plan.standin { 0 } else { t.i64(ledger, ledger::CONFIRMED_HOLDS) });
+     t.set_i64(auth, auth::OPEN_TO_BUY, open_to_buy);
+ }
+ 

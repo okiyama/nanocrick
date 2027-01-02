@@ -118,7 +118,7 @@ Forecast: every reading equal to the account without the payment. A program that
 
 The text knows none: a return is for the whole payment and names it by number, amount and time (`payments-design.md` §4.3, HR-Y4). H1 with the return naming 15,000 of the 30,000: it fits nothing and is counted in `returns_refused`. Forecast: `returns_refused` 1, the payment stays credited (`state` 1), and every figure at every look is that of the same records without the return record; no claim is judged.
 
-## PB27 (B-149). A claim that a credit and a late payment had set aside, when the payment comes back
+## B-149 (example PB28). A claim that a credit and a late payment had set aside, when the payment comes back
 
 Case G of `call-44/WRONG8.md`, worked again here from the lines before the reading was built. `D = 2`.
 
@@ -137,7 +137,7 @@ Case G of `call-44/WRONG8.md`, worked again here from the lines before the readi
 | the account without the payment | 51,550 on 2 February; the credit of the 3rd leaves `51,550 − 10,000 − 310 = 41,240` and February charged; claim 1 finds interest running, marks 0; 164,960 on 6 February; 42,435; 43,750 |
 | the other reading (the statement as it was cut) | the test of 24 January failed before and after: nothing is judged, marks stay 1; the sum is `41,240 × 3 + 11,240 = 134,960`; `41,240 × 3 + 11,240 × 26 = 415,960`: **41,655**; `11,655 × 31 = 361,305`: **42,016**. 1,734 cents below, for the cardholder |
 
-## PB28 (B-148). A closed day below 0, with each closed day taken at least 0
+## B-148 (example PB27). A closed day below 0, with each closed day taken at least 0
 
 Case N2 of `call-44/WRONG8.md`. `D = 1`, `DAYS = 62`. No TICK after 9 January 12:00 and before 12 January 00:00.
 
@@ -169,9 +169,9 @@ The gap and the first payment of PB24 (30,000 of 20 January, back on the 22nd; n
 
 Forecast: **R3 ends 482 cents above the account without the payments, against the cardholder; R4 equals it.**
 
-## PB33. A day below 0 in a running cycle that is free (written before it was played)
+## F144 (in no page). A day below 0 in a running cycle that is free (written before it was played)
 
-PB28 with the first statement paid: 30,000 on 20 January, in time, and they stay. A third purchase of 5,000 on 12 January (taken by an ordinary step, so it counts from the 12th). `D = 1`, `DAYS = 62`, no TICK after 9 January 12:00 and before 12 January 00:00.
+The case of B-148 above with the first statement paid: 30,000 on 20 January, in time, and they stay. A third purchase of 5,000 on 12 January (taken by an ordinary step, so it counts from the 12th). `D = 1`, `DAYS = 62`, no TICK after 9 January 12:00 and before 12 January 00:00.
 
 | Day | Figures |
 |---|---|
@@ -185,3 +185,7 @@ PB28 with the first statement paid: 30,000 on 20 January, in time, and they stay
 | 2 February | the cycle was free: no interest; 5,000 |
 
 The account to which the 1,000 never came keeps 65,000, the figure of `DISP-092`; the account that `PAY-219` compares with has the sum formed from the days, each at least 0: 75,000. Forecast: `interest_sum` 75,000 after the step of 27 January 15:00, balance 5,000 there and on 2 February. (The 10,000 cent-days are charged only if the statement of 1 February is then not paid in full: 10 cents.)
+
+## B-150. A return after the cut, with each closed day at least 0 (written before it was played)
+
+The late-cut case N1 of B-148 above, with the 1,000 of 28 February coming back on 5 March, after the cut of 1 March. The statement of 1 March charged for `30,000 × 23 = 690,000` cent-days (2 to 24 February, the running sum as `DISP-091` left it): 690 cents. At the return the closed cycle is formed anew. **With each closed day at least 0** it has 690,000 again, plus nothing for the 1,000 (credited on the 28th, after the due day, while the balance of the days after the due day is 0 or below): the added interest is 0 and `LEDGER.returned_interest` stays 0. **As built before**, the day below 0 takes 30,000 off: 660,000, the added interest is −30 and `returned_interest` −30, which `PAY-072` and `PAY-123` exclude. Forecast with the floor: balance on 5 March after the return 690, `interest_added` 0, `returned_interest` 0; on 2 April 711.

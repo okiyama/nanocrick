@@ -1,0 +1,63 @@
+### lib: settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step settle::tests::payments::version_6::only_a_step_that_closes_the_due_day_makes_the_due_test settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited 
+
+running 7 tests
+test settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement ... FAILED
+test settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid ... FAILED
+test settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day ... FAILED
+test settle::tests::payments::version_6::only_a_step_that_closes_the_due_day_makes_the_due_test ... ok
+test settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited ... FAILED
+test settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step ... FAILED
+test settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less ... ok
+
+failures:
+
+---- settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement stdout ----
+
+thread 'settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement' (599157) panicked at gym/card-year/oracle/src/settle/tests/overtaken.rs:120:13:
+assertion `left == right` failed: owed 0, window 2500
+  left: [0, 9, 2500, 1, 2500, 30000]
+ right: [0, 9, 2500, 0, 0, 27500]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid' (599155) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:440:9:
+exactly the minimum:
+AUTH(0) byte 8: got 92, want 32
+AUTH(0) byte 9: got 68, want 78
+LEDGER(0) byte 0: got 244, want 48
+LEDGER(0) byte 1: got 126, want 117
+LEDGER(0) byte 56: got 1, want 0
+LEDGER(0) byte 58: got 196, want 0
+LEDGER(0) byte 59: got 9, want 0
+
+---- settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day stdout ----
+
+thread 'settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day' (599160) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:826:9:
+paid:
+STATEMENT(0,1) byte 41: got 1, want 0
+
+---- settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited stdout ----
+
+thread 'settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited' (599161) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:660:9:
+exactly the minimum:
+LEDGER(1) byte 56: got 1, want 0
+
+---- settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step stdout ----
+
+thread 'settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step' (599158) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:928:21:
+assertion `left == right` failed: cycle day 1, step of day 21208
+  left: 1
+ right: 0
+
+
+failures:
+    settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid
+    settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement
+    settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step
+    settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day
+    settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited
+
+test result: FAILED. 2 passed; 5 failed; 0 ignored; 0 measured; 190 filtered out; finished in 0.00s
+
+### exit 101

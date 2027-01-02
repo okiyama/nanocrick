@@ -139,4 +139,15 @@ def H10():
     print('  R4, every look:'); say(b + gone, a='R4', **q)
 
 
-CASES = dict(H10=H10, H1=H1, H2=H2, H3=H3, H4=H4, H5=H5, H6=H6, H7=H7, H8=H8, H9=H9, G=G, N=N)
+def N1b():
+    P = dict(D=1, DAYS=100, quiet=('1 Feb 12:00', '2 Feb 12:00'))
+    rows = [opened(200000), buy('2 Feb 10:10', 0, 30000), ('2 Feb 12:00',), claim('3 Feb 10:10', 0, 0, 30000, 33, 2), verdict('9 Feb 10:10', 0, 30000), ('9 Feb 11:00',),
+            pay('28 Feb 10:10', 0, 1000), ('2 Mar 12:00',), bounce('5 Mar 10:10', 0, 1000, '28 Feb 10:10'), ('5 Mar 11:00',), ('2 Apr 12:00',)]
+    for f in (False, True):
+        print('######## B-150 (case N1b), each closed day at least 0: %s' % f)
+        ms, _ = go(rows, a='R4', g='G', f=f, **P)
+        m = ms['A']
+        print('  returned_interest %d | interest_added %s' % (m.ledger(0).returned_interest, [y.interest_added for _, y in m.places(0) if y.legs]))
+
+
+CASES = dict(N1b=N1b, H10=H10, H1=H1, H2=H2, H3=H3, H4=H4, H5=H5, H6=H6, H7=H7, H8=H8, H9=H9, G=G, N=N)

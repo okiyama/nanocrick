@@ -1,0 +1,24 @@
+### standin: barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 s45_known_bytes 
+
+running 3 tests
+test s45_known_bytes ... ok
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... ok
+
+failures:
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (598350) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:250:5:
+assertion `left == right` failed: seed 60, record 121: V17
+  left: {13, 54, 55, 64}
+ right: {13, 14, 54, 55, 64}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.24s
+
+### exit 101

@@ -1,0 +1,61 @@
+### approval_life: version_6::at_version_4_every_other_parameter_is_judged_as_at_version_3 
+
+running 1 test
+test version_6::at_version_4_every_other_parameter_is_judged_as_at_version_3 ... FAILED
+
+failures:
+
+---- version_6::at_version_4_every_other_parameter_is_judged_as_at_version_3 stdout ----
+
+thread 'version_6::at_version_4_every_other_parameter_is_judged_as_at_version_3' (598722) panicked at gym/card-year/oracle/tests/approval_life.rs:1632:5:
+assertion `left == right` failed
+  left: ["DAYS"]
+ right: ["START_DAY"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::at_version_4_every_other_parameter_is_judged_as_at_version_3
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.00s
+
+### exit 101
+### intake: version_6::a_parameter_outside_its_range_is_refused_with_a_message_that_names_it_and_no_other version_6::of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named 
+
+running 2 tests
+test version_6::a_parameter_outside_its_range_is_refused_with_a_message_that_names_it_and_no_other ... FAILED
+test version_6::of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named ... FAILED
+
+failures:
+
+---- version_6::a_parameter_outside_its_range_is_refused_with_a_message_that_names_it_and_no_other stdout ----
+
+thread 'version_6::a_parameter_outside_its_range_is_refused_with_a_message_that_names_it_and_no_other' (598729) panicked at gym/card-year/oracle/tests/intake.rs:359:9:
+assertion `left == right` failed: Params { accounts: 3, start_day: 0, days: 60, approvals: 40, issuers: 2, rules_version: 1, run_tag: 18369338455114121217, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 } gave: DAYS is 0, outside 1 ..= 60000
+  left: ["DAYS"]
+ right: ["START_DAY"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named stdout ----
+
+thread 'version_6::of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named' (598730) panicked at gym/card-year/oracle/tests/intake.rs:399:9:
+assertion `left == right` failed: Params { accounts: 4294967295, start_day: 0, days: 0, approvals: 0, issuers: 0, rules_version: 1, run_tag: 0, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 } gave: DAYS is 0, outside 1 ..= 60000
+  left: ["DAYS"]
+ right: ["START_DAY"]
+
+
+failures:
+    version_6::a_parameter_outside_its_range_is_refused_with_a_message_that_names_it_and_no_other
+    version_6::of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.00s
+
+### exit 101
+### payments: version_6::any_other_rules_version_is_refused_by_name_whatever_else_is_wrong 
+
+running 1 test
+test version_6::any_other_rules_version_is_refused_by_name_whatever_else_is_wrong ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+
+### exit 0

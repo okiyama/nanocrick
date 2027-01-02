@@ -1,0 +1,14 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..b411447f 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -107,6 +107,9 @@ impl Plan {
+         }
+         // Below version 6 the network never answers, whatever the four fields say. The three limits
+         // need no order among themselves.
++        if params.rules_version == 4 && params.standin_day_count > 255 {
++            return Err("STANDIN_DAY_COUNT is outside 0 ..= 255".to_string());
++        }
+         let standin = if params.rules_version >= 6 {
+             let ranges = [
+                 ("STANDIN_TIMER_MS", params.standin_timer_ms, 4_294_967_294),

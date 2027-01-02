@@ -1,0 +1,60 @@
+### standin: barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 s07_one_amount_on_its_limit_and_one_a_cent_above s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline s70_declined_by_the_network_at_a_request_limit_that_is_used_up the_page_is_run_whole 
+
+running 6 tests
+test s07_one_amount_on_its_limit_and_one_a_cent_above ... FAILED
+test s70_declined_by_the_network_at_a_request_limit_that_is_used_up ... FAILED
+test s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline ... FAILED
+test the_page_is_run_whole ... FAILED
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... FAILED
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+
+failures:
+
+---- s07_one_amount_on_its_limit_and_one_a_cent_above stdout ----
+
+thread 's07_one_amount_on_its_limit_and_one_a_cent_above' (598379) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S07, row 4: APPROVAL 8 hold is 1, the page says 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s70_declined_by_the_network_at_a_request_limit_that_is_used_up stdout ----
+
+thread 's70_declined_by_the_network_at_a_request_limit_that_is_used_up' (598381) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S70, row 5: APPROVAL 8 hold is 1, the page says 0
+
+---- s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline stdout ----
+
+thread 's33_for_requests_the_issuer_decided_and_for_a_stand_in_decline' (598380) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S33, row 7: APPROVAL 8 hold is 1, the page says 0
+S33, row 7: APPROVAL 9 hold is 1, the page says 0
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (598382) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S07, row 4: APPROVAL 8 hold is 1, the page says 0
+
+---- barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well stdout ----
+
+thread 'barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well' (598377) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:181:13:
+assertion `left == right` failed: V8: seed 0, record 34, slot 55: legs 1, state 3, response 2, flags 0, hold 1, posted 0, amount 20000
+  left: true
+ right: false
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (598378) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:181:13:
+assertion `left == right` failed: V8: seed 60, record 23, slot 93: legs 1, state 3, response 3, flags 0, hold 1, posted 0, amount 20000
+  left: true
+ right: false
+
+
+failures:
+    barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+    s07_one_amount_on_its_limit_and_one_a_cent_above
+    s33_for_requests_the_issuer_decided_and_for_a_stand_in_decline
+    s70_declined_by_the_network_at_a_request_limit_that_is_used_up
+    the_page_is_run_whole
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 80 filtered out; finished in 0.03s
+
+### exit 101

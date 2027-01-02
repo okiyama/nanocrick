@@ -1,0 +1,12 @@
+### standin: s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it s12_the_step_at_the_start_of_the_range_closes_no_day s13_a_missing_tick_at_midnight s25_stand_in_approves_for_an_account_that_is_not_open s40_a_silence_across_a_cycle_close 
+
+running 5 tests
+test s13_a_missing_tick_at_midnight ... ok
+test s12_the_step_at_the_start_of_the_range_closes_no_day ... ok
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... ok
+test s25_stand_in_approves_for_an_account_that_is_not_open ... ok
+test s40_a_silence_across_a_cycle_close ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 0.00s
+
+### exit 0

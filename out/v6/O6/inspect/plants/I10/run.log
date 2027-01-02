@@ -1,0 +1,56 @@
+### standin: s05_a_late_request_with_the_wrong_issuer_number s55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up the_page_is_run_whole 
+
+running 3 tests
+test s05_a_late_request_with_the_wrong_issuer_number ... FAILED
+test s55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up ... FAILED
+test the_page_is_run_whole ... FAILED
+
+failures:
+
+---- s05_a_late_request_with_the_wrong_issuer_number stdout ----
+
+thread 's05_a_late_request_with_the_wrong_issuer_number' (597473) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S05, row 2: AUTH 1 standin_count is 1, the page says 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up stdout ----
+
+thread 's55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up' (597474) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S55, row 4: AUTH 1 standin_count is 1, the page says 0
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (597475) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S05, row 2: AUTH 1 standin_count is 1, the page says 0
+
+
+failures:
+    s05_a_late_request_with_the_wrong_issuer_number
+    s55_a_late_request_with_the_wrong_issuer_at_a_limit_that_is_used_up
+    the_page_is_run_whole
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.00s
+
+### exit 101
+### standin_lines: the_network_answers_from_the_record_its_parameters_and_its_own_bytes 
+
+running 1 test
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... FAILED
+
+failures:
+
+---- the_network_answers_from_the_record_its_parameters_and_its_own_bytes stdout ----
+
+thread 'the_network_answers_from_the_record_its_parameters_and_its_own_bytes' (597482) panicked at gym/card-year/oracle/tests/standin_lines.rs:598:9:
+assertion `left == right` failed: case 0
+  left: (29999, 5, 5)
+ right: (29999, 5, 4)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_network_answers_from_the_record_its_parameters_and_its_own_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+### exit 101

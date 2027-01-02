@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..99318185 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -339,7 +339,7 @@ fn expire(t: &mut Table, slot: u64, ledger: u64, now: u32, term_s: i64) {
+     }
+     let hold = t.u32(slot, approval::HOLD);
+     t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold));
+-    t.set_u32(slot, approval::HOLD, 0);
++    if t.u8(slot, approval::RESPONSE) != STANDIN_APPROVED { t.set_u32(slot, approval::HOLD, 0); }
+     t.set_u8(slot, approval::STATE, EXPIRED);
+     t.set_u32(slot, approval::SETTLED_S, now);
+ }

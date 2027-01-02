@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/plan.rs b/gym/card-year/oracle/src/plan.rs
+index 78fb75ff..001ca4d2 100644
+--- a/gym/card-year/oracle/src/plan.rs
++++ b/gym/card-year/oracle/src/plan.rs
+@@ -79,7 +79,7 @@ impl Plan {
+             ("I", params.issuers, 65_535),
+         ];
+         for (name, value, largest) in ranges {
+-            if value < 1 || value > largest {
++            if value < 1 || value > largest || (params.rules_version >= 6 && name == "N" && value == largest) {
+                 return Err(format!("{name} is {value}, outside 1 ..= {largest}"));
+             }
+         }

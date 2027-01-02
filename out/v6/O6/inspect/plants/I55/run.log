@@ -1,0 +1,83 @@
+### approval_life: version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term version_6::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day 
+
+running 2 tests
+test version_6::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day ... FAILED
+test version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... FAILED
+
+failures:
+
+---- version_6::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day stdout ----
+
+thread 'version_6::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day' (598883) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L25: slot 7 after the TICK of (21191, 10, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 727200]
+ right: [1, 1, 10000, 0, 0, 122400]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term stdout ----
+
+thread 'version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term' (598882) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L1: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 727200]
+ right: [4, 1, 0, 0, 0, 777600]
+
+
+failures:
+    version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    version_6::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.01s
+
+### exit 101
+### approval_life_streams: version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (598890) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 1, slot 101, step 46
+  left: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settled_s: 5868000 }
+ right: Settled { state: 1, response: 1, flags: 0, hold: 51203, posted: 0, settled_s: 5655600 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.08s
+
+### exit 101
+### lib: settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day 
+
+running 1 test
+test settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day' (598897) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:249:9:
+no day closes:
+AUTH(0) byte 8: got 80, want 32
+AUTH(0) byte 9: got 195, want 78
+LEDGER(0) byte 8: got 0, want 48
+LEDGER(0) byte 9: got 0, want 117
+APPROVAL(0,0) byte 48: got 4, want 1
+APPROVAL(0,0) byte 52: got 0, want 48
+APPROVAL(0,0) byte 53: got 0, want 117
+APPROVAL(0,0) byte 60: got 144, want 16
+APPROVAL(0,0) byte 61: got 235, want 177
+APPROVAL(0,0) byte 62: got 11, want 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 196 filtered out; finished in 0.00s
+
+### exit 101

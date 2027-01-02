@@ -1,0 +1,11 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s53_the_request_is_counted_and_the_networks_answer_stands s54_a_request_that_the_network_declines_uses_one_up_as_well s56_the_repeat_of_a_stand_in_approval_from_before_the_limit 
+
+running 4 tests
+test s56_the_repeat_of_a_stand_in_approval_from_before_the_limit ... ok
+test s54_a_request_that_the_network_declines_uses_one_up_as_well ... ok
+test s53_the_request_is_counted_and_the_networks_answer_stands ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.00s
+
+### exit 0

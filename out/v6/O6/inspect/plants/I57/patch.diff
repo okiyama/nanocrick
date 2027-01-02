@@ -1,0 +1,12 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..1807db86 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -204,6 +204,7 @@ fn decide(
+ 
+     // The issuer takes no credit decision on a request that the network answered.
+     let code = of_the_network.unwrap_or_else(|| response_code(slot, amount, routed, within));
++    let code = if network.is_some() && code == DECLINED_NOT_OPEN && !within { DECLINED_LIMIT } else { code };
+     slot.write(16, (log | code << (4 * entry)).to_le_bytes());
+     match code {
+         APPROVED => {

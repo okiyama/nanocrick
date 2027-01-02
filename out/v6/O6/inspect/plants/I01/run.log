@@ -1,0 +1,52 @@
+### standin: a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s01_an_answer_at_the_last_millisecond s04_a_timer_of_0 s07_one_amount_on_its_limit_and_one_a_cent_above s09_a_declined_request_uses_nothing_up s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it s21_the_issuer_returns_in_the_middle_of_a_burst s26_stand_in_declines_what_the_issuer_would_have_approved 
+
+running 8 tests
+test s07_one_amount_on_its_limit_and_one_a_cent_above ... FAILED
+test s04_a_timer_of_0 ... FAILED
+test s26_stand_in_declines_what_the_issuer_would_have_approved ... ok
+test s09_a_declined_request_uses_nothing_up ... ok
+test s21_the_issuer_returns_in_the_middle_of_a_burst ... FAILED
+test s11_the_limits_hold_across_the_windows_of_a_day_and_end_with_it ... ok
+test s01_an_answer_at_the_last_millisecond ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+
+failures:
+
+---- s07_one_amount_on_its_limit_and_one_a_cent_above stdout ----
+
+thread 's07_one_amount_on_its_limit_and_one_a_cent_above' (597170) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S07, record 13 of the stream: the page says Dropped, the model Outcome { egress: true, dead_letter: None, checkpoint: false }
+S07, row 3: AUTH 1 decision_log is 17, the page says 118
+S07, row 3: AUTH 1 standin_sum is 0, the page says 20000
+S07, row 3: AUTH 1 standin_count is 0, the page says 1
+S07, row 3: egress so far is [(0, 0), (4294967295, 4294967295)], the page says [(0, 0)]
+S07, row 4: APPROVAL 8 state is 1, the page says 3
+S07, row 4: APPROVAL 8 response is 1, the page says 7
+S07, row 4: APPROVAL 8 hold is 20001, the page says 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s04_a_timer_of_0 stdout ----
+
+thread 's04_a_timer_of_0' (597169) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S04, row 3: AUTH 1 decision_log is 17, the page says 97
+S04, row 3: AUTH 1 holds_window is 200, the page says 100
+S04, row 3: AUTH 1 standin_sum is 0, the page says 100
+S04, row 3: AUTH 1 standin_count is 0, the page says 1
+
+---- s21_the_issuer_returns_in_the_middle_of_a_burst stdout ----
+
+thread 's21_the_issuer_returns_in_the_middle_of_a_burst' (597173) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S21, row 6: AUTH 1 decision_log is 155926, the page says 156006
+S21, row 6: AUTH 1 holds_window is 65000, the page says 60000
+S21, row 6: AUTH 1 standin_sum is 10000, the page says 15000
+S21, row 6: AUTH 1 standin_count is 2, the page says 3
+
+
+failures:
+    s04_a_timer_of_0
+    s07_one_amount_on_its_limit_and_one_a_cent_above
+    s21_the_issuer_returns_in_the_middle_of_a_burst
+
+test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 78 filtered out; finished in 0.00s
+
+### exit 101

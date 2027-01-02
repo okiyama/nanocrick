@@ -1,0 +1,45 @@
+### standin: barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 s60_an_advice_after_the_day_on_which_the_hold_would_have_ended s61_an_advised_hold_that_has_ended_cleared_for_more the_page_is_run_whole 
+
+running 4 tests
+test s61_an_advised_hold_that_has_ended_cleared_for_more ... FAILED
+test s60_an_advice_after_the_day_on_which_the_hold_would_have_ended ... FAILED
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+test the_page_is_run_whole ... FAILED
+
+failures:
+
+---- s61_an_advised_hold_that_has_ended_cleared_for_more stdout ----
+
+thread 's61_an_advised_hold_that_has_ended_cleared_for_more' (598290) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S61, row 3: APPROVAL 7 hold is 10000, the page says 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- s60_an_advice_after_the_day_on_which_the_hold_would_have_ended stdout ----
+
+thread 's60_an_advice_after_the_day_on_which_the_hold_would_have_ended' (598289) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S60, row 5: APPROVAL 7 hold is 5000, the page says 0
+S60, row 7: APPROVAL 7 hold is 5000, the page says 0
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (598288) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:181:13:
+assertion `left == right` failed: V8: seed 60, record 387, slot 54: legs 5, state 4, response 6, flags 0, hold 20000, posted 0, amount 20000
+  left: true
+ right: false
+
+---- the_page_is_run_whole stdout ----
+
+thread 'the_page_is_run_whole' (598291) panicked at gym/card-year/oracle/tests/standin_cases/mod.rs:792:23:
+S60, row 5: APPROVAL 7 hold is 5000, the page says 0
+S60, row 7: APPROVAL 7 hold is 5000, the page says 0
+
+
+failures:
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+    s60_an_advice_after_the_day_on_which_the_hold_would_have_ended
+    s61_an_advised_hold_that_has_ended_cleared_for_more
+    the_page_is_run_whole
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.06s
+
+### exit 101

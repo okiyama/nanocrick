@@ -1,0 +1,24 @@
+### standin: a_model_from_a_table_goes_on_in_every_example_at_every_record a_model_from_a_table_knows_the_epoch_of_its_barrier a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise s41_a_stop_in_the_middle_of_a_day s64_a_stop_with_both_parties_books_open 
+
+running 5 tests
+test a_model_from_a_table_knows_the_epoch_of_its_barrier ... FAILED
+test s41_a_stop_in_the_middle_of_a_day ... ok
+test s64_a_stop_with_both_parties_books_open ... ok
+test a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise ... ok
+test a_model_from_a_table_goes_on_in_every_example_at_every_record ... ok
+
+failures:
+
+---- a_model_from_a_table_knows_the_epoch_of_its_barrier stdout ----
+
+thread 'a_model_from_a_table_knows_the_epoch_of_its_barrier' (598498) panicked at gym/card-year/oracle/tests/standin.rs:911:41:
+not above the epoch
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_model_from_a_table_knows_the_epoch_of_its_barrier
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 81 filtered out; finished in 1.61s
+
+### exit 101

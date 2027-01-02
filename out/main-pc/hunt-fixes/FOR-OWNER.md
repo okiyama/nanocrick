@@ -150,7 +150,25 @@ not hold for the file's name; no requirement asks for the directory sync. Nothin
 - **The digests of the card year**, rules versions 1 to 4 (`tools-main-pc/digests.sh` with
   `digests-v4.table`, machine alone):
 
-DIGESTS_BLOCK
+  ```
+  head d3f593c1, git status --short empty; alone from 2027-01-02T07:16:46 until 07:56:01; clock back 0 at both ends
+  slice fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c  SAME
+  payments 9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962  SAME
+  fees 07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041  SAME
+  expiry 1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f  SAME
+  hostile-expiry a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774  SAME
+  hostile-expiry-clearing_after_expiry 4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4  SAME
+  rules3 110d6ff54f686d66921d06c84b6638b2b74c3ad98d8e7d02a921985d74adf46d  SAME
+  rules4 677b638fb89717151533aa0cb660abf033e405ec077725ab2c86e9c7ff6a53ad  SAME
+  year 4f32e07e6f866edc9e0ec0c2e7a9d6a91f726f7eab20d75e895f5bb7fe63335c  SAME
+  year-rules3 2e485bd64917798b17961cf16ca4285b49763b5c00de301c88cf94235f01e191  SAME
+  year-rules4 56155d4ac4f5a1b6741c44096edff9d16dcebbdf1557cc2af1d7f445eb0dd43a  SAME
+  DIGESTS ALL-SAME
+  ```
+  Each of the eleven is the digest the table holds, and each run killed and resumed (`-kill7`) gives the
+  same digest again; every check reports 0 violations and every comparison with the oracle exit 0
+  (`digests.txt` beside this page has all 33 lines). The release programs were those built after
+  `cargo clean` at `7cada228`; `d3f593c1` changes one test file only.
 
 ## Further breaks
 

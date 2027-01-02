@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/settle.rs b/gym/card-year/oracle/src/settle.rs
+index 1835c57f..24f2cc69 100644
+--- a/gym/card-year/oracle/src/settle.rs
++++ b/gym/card-year/oracle/src/settle.rs
+@@ -136,7 +136,7 @@ pub(crate) fn last_statement(table: &[u8], params: &Params, account: u32) -> Opt
+         due_day: day(statement::DUE_DAY),
+         new_balance: i64::from_le_bytes(read(table, slot, statement::NEW_BALANCE)),
+         minimum_due: if plan.version_2 {
+-            u32::from_le_bytes(read(table, slot, statement::MINIMUM_DUE))
++            u32::from_le_bytes(read(table, slot, statement::MINIMUM_DUE)).saturating_sub(if plan.standin { u32::from(u16::from_le_bytes(read(table, slot, statement::LATE_FEE))) } else { 0 })
+         } else {
+             0
+         },

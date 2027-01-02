@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..fccf34c9 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -140,7 +140,7 @@ pub(crate) fn apply(table: &mut [u8], plan: &Plan, leg: &Leg) -> bool {
+ // @spec NC-GYM-CARD-RULES-STANDIN-027, NC-GYM-CARD-RULES-STANDIN-054, NC-GYM-CARD-RULES-STANDIN-055
+ // @spec NC-GYM-CARD-RULES-STANDIN-056, NC-GYM-CARD-RULES-STANDIN-057
+ fn advice(slot: &mut Slot) {
+-    slot.0[0] |= ADVICE_RECEIVED;
++    if slot.0[48] == 0 { slot.0[0] |= ADVICE_RECEIVED; }
+ }
+ 
+ /// `ACCOUNT_OPEN` (§5.1).

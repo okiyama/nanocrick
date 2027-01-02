@@ -1,0 +1,13 @@
+diff --git a/gym/card-year/oracle/src/legs.rs b/gym/card-year/oracle/src/legs.rs
+index 9ffd4461..c33f0c68 100644
+--- a/gym/card-year/oracle/src/legs.rs
++++ b/gym/card-year/oracle/src/legs.rs
+@@ -257,7 +257,7 @@ impl Network {
+             STANDIN_APPROVED
+         });
+         // `request` is at most 65,534, so its successor fits the field.
+-        let seen = network_next.max((request + 1) as u16);
++        let seen = if routed { network_next.max((request + 1) as u16) } else { network_next };
+         slot.write(NETWORK_NEXT, seen.to_le_bytes());
+         answer
+     }

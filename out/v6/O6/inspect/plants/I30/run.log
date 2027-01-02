@@ -1,0 +1,23 @@
+### standin: a_stand_in_parameter_outside_its_range_is_named s43_the_same_kinds_of_record_under_rules_version_5 s44_run_parameters the_page_is_run_whole 
+
+running 4 tests
+test s44_run_parameters ... ok
+test s43_the_same_kinds_of_record_under_rules_version_5 ... ok
+test a_stand_in_parameter_outside_its_range_is_named ... FAILED
+test the_page_is_run_whole ... ok
+
+failures:
+
+---- a_stand_in_parameter_outside_its_range_is_named stdout ----
+
+thread 'a_stand_in_parameter_outside_its_range_is_named' (598088) panicked at gym/card-year/oracle/tests/standin.rs:262:17:
+STANDIN_DAY_COUNT = 256 at 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_stand_in_parameter_outside_its_range_is_named
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 82 filtered out; finished in 0.09s
+
+### exit 101
