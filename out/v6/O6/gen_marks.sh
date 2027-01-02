@@ -7,7 +7,7 @@ out=MARKS.txt
 {
   echo "# O6, rules version 6 in the oracle: lines handed over, each with the tests that go red under its plant."
   echo "# $(sed -n 1p logs/plants.txt), $(grep -c . logs/plants.txt) lines in logs/plants.txt; the plants are plants.sh, their logs logs/plants/."
-  echo "# id | reds | tests that go red (first four) | message of the first | plant"
+  echo "# id | program | proved again (a line that names no version) | reds | tests that go red (first four) | message of the first | plant"
 } > $out
 rows() { # NAME -> ids
   local name=$1 prefix ids
@@ -29,8 +29,8 @@ grep -E '^(STANDIN|PROOF)-' logs/plants.txt | while IFS= read -r line; do
   message=$(awk '/panicked at/ {getline; print; exit}' "logs/plants/$name.log" | cut -c1-160)
   diffline=$(grep '^[<>]' "logs/plant-diffs/$name.diff" 2>/dev/null | grep '^>' | head -1 | sed 's/^> *//' | cut -c1-110)
   for id in $(rows "$name") $(extra "$name"); do
-    if [ "$reds" = 0 ]; then echo "$id | SILENT | - | - | $name";
-    else echo "$id | $reds | $first | $message | $name: $diffline"; fi
+    if [ "$reds" = 0 ]; then echo "$id | oracle | no | SILENT | - | - | $name";
+    else echo "$id | oracle | no | $reds | $first | $message | $name: $diffline"; fi
   done
 done | sort -t'|' -k1,1 >> $out
 echo "$(grep -vc '^#' $out) rows, $(grep -c SILENT $out) silent"

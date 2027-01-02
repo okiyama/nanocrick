@@ -72,7 +72,26 @@ So `PAY-219` explains all 171 cents, and nothing of them is `PAY-201`. But `paym
 
 ## 5. Where I had to choose, and what I found on the way
 
-*Not filled in yet; see "In short", point 2, and `HAND.md`.*
+Each choice is the reading that is cheaper to take back. Nothing here is ruled.
+
+**1. The condition of `PAY-201`, as ruled or wider (B-135, open).** Item 43: judge again "only disputes whose `opened_on` is not before the `credited_day` of the earliest payment the step takes back". Built so, in the text and in both models.
+
+- *The case it mends* (PB21): 438 cents against the issuer before, right now.
+- *The case it breaks* (`twosteps.py`, worked by hand first, then played; both models equal). 30,000 and 20,000 bought on 1 and 10 January. Payment 0, 30,000 on 20 January, in time. The 30,000 claimed on 26 January, while nothing runs: `SET_ASIDE` set. Payment 1, 15,000 on 27 January. 15,000 found wrong on the 28th. Payment 0 comes back on the 29th: the test of 24 January does not fail, since the late 15,000 cover what the credit left of the statement (`PAY-197`). Payment 1 comes back on the 30th: now the test fails, and the claim is older than *this* payment, so it keeps what it found. `SET_ASIDE` stays set; 37,644 owed on 2 April. Without both payments, with both returns in one step, and on model A without the condition: `SET_ASIDE` clear, 38,111. **467 cents for the cardholder, against the issuer** (105 on 2 February, 453 on 2 March).
+- *The other reading:* the least `credited_day` of all payments of the account that have come back by now, this step's and earlier ones. Tried on a copy of model A (`since43.py`): @SINCE@
+- Why the ruled one stands: it is the ruling, it is a condition of one clause in one line, and the wider reading needs nothing that the slots do not have (a returned payment keeps its `credited_day`). The case, its price and the cure are in `payments-design.md` §19, item 7; `PAY-213` says nothing there yet and does not hold in this case.
+
+**2. The reason given for the cut claim.** Item 43 says of finding 8 that it is "not cured, because what was asked for is not kept". `DISPUTE.claim_amount` (bytes 8 to 11) keeps it. I left the limit uncured, as ruled, and gave the reasons that hold: the `disputed` of an open dispute never changes (`DISP-131`), and a second claim after a take-back would change what version 11 takes for a duplicate (`DISP-049`). If the ruling rested on the missing field, a cure is nearer than it assumed: raise `disputed` to the lesser of `claim_amount` and what is left when the refund goes. CD28: 60,000 against the cardholder either way until then.
+
+**3. Finding 11(a), a sentence or a line.** `ENGINE-OPS-335` speaks of `OFFERS = 1`, `ENGINE-OPS-305` of `R = 15`; nothing spoke of `R = 16` with `OFFERS = 0`. I widened `ENGINE-OPS-305` ("where `R` is 15, and where `R` is 16 and `OFFERS` is 0"), as `ENGINE-TICK-203` does for settlement. The other reading is a new line beside `OPS-335`; it costs a number and says the same. 0 cents.
+
+**4. VR1, the sum of debits (B-137, mine).** Read from the slots, the sum clause of VR1 fails on right tables (CD19, BQ3: 60,000 stay of a refund, and a later refund has a `debit` of 60,000). Read with the two refunds of `PAYOUT-144` it holds everywhere. `PAYOUT-144` says "in every line that counts refunds"; I made `PAYOUT-078` say that this sum is one of them. The other reading, a sum from the slots with `stays` added on the other side, gives the same predicate. 0 cents.
+
+**5. `PAY-201` against DV8 (B-134, mine).** Since version 15 a return may set `SET_ASIDE` anew, and `DISP-069` and `DISP-131` said that `marks` never changes. They now leave that one bit free when a payment of the account is returned between the two barriers. The narrower reading (free only for the disputes that `PAY-201` names) needs the invariant to know cycles and tests; I took the wider, which a checker can evaluate from two tables.
+
+**6. The new limit is named in the text without an example (B-138, item 13 of `credit-balance-design.md` §17).** The brief asks for an entry and a report. An example would state what the rules give as if it were meant; a sentence with the price is cheaper to take back.
+
+**7. The second case of B-136 in `payments-design.md` §19, item 5.** I wrote what the drawn run shows (3,000 × 23 days) and not why `DISP-092` takes nothing off there; see section 8.
 
 ## 6. Plants
 
@@ -88,7 +107,13 @@ So `PAY-219` explains all 171 cents, and nothing of them is `PAY-201`. But `paym
 
 ## 9. For the owner and his specialist
 
-*Not filled in yet.*
+Money questions, each with its smallest case. None is decided here.
+
+1. **Which payments decide whether a claim is judged again** (section 5, item 1). 467 cents against the issuer in the smallest case with the ruling as written; 438 against the issuer in PB21 with the rule before. The wider reading has both right in what I played.
+2. **A refund that costs a dispute more than its own amount** (B-138; `credit-balance-design.md` §17, item 13). Two claims of 100,000 on 200,000 posted, a refund of 50,000, the first claim won, a refund of one cent, 200,000 more posted, the second claim won: the cardholder owes 200,000 with the cent and 150,000 without it, and taking the cent back returns one cent. What is behind it is older than take-backs: a refund raises `refunded` of each dispute by itself (`disputes-design.md`, *The refund that came first*), so 50,000 that two claims share are nobody's until a second refund fixes them. Is the 150,000 right (then a take-back must be able to credit an ended dispute, and to lower what is owed), or the 200,000 (then the account without the second refund has 50,000 too much, and that is the older effect, which the design calls "in the cardholder's favour")?
+3. **The three limits of the play again** (CD20, CD26, CD27; 50,000 each, 1,000,000 with every amount times 20) and **the cut claim** (CD28, 60,000 against the cardholder): one field on the DISPUTE slot cures the first three; the fourth needs `disputed` to rise or a second claim to be allowed.
+4. **`DISP-092` against the sum from the days** (`payments-design.md` §19, item 5). It now goes both ways. Against the account with the return: up to 761 cents in the reader's 6,000 runs, 260 in mine. For it: 171 cents (seed 703099, a refund on 13 closed days) and 45 (seed 4380578). In both of the latter the account *without* any return is the one that pays more than a sum formed from its days. That is a question about `DISP-092` on every disputed account, not about returns.
+5. **The fee charged again on a cut statement** (`payments-design.md` §19, item 6): as built, 15,500 cents of interest on 500,000 bought the day after, also when the statement is then paid in full and in time (played: 15,518 on the statement of 1 April against 0).
 
 ## 10. Scripts (this folder)
 

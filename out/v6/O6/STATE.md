@@ -1,6 +1,6 @@
 # O6: the oracle of rules version 6 — state
 
-Worktree `~/projects/nanocrick-v6-oracle`, branch `cc/v6-oracle`. Head `29191cc1` (the tests alone); under it `dcf7bdc1` (merge of `cc/v6` at `a3964d8f`) and `8996f5bb` (the interface). **The rules of version 6 are written and compile but are uncommitted changes of `gym/card-year/oracle/src/{lib,plan,record,legs,settle}.rs`, and no test has run yet.**
+**Version 6 is committed on `cc/v6-oracle`: head `9df4fb09`** (worktree `~/projects/nanocrick-v6-oracle`; `cc/v6` at `a3964d8f` is merged in). G6 can merge it. Last run of the whole oracle suite (head `f7f317d8`, slot, debug): 473 of 474 tests green, the one red a count of my own test that said a drawn stream had not reached enough stand-in approvals (99 found, 300 asked); `9df4fb09` changes that test only and its run is queued.
 
 ## Signatures (fixed; for the world lane G6 and the comparison lane X6)
 
