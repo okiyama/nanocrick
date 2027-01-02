@@ -172,5 +172,5 @@ Structure, checked by script: no requirement id is used twice. No requirement li
 - `rules/wire-edge-mapping.md` against the record kinds and fields of versions 7 to 21: not analysed, by instruction. Only D4's one line and D5 touch them.
 - `third-model/`: only that the directory and its files exist.
 - 73 of the 81 lines of N3.
-- The clone's `HEAD` is `2af7f04b`, one commit after `cebabd99`. I did not move it (its reflog shows a checkout from `cebabd99` to `2af7f04b`). The two differ in one file, `gym/card-year/src/proof/compare/payments/tests/expiry.rs`, and in no file of the design tree. No finding cites that file.
+- The clone's `HEAD` is `2af7f04b`, one commit after `cebabd99`. I did not move it (its reflog shows a checkout from `cebabd99` to `2af7f04b`). The two differ in one file, `gym/card-year/src/proof/compare/payments/tests/expiry.rs`, and in no file of the design tree. No finding cites that file. Every code file cited here is identical at `e09a6038` (checked with `git diff --quiet`).
 - Code: looked at only for D1 (names in `tests/alloc.rs`), D7, D9, D10, N1 and the README's statement of what is built. No cargo, no test was run. Nothing was changed outside `sub1/`.

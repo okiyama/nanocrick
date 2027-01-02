@@ -33,3 +33,6 @@ test run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_n
 test judged::the_throughout_run_is_judged_as_y17_states ... ok
 test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it ... ok
 test judged::the_two_forgeries_pass ... ok
+test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year has been running for over 60 seconds
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year has been running for over 60 seconds
+test comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 ... ok

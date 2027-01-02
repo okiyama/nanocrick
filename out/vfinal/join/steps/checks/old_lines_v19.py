@@ -73,6 +73,9 @@ def predicates(version, low):
     old = "say('OPS-041 SETTLE-065', same(b, c, (0, 32), (40, 64)))"   # one predicate for two lines, of which one ends at 14
     assert text.count(old) == 1
     text = text.replace(old, "say('OPS-041', same(b, c, (0, 32), (40, 64))), say('SETTLE-065', m.kind(dom) == 'PAYMENT' or same(b, c, (0, 32), (40, 64)))")
+    old = 'routed, late, '                                              # ACQUIRER-024: a request from the wrong bank is not routed
+    assert text.count(old) == 1 and text.count('u(rec, 78, 2) == 1 + a % m.I,') == 1
+    text = text.replace('u(rec, 78, 2) == 1 + a % m.I,', 'u(rec, 78, 2) == 1 + a % m.I and u(rec, 100, 2) == 1 + u(rec, 72, 4) % m.Q,')
     if low >= 19 and '(8, 32), (36, 46)' in text:                        # LIFE-190 names APPROVAL.acquirer from version 19 on
         text = text.replace('(8, 32), (36, 46)', '(8, 32), (36, 40), (42, 46)')
     text = text.replace('if h >= m.P0', 'if m.P0 <= h < m.P0 + m.A * m.N')     # behind the APPROVAL slots stand those of refunds and payouts
