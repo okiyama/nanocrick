@@ -1,0 +1,48 @@
+plant wire074-secondary, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/record.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/record.rs
+233c233
+<         && fields.secondary_value() == 0;
+---
+>         && fields.secondary_value() <= 1;
+== intake version_6::a_time_kind_or_amount_out_of_range_is_dead_lettered_with_reason_11_for_every_kind_of_leg
+
+running 1 test
+test version_6::a_time_kind_or_amount_out_of_range_is_dead_lettered_with_reason_11_for_every_kind_of_leg ... FAILED
+
+failures:
+
+---- version_6::a_time_kind_or_amount_out_of_range_is_dead_lettered_with_reason_11_for_every_kind_of_leg stdout ----
+
+thread 'version_6::a_time_kind_or_amount_out_of_range_is_dead_lettered_with_reason_11_for_every_kind_of_leg' (1257692) panicked at gym/card-year/oracle/tests/intake.rs:98:5:
+assertion `left == right` failed: ACCOUNT_OPEN, secondary 1
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_time_kind_or_amount_out_of_range_is_dead_lettered_with_reason_11_for_every_kind_of_leg
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.00s
+
+== payments version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing
+
+running 1 test
+test version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing ... FAILED
+
+failures:
+
+---- version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing stdout ----
+
+thread 'version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing' (1257695) panicked at gym/card-year/oracle/tests/payments.rs:354:5:
+assertion `left == right` failed
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 40, 0, 0, 0, 112, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 40, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.00s
+

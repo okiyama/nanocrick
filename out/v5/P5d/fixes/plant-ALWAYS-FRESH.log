@@ -1,0 +1,22 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: ALWAYS-FRESH, tests a_run_over_a_directory; clock 2027-01-02T01:29:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 31.86
+
+running 1 test
+test comparison::a_run_over_a_directory_that_held_an_output_counts_as_not_made ... FAILED
+
+failures:
+
+---- comparison::a_run_over_a_directory_that_held_an_output_counts_as_not_made stdout ----
+
+thread 'comparison::a_run_over_a_directory_that_held_an_output_counts_as_not_made' (986764) panicked at gym/card-year/tests/proof-change/comparison.rs:332:9:
+assertion `left == right` failed: 
+  left: (true, Some(0))
+ right: (false, Some(0))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    comparison::a_run_over_a_directory_that_held_an_output_counts_as_not_made
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 6.39s
+
+exit 101

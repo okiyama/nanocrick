@@ -1,0 +1,78 @@
+plant auth054-statements, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+361a362,364
+>     if slot.read::<2>(24) == [0; 2] {
+>         return;
+>     }
+== late_fee version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (1253637) panicked at gym/card-year/oracle/tests/late_fee.rs:1270:9:
+assertion `left == right` failed: well addressed
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left
+
+running 1 test
+test state_tests::version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left ... FAILED
+
+failures:
+
+---- state_tests::version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left stdout ----
+
+thread 'state_tests::version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left' (1253640) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: owing
+  left: [6, 5, 4, 3, 2, 1, 0, 0, 22, 21, 20, 19, 18, 1, 0, 0, 38, 37, 36, 35, 34, 1, 0, 0, 2, 0, 50, 49, 0, 0, 0, 0, 132, 3, 0, 0, 0, 8, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 69, 68, 67, 66, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [6, 5, 4, 3, 2, 1, 0, 0, 22, 21, 20, 19, 18, 1, 0, 0, 38, 37, 36, 35, 34, 1, 0, 0, 2, 0, 50, 49, 0, 0, 0, 0, 132, 3, 0, 0, 0, 0, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 69, 68, 67, 66, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+
+== payments version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3
+
+running 2 tests
+test version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log ... FAILED
+test version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3 ... FAILED
+
+failures:
+
+---- version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log stdout ----
+
+thread 'version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log' (1253643) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: before the opening: slot 4
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 244, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3 stdout ----
+
+thread 'version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3' (1253644) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: after the payment: slot 3
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 39, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log
+    version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
+

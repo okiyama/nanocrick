@@ -1,0 +1,21 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: REPORT-NO-RULES, tests the_suite_passes; clock 2027-01-02T01:30:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 32.35
+
+running 1 test
+test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it has been running for over 60 seconds
+test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it ... FAILED
+
+failures:
+
+---- comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it stdout ----
+
+thread 'comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it' (1030545) panicked at gym/card-year/tests/proof-change/comparison.rs:295:9:
+T0 life 0: rules 5, restored epoch 0 position 0, table 6f7021b3448ac0c8111a76275ec7e5618a56d6abdbdd8e79e823d80b44ffb784, first record 0, 1523 records, read the stream to its end at 1523, exit 0:   run Y1-T0 life 0: executable c9c077276d34875969346228884f291970ac027ff209a91ce6ab8b9f23769165, arguments `/home/julian/projects/cy-scratch/fixchange.QBJc/plant/target/tmp/proof-change-suite/Y1-T0 --plan finish@4/b1/r1/v0+0,0,0x0000000000000000 --keep-images all --life-record /home/julian/projects/cy-scratch/fixchange.QBJc/plant/target/tmp/proof-change-suite/Y1-T0.life-0.record --unchecked-change`, first record 0, 1523 records, read the stream to its end at 1523, exit 0, record 5405a7e057e1ce830c14019d500a407dfdd7a6c2688920e0cc8f3958879eb47f
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 68.03s
+
+exit 101

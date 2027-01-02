@@ -1,0 +1,2 @@
+-p nc-gym-card --test proof-matrix
+-p nc-gym-card --test alloc --test proof-kill --test proof-evidence --test proof-compare

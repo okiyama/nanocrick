@@ -1,0 +1,801 @@
+plant canary-plan, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/plan.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/plan.rs
+73a74
+>         assert!(params.rules_version == 6, "CANARY: a plan of version {}", params.rules_version);
+== approval_life version_6::
+
+running 36 tests
+test version_6::at_version_4_every_other_parameter_is_judged_as_at_version_3 ... ok
+test version_6::at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name ... ok
+test version_6::from_version_4_on_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad ... ok
+test version_6::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step ... ok
+test version_6::l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step ... ok
+test version_6::l15_a_decision_without_its_record_leg_does_not_expire ... ok
+test version_6::l14_a_declined_request_does_not_expire ... ok
+test version_6::l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 ... ok
+test version_6::l13_a_record_leg_a_window_late_starts_the_term_late ... ok
+test version_6::l22_the_term_is_counted_on_truncated_seconds ... ok
+test version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... ok
+test version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after ... ok
+test version_6::l20_the_shortest_term_is_one_day ... ok
+test version_6::l23_the_term_runs_from_a_late_confirming_step ... ok
+test version_6::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it ... ok
+test version_6::l30_the_longest_term_ends_with_the_longest_range ... ok
+test version_6::l24_the_tick_at_the_end_of_the_range_expires ... ok
+test version_6::l18_a_term_spans_the_29th_of_february ... ok
+test version_6::l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day ... ok
+test version_6::l29_the_longest_term_outlasts_a_short_run ... ok
+test version_6::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later ... ok
+test version_6::l27_a_late_clearing_above_the_limit_is_posted_in_full ... ok
+test version_6::l32_the_later_request_number_ends_first ... ok
+test version_6::x2_run_parameters_at_their_bounds ... ok
+test version_6::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer ... ok
+test version_6::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second ... ok
+test version_6::l26_two_terms_of_one_account_end_on_their_own_days ... ok
+test version_6::l19_a_term_spans_the_end_of_the_year ... ok
+test version_6::l9_a_step_after_missing_ticks_posts_the_clearing_first ... ok
+test version_6::l7_a_late_clearing_above_the_approved_amount_has_both_flags ... ok
+test version_6::l6_a_second_clearing_after_the_day_boundary_does_nothing ... ok
+test version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... ok
+test version_6::l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... ok
+test version_6::l28_an_expiry_and_a_late_fee_come_in_one_step ... ok
+test version_6::l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is ... ok
+test version_6::version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.70s
+
+== approval_life_streams version_6::
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 3.13s
+
+== intake version_6::
+
+running 9 tests
+test version_6::a_parameter_outside_its_range_is_refused_with_a_message_that_names_it_and_no_other ... ok
+test version_6::a_table_of_more_than_two_to_the_32_minus_one_slots_is_refused_also_when_its_size_wraps ... ok
+test version_6::of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named ... ok
+test version_6::a_slot_past_the_end_of_the_table_is_dead_lettered_with_reason_8_and_the_last_slot_is_not ... ok
+test version_6::the_interface_has_the_types_of_the_proof_design_and_a_new_model_is_the_state_before_the_first_record ... ok
+test version_6::a_time_kind_or_amount_out_of_range_is_dead_lettered_with_reason_11_for_every_kind_of_leg ... ok
+test version_6::an_opening_with_a_cycle_day_outside_1_to_28_or_a_further_payload_byte_is_dead_lettered ... ok
+test version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size ... ok
+test version_6::of_every_combination_of_slots_only_the_well_addressed_ones_are_accepted ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.63s
+
+== intake_legs version_6::
+
+running 5 tests
+test version_6::the_first_opening_writes_status_cycle_day_limit_and_open_to_buy_and_a_second_writes_nothing ... ok
+test version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step ... FAILED
+test version_6::record_and_clearing_legs_in_either_order_repeated_or_orphaned_each_count_once ... ok
+test version_6::another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second ... ok
+test version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses ... FAILED
+
+failures:
+
+---- version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step stdout ----
+
+thread 'version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step' (1253922) panicked at gym/card-year/oracle/tests/intake_legs.rs:60:9:
+assertion `left == right` failed: before the TICK at 10:00: slot 1
+  left: [1, 1, 0, 0, 2, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 1, 0, 0, 2, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses stdout ----
+
+thread 'version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses' (1253919) panicked at gym/card-year/oracle/tests/intake_legs.rs:604:13:
+kind 2 to slot 2 changed byte 36 of 2
+
+
+failures:
+    version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses
+    version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.01s
+
+== intake_with_settlement version_6::
+
+running 6 tests
+test version_6::a_second_statement_shows_every_field_with_a_value_of_its_own ... FAILED
+test version_6::every_accepted_tick_reaches_settlement_effective_or_not_and_a_dead_lettered_one_does_not ... ok
+test version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows ... FAILED
+test version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots ... ok
+test version_6::an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount ... ok
+test version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks ... ok
+
+failures:
+
+---- version_6::a_second_statement_shows_every_field_with_a_value_of_its_own stdout ----
+
+thread 'version_6::a_second_statement_shows_every_field_with_a_value_of_its_own' (1253925) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:434:5:
+assertion failed: statement[41..].iter().all(|&byte| byte == 0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows stdout ----
+
+thread 'version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows' (1253930) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:134:5:
+assertion `left == right` failed: slot 1 after 10:00
+  left: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    version_6::a_second_statement_shows_every_field_with_a_value_of_its_own
+    version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+== invariants version_6::
+
+running 3 tests
+test version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23 ... FAILED
+test version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25 ... ok
+test version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 ... ok
+
+failures:
+
+---- version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23' (1253933) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 100, version 2, epoch 1
+  left: ["V21", "V22"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 2.43s
+
+== late_fee version_6::
+
+running 23 tests
+test version_6::at_version_3_every_other_parameter_is_judged_as_at_version_2 ... ok
+test version_6::at_version_3_an_amount_above_65_535_is_refused_by_name ... ok
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... ok
+test version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero ... FAILED
+test version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone ... ok
+test version_6::f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee ... ok
+test version_6::f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts ... ok
+test version_6::f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee ... ok
+test version_6::f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it ... ok
+test version_6::f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing ... ok
+test version_6::f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it ... ok
+test version_6::f6_an_account_one_cent_short_is_charged_up_to_the_whole_minimum ... ok
+test version_6::at_version_5_the_last_statement_asks_for_the_late_fee_as_well ... ok
+test version_6::at_version_4_the_last_statement_asks_for_the_late_fee_as_well ... ok
+test version_6::at_version_3_the_last_statement_asks_for_the_late_fee_as_well ... ok
+test version_6::f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee ... ok
+test version_6::f7_a_statement_that_asks_for_nothing_brings_no_fee ... ok
+test version_6::f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0 ... ok
+test version_6::f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat ... ok
+test version_6::f8_and_f9_the_end_of_the_due_day_is_the_cut_off_to_the_second ... ok
+test version_6::f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one ... ok
+test version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order ... ok
+test version_6::with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years ... ok
+
+failures:
+
+---- version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero stdout ----
+
+thread 'version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero' (1253956) panicked at gym/card-year/oracle/tests/late_fee.rs:1526:17:
+a leg changed byte 36 of slot 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero
+
+test result: FAILED. 22 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.66s
+
+== nc_gym_card_oracle version_6::
+
+running 87 tests
+test settle::tests::approval_life::version_6::a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once ... ok
+test settle::tests::approval_life::version_6::a_hold_from_after_the_step_does_not_end ... ok
+test settle::tests::approval_life::version_6::a_response_that_arrives_alone_leaves_settled_s ... ok
+test settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names ... FAILED
+test settle::tests::approval_life::version_6::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes ... ok
+test settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day ... ok
+test settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount ... ok
+test settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired ... ok
+test settle::tests::approval_life::version_6::only_an_open_approval_ends_and_every_other_state_keeps_its_bytes ... ok
+test settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step ... ok
+test settle::tests::approval_life::version_6::the_longest_term_ends_to_the_second_in_the_longest_range ... ok
+test settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid ... ok
+test settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none ... ok
+test settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes ... ok
+test settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought ... ok
+test settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others ... ok
+test settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum ... ok
+test settle::tests::late_fee::version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all ... ok
+test settle::tests::payments::version_6::a_mark_stays_until_the_next_cycle_close_also_when_the_account_pays_and_is_then_on_the_statement ... ok
+test settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes ... ok
+test settle::tests::late_fee::version_6::the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance ... ok
+test settle::tests::payments::version_6::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2 ... FAILED
+test settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger ... ok
+test settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else ... FAILED
+test settle::tests::payments::version_6::the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day ... ok
+test settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less ... ok
+test settle::tests::overtaken::version_6::a_step_with_nothing_to_do_leaves_a_ledger_slot_that_has_owed_numbers ... ok
+test settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement ... ok
+test settle::tests::payments::version_6::only_a_step_that_closes_the_due_day_makes_the_due_test ... ok
+test settle::tests::payments::version_6::the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited ... ok
+test settle::tests::payments::version_6::a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone ... ok
+test settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy ... ok
+test settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other ... ok
+test settle::tests::payments::version_6::a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days ... ok
+test settle::tests::payments::version_6::an_ignored_tick_credits_nothing_and_tests_nothing ... ok
+test settle::tests::payments::version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it ... FAILED
+test settle::tests::request_limit::version_6::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other ... FAILED
+test settle::tests::request_limit::version_6::a_request_with_code_5_is_declined_holds_nothing_and_never_expires ... ok
+test settle::tests::request_limit::version_6::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them ... FAILED
+test settle::tests::version_6::a_break_is_counted_once_for_each_account_whose_provisional_holds_differ_from_its_recorded_requests ... ok
+test settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... ok
+test settle::tests::version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle ... FAILED
+test settle::tests::version_6::a_recorded_and_approved_request_becomes_open_and_holds_its_whole_amount ... ok
+test settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::version_6::a_range_that_cuts_two_months_closes_each_account_once_and_leaves_its_second_statement_empty ... ok
+test settle::tests::payments::version_6::every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step ... ok
+test settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers ... ok
+test settle::tests::version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing ... FAILED
+test settle::tests::request_limit::version_6::what_a_step_settles_beside_a_cycle_close_does_not_change_the_count ... ok
+test settle::tests::version_6::a_step_settles_a_leg_whatever_time_is_stored_for_it ... ok
+test settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other ... ok
+test settle::tests::version_6::an_account_with_nothing_to_settle_keeps_its_ledger_while_its_neighbours_settle ... ok
+test settle::tests::version_6::a_clearing_of_a_pending_request_is_posted_as_cleared_without_approval ... ok
+test settle::tests::version_6::a_clearing_of_a_declined_request_is_posted_and_flagged_and_the_request_stays_declined ... ok
+test settle::tests::version_6::a_request_without_its_record_or_without_a_response_stays_pending ... ok
+test settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice ... ok
+test settle::tests::version_6::each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger ... ok
+test settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step ... ok
+test settle::tests::version_6::every_kind_of_slot_is_found_at_its_literal_id ... FAILED
+test settle::tests::version_6::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day ... ok
+test settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all ... FAILED
+test settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time ... ok
+test settle::tests::version_6::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy ... FAILED
+test settle::tests::version_6::the_count_of_breaks_wraps_at_the_width_of_its_field ... ok
+test settle::tests::version_6::the_stored_second_of_a_step_counts_from_one_day_before_the_range_and_is_truncated ... ok
+test state_tests::version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left ... FAILED
+test settle::tests::version_6::the_open_to_buy_of_every_account_is_derived_again_at_every_step ... ok
+test settle::tests::version_6::the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped ... ok
+test state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one ... ok
+test state_tests::version_6::the_plan_of_a_table_does_not_depend_on_the_rules_version ... ok
+test state_tests::version_6::a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers ... ok
+test state_tests::version_6::a_table_that_cannot_be_allocated_is_an_error_that_names_a_and_n_and_no_abort ... ok
+test state_tests::version_6::a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request ... ok
+test settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year ... ok
+test settle::tests::payments::version_6::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone ... FAILED
+test state_tests::limit::version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign ... FAILED
+test state_tests::limit::version_6::the_greatest_request_number_fills_limit_next_without_wrapping ... FAILED
+test settle::tests::version_6::an_account_can_hold_and_then_post_the_greatest_amount_on_every_request_it_can_have ... ok
+test settle::tests::version_6::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100 ... ok
+test state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it ... ok
+test state_tests::version_6::a_late_record_or_clearing_leg_is_taken_once_in_every_state_and_leaves_the_settlement_bytes ... ok
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... ok
+test state_tests::limit::version_6::the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields ... ok
+test state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers ... ok
+test settle::tests::late_fee::version_6::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts ... ok
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names' (1253990) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:703:5:
+beside the pattern:
+AUTH(0) byte 32: got 0, want 161
+AUTH(0) byte 33: got 0, want 160
+AUTH(0) byte 34: got 0, want 163
+AUTH(0) byte 35: got 0, want 162
+AUTH(0) byte 38: got 0, want 167
+AUTH(1) byte 32: got 0, want 162
+AUTH(1) byte 33: got 0, want 163
+AUTH(1) byte 34: got 0, want 160
+AUTH(1) byte 35: got 0, want 161
+AUTH(1) byte 38: got 0, want 164
+AUTH(2) byte 32: got 0, want 163
+AUTH(2) byte 33: got 0, want 162
+AUTH(2) byte 34: got 0, want 161
+AUTH(2) byte 35: got 0, want 160
+AUTH(2) byte 38: got 0, want 165
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns' (1254013) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1127:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::payments::version_6::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2 stdout ----
+
+thread 'settle::tests::payments::version_6::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2' (1254017) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1184:5:
+version 1:
+AUTH(0) byte 8: got 232, want 32
+AUTH(0) byte 32: got 0, want 161
+AUTH(0) byte 33: got 0, want 160
+AUTH(0) byte 34: got 0, want 163
+AUTH(0) byte 35: got 0, want 162
+AUTH(0) byte 38: got 0, want 167
+AUTH(1) byte 8: got 232, want 32
+AUTH(1) byte 32: got 0, want 162
+AUTH(1) byte 33: got 0, want 163
+AUTH(1) byte 34: got 0, want 160
+AUTH(1) byte 35: got 0, want 161
+AUTH(1) byte 38: got 0, want 164
+AUTH(1) byte 42: got 0, want 168
+AUTH(1) byte 43: got 0, want 169
+AUTH(2) byte 8: got 124, want 80
+AUTH(2) byte 9: got 196, want 195
+AUTH(2) byte 32: got 0, want 163
+AUTH(2) byte 33: got 0, want 162
+AUTH(2) byte 34: got 0, want 161
+AUTH(2) byte 35: got 0, want 160
+AUTH(2) byte 38: got 0, want 165
+AUTH(2) byte 42: got 0, want 169
+AUTH(2) byte 43: got 0, want 168
+AUTH(3) byte 32: got 0, want 164
+
+---- settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else stdout ----
+
+thread 'settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else' (1254006) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:674:13:
+assertion `left == right` failed: -1 cents and a fee of 2500, version 2
+  left: [-1, 0, 2500, 1]
+ right: [-1, 0, 0, 1]
+
+---- settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns' (1253999) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:798:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::payments::version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it stdout ----
+
+thread 'settle::tests::payments::version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it' (1254025) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:234:13:
+assertion `left == right` failed
+  left: [0, 0, 140737488355328, 0]
+ right: [-140737488355328, 140737488355328, 0, 0]
+
+---- settle::tests::request_limit::version_6::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other stdout ----
+
+thread 'settle::tests::request_limit::version_6::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other' (1254027) panicked at gym/card-year/oracle/src/settle/tests/request_limit.rs:51:9:
+assertion `left == right` failed: 10 February: at version 4
+  left: [516, 0, 1286]
+ right: [516, 259, 1286]
+
+---- settle::tests::request_limit::version_6::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them stdout ----
+
+thread 'settle::tests::request_limit::version_6::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them' (1254029) panicked at gym/card-year/oracle/src/settle/tests/request_limit.rs:51:9:
+assertion `left == right` failed: 33 days: at version 4
+  left: [3, 0, 7]
+ right: [3, 2, 7]
+
+---- settle::tests::version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle stdout ----
+
+thread 'settle::tests::version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle' (1254035) panicked at gym/card-year/oracle/src/settle/tests.rs:2102:9:
+cycle 0:
+STATEMENT(1,0) byte 44: got 196, want 0
+STATEMENT(1,0) byte 45: got 9, want 0
+
+---- settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns' (1254041) panicked at gym/card-year/oracle/src/settle/tests.rs:1768:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing stdout ----
+
+thread 'settle::tests::version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing' (1254039) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+code 6 (account opened: true):
+APPROVAL(1,2) byte 48: got 0, want 3
+APPROVAL(1,2) byte 60: got 7, want 165
+APPROVAL(1,2) byte 61: got 0, want 109
+APPROVAL(1,2) byte 62: got 0, want 1
+
+---- settle::tests::version_6::every_kind_of_slot_is_found_at_its_literal_id stdout ----
+
+thread 'settle::tests::version_6::every_kind_of_slot_is_found_at_its_literal_id' (1254051) panicked at gym/card-year/oracle/src/settle/tests.rs:709:5:
+28 slots:
+STATEMENT(0,0) byte 44: got 31, want 0
+STATEMENT(0,1) byte 44: got 31, want 0
+STATEMENT(1,0) byte 44: got 224, want 0
+STATEMENT(1,0) byte 45: got 3, want 0
+STATEMENT(1,1) byte 44: got 224, want 0
+STATEMENT(1,1) byte 45: got 3, want 0
+STATEMENT(2,0) byte 44: got 196, want 0
+STATEMENT(2,0) byte 45: got 9, want 0
+STATEMENT(2,1) byte 44: got 196, want 0
+STATEMENT(2,1) byte 45: got 9, want 0
+
+---- settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all stdout ----
+
+thread 'settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all' (1254044) panicked at gym/card-year/oracle/src/settle/tests.rs:2190:5:
+four months in one step:
+STATEMENT(0,0) byte 44: got 46, want 0
+STATEMENT(0,0) byte 45: got 4, want 0
+STATEMENT(0,1) byte 44: got 46, want 0
+STATEMENT(0,1) byte 45: got 4, want 0
+STATEMENT(0,2) byte 44: got 46, want 0
+STATEMENT(0,2) byte 45: got 4, want 0
+STATEMENT(0,3) byte 44: got 46, want 0
+STATEMENT(0,3) byte 45: got 4, want 0
+STATEMENT(1,0) byte 44: got 46, want 0
+STATEMENT(1,0) byte 45: got 4, want 0
+STATEMENT(1,1) byte 44: got 46, want 0
+STATEMENT(1,1) byte 45: got 4, want 0
+STATEMENT(1,2) byte 44: got 46, want 0
+STATEMENT(1,2) byte 45: got 4, want 0
+STATEMENT(2,0) byte 44: got 46, want 0
+STATEMENT(2,0) byte 45: got 4, want 0
+STATEMENT(2,1) byte 44: got 46, want 0
+STATEMENT(2,1) byte 45: got 4, want 0
+STATEMENT(2,2) byte 44: got 46, want 0
+STATEMENT(2,2) byte 45: got 4, want 0
+STATEMENT(2,3) byte 44: got 46, want 0
+STATEMENT(2,3) byte 45: got 4, want 0
+
+---- settle::tests::version_6::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy stdout ----
+
+thread 'settle::tests::version_6::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy' (1254053) panicked at gym/card-year/oracle/src/settle/tests.rs:1699:5:
+the step at midnight:
+STATEMENT(1,0) byte 44: got 196, want 0
+STATEMENT(1,0) byte 45: got 9, want 0
+
+---- state_tests::version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left stdout ----
+
+thread 'state_tests::version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left' (1254066) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: owing
+  left: [6, 5, 4, 3, 2, 1, 0, 0, 22, 21, 20, 19, 18, 1, 0, 0, 38, 37, 36, 35, 34, 1, 0, 0, 2, 0, 50, 49, 0, 0, 0, 0, 132, 3, 0, 0, 0, 8, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 69, 68, 67, 66, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [6, 5, 4, 3, 2, 1, 0, 0, 22, 21, 20, 19, 18, 1, 0, 0, 38, 37, 36, 35, 34, 1, 0, 0, 2, 0, 50, 49, 0, 0, 0, 0, 132, 3, 0, 0, 0, 0, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 69, 68, 67, 66, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- settle::tests::payments::version_6::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone stdout ----
+
+thread 'settle::tests::payments::version_6::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone' (1254026) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1225:5:
+all three fields were in use: [0, 0, 0]
+
+---- state_tests::limit::version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign stdout ----
+
+thread 'state_tests::limit::version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign' (1254059) panicked at gym/card-year/oracle/src/state_tests/limit.rs:258:9:
+assertion `left == right` failed: request 40000
+  left: [1, 0, 64, 156, 65, 156, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 65, 156, 0, 0, 9, 0, 4, 0, 65, 156, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 0, 64, 156, 65, 156, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 4, 0, 65, 156, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- state_tests::limit::version_6::the_greatest_request_number_fills_limit_next_without_wrapping stdout ----
+
+thread 'state_tests::limit::version_6::the_greatest_request_number_fills_limit_next_without_wrapping' (1254061) panicked at gym/card-year/oracle/src/state_tests/limit.rs:217:9:
+assertion `left == right` failed
+  left: [1, 0, 250, 255, 255, 255, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 2, 0, 2, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 0, 250, 255, 255, 255, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names
+    settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+    settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::payments::version_6::at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2
+    settle::tests::payments::version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it
+    settle::tests::payments::version_6::without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone
+    settle::tests::request_limit::version_6::a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other
+    settle::tests::request_limit::version_6::a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them
+    settle::tests::version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle
+    settle::tests::version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing
+    settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all
+    settle::tests::version_6::every_kind_of_slot_is_found_at_its_literal_id
+    settle::tests::version_6::one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy
+    state_tests::limit::version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign
+    state_tests::limit::version_6::the_greatest_request_number_fills_limit_next_without_wrapping
+    state_tests::version_6::a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left
+
+test result: FAILED. 69 passed; 18 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.32s
+
+== overtaken version_6::
+
+running 23 tests
+test version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees ... FAILED
+test version_6::a_payment_is_taken_up_to_five_below_the_highest_and_lost_from_six_below ... ok
+test version_6::at_version_2_the_same_streams_lose_every_overtaken_payment ... FAILED
+test version_6::t2_the_reach_of_five_numbers ... ok
+test version_6::t1_one_place_behind ... ok
+test version_6::t11_the_last_numbers ... ok
+test version_6::t12_the_numbers_5_3_and_4 ... ok
+test version_6::t3a_ten_is_taken_after_fifteen ... ok
+test version_6::t4_a_number_that_never_comes ... ok
+test version_6::t3b_ten_is_lost_after_sixteen ... ok
+test version_6::t10_repeats ... ok
+test version_6::t8_between_a_tick_and_its_checkpoint ... ok
+test version_6::t7_across_settlement_steps ... ok
+test version_6::t8_holds_the_sum_and_the_owed_number_together_in_the_stated_bytes_at_the_checkpoint ... ok
+test version_6::t5_gaps_of_different_age ... ok
+test version_6::t6a_credited_by_the_step_that_closes_the_due_day ... ok
+test version_6::t6b_one_second_after_that_step ... ok
+test version_6::t9b_two_owed_numbers_the_higher_first ... ok
+test version_6::the_fee_of_t6b_does_not_come_when_payment_0_stands_before_payment_1 ... ok
+test version_6::t9a_two_owed_numbers_the_lower_first ... ok
+test version_6::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down ... ok
+test version_6::long_pseudo_random_orders_are_taken_as_the_text_says ... ok
+test version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between ... ok
+
+failures:
+
+---- version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees stdout ----
+
+thread 'version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees' (1254078) panicked at gym/card-year/oracle/tests/overtaken.rs:798:9:
+assertion `left == right` failed: record 2
+  left: []
+ right: [(3, 37)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::at_version_2_the_same_streams_lose_every_overtaken_payment stdout ----
+
+thread 'version_6::at_version_2_the_same_streams_lose_every_overtaken_payment' (1254081) panicked at gym/card-year/oracle/tests/overtaken.rs:586:13:
+assertion `left == right` failed: T1
+  left: [232, 3, 0, 0, 0, 8]
+ right: [232, 3, 0, 0, 0, 0]
+
+
+failures:
+    version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees
+    version_6::at_version_2_the_same_streams_lose_every_overtaken_payment
+
+test result: FAILED. 21 passed; 2 failed; 0 ignored; 0 measured; 24 filtered out; finished in 1.79s
+
+== payments version_6::
+
+running 13 tests
+test version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below ... FAILED
+test version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log ... FAILED
+test version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing ... FAILED
+test version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored ... FAILED
+test version_6::any_other_rules_version_is_refused_by_name_whatever_else_is_wrong ... ok
+test version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot ... FAILED
+test version_6::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next ... FAILED
+test version_6::at_version_2_a_payment_passes_through_the_same_host_checks_first ... ok
+test version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3 ... FAILED
+test version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment ... FAILED
+test version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte ... ok
+test version_6::both_rules_versions_are_accepted_and_start_from_the_same_empty_table ... ok
+test version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make ... ok
+
+failures:
+
+---- version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below stdout ----
+
+thread 'version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below' (1254212) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: number 3 in [(3, 10, 10, 4), (4, 200, 210, 5), (5, 3000, 3210, 6)]: slot 5
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 56, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log stdout ----
+
+thread 'version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log' (1254214) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: after two payments and two requests: slot 1
+  left: [1, 9, 0, 0, 2, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 9, 0, 0, 2, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing stdout ----
+
+thread 'version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing' (1254215) panicked at gym/card-year/oracle/tests/payments.rs:354:5:
+assertion `left == right` failed
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 40, 0, 0, 0, 112, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 40, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored stdout ----
+
+thread 'version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored' (1254211) panicked at gym/card-year/oracle/tests/payments.rs:509:9:
+assertion `left == right` failed: as built
+  left: [(4, 37)]
+ right: []
+
+---- version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot stdout ----
+
+thread 'version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot' (1254220) panicked at gym/card-year/oracle/tests/payments.rs:658:13:
+kind 2 to slot 3 changed byte 36 of slot 3
+
+---- version_6::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next stdout ----
+
+thread 'version_6::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next' (1254216) panicked at gym/card-year/oracle/tests/payments.rs:439:9:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+
+---- version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3 stdout ----
+
+thread 'version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3' (1254222) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: after a second: slot 4
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 4, 3, 0, 0, 248, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 4, 3, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment stdout ----
+
+thread 'version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment' (1254221) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: to slot 4, account slot 1: slot 4
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 120, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored
+    version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below
+    version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log
+    version_6::a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing
+    version_6::a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next
+    version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot
+    version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment
+    version_6::the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3
+
+test result: FAILED. 5 passed; 8 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.76s
+
+== payments_with_settlement version_6::
+
+running 5 tests
+test version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them ... FAILED
+test version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark ... FAILED
+test version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... ok
+test version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows ... ok
+test version_6::every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_there_is ... ok
+
+failures:
+
+---- version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them stdout ----
+
+thread 'version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them' (1254390) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:324:13:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark stdout ----
+
+thread 'version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark' (1254394) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:294:5:
+assertion `left == right` failed
+  left: []
+ right: [(4, 56), (5, 56), (7, 44), (7, 45), (8, 41), (8, 44), (8, 45), (9, 44), (9, 45), (10, 41), (10, 44), (10, 45)]
+
+
+failures:
+    version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them
+    version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark
+
+test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.57s
+
+== request_limit version_6::
+
+running 44 tests
+test version_6::a_limit_needs_its_crc_and_a_timestamp_of_the_range_or_of_the_day_before ... ok
+test version_6::k10_a_leg_from_before_the_limit_counts_when_it_is_repeated ... ok
+test version_6::k14_a_leg_below_the_window_counts_when_the_limit_has_not_seen_it ... ok
+test version_6::k11_a_request_beyond_the_log_counts ... ok
+test version_6::k17_the_count_made_beyond_the_log_holds_in_the_next_window ... ok
+test version_6::k15_three_repeated_legs_use_up_a_limit_of_three ... ok
+test version_6::k20_a_clearing_for_a_refused_request_is_posted_in_full ... ok
+test version_6::every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero ... ok
+test version_6::k16_an_overtaken_request_below_the_window_gets_no_code ... ok
+test version_6::k18_a_leg_repeated_in_later_windows_changes_nothing ... ok
+test version_6::k12_a_refused_request_beyond_the_log_gets_no_code ... ok
+test version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 ... ok
+test version_6::k24_a_step_that_closes_two_cycles_starts_the_count_again ... ok
+test version_6::k22_a_second_before_and_a_second_after_the_close ... ok
+test version_6::k19_a_limit_is_set_once ... ok
+test version_6::k21_the_count_starts_again_at_the_cycle_close ... ok
+test version_6::k23_the_position_and_not_the_timestamp_decides_the_cycle ... ok
+test version_6::k13_the_greatest_limit ... ok
+test version_6::legs_from_before_the_limit_repeated_in_descending_order_count_once ... ok
+test version_6::k2_an_account_without_a_limit_is_not_counted ... ok
+test version_6::k28_nine_records_that_are_dead_lettered ... ok
+test version_6::the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1 ... ok
+test version_6::k25_each_account_has_its_own_cycle ... ok
+test version_6::k26_an_account_that_is_not_open_keeps_its_count ... ok
+test version_6::k31_limit_next_outlives_the_cycle ... ok
+test version_6::k32_a_limit_may_be_stamped_in_the_day_before_the_range ... ok
+test version_6::k4_the_limit_is_tested_after_the_route_and_before_the_amount ... ok
+test version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count ... ok
+test version_6::k7_a_leg_repeated_in_its_window_changes_nothing ... ok
+test version_6::k8_an_overtaken_request_is_refused_whatever_is_left ... ok
+test version_6::k5_requests_of_the_same_window_before_the_limit_do_not_count ... ok
+test version_6::only_an_auth_slot_takes_a_limit ... ok
+test version_6::y16_an_account_with_a_limit_beside_one_without ... FAILED
+test version_6::k3_a_request_declined_for_another_reason_uses_one_up ... ok
+test version_6::y12_an_owed_payment_is_taken_once_beside_a_limit ... ok
+test version_6::k9_numbers_left_out_are_not_counted ... ok
+test version_6::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment ... FAILED
+test version_6::y6_a_leg_repeated_after_the_limit_is_used_up ... ok
+test version_6::y7_the_last_request_within_the_limit_is_approved ... ok
+test version_6::y13_a_limit_that_never_bites ... ok
+test version_6::y8_a_malformed_limit_before_a_good_one ... ok
+test version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered ... ok
+test version_6::k33_request_numbers_above_255 ... ok
+test version_6::version_5_accepts_and_refuses_the_parameters_that_version_4_does ... ok
+
+failures:
+
+---- version_6::y16_an_account_with_a_limit_beside_one_without stdout ----
+
+thread 'version_6::y16_an_account_with_a_limit_beside_one_without' (1254441) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+Y16:
+epoch 31: SHA-256 583b16246afb080e852e3e45aa2cfc98316d3deaa716d4cac766b103cd5dd693
+epoch 38: SHA-256 ce5cb147a4fbf23850fe2d263f348f2d08dd3bda9322a16588f0d4c6afebe391
+epoch 53: SHA-256 60ea9d0fc4aca5e839545da51cc5c3e20cfcba8b72be9540b27597f3c554831a
+epoch 54: SHA-256 e0c09fea7a970050300f35f8b883e3cd2a4ff31757261cf33ed32928be9c294e
+epoch 55: SHA-256 117815c7bc5eccbe85aed57e16f6182df875c45882c15bd7a853773b2844434d
+epoch 72: SHA-256 06c953100104c0035a6475ab12516facc3e4d184844f0e278c765b6dadc95bdf
+epoch 93: SHA-256 713a5f428597719011b365dd6021552710b583451d18f17fe96b55eb161cf096
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment stdout ----
+
+thread 'version_6::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment' (1254442) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+Y1:
+epoch 38: SHA-256 c6609dbea71d672f2add63d9a48e24c9147b0e01154a2f596a1c21f3039832df
+epoch 39: SHA-256 0ad9f9026d207ce0a10d9be71b20e8858e83f476d660f1673dfd49a39e2136de
+epoch 40: SHA-256 6feef9e1451e09215a0cad44b22fda77e5a3cc37106d535a1ceb84ac1383a2c6
+epoch 41: SHA-256 dc0ca93ad2d1067f6bd8b1b9a369d2c1a8015b15d6b1c06082a3defbf7bce0f0
+epoch 42: SHA-256 e445d88beedd1f53487ff21f14cce2f3750cafb6512dd8860c09bea7c449a47c
+epoch 61: SHA-256 cf207f9e6366e604005c3f1311a05f1b7cbf530a6ccaf9bc6db73fe9ea258707
+
+
+failures:
+    version_6::y16_an_account_with_a_limit_beside_one_without
+    version_6::y1_a_limit_beside_holds_a_late_fee_and_an_owed_payment
+
+test result: FAILED. 42 passed; 2 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.18s
+
+== request_limit_streams version_6::
+
+running 4 tests
+test version_6::the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table ... ok
+test version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 ... FAILED
+test version_6::limits_that_refuse_nobody_change_only_the_claimed_bytes ... ok
+test version_6::a_stream_without_an_accepted_limit_gives_equal_bytes_at_versions_4_and_5 ... ok
+
+failures:
+
+---- version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 stdout ----
+
+thread 'version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5' (1254449) panicked at gym/card-year/oracle/tests/request_limit_streams.rs:400:13:
+record 1: [(1, 4), (1, 16), (1, 36)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.75s
+
+== request_limit_vectors version_6::
+
+running 1 test
+test version_6::every_vector_of_the_two_models_ends_with_their_bytes ... FAILED
+
+failures:
+
+---- version_6::every_vector_of_the_two_models_ends_with_their_bytes stdout ----
+
+thread 'version_6::every_vector_of_the_two_models_ends_with_their_bytes' (1254494) panicked at gym/card-year/oracle/tests/request_limit_vectors.rs:97:13:
+assertion `left == right` failed: K32: slot 1
+  left: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.10s
+
+== settle version_6::
+
+running 5 tests
+test version_6::a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window ... ok
+test version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled ... ok
+test version_6::the_timestamp_of_a_leg_changes_only_the_second_stored_for_it ... ok
+test version_6::a_payment_directly_after_the_step_of_the_due_day_changes_the_mark_and_no_decision ... ok
+test version_6::the_payment_example_leaves_the_stated_table_at_every_stated_point ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.01s
+

@@ -1,0 +1,2 @@
+C4-V29-FROM-THE-HEADER LEG exit 0, compiled: ['nc-gym-card-oracle', 'nc-gym-card'] programs 40 passed 3221 test seconds 828 FAILED []
+K1-DEAF-TO-EXPIRED-SECOND LEG exit 101, compiled: ['nc-gym-card-oracle', 'nc-gym-card'] programs 40 passed 3220 test seconds 750 FAILED ['result:', 'unnoticed::the_checker_is_silent_over_every_unnoticed_expiry_and_compare_names_its_slots']

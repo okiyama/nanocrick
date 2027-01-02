@@ -1,0 +1,20 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: REPORT-SWAPS-SINKS, tests the_suite_passes; clock 2027-01-02T01:30:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 32.35
+
+running 1 test
+test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it ... FAILED
+
+failures:
+
+---- comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it stdout ----
+
+thread 'comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it' (998464) panicked at gym/card-year/tests/proof-change/comparison.rs:275:30:
+run Y1-T0 last table c864806f5155f3eefbd8968384c6a1cef76d886a70d90a13709d2fc6718c2b38, egress 7ac13f01d28262cb8add59b4572b6b61f99c88ba1a4948464984e3e30ba3cddb of 6 records, dead letters e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 of 0 records
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 51.27s
+
+exit 101

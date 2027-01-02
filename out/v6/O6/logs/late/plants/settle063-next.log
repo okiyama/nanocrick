@@ -1,0 +1,253 @@
+plant settle063-next, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+364a365
+>     t.set_u16(ledger, 38, 0);
+== nc_gym_card_oracle version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it
+
+running 6 tests
+test settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement ... FAILED
+test settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes ... FAILED
+test settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers ... FAILED
+test settle::tests::payments::version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns' (1256732) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:798:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement stdout ----
+
+thread 'settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement' (1256734) panicked at gym/card-year/oracle/src/settle/tests/overtaken.rs:120:13:
+assertion `left == right` failed: owed 0, window 2499
+  left: [0, 0, 2499, 1, 2500, 30001]
+ right: [0, 9, 2499, 1, 2500, 30001]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes' (1256735) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:220:5:
+ten accounts:
+LEDGER(0) byte 38: got 0, want 1
+LEDGER(1) byte 38: got 0, want 9
+LEDGER(2) byte 38: got 0, want 1
+LEDGER(3) byte 38: got 0, want 2
+LEDGER(4) byte 38: got 0, want 3
+LEDGER(5) byte 38: got 0, want 1
+LEDGER(6) byte 38: got 0, want 1
+LEDGER(7) byte 38: got 0, want 43
+LEDGER(8) byte 38: got 0, want 255
+LEDGER(8) byte 39: got 0, want 255
+LEDGER(9) byte 38: got 0, want 12
+
+---- settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns' (1256736) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1127:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers stdout ----
+
+thread 'settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers' (1256733) panicked at gym/card-year/oracle/src/settle/tests/overtaken.rs:68:9:
+a window of 0:
+LEDGER(0) byte 38: got 0, want 205
+LEDGER(0) byte 39: got 0, want 171
+LEDGER(1) byte 38: got 0, want 205
+LEDGER(1) byte 39: got 0, want 171
+LEDGER(2) byte 38: got 0, want 205
+LEDGER(2) byte 39: got 0, want 171
+LEDGER(3) byte 38: got 0, want 205
+LEDGER(3) byte 39: got 0, want 171
+LEDGER(4) byte 38: got 0, want 205
+LEDGER(4) byte 39: got 0, want 171
+LEDGER(5) byte 38: got 0, want 205
+LEDGER(5) byte 39: got 0, want 171
+LEDGER(6) byte 38: got 0, want 205
+LEDGER(6) byte 39: got 0, want 171
+LEDGER(7) byte 38: got 0, want 205
+LEDGER(7) byte 39: got 0, want 171
+LEDGER(8) byte 38: got 0, want 205
+LEDGER(8) byte 39: got 0, want 171
+LEDGER(9) byte 38: got 0, want 205
+LEDGER(9) byte 39: got 0, want 171
+LEDGER(10) byte 38: got 0, want 205
+LEDGER(10) byte 39: got 0, want 171
+LEDGER(11) byte 38: got 0, want 205
+LEDGER(11) byte 39: got 0, want 171
+
+---- settle::tests::payments::version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it stdout ----
+
+thread 'settle::tests::payments::version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it' (1256737) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:234:13:
+assertion `left == right` failed
+  left: [0, 0, 140737488355328, 0]
+ right: [-140737488355328, 140737488355328, 0, 0]
+
+
+failures:
+    settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers
+    settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement
+    settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes
+    settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::payments::version_6::the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 207 filtered out; finished in 0.00s
+
+== overtaken version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between version_6::t10_repeats version_6::t11_the_last_numbers version_6::t12_the_numbers_5_3_and_4 version_6::t1_one_place_behind version_6::t2_the_reach_of_five_numbers version_6::t3a_ten_is_taken_after_fifteen version_6::t3b_ten_is_lost_after_sixteen version_6::t4_a_number_that_never_comes version_6::t5_gaps_of_different_age version_6::t6a_credited_by_the_step_that_closes_the_due_day version_6::t6b_one_second_after_that_step version_6::t7_across_settlement_steps version_6::t8_between_a_tick_and_its_checkpoint version_6::t9a_two_owed_numbers_the_lower_first version_6::t9b_two_owed_numbers_the_higher_first
+
+running 16 tests
+test version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between ... FAILED
+test version_6::t3a_ten_is_taken_after_fifteen ... FAILED
+test version_6::t3b_ten_is_lost_after_sixteen ... FAILED
+test version_6::t10_repeats ... FAILED
+test version_6::t11_the_last_numbers ... FAILED
+test version_6::t2_the_reach_of_five_numbers ... FAILED
+test version_6::t1_one_place_behind ... FAILED
+test version_6::t4_a_number_that_never_comes ... FAILED
+test version_6::t12_the_numbers_5_3_and_4 ... FAILED
+test version_6::t5_gaps_of_different_age ... FAILED
+test version_6::t6b_one_second_after_that_step ... FAILED
+test version_6::t9b_two_owed_numbers_the_higher_first ... FAILED
+test version_6::t7_across_settlement_steps ... FAILED
+test version_6::t8_between_a_tick_and_its_checkpoint ... FAILED
+test version_6::t9a_two_owed_numbers_the_lower_first ... FAILED
+test version_6::t6a_credited_by_the_step_that_closes_the_due_day ... FAILED
+
+failures:
+
+---- version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between stdout ----
+
+thread 'version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between' (1256740) panicked at gym/card-year/oracle/tests/overtaken.rs:680:13:
+assertion `left == right` failed: [0, 0, 0, 0], the one at 0, after a step
+  left: [255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::t3a_ten_is_taken_after_fifteen stdout ----
+
+thread 'version_6::t3a_ten_is_taken_after_fifteen' (1256746) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T3a at version 5: after the TICK of [10, 13]
+  left: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 120, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t3b_ten_is_lost_after_sixteen stdout ----
+
+thread 'version_6::t3b_ten_is_lost_after_sixteen' (1256747) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T3b at version 5: after the TICK of [10, 13]
+  left: [8, 28, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 248, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 184, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [8, 28, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 248, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 184, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t10_repeats stdout ----
+
+thread 'version_6::t10_repeats' (1256741) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T10 at version 5: after the TICK of [10, 13]
+  left: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t11_the_last_numbers stdout ----
+
+thread 'version_6::t11_the_last_numbers' (1256742) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T11 at version 5: after the TICK of [10, 13]
+  left: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 112, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 112, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t2_the_reach_of_five_numbers stdout ----
+
+thread 'version_6::t2_the_reach_of_five_numbers' (1256745) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T2 at version 5: after the TICK of [10, 13]
+  left: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 112, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 112, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t1_one_place_behind stdout ----
+
+thread 'version_6::t1_one_place_behind' (1256744) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T1 at version 5: after the TICK of [10, 13]
+  left: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t4_a_number_that_never_comes stdout ----
+
+thread 'version_6::t4_a_number_that_never_comes' (1256748) panicked at gym/card-year/oracle/tests/overtaken.rs:458:9:
+assertion `left == right` failed: T4 at version 5
+  left: 0
+ right: 1
+
+---- version_6::t12_the_numbers_5_3_and_4 stdout ----
+
+thread 'version_6::t12_the_numbers_5_3_and_4' (1256743) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T12 at version 5: after the TICK of [10, 13]
+  left: [156, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 148, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [156, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 224, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 148, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t5_gaps_of_different_age stdout ----
+
+thread 'version_6::t5_gaps_of_different_age' (1256749) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T5 at version 5: after the TICK of [10, 13]
+  left: [168, 49, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 246, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [168, 49, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 246, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t6b_one_second_after_that_step stdout ----
+
+thread 'version_6::t6b_one_second_after_that_step' (1256751) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T6b at version 5: after the TICK of [10, 13]
+  left: [216, 35, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [216, 35, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t9b_two_owed_numbers_the_higher_first stdout ----
+
+thread 'version_6::t9b_two_owed_numbers_the_higher_first' (1256755) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T9b at version 5: after the TICK of [10, 13]
+  left: [80, 16, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 112, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [80, 16, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 112, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t7_across_settlement_steps stdout ----
+
+thread 'version_6::t7_across_settlement_steps' (1256752) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T7 at version 5: after the TICK of [10, 13]
+  left: [216, 35, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [216, 35, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t8_between_a_tick_and_its_checkpoint stdout ----
+
+thread 'version_6::t8_between_a_tick_and_its_checkpoint' (1256753) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T8 at version 5: after the TICK of [11, 1]
+  left: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [104, 12, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t9a_two_owed_numbers_the_lower_first stdout ----
+
+thread 'version_6::t9a_two_owed_numbers_the_lower_first' (1256754) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T9a at version 5: after the TICK of [10, 13]
+  left: [80, 16, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 112, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [80, 16, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 112, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t6a_credited_by_the_step_that_closes_the_due_day stdout ----
+
+thread 'version_6::t6a_credited_by_the_step_that_closes_the_due_day' (1256750) panicked at gym/card-year/oracle/tests/overtaken.rs:437:17:
+assertion `left == right` failed: T6a at version 5: after the TICK of [10, 13]
+  left: [216, 35, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [216, 35, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between
+    version_6::t10_repeats
+    version_6::t11_the_last_numbers
+    version_6::t12_the_numbers_5_3_and_4
+    version_6::t1_one_place_behind
+    version_6::t2_the_reach_of_five_numbers
+    version_6::t3a_ten_is_taken_after_fifteen
+    version_6::t3b_ten_is_lost_after_sixteen
+    version_6::t4_a_number_that_never_comes
+    version_6::t5_gaps_of_different_age
+    version_6::t6a_credited_by_the_step_that_closes_the_due_day
+    version_6::t6b_one_second_after_that_step
+    version_6::t7_across_settlement_steps
+    version_6::t8_between_a_tick_and_its_checkpoint
+    version_6::t9a_two_owed_numbers_the_lower_first
+    version_6::t9b_two_owed_numbers_the_higher_first
+
+test result: FAILED. 0 passed; 16 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.04s
+

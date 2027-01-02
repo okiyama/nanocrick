@@ -1,0 +1,32 @@
+plant wire007-bound, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/plan.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/plan.rs
+140c140
+<         if slot_count > u64::from(u32::MAX) {
+---
+>         if slot_count > u64::from(u32::MAX) + 1 {
+== intake version_6::a_table_of_more_than_two_to_the_32_minus_one_slots_is_refused_also_when_its_size_wraps
+
+running 1 test
+test version_6::a_table_of_more_than_two_to_the_32_minus_one_slots_is_refused_also_when_its_size_wraps ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one
+
+running 1 test
+test state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one ... FAILED
+
+failures:
+
+---- state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one stdout ----
+
+thread 'state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one' (1257550) panicked at gym/card-year/oracle/src/state_tests.rs:121:9:
+Params { accounts: 65537, start_day: 21184, days: 31, approvals: 65532, issuers: 65535, rules_version: 1, run_tag: 18446744073709551615, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

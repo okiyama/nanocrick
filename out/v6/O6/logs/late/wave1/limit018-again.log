@@ -1,0 +1,96 @@
+plant limit018-again, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+294c294
+<     if slot.read(REQUEST_LIMIT) == [0; 2] {
+---
+>     if slot.read(REQUEST_LIMIT) != [0xFF; 2] {
+== nc_gym_card_oracle version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it
+
+running 1 test
+test state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it stdout ----
+
+thread 'state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it' (1255509) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: 45431 on [8, 178, 251, 213, 247, 237, 17, 148, 76, 16, 114, 250, 161, 190, 9, 177, 35, 216, 189, 154, 229, 203, 179, 54, 134, 175, 232, 211, 241, 226, 105, 196, 203, 213, 82, 216, 171, 200, 208, 171, 207, 0, 68, 176, 164, 186, 167, 15, 167, 229, 181, 104, 112, 53, 52, 12, 112, 69, 163, 181, 4, 90, 234, 99]
+  left: [8, 178, 251, 213, 247, 237, 17, 148, 76, 16, 114, 250, 161, 190, 9, 177, 35, 216, 189, 154, 229, 203, 179, 54, 134, 175, 232, 211, 241, 226, 105, 196, 203, 213, 82, 216, 171, 200, 208, 171, 119, 177, 68, 176, 164, 186, 167, 15, 167, 229, 181, 104, 112, 53, 52, 12, 112, 69, 163, 181, 4, 90, 234, 99]
+ right: [8, 178, 251, 213, 247, 237, 17, 148, 76, 16, 114, 250, 161, 190, 9, 177, 35, 216, 189, 154, 229, 203, 179, 54, 134, 175, 232, 211, 241, 226, 105, 196, 203, 213, 82, 216, 171, 200, 208, 171, 207, 0, 68, 176, 164, 186, 167, 15, 167, 229, 181, 104, 112, 53, 52, 12, 112, 69, 163, 181, 4, 90, 234, 99]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+
+== request_limit version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered version_6::k19_a_limit_is_set_once
+
+running 2 tests
+test version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered ... FAILED
+test version_6::k19_a_limit_is_set_once ... FAILED
+
+failures:
+
+---- version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered stdout ----
+
+thread 'version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered' (1255512) panicked at gym/card-year/oracle/tests/request_limit.rs:396:17:
+1 for account 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k19_a_limit_is_set_once stdout ----
+
+thread 'version_6::k19_a_limit_is_set_once' (1255513) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K19, record 294: Code(5)
+  left: Said { egress: true, dead_letter: None, checkpoint: false }
+ right: Said { egress: false, dead_letter: None, checkpoint: false }
+
+
+failures:
+    version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered
+    version_6::k19_a_limit_is_set_once
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.01s
+
+== request_limit_streams version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 version_6::the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table
+
+running 2 tests
+test version_6::the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table ... ok
+test version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 ... FAILED
+
+failures:
+
+---- version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 stdout ----
+
+thread 'version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5' (1255516) panicked at gym/card-year/oracle/tests/request_limit_streams.rs:400:13:
+record 1: [(1, 4), (1, 16), (1, 36)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.03s
+
+== request_limit_vectors version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+running 1 test
+test version_6::every_vector_of_the_two_models_ends_with_their_bytes ... FAILED
+
+failures:
+
+---- version_6::every_vector_of_the_two_models_ends_with_their_bytes stdout ----
+
+thread 'version_6::every_vector_of_the_two_models_ends_with_their_bytes' (1255520) panicked at gym/card-year/oracle/tests/request_limit_vectors.rs:97:13:
+assertion `left == right` failed: K32: slot 1
+  left: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.09s
+

@@ -1,0 +1,77 @@
+plant life022-state, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+316c316
+<             EXPIRED => (EXPIRED, AFTER_END | over_cleared),
+---
+>             EXPIRED => (CLEARED, AFTER_END | over_cleared),
+== approval_life version_6::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+
+running 2 tests
+test version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... FAILED
+test version_6::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it ... FAILED
+
+failures:
+
+---- version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked stdout ----
+
+thread 'version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked' (1255242) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L5: slot 7 after the TICK of (21192, 1, 0): state to settled_s
+  left: [2, 1, 0, 30000, 4, 781200]
+ right: [4, 1, 0, 30000, 4, 781200]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it stdout ----
+
+thread 'version_6::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it' (1255241) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L17: slot 7 after the TICK of (21212, 0, 0): state to settled_s
+  left: [2, 1, 0, 30000, 4, 781200]
+ right: [4, 1, 0, 30000, 4, 781200]
+
+
+failures:
+    version_6::l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it
+    version_6::l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (1255245) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 215, step 16
+  left: Settled { state: 2, response: 1, flags: 4, hold: 0, posted: 2299, settled_s: 1447200 }
+ right: Settled { state: 4, response: 1, flags: 4, hold: 0, posted: 2299, settled_s: 1447200 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+
+running 1 test
+test settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired' (1255248) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:509:13:
+within a day, 1 cents:
+APPROVAL(0,0) byte 48: got 2, want 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

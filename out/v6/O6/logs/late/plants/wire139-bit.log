@@ -1,0 +1,53 @@
+plant wire139-bit, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+113c113
+< const PAST_DUE: u8 = 1;
+---
+> const PAST_DUE: u8 = 2;
+== nc_gym_card_oracle version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns
+
+running 2 tests
+test settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns' (1257970) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1127:9:
+AUTH(0) byte 32 changed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum stdout ----
+
+thread 'settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum' (1257969) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:420:13:
+cycle 0, past due 1:
+STATEMENT(1,0) byte 41: got 2, want 1
+
+
+failures:
+    settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum
+    settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.00s
+
+== payments_with_settlement version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark
+
+running 2 tests
+test version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark ... FAILED
+test version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... ok
+
+failures:
+
+---- version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark stdout ----
+
+thread 'version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark' (1257974) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:273:13:
+only bit 0 of flags is used
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.01s
+

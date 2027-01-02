@@ -1,0 +1,57 @@
+plant limit025-route, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+108c108
+<             let within = !plan.request_limits || count_request(&mut slot, request);
+---
+>             let within = !plan.request_limits || !routed || count_request(&mut slot, request);
+== nc_gym_card_oracle version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision version_6::the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields
+
+running 2 tests
+test state_tests::limit::version_6::the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields ... FAILED
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields stdout ----
+
+thread 'state_tests::limit::version_6::the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields' (1256003) panicked at gym/card-year/oracle/src/state_tests/limit.rs:181:13:
+assertion `left == right` failed: request 29 on AuthSlot { status: 0, cycle_day: 0, window_base: 0, window_next: 0, open_to_buy: 0, decision_log: 0, credit_limit: 0, holds_window: 0, request_limit: 3, cycle_requests: 2, limit_next: 23 }
+  left: [3, 0, 2, 0, 23, 0]
+ right: [3, 0, 3, 0, 30, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision stdout ----
+
+thread 'state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision' (1256002) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: request 0 of 1, issuer 1, on AuthSlot { status: 0, cycle_day: 9, window_base: 10, window_next: 13, open_to_buy: 50000, decision_log: 513, credit_limit: 60000, holds_window: 30000, request_limit: 1, cycle_requests: 0, limit_next: 0 }
+  left: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 0, 0, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 1, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+
+
+failures:
+    state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+    state_tests::limit::version_6::the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.01s
+
+== request_limit version_6::k3_a_request_declined_for_another_reason_uses_one_up
+
+running 1 test
+test version_6::k3_a_request_declined_for_another_reason_uses_one_up ... FAILED
+
+failures:
+
+---- version_6::k3_a_request_declined_for_another_reason_uses_one_up stdout ----
+
+thread 'version_6::k3_a_request_declined_for_another_reason_uses_one_up' (1256006) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K3, record 293: Code(5)
+  left: Said { egress: true, dead_letter: None, checkpoint: false }
+ right: Said { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::k3_a_request_declined_for_another_reason_uses_one_up
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.01s
+

@@ -4,7 +4,7 @@ Worktree `~/projects/nanocrick-v6-world`, branch `cc/v6-world`, from `453f562b`.
 
 **First hand-over: `5e5b4d27`** on `cc/v6-world`: `Rules::of(6)`, `Rules::V6`, `set_rules_version(6)`, the set `standin`, ranges and refusals of the ten settings, and the manifest of version 6 with its ten lines and three counts (WORLD-465 to 472, 497 to 504, 506). Seen green in a slot: `world-params` 177, `world-check` 109, the library's `world::` 250; red before the code: 43 of `world-params` (`target/g6/wp-red.alone.log`). `mutation_kinds(6)` still gives the 53 kinds of version 5 and `generate` at 6 is refused (exit 70) at this commit, because the oracle there knows no version 6. Plants for it: not run yet.
 
-Next commits (oracle merge, D-1024, generator, check, mutation kinds) are laid out on branch `series` of the scratch clone `~/projects/cy-scratch/g6.21dv/s` and follow by fast-forward as they are seen green.
+**Since then, head `5d8facdf`**: merge of `cc/v6-oracle` 9df4fb09, D-1024, the generator, the floor of `standin`, the check and the mutation kinds 54 to 64. In a slot at this head: library `world::` 291, `world-check` 124, `world-gen` 68, `world-mutate` 28, `world-params` 177, all green. `standin` has the sha256 of the third model. Digests of versions 1 to 5 at `5e5b4d27` with the machine alone: all the same (table of version 5).
 
 ## Files touched beyond my own
 - D-1023, `b062c34d`: `src/proof/compare/payments.rs` one arm, `tests/proof-core/support.rs` two counts.

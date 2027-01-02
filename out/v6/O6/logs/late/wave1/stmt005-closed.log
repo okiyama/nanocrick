@@ -1,0 +1,50 @@
+plant stmt005-closed, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+380c380
+<         if open && closed.day_of_month == cycle_day && cycles_closed < plan.cycles {
+---
+>         if closed.day_of_month == cycle_day && cycles_closed < plan.cycles {
+== nc_gym_card_oracle version_6::a_range_that_cuts_two_months_closes_each_account_once_and_leaves_its_second_statement_empty version_6::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all version_6::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100
+
+running 4 tests
+test settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all ... FAILED
+test settle::tests::version_6::a_range_that_cuts_two_months_closes_each_account_once_and_leaves_its_second_statement_empty ... ok
+test settle::tests::version_6::a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day ... ok
+test settle::tests::version_6::every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100 ... ok
+
+failures:
+
+---- settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all stdout ----
+
+thread 'settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all' (1257231) panicked at gym/card-year/oracle/src/settle/tests.rs:2190:5:
+four months in one step:
+STATEMENT(0,0) byte 44: got 46, want 0
+STATEMENT(0,0) byte 45: got 4, want 0
+STATEMENT(0,1) byte 44: got 46, want 0
+STATEMENT(0,1) byte 45: got 4, want 0
+STATEMENT(0,2) byte 44: got 46, want 0
+STATEMENT(0,2) byte 45: got 4, want 0
+STATEMENT(0,3) byte 44: got 46, want 0
+STATEMENT(0,3) byte 45: got 4, want 0
+STATEMENT(1,0) byte 44: got 46, want 0
+STATEMENT(1,0) byte 45: got 4, want 0
+STATEMENT(1,1) byte 44: got 46, want 0
+STATEMENT(1,1) byte 45: got 4, want 0
+STATEMENT(1,2) byte 44: got 46, want 0
+STATEMENT(1,2) byte 45: got 4, want 0
+STATEMENT(2,0) byte 44: got 46, want 0
+STATEMENT(2,0) byte 45: got 4, want 0
+STATEMENT(2,1) byte 44: got 46, want 0
+STATEMENT(2,1) byte 45: got 4, want 0
+STATEMENT(2,2) byte 44: got 46, want 0
+STATEMENT(2,2) byte 45: got 4, want 0
+STATEMENT(2,3) byte 44: got 46, want 0
+STATEMENT(2,3) byte 45: got 4, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.04s
+

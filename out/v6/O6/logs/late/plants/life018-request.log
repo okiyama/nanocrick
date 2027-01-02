@@ -1,0 +1,81 @@
+plant life018-request, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+336c336
+<     let confirmed_s = t.u32(slot, approval::SETTLED_S);
+---
+>     let confirmed_s = t.u32(slot, 8);
+== approval_life version_6::l20_the_shortest_term_is_one_day version_6::l23_the_term_runs_from_a_late_confirming_step
+
+running 2 tests
+test version_6::l23_the_term_runs_from_a_late_confirming_step ... FAILED
+test version_6::l20_the_shortest_term_is_one_day ... ok
+
+failures:
+
+---- version_6::l23_the_term_runs_from_a_late_confirming_step stdout ----
+
+thread 'version_6::l23_the_term_runs_from_a_late_confirming_step' (1255180) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L23: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 777600]
+ right: [1, 1, 30000, 0, 0, 450000]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::l23_the_term_runs_from_a_late_confirming_step
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (1255183) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 33, step 0
+  left: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settled_s: 172800 }
+ right: Settled { state: 1, response: 1, flags: 0, hold: 15680, posted: 0, settled_s: 172800 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes
+
+running 1 test
+test settle::tests::approval_life::version_6::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes' (1255186) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:326:5:
+confirmed:
+AUTH(0) byte 8: got 0, want 208
+AUTH(0) byte 9: got 0, want 138
+AUTH(0) byte 10: got 0, want 255
+AUTH(0) byte 11: got 0, want 255
+AUTH(0) byte 12: got 0, want 255
+AUTH(0) byte 13: got 0, want 255
+AUTH(0) byte 14: got 0, want 255
+AUTH(0) byte 15: got 0, want 255
+LEDGER(0) byte 8: got 0, want 48
+LEDGER(0) byte 9: got 0, want 117
+APPROVAL(0,0) byte 48: got 4, want 1
+APPROVAL(0,0) byte 52: got 0, want 48
+APPROVAL(0,0) byte 53: got 0, want 117
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

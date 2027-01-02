@@ -1,0 +1,68 @@
+plant limit010-high, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/record.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/record.rs
+257c257
+<         let requests = u16::try_from(amount).ok()?;
+---
+>         let requests = u16::try_from(amount).ok().filter(|&r| r < u16::MAX)?;
+== nc_gym_card_oracle version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it
+
+running 1 test
+test state_tests::limit::version_6::a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.05s
+
+== request_limit version_6::a_limit_needs_its_crc_and_a_timestamp_of_the_range_or_of_the_day_before version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered version_6::k13_the_greatest_limit version_6::k32_a_limit_may_be_stamped_in_the_day_before_the_range version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count version_6::only_an_auth_slot_takes_a_limit
+
+running 6 tests
+test version_6::a_limit_needs_its_crc_and_a_timestamp_of_the_range_or_of_the_day_before ... ok
+test version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered ... FAILED
+test version_6::k13_the_greatest_limit ... FAILED
+test version_6::k6_an_account_that_is_not_open_has_a_limit_and_a_count ... ok
+test version_6::only_an_auth_slot_takes_a_limit ... ok
+test version_6::k32_a_limit_may_be_stamped_in_the_day_before_the_range ... ok
+
+failures:
+
+---- version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered stdout ----
+
+thread 'version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered' (1255400) panicked at gym/card-year/oracle/tests/request_limit.rs:395:17:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k13_the_greatest_limit stdout ----
+
+thread 'version_6::k13_the_greatest_limit' (1255401) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K13, record 287: Accepted
+  left: Said { egress: false, dead_letter: Some((11, 0)), checkpoint: false }
+ right: Said { egress: false, dead_letter: None, checkpoint: false }
+
+
+failures:
+    version_6::a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered
+    version_6::k13_the_greatest_limit
+
+test result: FAILED. 4 passed; 2 failed; 0 ignored; 0 measured; 92 filtered out; finished in 0.02s
+
+== request_limit_vectors version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+running 1 test
+test version_6::every_vector_of_the_two_models_ends_with_their_bytes ... FAILED
+
+failures:
+
+---- version_6::every_vector_of_the_two_models_ends_with_their_bytes stdout ----
+
+thread 'version_6::every_vector_of_the_two_models_ends_with_their_bytes' (1255407) panicked at gym/card-year/oracle/tests/request_limit_vectors.rs:97:13:
+assertion `left == right` failed: K32: slot 1
+  left: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.09s
+

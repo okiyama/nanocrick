@@ -273,7 +273,7 @@ P STMT-044 stmt044-after src/settle.rs '        if plan.version_2 {
             credit_payments(&mut t, &plan, a);' '        if plan.version_2 && u64::from(t.u16(plan.ledger(a), ledger::CYCLES_CLOSED)) < plan.cycles {
             credit_payments(&mut t, &plan, a);'
 P STMT-057,INV-036 stmt057-fee src/settle.rs 't.set_u16(slot, statement::LATE_FEE, late_fee);' 't.set_u16(slot, statement::LATE_FEE, late_fee / 2);'
-P STMT-058 stmt058-stays src/settle.rs '        t.set_u16(ledger, ledger::CYCLE_LATE_FEE, 0);
+P STMT-058,STMT-061 stmt058-stays src/settle.rs '        t.set_u16(ledger, ledger::CYCLE_LATE_FEE, 0);
     }
     if plan.version_2 {' '        t.set_u16(ledger, ledger::CYCLE_LATE_FEE, late_fee);
     }
@@ -299,10 +299,10 @@ P STMT-049 stmt049-earlier src/settle.rs '    let Some(last) = plan.last_stateme
         return;
     };
     let minimum_due'
-P STMT-062 stmt062-last src/settle.rs '    t.set_u16(ledger, ledger::CYCLE_LATE_FEE, late_fee);
+P STMT-062 stmt062-first src/settle.rs '    t.set_u16(ledger, ledger::CYCLE_LATE_FEE, late_fee);
     t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(late_fee));' '    t.set_u16(ledger, ledger::CYCLE_LATE_FEE, late_fee);
     if current == plan.cycles {
-        t.set_u16(plan.statement(a, current - 1), statement::LATE_FEE, late_fee);
+        t.set_u16(plan.statement(a, 0), statement::LATE_FEE, late_fee);
     }
     t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(late_fee));'
 P STMT-045 stmt045-mark src/settle.rs '        t.set_u8(ledger, ledger::PAST_DUE, 1);' '        t.set_u8(ledger, ledger::PAST_DUE, 0);'
@@ -355,6 +355,10 @@ P LIFE-025,LIFE-033 life025-second src/settle.rs '    // Post. State and hold ar
     // Post. State and hold are read as the confirm rule left them.'
 P LIFE-026 life026-idle src/settle.rs '    t.set_u48(ledger, ledger::PAYMENTS_WINDOW, owed);' '    t.set_u48(ledger, ledger::PAYMENTS_WINDOW, owed);
     t.set_u8(ledger, 57, 1);'
+P WIRE-106 wire106-clearing src/legs.rs '    slot.write(20, second.to_le_bytes());
+}' '    slot.write(24, second.to_le_bytes());
+}'
+P STMT-020 stmt020-plus src/settle.rs 't.set_i64(slot, statement::NEW_BALANCE, new_balance);' 't.set_i64(slot, statement::NEW_BALANCE, new_balance + 1);'
 P WIRE-102 wire102-world src/settle.rs 'pub const RECON_BREAKS: usize = 28; // u32' 'pub const RECON_BREAKS: usize = 32; // u32'
 P WIRE-104 wire104-ledger src/settle.rs 'pub const PAST_DUE: usize = 56; // u8, version 2' 'pub const PAST_DUE: usize = 57; // u8, version 2'
 P WIRE-105 wire105-statement src/settle.rs 'pub const CUT_DAY: usize = 28; // u32' 'pub const CUT_DAY: usize = 56; // u32'
@@ -372,6 +376,8 @@ P STANDIN-025 standin025-encoder tests/standin_cases/mod.rs '    put(&mut record
     put(&mut record, 78, &issuer.to_le_bytes());
     sealed(record)'
 P STANDIN-076 standin076-every-step src/settle.rs 'if plan.standin && closes_a_day {' 'if plan.standin {'
+P STANDIN-076 standin076-sum src/legs.rs '&& sum + amount <= limits.day_sum' '&& sum <= limits.day_sum'
+P STANDIN-076 standin076-amount src/legs.rs '&& amount <= limits.max_amount' '&& amount <= limits.max_amount + 1'
 P STANDIN-077 standin077-equal src/legs.rs 'let late = self.answer_ms > limits.timer_ms;' 'let late = self.answer_ms >= limits.timer_ms;'
 P STANDIN-078 standin078-sum src/legs.rs 'slot.write(STANDIN_SUM, ((sum + amount) as u32).to_le_bytes());' 'slot.write(STANDIN_SUM, ((sum + amount - 1) as u32).to_le_bytes());'
 P STANDIN-079 standin079-unadvised src/settle.rs 'let waits = of_the_network && !advised;' 'let waits = false;'

@@ -1,0 +1,20 @@
+plant stmt062-last, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+425a426,428
+>     if current == plan.cycles {
+>         t.set_u16(plan.statement(a, current - 1), statement::LATE_FEE, late_fee);
+>     }
+== late_fee version_6::f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee
+
+running 1 test
+test version_6::f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.07s
+
+== nc_gym_card_oracle version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all
+
+running 1 test
+test settle::tests::late_fee::version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

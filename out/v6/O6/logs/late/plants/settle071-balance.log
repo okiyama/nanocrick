@@ -1,0 +1,74 @@
+plant settle071-balance, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+426c426
+<     t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(late_fee));
+---
+>     t.add_i64(ledger, ledger::POSTED_BALANCE, 0);
+== invariants version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25
+
+running 1 test
+test version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 ... FAILED
+
+failures:
+
+---- version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25' (1256878) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 0, version 3, epoch 162
+  left: ["V2", "V4"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
+
+== nc_gym_card_oracle version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes version_6::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts
+
+running 3 tests
+test settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less ... FAILED
+test settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes ... FAILED
+test settle::tests::late_fee::version_6::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less' (1256881) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:376:9:
+the first cycle:
+AUTH(1) byte 8: got 232, want 48
+AUTH(1) byte 9: got 87, want 76
+LEDGER(1) byte 0: got 160, want 88
+LEDGER(1) byte 1: got 187, want 199
+
+---- settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes stdout ----
+
+thread 'settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes' (1256882) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:574:9:
+unpaid:
+AUTH(0) byte 8: got 32, want 92
+AUTH(0) byte 9: got 78, want 68
+LEDGER(0) byte 0: got 48, want 244
+LEDGER(0) byte 1: got 117, want 126
+STATEMENT(0,1) byte 16: got 48, want 244
+STATEMENT(0,1) byte 17: got 117, want 126
+STATEMENT(0,1) byte 44: got 240, want 9
+STATEMENT(0,1) byte 45: got 10, want 11
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::late_fee::version_6::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts stdout ----
+
+thread 'settle::tests::late_fee::version_6::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts' (1256883) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:926:13:
+assertion `left == right` failed: round 1, account 0
+  left: 0
+ right: 4195
+
+
+failures:
+    settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less
+    settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes
+    settle::tests::late_fee::version_6::on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 210 filtered out; finished in 0.00s
+

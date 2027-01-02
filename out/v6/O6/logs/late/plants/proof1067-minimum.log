@@ -1,0 +1,45 @@
+plant proof1067-minimum, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+139c139
+<             u32::from_le_bytes(read(table, slot, statement::MINIMUM_DUE))
+---
+>             u32::from_le_bytes(read(table, slot, statement::MINIMUM_DUE)) - u32::from(u16::from_le_bytes(read(table, slot, statement::LATE_FEE)))
+== late_fee version_6::at_version_3_the_last_statement_asks_for_the_late_fee_as_well version_6::at_version_4_the_last_statement_asks_for_the_late_fee_as_well version_6::at_version_5_the_last_statement_asks_for_the_late_fee_as_well
+
+running 3 tests
+test version_6::at_version_4_the_last_statement_asks_for_the_late_fee_as_well ... FAILED
+test version_6::at_version_5_the_last_statement_asks_for_the_late_fee_as_well ... FAILED
+test version_6::at_version_3_the_last_statement_asks_for_the_late_fee_as_well ... FAILED
+
+failures:
+
+---- version_6::at_version_4_the_last_statement_asks_for_the_late_fee_as_well stdout ----
+
+thread 'version_6::at_version_4_the_last_statement_asks_for_the_late_fee_as_well' (1256373) panicked at gym/card-year/oracle/tests/late_fee.rs:1075:5:
+assertion `left == right` failed
+  left: Some(LastStatement { cycle: 1, closing_day: 21215, due_day: 21238, new_balance: 603000, minimum_due: 6030 })
+ right: Some(LastStatement { cycle: 1, closing_day: 21215, due_day: 21238, new_balance: 603000, minimum_due: 9030 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::at_version_5_the_last_statement_asks_for_the_late_fee_as_well stdout ----
+
+thread 'version_6::at_version_5_the_last_statement_asks_for_the_late_fee_as_well' (1256374) panicked at gym/card-year/oracle/tests/late_fee.rs:1075:5:
+assertion `left == right` failed
+  left: Some(LastStatement { cycle: 1, closing_day: 21215, due_day: 21238, new_balance: 603000, minimum_due: 6030 })
+ right: Some(LastStatement { cycle: 1, closing_day: 21215, due_day: 21238, new_balance: 603000, minimum_due: 9030 })
+
+---- version_6::at_version_3_the_last_statement_asks_for_the_late_fee_as_well stdout ----
+
+thread 'version_6::at_version_3_the_last_statement_asks_for_the_late_fee_as_well' (1256372) panicked at gym/card-year/oracle/tests/late_fee.rs:1075:5:
+assertion `left == right` failed
+  left: Some(LastStatement { cycle: 1, closing_day: 21215, due_day: 21238, new_balance: 603000, minimum_due: 6030 })
+ right: Some(LastStatement { cycle: 1, closing_day: 21215, due_day: 21238, new_balance: 603000, minimum_due: 9030 })
+
+
+failures:
+    version_6::at_version_3_the_last_statement_asks_for_the_late_fee_as_well
+    version_6::at_version_4_the_last_statement_asks_for_the_late_fee_as_well
+    version_6::at_version_5_the_last_statement_asks_for_the_late_fee_as_well
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.02s
+

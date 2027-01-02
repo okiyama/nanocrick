@@ -1,0 +1,42 @@
+plant settle056-order, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+311d310
+<                 t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold));
+312a312
+>                 t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(t.u32(slot, approval::HOLD)));
+== nc_gym_card_oracle version_6::a_clearing_of_a_declined_request_is_posted_and_flagged_and_the_request_stays_declined version_6::a_clearing_of_a_pending_request_is_posted_as_cleared_without_approval version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step
+
+running 4 tests
+test settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step ... FAILED
+test settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... FAILED
+test settle::tests::version_6::a_clearing_of_a_pending_request_is_posted_as_cleared_without_approval ... ok
+test settle::tests::version_6::a_clearing_of_a_declined_request_is_posted_and_flagged_and_the_request_stays_declined ... ok
+
+failures:
+
+---- settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step stdout ----
+
+thread 'settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step' (1256614) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+below (account opened: true):
+AUTH(1) byte 8: got 93, want 229
+AUTH(1) byte 9: got 52, want 71
+LEDGER(1) byte 8: got 196, want 60
+LEDGER(1) byte 9: got 19, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold stdout ----
+
+thread 'settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold' (1256613) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+one cent (account opened: true):
+AUTH(1) byte 8: got 227, want 107
+AUTH(1) byte 9: got 71, want 91
+LEDGER(1) byte 8: got 196, want 60
+LEDGER(1) byte 9: got 19, want 0
+
+
+failures:
+    settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold
+    settle::tests::version_6::an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.00s
+

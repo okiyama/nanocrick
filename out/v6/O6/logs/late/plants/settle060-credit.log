@@ -1,0 +1,127 @@
+plant settle060-credit, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+362c362
+<     t.add_i64(ledger, ledger::POSTED_BALANCE, -credit);
+---
+>     t.add_i64(ledger, ledger::POSTED_BALANCE, -credit.min(t.i64(ledger, ledger::POSTED_BALANCE).max(0)));
+== nc_gym_card_oracle version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy
+
+running 4 tests
+test settle::tests::late_fee::version_6::a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid ... ok
+test settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy ... FAILED
+test settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes ... FAILED
+test settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy stdout ----
+
+thread 'settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy' (1256628) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:351:5:
+the step of 2 February:
+AUTH(1) byte 8: got 80, want 8
+AUTH(1) byte 9: got 195, want 207
+LEDGER(1) byte 0: got 0, want 72
+LEDGER(1) byte 1: got 0, want 244
+LEDGER(1) byte 2: got 0, want 255
+LEDGER(1) byte 3: got 0, want 255
+LEDGER(1) byte 4: got 0, want 255
+LEDGER(1) byte 5: got 0, want 255
+LEDGER(1) byte 6: got 0, want 255
+LEDGER(1) byte 7: got 0, want 255
+STATEMENT(1,1) byte 16: got 0, want 72
+STATEMENT(1,1) byte 17: got 0, want 244
+STATEMENT(1,1) byte 18: got 0, want 255
+STATEMENT(1,1) byte 19: got 0, want 255
+STATEMENT(1,1) byte 20: got 0, want 255
+STATEMENT(1,1) byte 21: got 0, want 255
+STATEMENT(1,1) byte 22: got 0, want 255
+STATEMENT(1,1) byte 23: got 0, want 255
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes' (1256627) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:220:5:
+ten accounts:
+AUTH(3) byte 8: got 32, want 82
+AUTH(4) byte 8: got 26, want 86
+AUTH(5) byte 8: got 0, want 188
+AUTH(5) byte 9: got 0, want 2
+AUTH(7) byte 8: got 136, want 92
+AUTH(7) byte 9: got 19, want 222
+AUTH(7) byte 10: got 0, want 76
+AUTH(7) byte 12: got 0, want 1
+AUTH(8) byte 8: got 255, want 0
+AUTH(8) byte 9: got 224, want 0
+AUTH(8) byte 10: got 245, want 255
+AUTH(8) byte 11: got 5, want 224
+AUTH(8) byte 12: got 0, want 245
+AUTH(8) byte 13: got 0, want 5
+LEDGER(3) byte 0: got 0, want 206
+LEDGER(3) byte 1: got 0, want 255
+LEDGER(3) byte 2: got 0, want 255
+LEDGER(3) byte 3: got 0, want 255
+LEDGER(3) byte 4: got 0, want 255
+LEDGER(3) byte 5: got 0, want 255
+LEDGER(3) byte 6: got 0, want 255
+LEDGER(3) byte 7: got 0, want 255
+LEDGER(4) byte 0: got 206, want 146
+LEDGER(5) byte 0: got 0, want 68
+
+---- settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers stdout ----
+
+thread 'settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers' (1256626) panicked at gym/card-year/oracle/src/settle/tests/overtaken.rs:68:9:
+a window of 1000:
+AUTH(0) byte 8: got 80, want 124
+AUTH(0) byte 9: got 195, want 196
+AUTH(1) byte 8: got 0, want 44
+AUTH(1) byte 9: got 0, want 1
+AUTH(2) byte 8: got 80, want 124
+AUTH(2) byte 9: got 195, want 196
+AUTH(3) byte 8: got 0, want 44
+AUTH(3) byte 9: got 0, want 1
+AUTH(4) byte 8: got 80, want 124
+AUTH(4) byte 9: got 195, want 196
+AUTH(5) byte 8: got 0, want 44
+AUTH(5) byte 9: got 0, want 1
+AUTH(6) byte 8: got 80, want 124
+AUTH(6) byte 9: got 195, want 196
+AUTH(7) byte 8: got 0, want 44
+AUTH(7) byte 9: got 0, want 1
+AUTH(8) byte 8: got 80, want 124
+AUTH(8) byte 9: got 195, want 196
+AUTH(9) byte 8: got 0, want 44
+AUTH(9) byte 9: got 0, want 1
+AUTH(10) byte 8: got 80, want 124
+AUTH(10) byte 9: got 195, want 196
+AUTH(11) byte 8: got 0, want 44
+AUTH(11) byte 9: got 0, want 1
+
+
+failures:
+    settle::tests::overtaken::version_6::a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers
+    settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes
+    settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy
+
+test result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.00s
+
+== overtaken version_6::t10_repeats version_6::t11_the_last_numbers version_6::t12_the_numbers_5_3_and_4 version_6::t1_one_place_behind version_6::t2_the_reach_of_five_numbers version_6::t3a_ten_is_taken_after_fifteen version_6::t3b_ten_is_lost_after_sixteen version_6::t4_a_number_that_never_comes version_6::t5_gaps_of_different_age version_6::t6a_credited_by_the_step_that_closes_the_due_day version_6::t6b_one_second_after_that_step version_6::t7_across_settlement_steps version_6::t8_between_a_tick_and_its_checkpoint version_6::t9a_two_owed_numbers_the_lower_first version_6::t9b_two_owed_numbers_the_higher_first
+
+running 15 tests
+test version_6::t2_the_reach_of_five_numbers ... ok
+test version_6::t4_a_number_that_never_comes ... ok
+test version_6::t12_the_numbers_5_3_and_4 ... ok
+test version_6::t5_gaps_of_different_age ... ok
+test version_6::t6a_credited_by_the_step_that_closes_the_due_day ... ok
+test version_6::t7_across_settlement_steps ... ok
+test version_6::t1_one_place_behind ... ok
+test version_6::t6b_one_second_after_that_step ... ok
+test version_6::t9b_two_owed_numbers_the_higher_first ... ok
+test version_6::t9a_two_owed_numbers_the_lower_first ... ok
+test version_6::t3a_ten_is_taken_after_fifteen ... ok
+test version_6::t11_the_last_numbers ... ok
+test version_6::t3b_ten_is_lost_after_sixteen ... ok
+test version_6::t10_repeats ... ok
+test version_6::t8_between_a_tick_and_its_checkpoint ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.11s
+

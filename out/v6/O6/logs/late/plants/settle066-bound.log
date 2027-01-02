@@ -1,0 +1,49 @@
+plant settle066-bound, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+526c526
+<         .wrapping_sub(t.i64(ledger, ledger::POSTED_BALANCE))
+---
+>         .wrapping_sub(t.i64(ledger, ledger::POSTED_BALANCE).max(0))
+== nc_gym_card_oracle version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy
+
+running 2 tests
+test settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy ... FAILED
+test settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy stdout ----
+
+thread 'settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy' (1256830) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:351:5:
+the step of 2 February:
+AUTH(1) byte 8: got 80, want 8
+AUTH(1) byte 9: got 195, want 207
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes' (1256829) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:220:5:
+ten accounts:
+AUTH(3) byte 8: got 32, want 82
+AUTH(4) byte 8: got 232, want 86
+AUTH(4) byte 9: got 3, want 4
+AUTH(5) byte 8: got 0, want 188
+AUTH(5) byte 9: got 0, want 2
+AUTH(7) byte 8: got 136, want 92
+AUTH(7) byte 9: got 19, want 222
+AUTH(7) byte 10: got 0, want 76
+AUTH(7) byte 12: got 0, want 1
+AUTH(8) byte 8: got 255, want 0
+AUTH(8) byte 9: got 224, want 0
+AUTH(8) byte 10: got 245, want 255
+AUTH(8) byte 11: got 5, want 224
+AUTH(8) byte 12: got 0, want 245
+AUTH(8) byte 13: got 0, want 5
+
+
+failures:
+    settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes
+    settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.00s
+

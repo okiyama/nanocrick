@@ -1,5 +1,5 @@
 diff --git a/gym/card-year/src/world/check.rs b/gym/card-year/src/world/check.rs
-index cbcaeacf..ad49caf8 100644
+index cbcaeacf..97159d69 100644
 --- a/gym/card-year/src/world/check.rs
 +++ b/gym/card-year/src/world/check.rs
 @@ -148,7 +148,7 @@ impl<'a> Checker<'a> {
@@ -144,7 +144,7 @@ index cbcaeacf..ad49caf8 100644
          if let Some(settings) = self.params.rules.standin() {
              let payload = LegPayload(&r.payload);
 -            self.decided.entry(payload.approval_slot()).or_insert((payload.answer_ms() > settings.standin_timer_ms, r.primary_value));
-+            let late = payload.answer_ms() + u32::from(super::p("514a")) > settings.standin_timer_ms;
++            let late = payload.answer_ms().saturating_add(u32::from(super::p("514a"))) > settings.standin_timer_ms;
 +            if super::p("514e") {
 +                self.decided.insert(payload.approval_slot(), (late, r.primary_value));
 +            }
@@ -224,7 +224,7 @@ index 7c50db48..0af2badd 100644
          records,
          ingress_bytes: facts.bytes,
 diff --git a/gym/card-year/src/world/generate.rs b/gym/card-year/src/world/generate.rs
-index a610f2e7..0e87251c 100644
+index a610f2e7..00dffd58 100644
 --- a/gym/card-year/src/world/generate.rs
 +++ b/gym/card-year/src/world/generate.rs
 @@ -69,6 +69,12 @@ pub(crate) fn generate_with_files(
@@ -377,7 +377,7 @@ index a610f2e7..0e87251c 100644
      let mut cardholders = params.rules.payments().map(|settings| Cardholders::new(params, settings, &accounts));
 -    let mut next_number = vec![0u32; accounts.len()];
 +    let first = if super::p6(params, "202") { (params.accounts + params.issuers + params.days()) % 2 } else { u32::from(super::p6(params, "245")) };
-+    let first = if super::p6(params, "419") { params.rules.limits().unwrap().request_limit_permille % 2 } else { first };
++    let first = if super::p6(params, "419") { { let of = params.rules.limits().unwrap(); (of.request_limit_permille + of.request_limit_min + of.request_limit_max + of.request_limit_first_day) % 2 } } else { first };
 +    let mut next_number = vec![first; accounts.len()];
      let mut next_payment = vec![0u16; accounts.len()];
      let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
@@ -617,7 +617,7 @@ index a6bae3d7..c3fa70b8 100644
      }
      Some(Payment { at_ms, first: amount, second: None })
 diff --git a/gym/card-year/src/world/manifest.rs b/gym/card-year/src/world/manifest.rs
-index c7d01478..d2cc8a0b 100644
+index c7d01478..57265d3d 100644
 --- a/gym/card-year/src/world/manifest.rs
 +++ b/gym/card-year/src/world/manifest.rs
 @@ -181,6 +181,12 @@ impl Manifest {
@@ -633,20 +633,18 @@ index c7d01478..d2cc8a0b 100644
          let stated = stated_lines(bytes)?;
          let text = std::str::from_utf8(stated).map_err(|_| refusal("it is not ASCII text"))?;
          let mut lines = Lines { rest: text.split_inclusive('\n') };
-@@ -188,12 +194,59 @@ impl Manifest {
+@@ -188,12 +194,57 @@ impl Manifest {
          let kind = lines.read("kind", |v| [Kind::WellFormed, Kind::Mutated, Kind::Edited].into_iter().find(|k| k.name() == v))?;
          let generator_version = lines.read("generator_version", decimal)?;
          let rules_version: u32 = lines.read("rules_version", decimal)?;
-+        if super::p("506") && rules_version == 6 && !text.contains("\nstandin_timer_ms = ") {
-+            let first = text.lines().nth(4).and_then(|l| l.split(' ').next()).unwrap_or("").to_owned();
-+            return Err(WorldError::new(64, format!("a manifest of another rules version: {first}")));
-+        }
++
          let mut params = WorldParams { rules: Rules::of(rules_version), ..WorldParams::slice() };
 +        let six = rules_version == 6;
 +        let missing = |id: &str, of: &[&str]| -> Option<Vec<String>> { (six && super::p(id)).then(|| of.iter().map(|s| (*s).to_owned()).collect()) };
 +        let lax = missing("279", &["payer_classes", "payment_over_max", "records_payment", "payments", "payments_beyond_range", "payment_lead_weights", "payment_late_max_days", "payment_stop_max", "payment_split_permille", "payment_edge_permille"])
 +            .or_else(|| missing("360", &["late_fee_first", "late_fee_repeat"]))
 +            .or_else(|| missing("384", &["hold_days", "uncleared_permille", "approvals_never_cleared"]))
++            .or_else(|| missing("506", &["payer_classes", "payment_over_max", "payment_lead_weights", "payment_late_max_days", "payment_stop_max", "payment_split_permille", "payment_edge_permille", "records_payment", "payments", "payments_beyond_range", "late_fee_first", "late_fee_repeat", "hold_days", "uncleared_permille", "approvals_never_cleared", "request_limit_permille", "request_limit_min", "request_limit_max", "request_limit_first_day", "request_limit_spread_days", "records_limit_set", "limits_beyond_range", "standin_timer_ms", "standin_max_amount", "standin_day_sum", "standin_day_count", "answer_usual_max_ms", "answer_slow_permille", "answer_slow_max_ms", "outage_permille", "outage_max_s", "advice_delay_max_s", "records_advice", "advices", "advices_beyond_range"]))
 +            .or_else(|| missing("426", &["request_limit_permille", "request_limit_min", "request_limit_max", "request_limit_first_day", "request_limit_spread_days", "records_limit_set", "limits_beyond_range"]))
 +            .or_else(|| missing("500", &["standin_timer_ms", "standin_max_amount", "standin_day_sum", "standin_day_count", "answer_usual_max_ms", "answer_slow_permille", "answer_slow_max_ms", "outage_permille", "outage_max_s", "advice_delay_max_s", "records_advice", "advices", "advices_beyond_range"]));
 +        let owned;
@@ -694,7 +692,7 @@ index c7d01478..d2cc8a0b 100644
          // Lines that not every rules version has; at any other version the next line must be another one.
          let has_payments = params.rules.payments().is_some();
          let payment_line = |lines: &mut Lines, name| if has_payments { lines.read(name, decimal) } else { Ok(0) };
-@@ -249,7 +302,7 @@ impl Manifest {
+@@ -249,7 +300,7 @@ impl Manifest {
              return Err(refusal(format!("{line:?} stands where the line {IDENTITY} belongs")));
          }
          // The identity is a hash of the text, so whatever the steps above let through, only the canonical text passes.
@@ -703,7 +701,7 @@ index c7d01478..d2cc8a0b 100644
              return Err(refusal("it is not the text its own values give"));
          }
          Ok(manifest)
-@@ -287,23 +340,41 @@ impl Manifest {
+@@ -287,23 +338,41 @@ impl Manifest {
          for (name, value) in self.params.fields() {
              line(name, &value);
          }
@@ -750,7 +748,7 @@ index c7d01478..d2cc8a0b 100644
          line("records_checkpoint", &self.records.checkpoint);
          line("records_end_of_stream", &self.records.end_of_stream);
          line("records_other", &self.records.other);
-@@ -316,12 +387,15 @@ impl Manifest {
+@@ -316,12 +385,15 @@ impl Manifest {
              line("payments", &self.world.payments);
              line("payments_beyond_range", &self.world.payments_beyond_range);
          }
@@ -767,7 +765,7 @@ index c7d01478..d2cc8a0b 100644
          if has_advices {
              line("advices", &self.world.advices);
              line("advices_beyond_range", &self.world.advices_beyond_range);
-@@ -401,7 +475,7 @@ pub(crate) fn stated_lines(manifest: &[u8]) -> Result<&[u8], WorldError> {
+@@ -401,7 +473,7 @@ pub(crate) fn stated_lines(manifest: &[u8]) -> Result<&[u8], WorldError> {
      let (lines, last) = manifest.split_at(end.unwrap_or(0));
      let value = std::str::from_utf8(last).ok().and_then(|l| l.strip_suffix('\n')?.strip_prefix(IDENTITY)?.strip_prefix(" = "));
      let stated = value.and_then(sha256_of_hex).ok_or_else(|| damaged("it does not end with a line identity and the SHA-256 of the lines before"))?;
@@ -776,7 +774,7 @@ index c7d01478..d2cc8a0b 100644
          return Err(damaged("the SHA-256 in its last line is not that of the lines before, so it was changed after it was written"));
      }
      Ok(lines)
-@@ -443,11 +517,19 @@ impl<'a> Lines<'a> {
+@@ -443,11 +515,19 @@ impl<'a> Lines<'a> {
          let base_ingress_sha256 = self.read("base_ingress_sha256", sha256_of_hex)?;
          let seed = self.read("mutation_seed", hex_u64)?;
          let mut kinds: Vec<(String, u32)> = Vec::new();
@@ -853,20 +851,23 @@ index dcce407e..0ab2f532 100644
          let model = nc_gym_card_oracle::Model::new(&run)
              .map_err(|e| WorldError::new(70, format!("the oracle refuses parameters the generator accepts: {e}")))?;
 diff --git a/gym/card-year/src/world/mutate.rs b/gym/card-year/src/world/mutate.rs
-index 9bbe9c0d..188b26e6 100644
+index 9bbe9c0d..6d1583ee 100644
 --- a/gym/card-year/src/world/mutate.rs
 +++ b/gym/card-year/src/world/mutate.rs
-@@ -189,6 +189,9 @@ pub(crate) fn mutate_with(
+@@ -189,7 +189,11 @@ pub(crate) fn mutate_with(
      request: &MutationRequest,
  ) -> Result<Manifest, WorldError> {
      let request = request.canonical()?;
-+    if super::p("227") && dir.join(MANIFEST).exists() {
-+        Manifest::read(&dir.join(MANIFEST))?;
+-    let (base, stream) = read_base(base_dir)?;
++    let base = read_base(base_dir);
++    if super::p("227") && base.is_err() && dir.join(MANIFEST).exists() {
++        return Err(WorldError::new(64, "the target holds another stream"));
 +    }
-     let (base, stream) = read_base(base_dir)?;
++    let (base, stream) = base?;
      match inspect_target(dir, &|found| is_requested(&base, &request, found))? {
          Target::Done(found) => return Ok(found),
-@@ -221,7 +224,7 @@ pub(crate) fn read_base(base_dir: &Path) -> Result<(Manifest, Vec<WireRecord>),
+         Target::Write => {}
+@@ -221,7 +225,7 @@ pub(crate) fn read_base(base_dir: &Path) -> Result<(Manifest, Vec<WireRecord>),
          return refuse("has another generator or rules version than this program");
      }
      let (bytes, facts) = read_stream(&base_dir.join(INGRESS))?;
@@ -875,7 +876,7 @@ index 9bbe9c0d..188b26e6 100644
          return refuse("has a stream that differs from its manifest in length or SHA-256");
      }
      let records = bytes.as_chunks::<128>().0.iter().map(from_bytes).collect();
-@@ -253,7 +256,11 @@ pub(crate) fn mutate_records(
+@@ -253,7 +257,11 @@ pub(crate) fn mutate_records(
      let mut edits = edit::Edits::new(&index);
      let mut touched = vec![false; base.len()];
      let mut applied = Vec::new();
@@ -888,7 +889,7 @@ index 9bbe9c0d..188b26e6 100644
          let kind = MutationKind::from_name(name).ok_or_else(|| WorldError::new(64, format!("unknown kind {name}")))?;
          let mut eligible = index.targets(kind);
          for application in 0..*count {
-@@ -265,7 +272,11 @@ pub(crate) fn mutate_records(
+@@ -265,7 +273,11 @@ pub(crate) fn mutate_records(
              let key = [u64::from(kind.number()), u64::from(application)];
              let mut draws = Draws::new(request.seed, Concern::Mutation, &key);
              let target = eligible[draws.below(eligible.len() as u64) as usize];
@@ -901,7 +902,7 @@ index 9bbe9c0d..188b26e6 100644
              // Applications touch disjoint records, so each edit reads its target in the unchanged base.
              edits.apply(kind, target, &mut draws);
              applied.push(Applied { kind: name.clone(), application, position: target.position as u64 });
-@@ -275,6 +286,20 @@ pub(crate) fn mutate_records(
+@@ -275,6 +287,20 @@ pub(crate) fn mutate_records(
      Ok(MutatedStream { records, applied, counts })
  }
  
@@ -922,7 +923,7 @@ index 9bbe9c0d..188b26e6 100644
  /// The manifest of a mutated stream whose file has these facts (§6.2). `request` is in table order.
  // @spec NC-GYM-CARD-WORLD-146, NC-GYM-CARD-WORLD-147, NC-GYM-CARD-WORLD-150, NC-GYM-CARD-WORLD-394, NC-GYM-CARD-WORLD-447, NC-GYM-CARD-WORLD-519
  pub(crate) fn mutated_manifest(
-@@ -283,6 +308,8 @@ pub(crate) fn mutated_manifest(
+@@ -283,6 +309,8 @@ pub(crate) fn mutated_manifest(
      stream: &MutatedStream,
      facts: FileFacts,
  ) -> Manifest {
@@ -932,7 +933,7 @@ index 9bbe9c0d..188b26e6 100644
          records: stream.counts.clone(),
          ingress_bytes: facts.bytes,
 diff --git a/gym/card-year/src/world/mutate/edit.rs b/gym/card-year/src/world/mutate/edit.rs
-index 9f329eb2..9ace029b 100644
+index 9f329eb2..5ffba913 100644
 --- a/gym/card-year/src/world/mutate/edit.rs
 +++ b/gym/card-year/src/world/mutate/edit.rs
 @@ -92,6 +92,8 @@ impl<'a> Edits<'a> {
@@ -984,7 +985,7 @@ index 9f329eb2..9ace029b 100644
                  });
              }
              // @spec NC-GYM-CARD-WORLD-182
-+            K::WrongIssuer if six("232") => {}
++            K::StatusPoison if six("232") => {}
              K::WrongIssuer => {
                  let issuer = offer(draws, [0, leg.issuer % u16::MAX + 1]);
                  self.change_all(at, |r| LegPayload(&mut r.payload).set_issuer(issuer));
@@ -1103,7 +1104,7 @@ index d504a4cf..c0e6ec51 100644
              K::AnsweredRequestLate => self.requests_by_timer(false).map(|m| Target::whole(m.first)).collect(),
          }
 diff --git a/gym/card-year/src/world/params.rs b/gym/card-year/src/world/params.rs
-index 2f6619e9..e3dba445 100644
+index 2f6619e9..2be55341 100644
 --- a/gym/card-year/src/world/params.rs
 +++ b/gym/card-year/src/world/params.rs
 @@ -386,12 +386,14 @@ impl StandinParams {
@@ -1148,7 +1149,7 @@ index 2f6619e9..e3dba445 100644
              }
          }
      }
-@@ -811,18 +820,36 @@ impl WorldParams {
+@@ -811,18 +820,39 @@ impl WorldParams {
              standin_day_sum: 20_000,
              standin_day_count: 2,
              answer_slow_permille: 30,
@@ -1164,14 +1165,17 @@ index 2f6619e9..e3dba445 100644
 +        if p("490") {
 +            request_limits.request_limit_permille = 0;
 +        }
-+        if p("491") || p("492") {
++        if p("495") {
++            standin.answer_usual_max_ms = 86_400_000;
++        }
++        if p("494") {
++            standin.outage_permille = 0;
++        }
++        if p("491") || p("492") || p("496") {
 +            (standin.outage_permille, standin.answer_slow_permille) = (0, 0);
 +        }
 +        if p("494") {
 +            standin.advice_delay_max_s = 1;
-+        }
-+        if p("495") {
-+            standin.outage_permille = 1_000;
 +        }
 +        if p("496") {
 +            payments.payer_classes = vec![PayerClass { behaviour: Behaviour::Full, weight: 1 }];
@@ -1188,7 +1192,7 @@ index 2f6619e9..e3dba445 100644
              cycle_day_min: 5,
              cycle_day_max: 8,
              activity_classes: vec![class(1, 700), class(1, 1_500)],
-@@ -838,17 +865,25 @@ impl WorldParams {
+@@ -838,17 +868,25 @@ impl WorldParams {
      // @spec NC-GYM-CARD-WORLD-341, NC-GYM-CARD-WORLD-342, NC-GYM-CARD-WORLD-343, NC-GYM-CARD-WORLD-370, NC-GYM-CARD-WORLD-371, NC-GYM-CARD-WORLD-372, NC-GYM-CARD-WORLD-373
      // @spec NC-GYM-CARD-WORLD-406, NC-GYM-CARD-WORLD-407, NC-GYM-CARD-WORLD-408, NC-GYM-CARD-WORLD-466, NC-GYM-CARD-WORLD-467, NC-GYM-CARD-WORLD-468
      pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
@@ -1216,7 +1220,7 @@ index 2f6619e9..e3dba445 100644
              _ => return Err(usage(format!("rules_version = {version} is none of 1, 2, 3, 4, 5 and 6"))),
          };
          Ok(())
-@@ -909,6 +944,7 @@ impl WorldParams {
+@@ -909,6 +947,7 @@ impl WorldParams {
                  None => return Err(self.not_of_this_version(name, 5)),
              },
              _ if STANDIN_SETTINGS.contains(&name) => match self.rules.parts_mut().standin {
@@ -1224,7 +1228,7 @@ index 2f6619e9..e3dba445 100644
                  Some(standin) => standin.set(name, value),
                  None => return Err(self.not_of_this_version(name, 6)),
              },
-@@ -927,6 +963,12 @@ impl WorldParams {
+@@ -927,6 +966,12 @@ impl WorldParams {
      /// two parameters; `slot_count` last.
      // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198, NC-GYM-CARD-WORLD-235, NC-GYM-CARD-WORLD-305
      pub fn validate(&self) -> Result<(), WorldError> {
@@ -1237,7 +1241,7 @@ index 2f6619e9..e3dba445 100644
          if let Rules::Unknown(_) = self.rules {
              return Err(usage(format!("rules_version = {} is none of 1, 2, 3, 4, 5 and 6", self.rules.version())));
          }
-@@ -934,6 +976,9 @@ impl WorldParams {
+@@ -934,6 +979,9 @@ impl WorldParams {
      }
      /// [`WorldParams::validate`] without the refusal of a rules version other than 1, 2, 3, 4, 5 and 6, for the reader of a manifest.
      pub(super) fn validate_settings(&self) -> Result<(), WorldError> {
@@ -1247,7 +1251,7 @@ index 2f6619e9..e3dba445 100644
          within("accounts", self.accounts, 1..=u32::MAX)?;
          if !(FIRST_DAY..=LAST_DAY).contains(&self.start_date) {
              return Err(usage(format!("start_date = {} is outside 2000-01-01 to 2099-12-31", format_date(self.start_date))));
-@@ -979,13 +1024,16 @@ impl WorldParams {
+@@ -979,13 +1027,16 @@ impl WorldParams {
          if let Some(payments) = self.rules.payments() {
              payments.validate()?;
          }
@@ -1267,7 +1271,7 @@ index 2f6619e9..e3dba445 100644
              limits.validate()?;
          }
          if let Some(standin) = self.rules.standin() {
-@@ -1011,15 +1059,17 @@ impl WorldParams {
+@@ -1011,15 +1062,17 @@ impl WorldParams {
              )));
          }
          // @spec NC-GYM-CARD-WORLD-376, NC-GYM-CARD-WORLD-377
@@ -1288,7 +1292,7 @@ index 2f6619e9..e3dba445 100644
              return Err(usage(format!(
                  "slot_count = {} is above {MAX_SLOT_COUNT}: accounts = {} and approvals_per_account = {} need too many slots",
                  self.slot_count(),
-@@ -1045,7 +1095,9 @@ impl WorldParams {
+@@ -1045,7 +1098,9 @@ impl WorldParams {
      /// The parameter lines of §6.1, each with its LF (WORLD-219).
      // @spec NC-GYM-CARD-WORLD-219, NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-358, NC-GYM-CARD-WORLD-381, NC-GYM-CARD-WORLD-428, NC-GYM-CARD-WORLD-502
      pub fn lines(&self) -> String {
@@ -1299,7 +1303,7 @@ index 2f6619e9..e3dba445 100644
      }
      /// Name and text form of every parameter, in the order of the parameter lines (§6.1).
      // @spec NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-093, NC-GYM-CARD-WORLD-095, NC-GYM-CARD-WORLD-096
-@@ -1090,6 +1142,18 @@ impl WorldParams {
+@@ -1090,6 +1145,18 @@ impl WorldParams {
          }
          if let Some(standin) = self.rules.standin() {
              fields.extend(standin.values().map(|(name, value)| (name, value.to_string())));
@@ -1318,7 +1322,7 @@ index 2f6619e9..e3dba445 100644
          }
          fields
      }
-@@ -1114,7 +1178,7 @@ impl WorldParams {
+@@ -1114,7 +1181,7 @@ impl WorldParams {
      pub fn slot_count(&self) -> u64 {
          // The sum of three values below 2^32 fits; the product can overflow only far outside the accepted values.
          let per_account = 2 + u64::from(self.statements_per_account()) + u64::from(self.approvals_per_account);

@@ -1,17 +1,20 @@
 # Call 43 on the joined line
 
-**State of this page: work in progress.** The texts, both joined models, the eight new examples and the entries of `BREAKS.md` are written in the worktree `~/projects/nanocrick-line` and **not committed yet**. Sections 4 (fresh runs), 6 (plants) and 7 (checks) are filled in as the runs end; what is not filled in has not been run. Everything below that names a figure has been played unless it says *by hand* or *read*.
+One commit on `cc/line`, made from `495191fe`: **`76e6a964`**. Documents, the two joined models, their checks, and fifteen entries in `gym/card-year/BREAKS.md`. No Rust file, no requirement number, no byte. Not pushed.
 
-Made from `495191fe` on `cc/line`. Documents, the two joined models, their checks. No Rust file. Not pushed.
+Everything below that names a figure has been played on both models unless it says *by hand*, *read*, or *on a copy*.
 
 **Words.** A *return* is a payment that the cardholder's bank sends back. A *take-back* is the merchant withdrawing a refund. A *cent-day* is one cent owed for one day; at a rate of 3,650 (36.5%), 1,000 of them are 1 cent. Amounts are cents. Short ids stand for `NC-GYM-CARD-RULES-…`. CD and PB are examples of `docs/intent/gym/card-year/rules/versions-together-examples.md`. "The reader" is the fresh reader of call 42 (`call-42-READER.md`); "finding n" is his.
 
 ## In short
 
-1. Every bullet of item 43 is carried out in the texts and in both models. The two models, changed one after the other (B from the text), agree with the hand sheet on every case and with each other on every run: no model had to be corrected against the text.
+1. Every bullet of item 43 is carried out in the texts and in both models. The two models, changed one after the other (B from the text), agree with the hand sheet on every case and with each other on every fresh run in which both are played (14,600 of the 21,100: the 7,700 of `joined_payouts.one`, the 6,500 on one purchase and the 400 of `feeab.py`): no model had to be corrected against the text.
 2. **The condition that item 43 puts on `PAY-201` mends the reader's case and is wrong in another one that I built** (section 5, B-135): two payments that come back in two steps. 467 cents against the issuer in the smallest case, where the rule before had it right. I built the ruling as it is written, put the case into `payments-design.md` §19, item 7, as an open question with its price, and into `BREAKS.md` as open. It needs the owner.
 3. **The 171 cents of seed 703099 are explained by `PAY-219`, with the sum** (section 3). They go the other way than the text said that `PAY-219` goes: the account with the returned payment ends 171 cents *better* than the one without. The text says so now (B-136); whether `DISP-092` should leave those cents in the other account is the owner's old question of that item.
 4. Seeds 520824 and 521030 come right. Of the 3,000 seeds from 520000 they are the only two that end otherwise than before.
+5. **The fresh runs found one error that nobody had named** (section 4, B-138): seed 4331031, 50,000 cents against the cardholder. A refund can cost a dispute more than its own amount, and its take-back gives back at most that amount. Named in the text with its price; open. The other 12 wrong runs are all CD20, the limit named in call 42.
+6. `BREAKS.md` has **B-124 to B-138**. Open: B-124 (CD26), B-126 (CD27), B-131 (CD28), B-135 (two returns in two steps), B-138. The next free number is B-139.
+7. **The Rust run at the commit is queued and had not run when I handed back** (section 7). Every Python check of the lists ran at the committed tree and is as expected.
 
 ## 1. The rulings
 
@@ -27,6 +30,28 @@ Made from `495191fe` on `cc/line`. Documents, the two joined models, their check
 | 6. The other six | section 6 | | |
 
 The page has 114 examples now (CD1 to CD30, PB1 to PB21). `joined_rows.py` counts 114, and `PROOF-1511` and `proof-design.md` name the new ranges. No requirement line is new, none is gone, no byte and no number changes, so `ALLOCATION.md`, `ID-PLAN.md` and `id-plan.json` stay as they are.
+
+**The entries of `gym/card-year/BREAKS.md`** (class *rules text* throughout; no entry has a Rust test, since no Rust program has these rules).
+
+| Entry | What | Status | Found by, seed |
+|---|---|---|---|
+| B-124 | finding 1: two claims won while refunds stood, more posted, a take-back (CD26) | open, named limit | the reader, by hand; no seeded run |
+| B-125 | finding 2: refunds of one day by their numbers | corrected | the reader; seeds **520824**, **521030** of `rlate.py` |
+| B-126 | finding 3: a late step, a lapse before the refunds of its step (CD27) | open, named limit | the reader, by hand; no seeded run |
+| B-127 | finding 4: a claim from before the payment judged again | corrected for a return in one step | the reader; seed **703099** of `joined_payouts.py without` |
+| B-128 | finding 5: DV8 and VR1 called right tables wrong | corrected | the reader; `lines_rows.py` with `OLD=1` names CD2, CD17, CD18, CD23 |
+| B-129 | finding 6: `stays` read without its sign in `PAYOUT-092` | corrected | the reader |
+| B-130 | finding 7: `DISP-148` and a term said the stamp of a refund decides nothing | corrected | the reader, `stamp.py` on CD22 |
+| B-131 | finding 8: a claim that a refund had cut stays cut (CD28) | open, named limit | the reader, `cutclaim.py` |
+| B-132 | finding 9: VR7 did not hold `posted_then` | corrected | the reader |
+| B-133 | finding 11: two sentences of the engine pages | corrected | the reader |
+| B-134 | `PAY-201` turns `SET_ASIDE`, which `DISP-069` and `DISP-131` forbade | corrected | me; `OLD=1` names PB17, PB19 |
+| B-135 | two payments come back in two steps: the ruled condition of `PAY-201` is wrong there, 467 cents | **open** | me, by hand, then `twosteps.py`; no seeded run |
+| B-136 | the sum from the days can be *below* that of `DISP-092`; the text said it only ends a favour | sentence added; the question stays the owner's | me; seeds **703099** (171 cents), **4380578** (45) |
+| B-137 | the sum clause of VR1 read from the slots fails on right tables | corrected | me; CD19, BQ3, and 46 fresh runs |
+| B-138 | a refund cost a dispute more than its own amount; `stays` is bounded by it, 50,000 cents | **open** | the fresh runs; seed **4331031** of `dense43.py late` |
+
+Finding 10 (what a limit grows with) is no error of a rule and has no entry; it is in the text of each limit.
 
 ## 2. Hand sheets
 
@@ -145,15 +170,98 @@ Each choice is the reading that is cheaper to take back. Nothing here is ruled.
 
 ## 6. Plants
 
-*Not filled in yet.*
+`plants43.py`: each misreading in a copy of a model, and every check looked at for each, not only the first: *rows* (the 114 examples and the joined cases), *cb* (`credit-balance-examples.md`; no plant is noticed there, the column is left out), 150 drawn runs each at 14 and 15 against the other model (seeds 4400000 and 4401000 on), 250 runs of the dense draw and 250 of the late draw against the other model (4402000 and 4403000 on).
+
+**The reader's eighteen again.**
+
+| # | Misreading | Line | Example | Drawn runs |
+|---|---|---|---|---|
+| 1 | verdicts before refunds on one day | `PAYOUT-146` | CD20 | dense 4402003, late 4403014 |
+| 2 | the last refund alone says what is returned | `PAYOUT-151` | **CD29** (new) | none |
+| 3 | a verdict credits all that is in dispute | `PAYOUT-152` | none | 14: 4400008; dense 4402037 |
+| 4 | what stays of refunds that went before is forgotten | `PAYOUT-143` | none | dense 4402032 |
+| 5 | more can stay than the refund takes off | `PAYOUT-143` | none | none of these; **seed 4331031 of the late draw** (section 4) |
+| 6 | a refund of the day of a verdict returns nothing | `PAYOUT-151` | none | dense 4402032, late 4403018 |
+| 7 | a verdict counts from the refunds of its own day too | `PAYOUT-152` | **CD26** (new) | none |
+| 8 | a verdict does not look at refunds that were taken back | `PAYOUT-152` | none | none |
+| 9 | `refunded` of an ended dispute keeps what it has credited | `PAYOUT-147` | CD10 | 14: 4400007; 15: 4401024; dense 4402003; late 4403000 |
+| 10 | the room is judged by all that the refund took off | `PAYOUT-104` | **CD30** (new) | none |
+| 11 | what stays has no part in the new money | `PAYOUT-144` | none | none of mine (the reader's `rdense` 762175 did) |
+| 12 | the refunds of one day by their numbers (his twelfth was the order by time, which is the rule now; the plant is the old rule) | `PAYOUT-146` | **CD24** (new) | late 4403053 |
+| 13 | interest that comes with an earlier cycle is not missing | `PAY-208` | none | 15: 4401067 |
+| 14 | a claim is judged again only where the test turned | `PAY-201` | PB17 | none |
+| 15 | the fee charged again goes to the payment credited last | `PAY-203` | none | none |
+| 16 | the running cycle never has its test turned | `PAY-201` | PB19 | none |
+| 17 | the old part is raised by all that is put on | `PAY-191` | none | none |
+| 18 | the first day of a dispute is the day after the opening | `DISP-074` | OA7 | none |
+
+**The six that item 43 asks to be listed, and what would notice each.**
+
+| Plant | Now | What would notice it |
+|---|---|---|
+| 5 | noticed by no committed check | The reader wrote that it cannot bite. It can: it is the bound of B-138. The case of `cap43.py` (seed 4331031) ends at 150,000 with the plant and at 200,000 as built. An example of that limit would hold the bound in place; I wrote none, since whether the bound is right is the owner's question 2 |
+| 7 | **noticed by CD26** | the new example for finding 1 |
+| 8 | noticed by nothing | A refund that was taken back earlier, credited on a later day than a verdict and before a later part, and then a second take-back. CD23 with a second refund that goes would do; not worked out |
+| 12 | **noticed by CD24** | it is the rule now; its opposite is the plant |
+| 15 | noticed by nothing | Two payments that come back in one step after a fee was charged once, with different `credited_cycle`; PB10 with a second payment. Not worked out |
+| 17 | noticed by nothing | A refund with a part of new money of which something stays, taken back at version 15 beside a returned payment. Not worked out |
+
+**Twelve of mine, in what this call touched.**
+
+| # | Misreading | Line | Example | Drawn runs |
+|---|---|---|---|---|
+| N1 | of two refunds of one day the later stamp is played first | `PAYOUT-146` | CD24 | late 4403053 |
+| N2 | the stamp goes before what was posted | `PAYOUT-146` | **none** | none |
+| N3 | the day of the stamp orders, not its second | `PAYOUT-146` | CD24 | late 4403053 |
+| N4 | the disputes of one day are played from the highest slot down | `PAYOUT-146` | CD18 | dense 4402149 |
+| N5 | a claim of the day of the payment keeps what it found (`<` for `<=`) | `PAY-201` | **none** | none |
+| N6 | the payment credited last says from when claims are judged again | `PAY-201` | **none** | none; the case of `twosteps.py` with both returns in one step does (`edge43.py`: 38,111 as built, 37,644 with the plant) |
+| N7 | the day on which the payment went back says from when | `PAY-201` | PB17 | none |
+| N8 | an open claim is judged again whenever it was opened | `PAY-201` | **none** | none |
+| N9 | a claim from before the payment is judged again (the rule before) | `PAY-201` | PB21 | none |
+| N10 | model B: the refunds of one day by their numbers | `PAYOUT-146` | CD24 | late 4403053 |
+| N11 | model B: a claim from before the payment is judged again | `PAY-201` | PB21 | none |
+| N12 | model B: the payment credited last says from when | `PAY-201` | **none** | none; as N6, not played on B |
+
+Five of mine are noticed by nothing that is committed: N2, N5, N6, N8, N12.
+
+- *N6 and N12* are the words "the least `credited_day` of the group" in `PAY-201`. One example would hold them: the two-step case with both returns in one step (38,111 against 37,644, 467 cents). I did not add it, because its neighbour, the same returns in two steps, is the open question of section 5, and the example would have to be written again with the answer.
+- *N5 and N8* need a claim that is older than the payment, or of its day, and still finds something else when it is judged again. By hand: for a claim before the payment's day, only the credit of a dispute can change what the claim would have found (`PAY-197`: a late payment then covers what the credit left). PB21 is that case for a claim that has ended. For an open claim (N8) and for the day itself (N5) it takes a second dispute. Not worked out.
+- *N2* needs two refunds of one day whose stamps are in the other order than their steps, with a part posted between them. Not worked out.
+
+**The committed lists** (`joined_misread.py`): model B, all 33 noticed by an example (CD24, CD29, CD30 and PB21 for the four new ones). Model A, plants 94 to 114 (those this call added, or whose code it changed): all noticed, each by an example or a stream (CD24 for the order by numbers, CD29 for the last refund alone, CD30 and CD3 for the room, PB21 for a claim from before the payment). Model A has 152 plants.
+
+Two things I changed in that list after its first run, so that every committed plant has its example:
+
+- *A claim is judged again at every return* was noticed by PB14 before. With my first wording of the plant (the new condition kept, only the test dropped) nothing noticed it: in PB14 the claim is older than the payment, so the new condition alone keeps it. The plant is again what it was, a program that judges every claim at every return, and PB14 notices it. The narrower misreading, one that drops the test and keeps the day, is noticed by nothing; PB14 with the payment credited on the day of the claim would do. Not worked out.
+- *A claim of the day of the payment keeps what it found* (N5) I had put into the committed list. No example notices it and I could not build one without a second dispute, so it is on this page only.
 
 ## 7. Checks
 
-*Not filled in yet.*
+All on the worktree as it was committed. The models were last changed before the first of these runs; the documents before the document checks; `joined_misread.py` and `BREAKS.md` last (what reads them ran after). One line for each check is in `~/projects/cy-scratch/call43.xOXn/out/LIST-*`.
+
+| Check | Result |
+|---|---|
+| `joined_rows.py` | exit 0: model A and model B each 114 examples, 1,954 values, 0 differ; versions 18 to 21 each 0 differ. `joined_rows.py raised`: 1,049 values raised by one, 0 not noticed |
+| `joined_check.py` `--read`, `cases`, `examples`, `compare`, `beside`, `raised`, `later`; `joined_hand.py`; `joined_kills.py lives 6`; `joined_rate.py lane`; `joined_least.py`; `joined_openings.py 200`, `below 200`; `joined_world.py`; `joined_acquirers.py below 200` | exit 0 each; "errors: none", "examples ok", "later ok" |
+| `lines_check.py bounds` against `495191fe`, `sections_check.py` | 6,402 lines before and after; none new, lost or twice; no marker changed; one `shall` each; no network named. Ten older lines reworded, none of them `[x]`: `ENGINE-OPS-305`, `PROOF-1511`, `PAYOUT-146`, `-078`, `-079`, `-092`, `DISP-148`, `-069`, `-131`, `PAY-201` |
+| `joined_vectors.py check`; `credit_check.py vectors` | 0 wrong in every folder; 123 vectors, 0 differences. **No vector file changed, so no byte of any vector differs** |
+| `credit_check.py` examples, planted, dropped, payer, compare, raised, misreadings; `credit_prose.py` | exit 0; 77 of 77 examples; 908 numbers raised, 0 not noticed; 48 of 48 misreadings shown |
+| Examples of `disputes/`, `payments/`, `openings/`, `second-rate/`, `acquirers/`; `disputes_refunds.py`; every `*_prose.py`; `*_docs.py lines` and `facts` of seven folders; `kinds_lines.py` | exit 0. `pay_prose.py`: 283 numbers raised, the same five not noticed as before. `pay_check.py misreadings` ends with 1, 53 of 60, as before |
+| `old_lines_v18.py`, `old_lines_v19.py` | faults: 0, both |
+| `joined_misread.py B` | all 33 noticed by an example |
+| `joined_misread.py A 94 115` | all noticed (section 6) |
+| `lines43.py self`, `lines_rows.py` | section 4 |
+| Rust: `cargo test -p nc-gym-card --test proof-core --test proof-errors` | **queued, not run when this page was written.** Built at `76e6a964` with a clean tree (from nothing, 16 s, exit 0; `target/line-call-43.txt.build`). The run waits at the turnstile behind three measured runs of other lanes (two digest tables and a `cargo test` with a limit of three hours). It was started at 02:00 on 2 January, detached, with a limit of five hours on the wait, and writes `~/projects/nanocrick-line/target/line-call-43.txt`: the head, the number of changed files, the clock log's last line, the output, and `exit N end ...`. Expected: 234 and 74 passed, 2 ignored. If the file is not there after 07:00 the wait ran out: `bash rust43.sh` (this folder) is the same run |
+
+The clock log: `back 0` in every line I looked at, from 23:07 on 1 January to 02:13 on 2 January; load between 2 and 38.
+
+I made no `cargo clean`: it would have removed the kept outputs of call 42 in `target/`. I removed `target/debug` and `target/tmp`, which only my own build of 00:29 had made, and built again at the commit.
 
 ## 8. Not verified
 
-- **No Rust program has any of these rules.** Everything here is text and two Python models. The Rust run of section 7 shows that the documents still parse and that `BREAKS.md` keeps its form.
+- **The Rust run of section 7 had not run when I handed back.** It is queued and writes its own result. Until it has, nothing shows that the two Rust targets that read the documents still pass at `76e6a964`.
+- **No Rust program has any of these rules.** Everything here is text and two Python models. The two Rust targets read documents; the form of `BREAKS.md` is checked by another target (`proof-evidence`), which this call does not run. I checked the form with a copy of that checker's rules in Python: 138 entries, every field there, every class and status one of the allowed words.
 - **The two models agree; that is not the same as right.** I changed A, then wrote B's two changes from the text with A closed. Both are mine. Where both follow one sentence of mine wrongly, no check of this call would see it. The hand sheets are the only check from outside the models, and they cover the eight new examples, the two-step case, B-138 and the two traces.
 - **The wider reading of `PAY-201`** was played on a copy of model A alone, on one case and 4,800 runs. Nobody looked for a case in which it is wrong.
 - **Why `DISP-092` takes nothing off in seed 4380578** I did not derive from its terms (`W`, `E`, `G`). I read what both models do and that the two sums differ by 3,000 × 23. The sentence in `payments-design.md` §19, item 5, states what that run shows and no more.
@@ -163,6 +271,7 @@ Each choice is the reading that is cheaper to take back. Nothing here is ruled.
 - **Versions 16, 19 and 21 have the fewest fresh runs** (800, 800 and 1,200 of `joined_payouts.one`; 200, 200 and 300 of `without`); the draws on one purchase (`dense43.py`) exist at version 14 only.
 - **The invariants** DV8, VR1, VR7 and VC10 are checked by predicates that I wrote from the lines (`lines43.py`). No program of the repository reads these lines; a wrong predicate of mine that happens to hold would not be seen. Its self-test plants ten kinds of wrong table.
 - **Step 19's reader** had not finished when this call ended. His findings, if any, meet this commit unread.
+- `joined_misread.py` was changed after the lists had run (one plant restored to what it was, one removed; section 6). Plants 112 to 114 of A ran again after that, and so did the two checks that import the file, `joined_least.py` and `joined_world.py`, both exit 0.
 - `joined_misread.py A` was run for plants 94 to 115 only (the ones this call added or whose code it changed) and all of B; the other plants of A were last run at step 19.
 
 ## 9. For the owner and his specialist
@@ -177,4 +286,21 @@ Money questions, each with its smallest case. None is decided here.
 
 ## 10. Scripts (this folder)
 
-`HAND.md`; `text.py`, `examples.py`, `text2.py`, `text3.py`, `text4.py`, `breaks43.py` (the edits, each applies once, in this order, to a tree at `495191fe`; the two models and `joined_misread.py` were edited by hand); `rh.py` (helpers, the author's of call 42); `lines43.py` (DV8, VR1, VR7, VC10 as predicates; `self`), `lines_rows.py` (on the examples; `OLD=1` for the lines as they stood); `fresh43.py`, `dense43.py`, `cure43.py` (fresh runs; the cause of a wrong run by a copy of model A that knows what the slots do not tell); `rdense.py`, `rlate.py`, `cured.py`, `trace.py` (the reader's, with the strings of the code as it is now; `rlate.py old`, `trace.py full` and `days` are mine); `twosteps.py` (section 5); `scale43.py` (what the limits grow with); `plants43.py`; `checks43.sh`. Each needs `JOINED` set to `gym/card-year/third-model/joined` of a clone.
+Each needs `JOINED` set to `gym/card-year/third-model/joined` of a clone.
+
+| Script | What |
+|---|---|
+| `HAND.md` | the hand sheets, each written before its case was played |
+| `text.py`, `examples.py`, `text2.py` to `text6.py`, `breaks43.py` with `fill43.json` | the edits to the documents and to `BREAKS.md`. Each applies once, in this order, to a tree at `495191fe`. The two models, `joined_misread.py` and the count in `joined_rows.py` were edited by hand |
+| `state43.py` | the changes to `STATE.md` |
+| `rh.py` | helpers (the author's of call 42) |
+| `lines43.py`, `lines_rows.py` | DV8, VR1, VR7 and VC10 as predicates on a table of model A (`self` plants wrong tables); the same on every example (`OLD=1`: the lines as they stood) |
+| `fresh43.py`, `dense43.py`, `cure43.py` | the fresh runs; the cause of a wrong run, by copies of model A that are told what the slots do not keep |
+| `cap43.py`, `cap43d.py` | B-138: the smallest case with the refund taken back, standing and never sent; the same with one step a day |
+| `twosteps.py`, `since43.py`, `edge43.py` | B-135: the case; the wider reading on a copy of model A; the plant N6 on the case with both returns in one step |
+| `trace.py`, `rdense.py`, `rlate.py`, `cured.py` | the reader's, with the strings of the code as it is now. `trace.py full` and `days`, `rlate.py old` are mine |
+| `scale43.py` | what the named limits grow with; the fee charged again with 500,000 bought the day after |
+| `plants43.py` | the 18 and the 12 plants |
+| `checks43.sh` | the check lists of section 7 |
+
+The outputs are in `~/projects/cy-scratch/call43.xOXn/out/` on the main PC. That folder is scratch; nothing in NOTES depends on it but the seeds, which are all in this page.

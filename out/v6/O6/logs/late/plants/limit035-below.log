@@ -1,0 +1,35 @@
+plant limit035-below, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+185a186
+>         slot.0[39] = 1;
+== nc_gym_card_oracle version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+running 1 test
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision stdout ----
+
+thread 'state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision' (1256173) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: request 0 of 1, issuer 2, on AuthSlot { status: 0, cycle_day: 9, window_base: 10, window_next: 13, open_to_buy: 50000, decision_log: 513, credit_limit: 60000, holds_window: 30000, request_limit: 0, cycle_requests: 0, limit_next: 0 }
+  left: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 1, 0, 0, 0, 0, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 0, 0, 0, 0, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+
+== request_limit version_6::k10_a_leg_from_before_the_limit_counts_when_it_is_repeated version_6::k14_a_leg_below_the_window_counts_when_the_limit_has_not_seen_it version_6::k16_an_overtaken_request_below_the_window_gets_no_code version_6::k7_a_leg_repeated_in_its_window_changes_nothing
+
+running 4 tests
+test version_6::k10_a_leg_from_before_the_limit_counts_when_it_is_repeated ... ok
+test version_6::k16_an_overtaken_request_below_the_window_gets_no_code ... ok
+test version_6::k7_a_leg_repeated_in_its_window_changes_nothing ... ok
+test version_6::k14_a_leg_below_the_window_counts_when_the_limit_has_not_seen_it ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.02s
+

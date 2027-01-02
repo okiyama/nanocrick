@@ -1,0 +1,108 @@
+plant wire114-leg, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+350a351
+>     slot.0[48] = 2;
+== intake_legs version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses
+
+running 1 test
+test version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses ... FAILED
+
+failures:
+
+---- version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses stdout ----
+
+thread 'version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses' (1257799) panicked at gym/card-year/oracle/tests/intake_legs.rs:604:13:
+kind 2 to slot 2 changed byte 36 of 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.01s
+
+== intake_with_settlement version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks
+
+running 1 test
+test version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks ... FAILED
+
+failures:
+
+---- version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks stdout ----
+
+thread 'version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks' (1257803) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:346:17:
+a record that is no TICK changed byte 48 of slot 43
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+== late_fee version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero
+
+running 1 test
+test version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero ... FAILED
+
+failures:
+
+---- version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero stdout ----
+
+thread 'version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero' (1257806) panicked at gym/card-year/oracle/tests/late_fee.rs:1526:17:
+a leg changed byte 36 of slot 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+== payments version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot
+
+running 1 test
+test version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot ... FAILED
+
+failures:
+
+---- version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot stdout ----
+
+thread 'version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot' (1257809) panicked at gym/card-year/oracle/tests/payments.rs:658:13:
+kind 4 to slot 93 changed byte 48 of slot 93
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.00s
+
+== payments_with_settlement version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes
+
+running 2 tests
+test version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them ... FAILED
+test version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... FAILED
+
+failures:
+
+---- version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them stdout ----
+
+thread 'version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them' (1257812) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:324:13:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes stdout ----
+
+thread 'version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes' (1257813) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:361:17:
+a leg changed byte 48 of slot 13
+
+
+failures:
+    version_6::at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them
+    version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+

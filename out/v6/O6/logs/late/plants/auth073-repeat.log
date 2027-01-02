@@ -1,0 +1,101 @@
+plant auth073-repeat, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+382c382
+<     } else if owed.contains(number) {
+---
+>     } else if owed.contains(number) || number.wrapping_add(1) == next {
+== late_fee version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (1253759) panicked at gym/card-year/oracle/tests/late_fee.rs:1291:9:
+assertion `left == right` failed: [0, 0]
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers
+
+running 1 test
+test state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers ... FAILED
+
+failures:
+
+---- state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers stdout ----
+
+thread 'state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers' (1253762) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: payment 99 on (0, 0, 100)
+  left: [107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 132, 3, 0, 0, 0, 0, 100, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 0, 0, 0, 0, 0, 0, 100, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::version_6::a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+
+== overtaken version_6::a_payment_is_taken_up_to_five_below_the_highest_and_lost_from_six_below version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between version_6::t10_repeats version_6::t11_the_last_numbers version_6::t12_the_numbers_5_3_and_4 version_6::t1_one_place_behind version_6::t2_the_reach_of_five_numbers version_6::t3a_ten_is_taken_after_fifteen version_6::t3b_ten_is_lost_after_sixteen version_6::t4_a_number_that_never_comes version_6::t5_gaps_of_different_age version_6::t6a_credited_by_the_step_that_closes_the_due_day version_6::t6b_one_second_after_that_step version_6::t7_across_settlement_steps version_6::t8_between_a_tick_and_its_checkpoint version_6::t9a_two_owed_numbers_the_lower_first version_6::t9b_two_owed_numbers_the_higher_first
+
+running 17 tests
+test version_6::a_payment_is_taken_up_to_five_below_the_highest_and_lost_from_six_below ... FAILED
+test version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between ... FAILED
+test version_6::t10_repeats ... FAILED
+test version_6::t3a_ten_is_taken_after_fifteen ... ok
+test version_6::t12_the_numbers_5_3_and_4 ... ok
+test version_6::t1_one_place_behind ... ok
+test version_6::t8_between_a_tick_and_its_checkpoint ... ok
+test version_6::t6a_credited_by_the_step_that_closes_the_due_day ... ok
+test version_6::t4_a_number_that_never_comes ... ok
+test version_6::t11_the_last_numbers ... ok
+test version_6::t5_gaps_of_different_age ... ok
+test version_6::t9a_two_owed_numbers_the_lower_first ... ok
+test version_6::t7_across_settlement_steps ... ok
+test version_6::t3b_ten_is_lost_after_sixteen ... ok
+test version_6::t9b_two_owed_numbers_the_higher_first ... ok
+test version_6::t2_the_reach_of_five_numbers ... ok
+test version_6::t6b_one_second_after_that_step ... ok
+
+failures:
+
+---- version_6::a_payment_is_taken_up_to_five_below_the_highest_and_lost_from_six_below stdout ----
+
+thread 'version_6::a_payment_is_taken_up_to_five_below_the_highest_and_lost_from_six_below' (1253765) panicked at gym/card-year/oracle/tests/overtaken.rs:672:9:
+assertion `left == right` failed: [10, 10], the one at 1
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 248, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 248, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between stdout ----
+
+thread 'version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between' (1253766) panicked at gym/card-year/oracle/tests/overtaken.rs:672:9:
+assertion `left == right` failed: [0, 0, 0, 0], the one at 1
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::t10_repeats stdout ----
+
+thread 'version_6::t10_repeats' (1253767) panicked at gym/card-year/oracle/tests/overtaken.rs:401:17:
+assertion `left == right` failed: T10 at version 5: payment 1 at [10, 12, 50, 0], Repeat changed the slot
+  left: [192, 39, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 64, 31, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [192, 39, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 88, 27, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    version_6::a_payment_is_taken_up_to_five_below_the_highest_and_lost_from_six_below
+    version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between
+    version_6::t10_repeats
+
+test result: FAILED. 14 passed; 3 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.09s
+

@@ -90,3 +90,40 @@ classifier read. At `R` = 6 their forms are `RULES-LIFE-009` (the order of a ste
 `RULES-LIFE-026` (a LEDGER that a step leaves as it is, "4 to 6"). The oracle owes nothing for the three at 6;
 its tests of them at versions 1 to 3 (4) are unchanged and pass. They are open in the specs file, so whoever
 holds the marker (J6a) closes them on the evidence of version 3 (4), or the classification is corrected.
+
+## The work list: how a line of versions 1 to 5 is held at version 6
+
+**The device.** Every old test of the oracle that cites a line of the list was written at the version that
+brought its rule. `at_version_6(test)` (`oracle/src/at_six.rs` for the unit tests, `oracle/tests/at_six/mod.rs`
+for the others) runs such a test once more on its own thread with every `Params` of versions 1 to 5 read as
+version 6: the same stream, the same assertions, the fees 0 where the test is of version 1 or 2, `HOLD_DAYS`
+3,660 where it is below 4, the four stand-in parameters at their defaults. No record of an old test has an
+answer time, so the network never answers. The old tests make their models through `new_model` (unit tests
+also `at_6` for a step and a plan), which is `Model::new` outside `at_version_6`: their names and their
+results at versions 1 to 5 are what they were. Each run at 6 is a test of its own in a module `version_6` at
+the end of the file of its original, with the `@spec` of the original.
+
+**That the twins are at 6 throughout.** Plants `canary-plan` and `canary-settle` make a plan and a step panic
+for versions 1 to 5. Under each, every twin has the result it has without the plant
+(`logs/late/plants/canary-*.log`): no twin makes a model below 6.
+
+**Twins left out.** CANDIDATES twins were generated (`late/candidates.tsv`: every old test that cites a line
+of the list or a held line). EXCLUDED of them fail at 6 and are not in the code; `late/exclude.tsv` has each
+with its reason, by the first assertion that fails (`logs/late/wave1/baseline.log`). The reasons are six:
+G1 (9) the test pins the table of version 1, or the difference between versions 1 and 2; G2 (3) it pins the
+list of bytes a step changes at version 1, 2 or 3, and a step of version 6 also resets AUTH bytes 32 to 35
+and 38; G3 (11) it pins a whole AUTH slot or a digest of the table, and a request of version 6 sets
+`network_next`; G4 (11) it pins the payments of version 2, where version 3 keeps owed numbers; G5 (2) its
+half of version 4 has no count of requests; G6 (1) it takes code 6 for a decline. I classified them by
+their first failing assertion and did not follow each to its last byte.
+
+**Three places where an old test knows that it runs at 6** (`runs_at_6()`; nothing changes below 6):
+`mark_reserved` of `src/settle/tests/approval_life.rs` leaves AUTH bytes 32 to 38 unmarked, because they are
+fields at 6; the loop of `the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else` skips its
+half of version 2; `may_change` of `tests/request_limit_streams.rs` lets a request change bytes 36 and 37.
+With them three more twins pass: the version-4 test of the bytes a step writes (LIFE-026), the table of
+minimum payments (STMT-060) and the drawn streams of the request limit (VL1 to VL5, LIMIT-043 to 047).
+
+**One plant per line.** `late/plants-late.sh`: PLANTS plants, each a one-place defect in `oracle/src`, built
+apart and run against the twins that cite the line (`target/plants2`, logs `logs/late/plants/`). A row of
+`MARKS.txt` counts a red test only if it cites the line of the row.

@@ -89,3 +89,17 @@ L1-REPORT-FLAGS-OF-3           world-params                 exit 0 green 0 [] ['
 L2-VERSION-4-RESETS-THE-TERM   proof-core                   exit 101 RED 1 ['expiry::the_set_and_the_flags_give_version_4_and_its_settings_wherever_they_stand'] ['test result: FAILED. 271 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.24s'] 39.3 s
 L2-VERSION-4-RESETS-THE-TERM   lib                          exit 0 green 0 [] ['test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 899 filtered out; finished in 0.00s'] 0.0 s
 L2-VERSION-4-RESETS-THE-TERM   world-params                 exit 101 RED 1 ['holds::rules_version_4_changes_nothing_of_parameters_that_have_it'] ['test result: FAILED. 135 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 10.21s'] 10.2 s
+BASE                           settle                       exit 0 green 0 [] ['test result: ok. 203 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.92s'] 9.9 s
+BASE                           oracle:lib                   exit 0 green 0 [] ['test result: ok. 110 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s'] 0.5 s
+BASE                           oracle:approval_life         exit 0 green 0 [] ['test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.32s'] 2.3 s
+BASE                           oracle:approval_life_streams exit 0 green 0 [] ['test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.73s'] 3.7 s
+BASE                           attack                       exit 0 green 0 []   F0-versions-3-4: 2 x 92 epochs compared 45.6 s
+BASE                           agree                        exit 0 green 0 [] RUN 0 | COMPARE 0 2.8 s
+BASE                           proof-check                  exit 0 green 0 [] ['test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 77.71s'] 77.7 s
+BASE                           world-gen                    exit 0 green 0 [] ['test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.79s'] 10.8 s
+BASE                           world-mutate                 exit 0 green 0 [] ['test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.97s'] 17.0 s
+BASE                           world-params                 exit 0 green 0 [] ['test result: ok. 136 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 10.27s'] 10.3 s
+BASE                           world-check                  exit 0 green 0 [] ['test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s'] 1.0 s
+BASE                           proof-core                   exit 0 green 0 [] ['test result: ok. 272 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.62s'] 38.6 s
+BASE                           lib                          exit 0 green 0 [] ['test result: ok. 897 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 50.81s'] 50.8 s
+ALL DONE

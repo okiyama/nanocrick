@@ -1,0 +1,41 @@
+plant life026-idle, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+364a365
+>     t.set_u8(ledger, 57, 1);
+== nc_gym_card_oracle version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names
+
+running 1 test
+test settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names' (1255316) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:703:5:
+beside the pattern:
+AUTH(0) byte 32: got 0, want 161
+AUTH(0) byte 33: got 0, want 160
+AUTH(0) byte 34: got 0, want 163
+AUTH(0) byte 35: got 0, want 162
+AUTH(0) byte 38: got 0, want 167
+AUTH(1) byte 32: got 0, want 162
+AUTH(1) byte 33: got 0, want 163
+AUTH(1) byte 34: got 0, want 160
+AUTH(1) byte 35: got 0, want 161
+AUTH(1) byte 38: got 0, want 164
+AUTH(2) byte 32: got 0, want 163
+AUTH(2) byte 33: got 0, want 162
+AUTH(2) byte 34: got 0, want 161
+AUTH(2) byte 35: got 0, want 160
+AUTH(2) byte 38: got 0, want 165
+LEDGER(0) byte 57: got 1, want 189
+LEDGER(1) byte 57: got 1, want 188
+LEDGER(2) byte 57: got 1, want 191
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_step_of_version_4_writes_no_byte_that_no_rule_names
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

@@ -1,0 +1,138 @@
+plant wire105-statement, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+68c68
+<     pub const CUT_DAY: usize = 28; // u32
+---
+>     pub const CUT_DAY: usize = 56; // u32
+== intake_with_settlement version_6::a_second_statement_shows_every_field_with_a_value_of_its_own version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows
+
+running 3 tests
+test version_6::a_second_statement_shows_every_field_with_a_value_of_its_own ... FAILED
+test version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows ... FAILED
+test version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots ... FAILED
+
+failures:
+
+---- version_6::a_second_statement_shows_every_field_with_a_value_of_its_own stdout ----
+
+thread 'version_6::a_second_statement_shows_every_field_with_a_value_of_its_own' (1257755) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:418:5:
+assertion `left == right` failed
+  left: (21223, 0, 21247)
+ right: (21223, 21224, 21247)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows stdout ----
+
+thread 'version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows' (1257757) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:134:5:
+assertion `left == right` failed: slot 1 after 10:00
+  left: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots stdout ----
+
+thread 'version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots' (1257756) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:532:9:
+assertion `left == right` failed
+  left: (21242, 0)
+ right: (21242, 21243)
+
+
+failures:
+    version_6::a_second_statement_shows_every_field_with_a_value_of_its_own
+    version_6::cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots
+    version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+== late_fee version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero
+
+running 1 test
+test version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero ... FAILED
+
+failures:
+
+---- version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero stdout ----
+
+thread 'version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero' (1257760) panicked at gym/card-year/oracle/tests/late_fee.rs:1526:17:
+a leg changed byte 36 of slot 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns
+
+running 4 tests
+test settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum ... FAILED
+test settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+test settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns' (1257763) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:798:9:
+AUTH(0) byte 32 changed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum stdout ----
+
+thread 'settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum' (1257764) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:420:13:
+cycle 0, past due 0:
+STATEMENT(1,0) byte 28: got 0, want 7
+STATEMENT(1,0) byte 29: got 0, want 83
+STATEMENT(1,0) byte 56: got 7, want 0
+STATEMENT(1,0) byte 57: got 83, want 0
+
+---- settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns' (1257766) panicked at gym/card-year/oracle/src/settle/tests.rs:1768:9:
+AUTH(0) byte 32 changed
+
+---- settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns' (1257765) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:1127:9:
+AUTH(0) byte 32 changed
+
+
+failures:
+    settle::tests::late_fee::version_6::a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum
+    settle::tests::payments::version_6::a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns
+    settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.00s
+
+== payments_with_settlement version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows
+
+running 2 tests
+test version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows ... FAILED
+test version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes ... FAILED
+
+failures:
+
+---- version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows stdout ----
+
+thread 'version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows' (1257770) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:71:5:
+assertion `left == right` failed: reserved bytes 56 to 63
+  left: [193, 82, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes stdout ----
+
+thread 'version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes' (1257769) panicked at gym/card-year/oracle/tests/payments_with_settlement.rs:374:13:
+assertion `left == right` failed
+  left: ([0, 0], [193, 82, 0, 0, 0, 0, 0, 0])
+ right: ([0, 0], [0, 0, 0, 0, 0, 0, 0, 0])
+
+
+failures:
+    version_6::at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes
+    version_6::the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+

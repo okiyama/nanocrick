@@ -1,0 +1,15 @@
+# The sets and fixtures that a test or a page pins (P5.md section 5; README; RESULTS.md), and January at each later version.
+slice|fd486ba3d5e1e12f6c7e3750eb740aa0ccbf00f7e0b1a9a6d5596273088d193c|kill|judge|--world slice
+payments|9d2750f6d6bf6d5bd4eb553ee6f964e3e76d6c4eca96d6ed379278951681f962|-|judge|--world payments
+fees|07d6462a06c58519558a2e6290513d20b6efc29278e55dd01dcb08cc42aa9041|-|judge|--world fees
+expiry|1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f|kill|judge|--world expiry
+limits|a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142|kill|judge|--world limits
+limits-kill3|a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142|-|-|--world limits --kill-seed 3
+limits-kill4|a06ff7accc787fac5dc5588ce4ff7da3c2bd6a3d74e33bcce27133aecae73142|-|-|--world limits --kill-seed 4
+hostile-fees|8128fbe914ae6bd341bd154fd528cf54f42fd32d5677cee33f24b65e64d2d2a5|-|judge|--fixture hostile-fees
+hostile-expiry|a83e48a471598377e3c40d68a0b2abbcee05a77274aa7d0c09f254ce0dafd774|-|judge|--fixture hostile-expiry
+hostile-expiry-clearing_after_expiry|4f4c0a5d87d378e924f5cdc5b5b8d775b4f9375eb6184a0c595feb5657adc8a4|-|judge|--fixture hostile-expiry-clearing_after_expiry
+hostile-limits|8fe064c7aaa5876a132b8c2f4a3d3ce092109d10eafc6811483606cd5eb9c80f|-|judge|--fixture hostile-limits
+rules3|110d6ff54f686d66921d06c84b6638b2b74c3ad98d8e7d02a921985d74adf46d|-|judge|--rules-version 3
+rules4|677b638fb89717151533aa0cb660abf033e405ec077725ab2c86e9c7ff6a53ad|-|judge|--rules-version 4
+rules5|new|kill|judge|--rules-version 5

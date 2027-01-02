@@ -1,0 +1,46 @@
+plant stmt027-purchases, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+462d461
+<     t.set_i64(ledger, ledger::CYCLE_PURCHASES, 0);
+== invariants version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25
+
+running 1 test
+test version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 ... FAILED
+
+failures:
+
+---- version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25' (1257295) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 0, version 3, epoch 1
+  left: ["V4"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger
+
+running 1 test
+test settle::tests::version_6::each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger ... FAILED
+
+failures:
+
+---- settle::tests::version_6::each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger stdout ----
+
+thread 'settle::tests::version_6::each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger' (1257298) panicked at gym/card-year/oracle/src/settle/tests.rs:2226:5:
+assertion `left == right` failed
+  left: [300, 1500, 1500, 2]
+ right: [300, 1200, 1500, 2]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

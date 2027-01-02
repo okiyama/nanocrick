@@ -1,0 +1,28 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: NEVER-LOOKS-AGAIN, tests a_record_that_is_changed; clock 2027-01-02T01:29:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 31.86
+
+running 1 test
+test comparison::a_record_that_is_changed_while_the_other_runs_are_made_fails_the_suite ... FAILED
+
+failures:
+
+---- comparison::a_record_that_is_changed_while_the_other_runs_are_made_fails_the_suite stdout ----
+
+thread 'comparison::a_record_that_is_changed_while_the_other_runs_are_made_fails_the_suite' (981143) panicked at gym/card-year/tests/proof-change/comparison.rs:314:5:
+suite change, scale fast: passed
+  cases: 2 passed, 0 failed
+  assertion changed-equals-throughout: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion invariants: evaluated in 1 cases, no floor for a single case, failed in 0
+  assertion lives-and-records: evaluated in 2 cases, no floor for a single case, failed in 0
+  assertion throughout-equals-oracle: evaluated in 1 cases, no floor for a single case, failed in 0
+  lives that resumed above the first record: 5
+  lives that started at record 0: 2
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    comparison::a_record_that_is_changed_while_the_other_runs_are_made_fails_the_suite
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 8.20s
+
+exit 101

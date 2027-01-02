@@ -1,0 +1,120 @@
+plant life012-holds, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+341c341
+<     t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold));
+---
+>     t.add_i64(ledger, ledger::CONFIRMED_HOLDS, -i64::from(hold / 2));
+== approval_life version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term version_6::l28_an_expiry_and_a_late_fee_come_in_one_step
+
+running 3 tests
+test version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after ... FAILED
+test version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... FAILED
+test version_6::l28_an_expiry_and_a_late_fee_come_in_one_step ... FAILED
+
+failures:
+
+---- version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after stdout ----
+
+thread 'version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after' (1255048) panicked at gym/card-year/oracle/tests/approval_life.rs:1342:13:
+assertion `left == right` failed: L11: slot 7 after the TICK of (21192, 0, 0): the ledger
+  left: [0, 15000, 0, 0]
+ right: [0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term stdout ----
+
+thread 'version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term' (1255049) panicked at gym/card-year/oracle/tests/approval_life.rs:1342:13:
+assertion `left == right` failed: L1: slot 7 after the TICK of (21192, 0, 0): the ledger
+  left: [0, 15000, 0, 0]
+ right: [0, 0, 0, 0]
+
+---- version_6::l28_an_expiry_and_a_late_fee_come_in_one_step stdout ----
+
+thread 'version_6::l28_an_expiry_and_a_late_fee_come_in_one_step' (1255050) panicked at gym/card-year/oracle/tests/approval_life.rs:1342:13:
+assertion `left == right` failed: L28: slot 10 after the TICK of (21212, 0, 0): the ledger
+  left: [22500, 5000, 0, 0]
+ right: [22500, 0, 0, 0]
+
+
+failures:
+    version_6::l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after
+    version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    version_6::l28_an_expiry_and_a_late_fee_come_in_one_step
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (1255053) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:413:17:
+assertion `left == right` failed: seed 0, step 1
+  left: ["V1"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+
+running 4 tests
+test settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day ... FAILED
+test settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount ... FAILED
+test settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others ... FAILED
+test settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day' (1255056) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:249:9:
+to the second:
+AUTH(0) byte 8: got 184, want 80
+AUTH(0) byte 9: got 136, want 195
+LEDGER(0) byte 8: got 152, want 0
+LEDGER(0) byte 9: got 58, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount stdout ----
+
+thread 'settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount' (1255058) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:392:9:
+a hold of 1 cents:
+AUTH(0) byte 8: got 147, want 148
+LEDGER(0) byte 8: got 189, want 188
+
+---- settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others' (1255057) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:368:9:
+choice 000001:
+AUTH(1) byte 8: got 9, want 242
+AUTH(1) byte 9: got 23, want 26
+LEDGER(1) byte 8: got 55, want 78
+LEDGER(1) byte 9: got 43, want 39
+
+---- settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step stdout ----
+
+thread 'settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step' (1255059) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:600:5:
+all in one step:
+AUTH(0) byte 8: got 68, want 220
+AUTH(0) byte 9: got 72, want 130
+LEDGER(0) byte 8: got 32, want 136
+LEDGER(0) byte 9: got 78, want 19
+
+
+failures:
+    settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount
+    settle::tests::approval_life::version_6::the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.00s
+

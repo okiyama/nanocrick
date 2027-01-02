@@ -1,0 +1,115 @@
+plant life014-second, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+344c344
+<     t.set_u32(slot, approval::SETTLED_S, now);
+---
+>     t.set_u32(slot, approval::SETTLED_S, confirmed_s);
+== approval_life version_6::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step version_6::l13_a_record_leg_a_window_late_starts_the_term_late version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term version_6::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later version_6::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second version_6::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+
+running 6 tests
+test version_6::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step ... FAILED
+test version_6::l13_a_record_leg_a_window_late_starts_the_term_late ... FAILED
+test version_6::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer ... FAILED
+test version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... FAILED
+test version_6::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second ... FAILED
+test version_6::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later ... FAILED
+
+failures:
+
+---- version_6::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step stdout ----
+
+thread 'version_6::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step' (1255089) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L10: slot 7 after the TICK of (21193, 5, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 122400]
+ right: [4, 1, 0, 0, 0, 882000]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::l13_a_record_leg_a_window_late_starts_the_term_late stdout ----
+
+thread 'version_6::l13_a_record_leg_a_window_late_starts_the_term_late' (1255090) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L13: slot 7 after the TICK of (21193, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 176400]
+ right: [4, 1, 0, 0, 0, 864000]
+
+---- version_6::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer stdout ----
+
+thread 'version_6::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer' (1255094) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L3: slot 7 after the TICK of (21193, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 176400]
+ right: [4, 1, 0, 0, 0, 864000]
+
+---- version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term stdout ----
+
+thread 'version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term' (1255091) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L1: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 122400]
+ right: [4, 1, 0, 0, 0, 777600]
+
+---- version_6::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second stdout ----
+
+thread 'version_6::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second' (1255093) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L31: slot 7 after the TICK of (21192, 12, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 208800]
+ right: [4, 1, 0, 0, 0, 820800]
+
+---- version_6::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later stdout ----
+
+thread 'version_6::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later' (1255092) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L2: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 0, 0, 0, 172800]
+ right: [4, 1, 0, 0, 0, 777600]
+
+
+failures:
+    version_6::l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step
+    version_6::l13_a_record_leg_a_window_late_starts_the_term_late
+    version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+    version_6::l2_confirmed_at_midnight_it_ends_exactly_seven_days_later
+    version_6::l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second
+    version_6::l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer
+
+test result: FAILED. 0 passed; 6 failed; 0 ignored; 0 measured; 72 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (1255097) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 33, step 1
+  left: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settled_s: 172800 }
+ right: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settled_s: 277200 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+
+running 1 test
+test settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day' (1255100) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:249:9:
+to the second:
+APPROVAL(0,0) byte 60: got 0, want 128
+APPROVAL(0,0) byte 61: got 163, want 221
+APPROVAL(0,0) byte 62: got 2, want 11
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

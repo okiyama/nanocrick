@@ -1,0 +1,46 @@
+plant stmt037-zero, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+486c486
+<         t.set_i64(ledger, ledger::CYCLE_PAYMENTS, 0);
+---
+>         t.add_i64(ledger, ledger::CYCLE_PAYMENTS, 0);
+== nc_gym_card_oracle version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy
+
+running 3 tests
+test settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger ... FAILED
+test settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum ... FAILED
+test settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger stdout ----
+
+thread 'settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger' (1257328) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:553:5:
+assertion `left == right` failed
+  left: [-300, 0, 1500, -1500]
+ right: [-300, 0, 1200, -1500]
+
+---- settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum stdout ----
+
+thread 'settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum' (1257327) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:420:13:
+cycle 0, past due 0:
+LEDGER(1) byte 48: got 48, want 0
+LEDGER(1) byte 49: got 17, want 0
+LEDGER(1) byte 52: got 2, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy stdout ----
+
+thread 'settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy' (1257329) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:351:5:
+the step of 2 February:
+LEDGER(1) byte 48: got 40, want 0
+LEDGER(1) byte 49: got 160, want 0
+
+
+failures:
+    settle::tests::payments::version_6::a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum
+    settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger
+    settle::tests::payments::version_6::one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 210 filtered out; finished in 0.00s
+

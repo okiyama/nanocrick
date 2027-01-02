@@ -1,0 +1,71 @@
+plant settle069-never, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+415c415
+<         .any(|c| t.u16(plan.statement(a, c), statement::LATE_FEE) != 0);
+---
+>         .any(|c| t.u16(plan.statement(a, c), statement::LATE_FEE) > 60_000);
+== late_fee version_6::f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it version_6::f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat
+
+running 2 tests
+test version_6::f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it ... FAILED
+test version_6::f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat ... FAILED
+
+failures:
+
+---- version_6::f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it stdout ----
+
+thread 'version_6::f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it' (1256841) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F15 at version 4: account 0, day 21239: want Books { ledger: LedgerSlot { posted_balance: 636600, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 2, cycle_purchase_count: 0, payments_window: 0, payment_next: 0, cycle_payments: 0, past_due: 1 }, cycle_late_fee: 4100 }
+  left: [108, 178, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 184, 11, 0, 0, 0, 0]
+ right: [184, 182, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4, 16, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat stdout ----
+
+thread 'version_6::f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat' (1256842) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F21 at version 4: account 0, day 21574: want Books { ledger: LedgerSlot { posted_balance: 587100, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 4, cycle_purchase_count: 0, payments_window: 0, payment_next: 2, cycle_payments: 0, past_due: 1 }, cycle_late_fee: 4100 }
+  left: [16, 241, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 184, 11, 0, 0, 0, 0]
+ right: [92, 245, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4, 16, 0, 0, 0, 0]
+
+
+failures:
+    version_6::f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it
+    version_6::f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.03s
+
+== nc_gym_card_oracle version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year version_6::the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance
+
+running 3 tests
+test settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less ... FAILED
+test settle::tests::late_fee::version_6::the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance ... ok
+test settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less' (1256845) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:376:9:
+a fee on the statement missed:
+AUTH(1) byte 8: got 48, want 228
+AUTH(1) byte 9: got 76, want 71
+LEDGER(1) byte 0: got 88, want 164
+LEDGER(1) byte 1: got 199, want 203
+LEDGER(1) byte 58: got 184, want 4
+LEDGER(1) byte 59: got 11, want 16
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year stdout ----
+
+thread 'settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year' (1256846) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:610:17:
+assertion `left == right` failed: day 21115, 0
+  left: 3000
+ right: 4100
+
+
+failures:
+    settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less
+    settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 210 filtered out; finished in 0.00s
+

@@ -1,0 +1,56 @@
+plant wire102-world, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+36c36
+<     pub const RECON_BREAKS: usize = 28; // u32
+---
+>     pub const RECON_BREAKS: usize = 32; // u32
+== intake_with_settlement version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks version_6::every_accepted_tick_reaches_settlement_effective_or_not_and_a_dead_lettered_one_does_not version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows
+
+running 3 tests
+test version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows ... FAILED
+test version_6::every_accepted_tick_reaches_settlement_effective_or_not_and_a_dead_lettered_one_does_not ... ok
+test version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks ... FAILED
+
+failures:
+
+---- version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows stdout ----
+
+thread 'version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows' (1257708) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:134:5:
+assertion `left == right` failed: slot 1 after 10:00
+  left: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks stdout ----
+
+thread 'version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks' (1257706) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:382:5:
+assertion `left == right` failed
+  left: (4, 0, 0, 0)
+ right: (4, 0, 0, 1)
+
+
+failures:
+    version_6::a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks
+    version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+
+running 1 test
+test settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns' (1257711) panicked at gym/card-year/oracle/src/settle/tests.rs:1768:9:
+WORLD byte 32 changed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

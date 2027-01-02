@@ -1,0 +1,20 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: ORACLE-IS-T0, tests the_throughout_run_is_held_to; clock 2027-01-02T01:29:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 31.86
+
+running 1 test
+test judged::the_throughout_run_is_held_to_what_the_oracle_makes_of_the_records ... FAILED
+
+failures:
+
+---- judged::the_throughout_run_is_held_to_what_the_oracle_makes_of_the_records stdout ----
+
+thread 'judged::the_throughout_run_is_held_to_what_the_oracle_makes_of_the_records' (990820) panicked at gym/card-year/tests/proof-change/judge.rs:521:5:
+[Finding { line: "SWITCH-046", failed: true, run: Some(("Z", T0)), text: "life 0: it left no record" }, Finding { line: "SWITCH-013", failed: true, run: Some(("Z", T0)), text: "required one life of version 5 over the whole stream, found 1 lives, or one that is another" }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    judged::the_throughout_run_is_held_to_what_the_oracle_makes_of_the_records
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 11.58s
+
+exit 101

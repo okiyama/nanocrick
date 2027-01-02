@@ -102,7 +102,7 @@ def build(repo, commit, out, only):
 
 def report(out):
     log = open(os.path.join(out, 'run.log')).read(); red = {}
-    for part in log.split('== ')[1:]:
+    for part in re.split(r'(?m)^== ', log)[1:]:
         head, body = part.split('\n', 1); name = head.split()[0]
         if name not in P: continue
         fails = re.findall(r'^test (\S+) \.\.\. FAILED', body, re.M)

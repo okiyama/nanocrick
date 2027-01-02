@@ -1,0 +1,59 @@
+plant limit015-statement, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+489a490
+>         t.set_u16(slot, 56, t.u16(plan.auth(a), auth::CYCLE_REQUESTS));
+== nc_gym_card_oracle version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision version_6::what_a_step_settles_beside_a_cycle_close_does_not_change_the_count
+
+running 2 tests
+test settle::tests::request_limit::version_6::what_a_step_settles_beside_a_cycle_close_does_not_change_the_count ... ok
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.15s
+
+== request_limit version_6::y12_an_owed_payment_is_taken_once_beside_a_limit
+
+running 1 test
+test version_6::y12_an_owed_payment_is_taken_once_beside_a_limit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 0.02s
+
+== request_limit_streams version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+running 1 test
+test version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 ... FAILED
+
+failures:
+
+---- version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 stdout ----
+
+thread 'version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5' (1255448) panicked at gym/card-year/oracle/tests/request_limit_streams.rs:400:13:
+record 1: [(1, 4), (1, 16), (1, 36)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s
+
+== request_limit_vectors version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+running 1 test
+test version_6::every_vector_of_the_two_models_ends_with_their_bytes ... FAILED
+
+failures:
+
+---- version_6::every_vector_of_the_two_models_ends_with_their_bytes stdout ----
+
+thread 'version_6::every_vector_of_the_two_models_ends_with_their_bytes' (1255451) panicked at gym/card-year/oracle/tests/request_limit_vectors.rs:97:13:
+assertion `left == right` failed: K32: slot 1
+  left: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.09s
+

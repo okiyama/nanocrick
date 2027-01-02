@@ -1,0 +1,65 @@
+plant wire023-balance, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+323c323,324
+<         t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(clearing_amount));
+---
+>         let balance = t.i64(ledger, ledger::POSTED_BALANCE) + i64::from(clearing_amount);
+>         t.set_i64(ledger, ledger::POSTED_BALANCE, i64::from(balance as i32));
+== intake_with_settlement version_6::an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount
+
+running 1 test
+test version_6::an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount ... FAILED
+
+failures:
+
+---- version_6::an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount stdout ----
+
+thread 'version_6::an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount' (1257581) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:499:5:
+assertion `left == right` failed
+  left: -294967336
+ right: 3999999960
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes version_6::an_account_can_hold_and_then_post_the_greatest_amount_on_every_request_it_can_have version_6::the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance
+
+running 3 tests
+test settle::tests::payments::version_6::a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes ... ok
+test settle::tests::late_fee::version_6::the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance ... ok
+test settle::tests::version_6::an_account_can_hold_and_then_post_the_greatest_amount_on_every_request_it_can_have ... FAILED
+
+failures:
+
+---- settle::tests::version_6::an_account_can_hold_and_then_post_the_greatest_amount_on_every_request_it_can_have stdout ----
+
+thread 'settle::tests::version_6::an_account_can_hold_and_then_post_the_greatest_amount_on_every_request_it_can_have' (1257586) panicked at gym/card-year/oracle/src/settle/tests.rs:1568:5:
+assertion `left == right` failed
+  left: (0, -620159231)
+ right: (0, 6553499934465)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::an_account_can_hold_and_then_post_the_greatest_amount_on_every_request_it_can_have
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 210 filtered out; finished in 0.03s
+
+== overtaken version_6::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down
+
+running 1 test
+test version_6::all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.53s
+
+== payments_with_settlement version_6::every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_there_is
+
+running 1 test
+test version_6::every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_there_is ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.53s
+

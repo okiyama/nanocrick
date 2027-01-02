@@ -1,0 +1,85 @@
+plant limit021-unlimited, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+309a310
+>         slot.write(LIMIT_NEXT, ((request + 1) as u16).to_le_bytes());
+== nc_gym_card_oracle version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+running 1 test
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision stdout ----
+
+thread 'state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision' (1255598) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: request 0 of 1, issuer 2, on AuthSlot { status: 0, cycle_day: 9, window_base: 10, window_next: 13, open_to_buy: 50000, decision_log: 513, credit_limit: 60000, holds_window: 30000, request_limit: 0, cycle_requests: 0, limit_next: 0 }
+  left: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 0, 0, 0, 0, 1, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 0, 0, 0, 0, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+
+== request_limit version_6::k2_an_account_without_a_limit_is_not_counted version_6::y16_an_account_with_a_limit_beside_one_without
+
+running 2 tests
+test version_6::y16_an_account_with_a_limit_beside_one_without ... FAILED
+test version_6::k2_an_account_without_a_limit_is_not_counted ... FAILED
+
+failures:
+
+---- version_6::y16_an_account_with_a_limit_beside_one_without stdout ----
+
+thread 'version_6::y16_an_account_with_a_limit_beside_one_without' (1255602) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+Y16:
+Stated { at: 1832839800000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 0) }: found Field(Field { bit: 352, bits: 16, signed: false }, 2)
+Stated { at: 1833408000000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 0) }: found Field(Field { bit: 352, bits: 16, signed: false }, 2)
+Stated { at: 1834704000000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 0) }: found Field(Field { bit: 352, bits: 16, signed: false }, 3)
+Stated { at: 1834963200000000000, slot: 2, value: Field(Field { bit: 352, bits: 16, signed: false }, 0) }: found Field(Field { bit: 352, bits: 16, signed: false }, 4)
+epoch 31: SHA-256 90056d505e3096eaf08cc958b1f63172c3f55d836760e453311689a756be107b
+epoch 38: SHA-256 46c306a2e68a10cdfdab32870ba35de245a41689d95b3980093043670f980398
+epoch 53: SHA-256 98132613ccf28f4790ab493082434560e08dbf0257d4df2a5e6e431b4bce0183
+epoch 54: SHA-256 e0c09fea7a970050300f35f8b883e3cd2a4ff31757261cf33ed32928be9c294e
+epoch 55: SHA-256 117815c7bc5eccbe85aed57e16f6182df875c45882c15bd7a853773b2844434d
+epoch 72: SHA-256 f85398487640a1f8a523aa33f77d9732d84209fa09f407bcf6b812d4494bc982
+epoch 93: SHA-256 ea0057efbbdeafc71858f489fbd8fc91d1ccde233f6027f5a8798c96d757b401
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::k2_an_account_without_a_limit_is_not_counted stdout ----
+
+thread 'version_6::k2_an_account_without_a_limit_is_not_counted' (1255601) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K2:
+Stated { at: 1831284420000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 0) }: found Field(Field { bit: 352, bits: 16, signed: false }, 3)
+Stated { at: 1831287600000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 0) }: found Field(Field { bit: 352, bits: 16, signed: false }, 3)
+
+
+failures:
+    version_6::k2_an_account_without_a_limit_is_not_counted
+    version_6::y16_an_account_with_a_limit_beside_one_without
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.02s
+
+== request_limit_streams version_6::a_stream_without_an_accepted_limit_gives_equal_bytes_at_versions_4_and_5 version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 version_6::the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table
+
+running 3 tests
+test version_6::the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table ... ok
+test version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 ... FAILED
+test version_6::a_stream_without_an_accepted_limit_gives_equal_bytes_at_versions_4_and_5 ... ok
+
+failures:
+
+---- version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 stdout ----
+
+thread 'version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5' (1255606) panicked at gym/card-year/oracle/tests/request_limit_streams.rs:400:13:
+record 1: [(1, 4), (1, 16), (1, 36), (1, 44)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.71s
+

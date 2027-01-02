@@ -1,0 +1,27 @@
+plant stmt020-balance, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+450c450
+<     t.set_i64(slot, statement::NEW_BALANCE, new_balance);
+---
+>     t.set_i64(slot, statement::NEW_BALANCE, new_balance.max(0));
+== nc_gym_card_oracle version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle
+
+running 1 test
+test settle::tests::version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle stdout ----
+
+thread 'settle::tests::version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle' (1257283) panicked at gym/card-year/oracle/src/settle/tests.rs:2102:9:
+cycle 0:
+STATEMENT(1,0) byte 44: got 196, want 0
+STATEMENT(1,0) byte 45: got 9, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

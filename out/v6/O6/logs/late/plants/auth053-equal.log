@@ -1,0 +1,78 @@
+plant auth053-equal, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+374c374
+<     let owed_after = if number >= next {
+---
+>     let owed_after = if number > next || next == 0 {
+== late_fee version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (1253619) panicked at gym/card-year/oracle/tests/late_fee.rs:1291:9:
+assertion `left == right` failed: [3, 4, 5]
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 101, 0, 0, 0, 0, 232, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 111, 0, 0, 0, 0, 224, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+== overtaken version_6::at_version_2_the_same_streams_lose_every_overtaken_payment
+
+running 1 test
+test version_6::at_version_2_the_same_streams_lose_every_overtaken_payment ... FAILED
+
+failures:
+
+---- version_6::at_version_2_the_same_streams_lose_every_overtaken_payment stdout ----
+
+thread 'version_6::at_version_2_the_same_streams_lose_every_overtaken_payment' (1253622) panicked at gym/card-year/oracle/tests/overtaken.rs:586:13:
+assertion `left == right` failed: T1
+  left: [232, 3, 0, 0, 0, 8]
+ right: [232, 3, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::at_version_2_the_same_streams_lose_every_overtaken_payment
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.01s
+
+== payments version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make
+
+running 2 tests
+test version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below ... FAILED
+test version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make ... FAILED
+
+failures:
+
+---- version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below stdout ----
+
+thread 'version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below' (1253625) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: number 3 in [(3, 10, 10, 4), (4, 200, 210, 5), (5, 3000, 3210, 6)]: slot 5
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 56, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make stdout ----
+
+thread 'version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make' (1253626) panicked at gym/card-year/oracle/tests/payments.rs:574:13:
+assertion `left == right` failed
+  left: [234, 85, 33, 131, 0, 168, 43, 0]
+ right: [213, 202, 76, 0, 1, 0, 43, 0]
+
+
+failures:
+    version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below
+    version_6::the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
+

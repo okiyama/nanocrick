@@ -1,0 +1,63 @@
+plant settle091-flags, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+415c415
+<         .any(|c| t.u16(plan.statement(a, c), statement::LATE_FEE) != 0);
+---
+>         .any(|c| t.u8(plan.statement(a, c), statement::FLAGS) != 0);
+== late_fee version_6::f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee version_6::f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one version_6::f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0 version_6::with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years
+
+running 4 tests
+test version_6::f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee ... FAILED
+test version_6::f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one ... FAILED
+test version_6::f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0 ... ok
+test version_6::with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years ... ok
+
+failures:
+
+---- version_6::f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee stdout ----
+
+thread 'version_6::f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee' (1256991) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F14 at version 4: account 0, day 21239: want Books { ledger: LedgerSlot { posted_balance: 600000, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 2, cycle_purchase_count: 0, payments_window: 0, payment_next: 0, cycle_payments: 0, past_due: 1 }, cycle_late_fee: 0 }
+  left: [196, 55, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 4, 16, 0, 0, 0, 0]
+ right: [192, 39, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one stdout ----
+
+thread 'version_6::f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one' (1256992) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F20 at version 4: account 0, day 21421: want Books { ledger: LedgerSlot { posted_balance: 606000, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 8, cycle_purchase_count: 0, payments_window: 0, payment_next: 0, cycle_payments: 0, past_due: 1 }, cycle_late_fee: 3000 }
+  left: [120, 51, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+ right: [48, 63, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 184, 11, 0, 0, 0, 0]
+
+
+failures:
+    version_6::f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee
+    version_6::f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.55s
+
+== nc_gym_card_oracle version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less
+
+running 1 test
+test settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less' (1257006) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:376:9:
+a fee on the statement missed:
+AUTH(1) byte 8: got 48, want 228
+AUTH(1) byte 9: got 76, want 71
+LEDGER(1) byte 0: got 88, want 164
+LEDGER(1) byte 1: got 199, want 203
+LEDGER(1) byte 58: got 184, want 4
+LEDGER(1) byte 59: got 11, want 16
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::late_fee::version_6::a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

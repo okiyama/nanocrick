@@ -1,0 +1,26 @@
+plant stmt052-none, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+393a394
+>         t.set_u8(ledger, ledger::PAST_DUE, 1);
+== nc_gym_card_oracle version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other
+
+running 2 tests
+test settle::tests::late_fee::version_6::a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none ... ok
+test settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other stdout ----
+
+thread 'settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other' (1257452) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:777:9:
+the only one:
+LEDGER(0) byte 56: got 1, want 0
+LEDGER(2) byte 56: got 1, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::payments::version_6::the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.00s
+

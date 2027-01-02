@@ -1,0 +1,202 @@
+plant auth052-egress, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+126c126
+<             false
+---
+>             true
+== late_fee version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (1253585) panicked at gym/card-year/oracle/tests/late_fee.rs:1268:9:
+assertion `left == right` failed: well addressed
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+== overtaken version_6::t10_repeats version_6::t11_the_last_numbers version_6::t12_the_numbers_5_3_and_4 version_6::t1_one_place_behind version_6::t2_the_reach_of_five_numbers version_6::t3a_ten_is_taken_after_fifteen version_6::t3b_ten_is_lost_after_sixteen version_6::t4_a_number_that_never_comes version_6::t5_gaps_of_different_age version_6::t6a_credited_by_the_step_that_closes_the_due_day version_6::t6b_one_second_after_that_step version_6::t7_across_settlement_steps version_6::t8_between_a_tick_and_its_checkpoint version_6::t9a_two_owed_numbers_the_lower_first version_6::t9b_two_owed_numbers_the_higher_first
+
+running 15 tests
+test version_6::t3b_ten_is_lost_after_sixteen ... FAILED
+test version_6::t10_repeats ... FAILED
+test version_6::t6a_credited_by_the_step_that_closes_the_due_day ... FAILED
+test version_6::t12_the_numbers_5_3_and_4 ... FAILED
+test version_6::t1_one_place_behind ... FAILED
+test version_6::t2_the_reach_of_five_numbers ... FAILED
+test version_6::t9b_two_owed_numbers_the_higher_first ... FAILED
+test version_6::t3a_ten_is_taken_after_fifteen ... FAILED
+test version_6::t11_the_last_numbers ... FAILED
+test version_6::t6b_one_second_after_that_step ... FAILED
+test version_6::t4_a_number_that_never_comes ... FAILED
+test version_6::t8_between_a_tick_and_its_checkpoint ... FAILED
+test version_6::t9a_two_owed_numbers_the_lower_first ... FAILED
+test version_6::t5_gaps_of_different_age ... FAILED
+test version_6::t7_across_settlement_steps ... FAILED
+
+failures:
+
+---- version_6::t3b_ten_is_lost_after_sixteen stdout ----
+
+thread 'version_6::t3b_ten_is_lost_after_sixteen' (1253594) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T3b at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::t10_repeats stdout ----
+
+thread 'version_6::t10_repeats' (1253588) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T10 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t6a_credited_by_the_step_that_closes_the_due_day stdout ----
+
+thread 'version_6::t6a_credited_by_the_step_that_closes_the_due_day' (1253597) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T6a at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t12_the_numbers_5_3_and_4 stdout ----
+
+thread 'version_6::t12_the_numbers_5_3_and_4' (1253590) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T12 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t1_one_place_behind stdout ----
+
+thread 'version_6::t1_one_place_behind' (1253591) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T1 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t2_the_reach_of_five_numbers stdout ----
+
+thread 'version_6::t2_the_reach_of_five_numbers' (1253592) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T2 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t9b_two_owed_numbers_the_higher_first stdout ----
+
+thread 'version_6::t9b_two_owed_numbers_the_higher_first' (1253602) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T9b at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t3a_ten_is_taken_after_fifteen stdout ----
+
+thread 'version_6::t3a_ten_is_taken_after_fifteen' (1253593) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T3a at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t11_the_last_numbers stdout ----
+
+thread 'version_6::t11_the_last_numbers' (1253589) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T11 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t6b_one_second_after_that_step stdout ----
+
+thread 'version_6::t6b_one_second_after_that_step' (1253598) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T6b at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t4_a_number_that_never_comes stdout ----
+
+thread 'version_6::t4_a_number_that_never_comes' (1253595) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T4 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t8_between_a_tick_and_its_checkpoint stdout ----
+
+thread 'version_6::t8_between_a_tick_and_its_checkpoint' (1253600) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T8 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t9a_two_owed_numbers_the_lower_first stdout ----
+
+thread 'version_6::t9a_two_owed_numbers_the_lower_first' (1253601) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T9a at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t5_gaps_of_different_age stdout ----
+
+thread 'version_6::t5_gaps_of_different_age' (1253596) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T5 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+---- version_6::t7_across_settlement_steps stdout ----
+
+thread 'version_6::t7_across_settlement_steps' (1253599) panicked at gym/card-year/oracle/tests/overtaken.rs:394:9:
+assertion `left == right` failed: T7 at version 5
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+
+
+failures:
+    version_6::t10_repeats
+    version_6::t11_the_last_numbers
+    version_6::t12_the_numbers_5_3_and_4
+    version_6::t1_one_place_behind
+    version_6::t2_the_reach_of_five_numbers
+    version_6::t3a_ten_is_taken_after_fifteen
+    version_6::t3b_ten_is_lost_after_sixteen
+    version_6::t4_a_number_that_never_comes
+    version_6::t5_gaps_of_different_age
+    version_6::t6a_credited_by_the_step_that_closes_the_due_day
+    version_6::t6b_one_second_after_that_step
+    version_6::t7_across_settlement_steps
+    version_6::t8_between_a_tick_and_its_checkpoint
+    version_6::t9a_two_owed_numbers_the_lower_first
+    version_6::t9b_two_owed_numbers_the_higher_first
+
+test result: FAILED. 0 passed; 15 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.03s
+
+== payments version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot
+
+running 2 tests
+test version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below ... FAILED
+test version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot ... FAILED
+
+failures:
+
+---- version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below stdout ----
+
+thread 'version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below' (1253606) panicked at gym/card-year/oracle/tests/payments.rs:555:13:
+assertion `left == right` failed: number 3 in [(3, 10, 10, 4), (4, 200, 210, 5), (5, 3000, 3210, 6)]
+  left: Outcome { egress: true, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot stdout ----
+
+thread 'version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot' (1253607) panicked at gym/card-year/oracle/tests/payments.rs:658:13:
+kind 2 to slot 3 changed byte 36 of slot 3
+
+
+failures:
+    version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below
+    version_6::in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
+

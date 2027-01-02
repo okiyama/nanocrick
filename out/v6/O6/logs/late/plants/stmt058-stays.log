@@ -1,0 +1,66 @@
+plant stmt058-stays, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+474c474
+<         t.set_u16(ledger, ledger::CYCLE_LATE_FEE, 0);
+---
+>         t.set_u16(ledger, ledger::CYCLE_LATE_FEE, late_fee);
+== late_fee version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone
+
+running 1 test
+test version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone ... FAILED
+
+failures:
+
+---- version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone stdout ----
+
+thread 'version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone' (1257482) panicked at gym/card-year/oracle/tests/late_fee.rs:319:17:
+assertion `left == right` failed: F17 at version 4: account 0, day 21245: want Books { ledger: LedgerSlot { posted_balance: 603000, confirmed_holds: 0, cycle_purchases: 0, cycles_closed: 3, cycle_purchase_count: 0, payments_window: 0, payment_next: 0, cycle_payments: 0, past_due: 0 }, cycle_late_fee: 0 }
+  left: [120, 51, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 184, 11, 0, 0, 0, 0]
+ right: [120, 51, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.01s
+
+== nc_gym_card_oracle version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+
+running 3 tests
+test settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else ... FAILED
+test settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes ... FAILED
+test settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else stdout ----
+
+thread 'settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else' (1257487) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:680:13:
+assertion `left == right` failed: version 3
+  left: 2500
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes stdout ----
+
+thread 'settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes' (1257486) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:574:9:
+unpaid:
+LEDGER(0) byte 58: got 196, want 0
+LEDGER(0) byte 59: got 9, want 0
+
+---- settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought' (1257485) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:516:9:
+assertion `left == right` failed: hour 768
+  left: [-6300, 0, 0, 0, 0, 2500]
+ right: [-6300, 0, 0, 0, 0, 0]
+
+
+failures:
+    settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought
+    settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes
+    settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 210 filtered out; finished in 0.00s
+

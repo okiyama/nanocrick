@@ -1,0 +1,45 @@
+plant wire141-first, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/plan.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/plan.rs
+96c96
+<                 if value > 65_535 {
+---
+>                 if value > 65_535 && name != "LATE_FEE_FIRST" {
+== approval_life version_6::from_version_4_on_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad
+
+running 1 test
+test version_6::from_version_4_on_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad ... FAILED
+
+failures:
+
+---- version_6::from_version_4_on_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad stdout ----
+
+thread 'version_6::from_version_4_on_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad' (1257985) panicked at gym/card-year/oracle/tests/approval_life.rs:1495:28:
+accepted Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 4, run_tag: 18369338455114121220, late_fee_first: 65536, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::from_version_4_on_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.00s
+
+== late_fee version_6::at_version_3_an_amount_above_65_535_is_refused_by_name version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order
+
+running 2 tests
+test version_6::at_version_3_an_amount_above_65_535_is_refused_by_name ... FAILED
+test version_6::version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order ... ok
+
+failures:
+
+---- version_6::at_version_3_an_amount_above_65_535_is_refused_by_name stdout ----
+
+thread 'version_6::at_version_3_an_amount_above_65_535_is_refused_by_name' (1257988) panicked at gym/card-year/oracle/tests/late_fee.rs:1112:28:
+accepted Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 3, run_tag: 18369338455114121219, late_fee_first: 65536, late_fee_repeat: 0, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::at_version_3_an_amount_above_65_535_is_refused_by_name
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.36s
+

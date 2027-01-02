@@ -9,14 +9,28 @@ Look first at what could be wrong without a test going red.
 3. **Response 6 below version 6** is settled as a decline, as any code other than 1 always was (`confirms` takes the version).
 4. **`LegPayload::reserved_is_zero_at(kind, version)`** is new. `src/proof/check.rs` and `src/world/check.rs` still call the
    form without a version: at version 6 they would call an answer time a byte that must be zero. C6 and G6 have to move.
-5. **`Rules::V6` does not exist.** RUN-228 and RUN-232 cannot be held, and RUN-233 and RUN-234 are held on the version test
-   alone (`src/run/constants_tests.rs`), not through a manifest that names 6.
-6. **The world's readers** count an ADVICE as "other" (`src/world/check.rs`, `manifest.rs`, `mutate/targets.rs`). G6 replaces that.
+5. **RUN-233 and RUN-234** were green before the code of RUN-228: `applied_version` admits one pair, 4 on 5, and version 6 is
+   in none. RUN-232 was green too: `RUN_TAG` is the hash of the whole manifest. Only their plants show that the tests can fail.
+6. **The stream of version 6 in `tests/change.rs`** is the generated one of version 5 with every second request made late by
+   hand and an advice put behind each approval of the network. The world has not judged it; `generate` at 6 exits 70.
 7. **Three checks that a test is not empty were set by me after a first run**: 1,000 approvals of 100,000 in
    `tests/ops/stand_in.rs` (it has 1,799; I had guessed 2,000), and more than 50 steps for version 6 in
    `over_wild_streams…` (versions 1 to 5 keep 60). They bound how much a test sees, not what it compares.
 8. `only_version_5_has_the_fields_of_the_request_limit` keeps its name though version 6 has the fields too.
 9. The examples are read from `stand-in-examples.md` at run time, with the number of values per example typed into the test. S66 is a matter of the manifest and is listed apart.
+10. **How the older tests were taken to version 6.** Not by copies: the helpers run each call, step or whole run again at 6,
+    with no issuer late, and compare every field that the lower version has, and both sinks. From version 1 and 2 only single
+    steps are compared, since payments and fees differ. A defect at 6 that makes the same mistake at the lower version is not
+    for these tests to find. Helpers: `Sixth` (`tests/ops/support.rs`), `tick_here_and_at_6` (`tests/settle/stand_in.rs`),
+    `run_with` (`tests/settle/index.rs`), the shadow host (`tests/request-limit/host.rs`).
+11. **SETTLE-092 had no test that could fail**: the plant "a resumed process takes every open approval as advised" stayed
+    silent. `a_process_that_resumes_windows_before_the_advice...` was written for it and goes red on it.
+12. **Four entries of `mutants.txt` had lost their places** when settlement was rewritten for 6 (`453f562b`); `9ed09f5d` writes
+    the code so that the old fragments stand again. The list itself is untouched.
+
+## Lines that may have nothing to show at version 6
+
+RULES-SETTLE-009, 057 and 058 name versions up to 3 or 4. They are in the list of evidence owed; I have no plant for them.
 
 Changes outside my files: literals of `RunParams` in `src/world`, `src/proof` tests, `src/proof/compare/payments.rs`, and one in
 `tests/alloc.rs` now end in `..RunParams::slice(tag)`; without it nothing compiles once the four fields exist.

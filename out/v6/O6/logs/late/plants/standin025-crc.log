@@ -1,0 +1,43 @@
+plant standin025-crc, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/lib.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/lib.rs
+234c234
+<     covered[40..44].fill(0);
+---
+>     covered[40..43].fill(0);
+== standin barriers:: s45_known_bytes
+
+running 3 tests
+test s45_known_bytes ... FAILED
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... FAILED
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+
+failures:
+
+---- s45_known_bytes stdout ----
+
+thread 's45_known_bytes' (1257053) panicked at gym/card-year/oracle/tests/standin.rs:349:5:
+assertion `left == right` failed
+  left: 2875844144
+ right: 631627476
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well stdout ----
+Met { barriers: 1, clean_barriers: 1, open_by_the_network: 0, waiting: 0, declined: 0, over_cleared: 0, expired: 0, expired_of_the_network: 0, counted: 0, beyond_the_log: 0, emitted: 0, days_with_two: 0, late: 0, in_time: 0, flagged: 0 }
+
+thread 'barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well' (1257051) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:400:5:
+Met { barriers: 1, clean_barriers: 1, open_by_the_network: 0, waiting: 0, declined: 0, over_cleared: 0, expired: 0, expired_of_the_network: 0, counted: 0, beyond_the_log: 0, emitted: 0, days_with_two: 0, late: 0, in_time: 0, flagged: 0 }
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+Met { barriers: 13, clean_barriers: 2, open_by_the_network: 0, waiting: 0, declined: 0, over_cleared: 0, expired: 0, expired_of_the_network: 0, counted: 5, beyond_the_log: 1, emitted: 4, days_with_two: 0, late: 0, in_time: 0, flagged: 0 }
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (1257052) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:375:5:
+Met { barriers: 13, clean_barriers: 2, open_by_the_network: 0, waiting: 0, declined: 0, over_cleared: 0, expired: 0, expired_of_the_network: 0, counted: 5, beyond_the_log: 1, emitted: 4, days_with_two: 0, late: 0, in_time: 0, flagged: 0 }
+
+
+failures:
+    barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+    s45_known_bytes
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.49s
+

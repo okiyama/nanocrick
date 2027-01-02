@@ -35,6 +35,10 @@ P={
 'N-PANICS-REFUSED':(N,'    let number = PaymentPayload(&rec.payload).payment_number();',f'    let number = PaymentPayload(&rec.payload).payment_number();\n    assert!(!({R} && number == 65_535));',o,'OPS-047'),
 'N-READS-PAST-DUE':(N,'    let mut ledger = LedgerSlot(slot);\n    if number',f'    let mut ledger = LedgerSlot(slot);\n    if {R} && ledger.past_due() == 1 {{\n        return;\n    }}\n    if number',o,'OPS-041 OPS-051'),
 'N-CARRY-INTO-MARKS':(N,'as u64), rules_version);',f'as u64), if {R} {{ 2 }} else {{ rules_version }});',o,'OPS-053'),
+'N-MARKS-IN-ORDER':(N,'ledger.set_payments_owed(owed_after(ledger.payments_owed(), number - ledger.payment_next()));',f'ledger.set_payments_owed(owed_after(ledger.payments_owed(), number - ledger.payment_next()) | u8::from({R} && number == ledger.payment_next()));',o+' '+s,'OPS-054'),
+'N-POSTS-IN-A-RUN':(N,'    let mut ledger = LedgerSlot(slot);\n    if number',f'    let mut ledger = LedgerSlot(slot);\n    if {R} {{\n        ledger.set_posted_balance(0);\n    }}\n    if number',s,'SETTLE-065'),
+'N-OWED-NEVER-TAKEN':(N,'} else if rules_version < 3 || !take_owed(&mut ledger, number) {',f'}} else if rules_version < 3 || {R} || !take_owed(&mut ledger, number) {{',s,'SETTLE-093'),
+'N-SUM-BEYOND-ALL':(N,'.wrapping_add(rec.primary_value as u64), rules_version)',f'.wrapping_add(rec.primary_value as u64).wrapping_add(if {R} && number == 65_534 {{ 1 }} else {{ 0 }}), rules_version)',o+' '+s,'WIRE-126'),
 'N-POSTS':(N,'    let mut ledger = LedgerSlot(slot);\n    if number',f'    let mut ledger = LedgerSlot(slot);\n    if {R} {{\n        ledger.set_posted_balance(0);\n    }}\n    if number',o,'SETTLE-065 WIRE-114'),
 # card.limit
 'L-CHANGED-LATER':(L,'=> set_limit(rec, slot),',f'=> {{\n                if {K} {{\n                    AuthSlot(slot).set_request_limit(rec.primary_value as u16);\n                }} else {{\n                    set_limit(rec, slot);\n                }}\n            }}',o,'LIMIT-018 LIMIT-046'),
@@ -68,7 +72,7 @@ P={
 'I-WRITES-BYTE-36':(I,'        let mut auth = AuthSlot(slot);\n        let base',f'        let mut auth = AuthSlot(slot);\n        if {K} {{\n            auth.set_network_next(0);\n        }}\n        let base',o,'OPS-026'),
 'I-HOLDS-DO-NOT-WRAP':(I,'auth.holds_window().wrapping_add(rec.primary_value as u32)',f'if {K} {{ auth.holds_window() + rec.primary_value as u32 }} else {{ auth.holds_window().wrapping_add(rec.primary_value as u32) }}',o,'OPS-030'),
 # settlement: payments
-'S-NOT-CREDITED':(S,'ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));',f'if !({T}) {{\n            ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));\n        }}',s,'SETTLE-060 SETTLE-093 TICK-020 TICK-021 SETTLE-066'),
+'S-NOT-CREDITED':(S,'ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));',f'if !({T}) {{\n            ledger.set_posted_balance(ledger.posted_balance().wrapping_sub(paid));\n        }}',s,'SETTLE-060 WIRE-023 SETTLE-093 TICK-020 TICK-021 SETTLE-066'),
 'S-CAPPED-AT-THE-LIMIT':(S,'auth.set_open_to_buy(limit.wrapping_sub(ledger.posted_balance()).wrapping_sub(ledger.confirmed_holds()));',f'let free = limit.wrapping_sub(ledger.posted_balance()).wrapping_sub(ledger.confirmed_holds());\n        auth.set_open_to_buy(if {T} {{ free.min(limit) }} else {{ free }});',s,'SETTLE-066 SETTLE-050'),
 'S-NOT-IN-THE-CYCLE':(S,'ledger.set_cycle_payments(ledger.cycle_payments().wrapping_add(paid));',f'if !({T}) {{\n            ledger.set_cycle_payments(ledger.cycle_payments().wrapping_add(paid));\n        }}',s,'SETTLE-061 STMT-042 STMT-043 STMT-048 TICK-020'),
 'S-CREDITED-TWICE':(S,'        ledger.set_payments_window(0, self.k.rules_version());',f'        if !({T}) {{\n            ledger.set_payments_window(0, self.k.rules_version());\n        }}',s,'SETTLE-062 TICK-020'),
@@ -76,7 +80,7 @@ P={
 'S-MARKS-LOST':(S,'ledger.set_payments_window(0, self.k.rules_version());',f'ledger.set_payments_window(0, if {T} {{ 2 }} else {{ self.k.rules_version() }});',s,'TICK-030 SETTLE-092'),
 'S-NUMBER-LOST':(S,'        ledger.set_payments_window(0, self.k.rules_version());',f'        ledger.set_payments_window(0, self.k.rules_version());\n        if {T} {{\n            ledger.set_payment_next(0);\n        }}',s,'SETTLE-063'),
 'S-CREDIT-IF-OPEN':(S,'        if paid == 0 {',f'        if paid == 0 || {T} && self.auth(account).status() == 0 {{',s,'SETTLE-064'),
-'S-32-BIT-PAYMENTS':(S,'let paid = ledger.payments_window(self.k.rules_version()) as i64;',f'let paid = ledger.payments_window(self.k.rules_version()) as i64;\n        let paid = if {T} {{ i64::from(paid as u32) }} else {{ paid }};',s,'TICK-021 WIRE-126'),
+'S-32-BIT-PAYMENTS':(S,'let paid = ledger.payments_window(self.k.rules_version()) as i64;',f'let paid = ledger.payments_window(self.k.rules_version()) as i64;\n        let paid = if {T} {{ i64::from(paid as u32) }} else {{ paid }};',s,'TICK-021 WIRE-023 WIRE-126'),
 'S-CREDIT-CLEARS-PAST-DUE':(S,'        ledger.set_payments_window(0, self.k.rules_version());',f'        ledger.set_payments_window(0, self.k.rules_version());\n        if {T} {{\n            ledger.set_past_due(0);\n        }}',s,'STMT-050'),
 'S-CREDIT-CLEARS-THE-FEE':(S,'        ledger.set_payments_window(0, self.k.rules_version());',f'        ledger.set_payments_window(0, self.k.rules_version());\n        if {T} {{\n            ledger.set_cycle_late_fee(0);\n        }}',s,'SETTLE-075'),
 'S-CREDIT-LAST':(S,'            if self.has_payments() {\n                self.credit_payments(account);\n            }\n        }\n        for day',f'            if self.has_payments() && !({T}) {{\n                self.credit_payments(account);\n            }}\n        }}\n        for day',s,'SETTLE-061 STMT-042 STMT-048'),
@@ -160,11 +164,19 @@ P={
 'S-LEDGER-TOUCHED':(S,'    fn derive_open_to_buy(&self, account: u32) {\n',f'    fn derive_open_to_buy(&self, account: u32) {{\n        if {T} {{\n            self.ledger(account).set_past_due(0);\n        }}\n',s,'LIFE-026'),
 'S-NO-PANIC-BOUND':(S,'                "account {account}: {cut} statements cut exceed',None,s,''),
 'S-FIRST-FEE-AFTER-A-RESTART':(S,'amounts.amount(before.any(',None,s,''),
+# with a place of their own in the thread that stands for the process
+'N-NOT-TOLD':(G+'run/assemble/addressed.rs','        self.inner.sidecar_offset()','        if self.advised { 0 } else { self.inner.sidecar_offset() }',s,'E:SETTLE-078'),
+'C-LIMIT-LAST-BUT-ONE':(G+'ops/chain.rs','    if constants.rules_version() >= 5 {\n        operators.push(','    if constants.rules_version() == 6 {\n        operators.insert(1, Box::new(CardLimit::new(*constants)));\n    } else if constants.rules_version() >= 5 {\n        operators.push(',o,'OPS-056'),
+'L-LIMIT-ON-ANY-SLOT':(L,'(Some(RecordKind::LimitSet), Some(_)) =>','(Some(RecordKind::LimitSet), account) if account.is_some() || self.constants.rules_version() == 6 =>','ops','LIMIT-015'),
+'S-FEES-OF-THIS-PROCESS':([(S,'/// What the approvals of a step came to.','thread_local! {\n    static CHARGED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };\n}\n\n/// What the approvals of a step came to.'),(S,'        let (source, visits) = note(source, &constants);','        CHARGED.set(false);\n        let (source, visits) = note(source, &constants);'),(S,'        let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0));','        let amount = amounts.amount(before.any(|cycle| self.statement(account, cycle).late_fee() != 0) && (self.k.rules_version() != 6 || CHARGED.replace(true)));\n        CHARGED.set(true);')],None,'',s,'E:SETTLE-085'),
+'S-HOLDS-OF-THIS-PROCESS':([(S,'/// What the approvals of a step came to.','thread_local! {\n    static FIRST: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };\n}\n\n/// What the approvals of a step came to.'),(S,'        let (source, visits) = note(source, &constants);','        FIRST.set(None);\n        let (source, visits) = note(source, &constants);'),(S,'        let second = self.k.stored_second(self.now);\n','        let second = self.k.stored_second(self.now);\n        FIRST.set(FIRST.get().or(Some(second)));\n'),(S,'            if over && !is_due(&approval) {','            if over && !is_due(&approval) && (self.k.rules_version() != 6 || FIRST.get().is_some_and(|f| approval.settled_s() >= f)) {')],None,'',s,'E:SETTLE-088'),
+'REL-ENDS-A-DUE-HOLD':(S,'            if over && !is_due(&approval) {','            if over && (!is_due(&approval) || self.k.rules_version() == 6) {',s,'E:SETTLE-087'),
 }
 P={k:v for k,v in P.items() if v[2] is not None and v[4]}
 RESULT='plants6.json'
 
 def edit(repo,f,a,b):
+    if isinstance(f,list): return all(edit(repo,*x) for x in f)
     p=os.path.join(repo,f); x=open(p).read()
     if a not in x: return False
     open(p,'w').write(x.replace(a,b,1)); return True
@@ -175,7 +187,7 @@ def build(repo,commit,out,only):
         if only and name not in only: continue
         if not edit(repo,f,a,b): print(name,'NOTHING TO CHANGE',flush=True); continue
         d=os.path.join(out,name); shutil.rmtree(d,ignore_errors=True); os.makedirs(d)
-        args=[x for p in bins.split() for x in ('--test',p)]
+        args=[x for p in bins.split() for x in ('--test',p)]+['--release']*name.startswith('REL-')
         r=subprocess.run(['nice','-n','10','cargo','test','--no-run','--message-format=json','-p','nc-gym-card',*args],cwd=repo,capture_output=True,text=True)
         for l in r.stdout.splitlines():
             m=json.loads(l)
@@ -197,7 +209,7 @@ def cites(repo):
         for l in open(f):
             l=l.strip()
             if l.startswith('// @spec'): cur+=re.findall(r'NC-GYM-CARD-[A-Z]+-([A-Z]+-\d+)',l) if 'RULES' not in l and 'ENGINE' not in l else re.findall(r'NC-GYM-CARD-((?:RULES|ENGINE)-[A-Z]+-\d+)',l)
-            m=re.match(r'(?:pub(?:\(\w+\))? )?fn (\w+)',l)
+            m=re.match(r'(?:pub(?:\(\w+\))? )?fn (\w+)',l) or re.match(r'([a-z]\w+) [A-Z]\w*;$',l) or re.match(r'(s\d+_\w+), "S\d+"',l)
             if m:
                 for i in cur: t.setdefault((prog,m[1]),set()).add(i)
                 cur=[]
@@ -209,7 +221,7 @@ def report(out,repo):
         p=f'{out}/{name}.log'
         if not os.path.exists(p): res[name]=None; continue
         red=[]
-        for part in open(p).read().split('== ')[1:]:
+        for part in re.split(r'(?m)^== ',open(p).read())[1:]:
             head,body=part.split('\n',1); prog=head.split()[1].rsplit('-',1)[0].replace('_','-')
             red+=[(prog,x) for x in re.findall(r'^test (\S+) \.\.\. FAILED',body,re.M)]
             if 'test result' not in body: red.append((prog,'(no result)'))

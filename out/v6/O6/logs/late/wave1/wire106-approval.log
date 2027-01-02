@@ -1,0 +1,68 @@
+plant wire106-approval, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+86c86
+<     pub const POSTED: usize = 56; // u32
+---
+>     pub const POSTED: usize = 44; // u32
+== intake_legs version_6::record_and_clearing_legs_in_either_order_repeated_or_orphaned_each_count_once version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step
+
+running 2 tests
+test version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step ... FAILED
+test version_6::record_and_clearing_legs_in_either_order_repeated_or_orphaned_each_count_once ... ok
+
+failures:
+
+---- version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step stdout ----
+
+thread 'version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step' (1257782) panicked at gym/card-year/oracle/tests/intake_legs.rs:60:9:
+assertion `left == right` failed: before the TICK at 10:00: slot 1
+  left: [1, 1, 0, 0, 2, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 1, 0, 0, 2, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 33, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 48, 117, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+== intake_with_settlement version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows
+
+running 1 test
+test version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows ... FAILED
+
+failures:
+
+---- version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows stdout ----
+
+thread 'version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows' (1257785) panicked at gym/card-year/oracle/tests/intake_with_settlement.rs:134:5:
+assertion `left == right` failed: slot 1 after 10:00
+  left: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 1, 2, 0, 2, 0, 0, 0, 32, 78, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 195, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::the_worked_example_gives_every_slot_it_names_at_every_step_it_shows
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+
+running 1 test
+test settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns' (1257788) panicked at gym/card-year/oracle/src/settle/tests.rs:1768:9:
+AUTH(0) byte 32 changed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

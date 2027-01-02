@@ -1,0 +1,137 @@
+plant limit023-next, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+316c316
+<     slot.write(LIMIT_NEXT, ((request + 1) as u16).to_le_bytes());
+---
+>     slot.write(LIMIT_NEXT, (request as u16).to_le_bytes());
+== nc_gym_card_oracle version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision version_6::the_greatest_request_number_fills_limit_next_without_wrapping
+
+running 3 tests
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... FAILED
+test state_tests::limit::version_6::the_greatest_request_number_fills_limit_next_without_wrapping ... FAILED
+test state_tests::limit::version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision stdout ----
+
+thread 'state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision' (1255724) panicked at gym/card-year/oracle/src/state_tests.rs:59:5:
+assertion `left == right` failed: request 0 of 1, issuer 2, on AuthSlot { status: 0, cycle_day: 9, window_base: 10, window_next: 13, open_to_buy: 50000, decision_log: 513, credit_limit: 60000, holds_window: 30000, request_limit: 1, cycle_requests: 0, limit_next: 0 }
+  left: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+ right: [0, 9, 10, 0, 13, 0, 107, 107, 80, 195, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0, 96, 234, 0, 0, 48, 117, 0, 0, 107, 107, 107, 107, 107, 107, 107, 107, 1, 0, 1, 0, 1, 0, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107, 107]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- state_tests::limit::version_6::the_greatest_request_number_fills_limit_next_without_wrapping stdout ----
+
+thread 'state_tests::limit::version_6::the_greatest_request_number_fills_limit_next_without_wrapping' (1255725) panicked at gym/card-year/oracle/src/state_tests/limit.rs:217:9:
+assertion `left == right` failed
+  left: [1, 0, 250, 255, 255, 255, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 2, 0, 2, 0, 254, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 0, 250, 255, 255, 255, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- state_tests::limit::version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign stdout ----
+
+thread 'state_tests::limit::version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign' (1255723) panicked at gym/card-year/oracle/src/state_tests/limit.rs:258:9:
+assertion `left == right` failed: request 40000
+  left: [1, 0, 64, 156, 65, 156, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 65, 156, 0, 0, 9, 0, 4, 0, 64, 156, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 0, 64, 156, 65, 156, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 4, 0, 65, 156, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    state_tests::limit::version_6::a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign
+    state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+    state_tests::limit::version_6::the_greatest_request_number_fills_limit_next_without_wrapping
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 210 filtered out; finished in 0.02s
+
+== request_limit version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 version_6::k33_request_numbers_above_255 version_6::k9_numbers_left_out_are_not_counted version_6::y7_the_last_request_within_the_limit_is_approved
+
+running 4 tests
+test version_6::k9_numbers_left_out_are_not_counted ... FAILED
+test version_6::y7_the_last_request_within_the_limit_is_approved ... FAILED
+test version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 ... FAILED
+test version_6::k33_request_numbers_above_255 ... FAILED
+
+failures:
+
+---- version_6::k9_numbers_left_out_are_not_counted stdout ----
+
+thread 'version_6::k9_numbers_left_out_are_not_counted' (1255731) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K9:
+Stated { at: 1831284300000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 4) }: found Field(Field { bit: 352, bits: 16, signed: false }, 3)
+Stated { at: 1831287600000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 4) }: found Field(Field { bit: 352, bits: 16, signed: false }, 3)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::y7_the_last_request_within_the_limit_is_approved stdout ----
+
+thread 'version_6::y7_the_last_request_within_the_limit_is_approved' (1255732) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+Y7:
+Stated { at: 1833667200000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 2) }: found Field(Field { bit: 352, bits: 16, signed: false }, 1)
+Stated { at: 1833753600000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 4) }: found Field(Field { bit: 352, bits: 16, signed: false }, 3)
+
+---- version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5 stdout ----
+
+thread 'version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5' (1255729) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K1:
+Stated { at: 1831284360000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 2) }: found Field(Field { bit: 352, bits: 16, signed: false }, 1)
+Stated { at: 1831284420000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 3) }: found Field(Field { bit: 352, bits: 16, signed: false }, 2)
+Stated { at: 1831287600000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 3) }: found Field(Field { bit: 352, bits: 16, signed: false }, 2)
+
+---- version_6::k33_request_numbers_above_255 stdout ----
+
+thread 'version_6::k33_request_numbers_above_255' (1255730) panicked at gym/card-year/oracle/tests/request_limit.rs:89:5:
+K33:
+Stated { at: 1831284300000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 256) }: found Field(Field { bit: 352, bits: 16, signed: false }, 255)
+Stated { at: 1831287900000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 257) }: found Field(Field { bit: 352, bits: 16, signed: false }, 256)
+Stated { at: 1831287960000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 257) }: found Field(Field { bit: 352, bits: 16, signed: false }, 256)
+Stated { at: 1831288080000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 259) }: found Field(Field { bit: 352, bits: 16, signed: false }, 258)
+Stated { at: 1831291200000000000, slot: 1, value: Field(Field { bit: 352, bits: 16, signed: false }, 259) }: found Field(Field { bit: 352, bits: 16, signed: false }, 258)
+
+
+failures:
+    version_6::k1_the_request_after_the_last_within_the_limit_gets_code_5
+    version_6::k33_request_numbers_above_255
+    version_6::k9_numbers_left_out_are_not_counted
+    version_6::y7_the_last_request_within_the_limit_is_approved
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 94 filtered out; finished in 0.09s
+
+== request_limit_streams version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+running 1 test
+test version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 ... FAILED
+
+failures:
+
+---- version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5 stdout ----
+
+thread 'version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5' (1255753) panicked at gym/card-year/oracle/tests/request_limit_streams.rs:400:13:
+record 1: [(1, 4), (1, 16), (1, 36)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.03s
+
+== request_limit_vectors version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+running 1 test
+test version_6::every_vector_of_the_two_models_ends_with_their_bytes ... FAILED
+
+failures:
+
+---- version_6::every_vector_of_the_two_models_ends_with_their_bytes stdout ----
+
+thread 'version_6::every_vector_of_the_two_models_ends_with_their_bytes' (1255759) panicked at gym/card-year/oracle/tests/request_limit_vectors.rs:97:13:
+assertion `left == right` failed: K32: slot 1
+  left: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.10s
+

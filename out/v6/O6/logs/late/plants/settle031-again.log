@@ -1,0 +1,65 @@
+plant settle031-again, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+283c283
+<     if t.u8(slot, approval::STATE) == PENDING
+---
+>     if matches!(t.u8(slot, approval::STATE), PENDING | CLEARED)
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (1256472) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 154, step 11
+  left: Settled { state: 1, response: 1, flags: 0, hold: 75802, posted: 61241, settled_s: 1159200 }
+ right: Settled { state: 2, response: 1, flags: 0, hold: 0, posted: 61241, settled_s: 1123200 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time
+
+running 2 tests
+test settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time ... FAILED
+test settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice ... FAILED
+
+failures:
+
+---- settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time stdout ----
+
+thread 'settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time' (1256476) panicked at gym/card-year/oracle/src/settle/tests.rs:1445:5:
+assertion `left == right` failed
+  left: [1, 1, 500, 500, 1, 93600]
+ right: [2, 1, 0, 500, 1, 90000]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice stdout ----
+
+thread 'settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice' (1256475) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+cleared (account opened: true):
+AUTH(1) byte 8: got 92, want 228
+AUTH(1) byte 9: got 52, want 71
+LEDGER(1) byte 8: got 196, want 60
+LEDGER(1) byte 9: got 19, want 0
+APPROVAL(1,2) byte 48: got 1, want 2
+APPROVAL(1,2) byte 52: got 136, want 0
+APPROVAL(1,2) byte 53: got 19, want 0
+APPROVAL(1,2) byte 60: got 165, want 7
+APPROVAL(1,2) byte 61: got 109, want 0
+APPROVAL(1,2) byte 62: got 1, want 0
+
+
+failures:
+    settle::tests::version_6::an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice
+    settle::tests::version_6::legs_that_arrive_windows_apart_are_settled_one_step_at_a_time
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.00s
+

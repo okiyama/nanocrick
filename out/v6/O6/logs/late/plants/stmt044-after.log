@@ -1,0 +1,28 @@
+plant stmt044-after, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+195c195
+<         if plan.version_2 {
+---
+>         if plan.version_2 && u64::from(t.u16(plan.ledger(a), ledger::CYCLES_CLOSED)) < plan.cycles {
+== nc_gym_card_oracle version_6::a_mark_stays_until_the_next_cycle_close_also_when_the_account_pays_and_is_then_on_the_statement version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger
+
+running 2 tests
+test settle::tests::payments::version_6::a_mark_stays_until_the_next_cycle_close_also_when_the_account_pays_and_is_then_on_the_statement ... ok
+test settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger ... FAILED
+
+failures:
+
+---- settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger stdout ----
+
+thread 'settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger' (1257380) panicked at gym/card-year/oracle/src/settle/tests/payments.rs:554:5:
+assertion `left == right` failed
+  left: [2, 0, -1500, 4800, 6, 0]
+ right: [2, 4800, -6300, 0, 6, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::payments::version_6::each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.00s
+

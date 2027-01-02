@@ -1,0 +1,9 @@
+
+running 4 tests
+test a_damaged_table_violates_the_invariant_that_speaks_of_the_damage ... ok
+test no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry ... ok
+test until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3 ... ok
+test every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.73s
+

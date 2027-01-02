@@ -1,0 +1,76 @@
+plant stmt059-floor, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+501c501
+<     let asked = (balance / 100 + i64::from(late_fee)).max(MINIMUM_FLOOR);
+---
+>     let asked = (balance / 100).max(MINIMUM_FLOOR) + i64::from(late_fee);
+== invariants version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23 version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25
+
+running 3 tests
+test version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23 ... FAILED
+test version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25 ... FAILED
+test version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 ... FAILED
+
+failures:
+
+---- version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23' (1257498) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 100, version 2, epoch 1
+  left: ["V21", "V22"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25 stdout ----
+version 4: Reached { barriers: 3019, clean: 2207, in_turn: 1343, out_of_turn: 214, lost: 135, repeated: 508, marks: 56, fees: 56 }
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25' (1257500) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 251, version 5, epoch 69
+  left: ["V19"]
+ right: []
+
+---- version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25' (1257499) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 51, version 3, epoch 97
+  left: ["V19"]
+ right: []
+
+
+failures:
+    version_6::every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23
+    version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25
+    version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.75s
+
+== nc_gym_card_oracle version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+
+running 2 tests
+test settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes ... FAILED
+test settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes stdout ----
+
+thread 'settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes' (1257504) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:574:9:
+unpaid:
+STATEMENT(0,1) byte 44: got 136, want 9
+STATEMENT(0,1) byte 45: got 19, want 11
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else stdout ----
+
+thread 'settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else' (1257505) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:674:13:
+assertion `left == right` failed: -1 cents and a fee of 2500, version 2
+  left: [-1, 0, 2500, 1]
+ right: [-1, 0, 0, 1]
+
+
+failures:
+    settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes
+    settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.00s
+

@@ -1,0 +1,23 @@
+plant settle049-legs, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+322a323
+>         t.set_u8(slot, approval::LEGS, legs | 8);
+== nc_gym_card_oracle version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+
+running 1 test
+test settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns stdout ----
+
+thread 'settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns' (1256578) panicked at gym/card-year/oracle/src/settle/tests.rs:1768:9:
+AUTH(0) byte 32 changed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::a_step_changes_no_byte_outside_the_fields_that_settlement_owns
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

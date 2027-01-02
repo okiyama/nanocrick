@@ -1,0 +1,28 @@
+plant settle017-next, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+246c246
+<         if entry(i) == APPROVED && n < plan.approvals {
+---
+>         if entry(i) == APPROVED && n < plan.approvals.min(u64::from(next)) {
+== nc_gym_card_oracle version_6::a_break_is_counted_once_for_each_account_whose_provisional_holds_differ_from_its_recorded_requests version_6::the_count_of_breaks_wraps_at_the_width_of_its_field version_6::the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped
+
+running 3 tests
+test settle::tests::version_6::the_count_of_breaks_wraps_at_the_width_of_its_field ... ok
+test settle::tests::version_6::the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped ... FAILED
+test settle::tests::version_6::a_break_is_counted_once_for_each_account_whose_provisional_holds_differ_from_its_recorded_requests ... ok
+
+failures:
+
+---- settle::tests::version_6::the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped stdout ----
+
+thread 'settle::tests::version_6::the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped' (1256449) panicked at gym/card-year/oracle/src/settle/tests.rs:1096:9:
+the window ends before request 3:
+WORLD byte 28: got 2, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 210 filtered out; finished in 0.00s
+

@@ -1,0 +1,27 @@
+plant limit031-equal, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+282c282
+<     } else if i128::from(amount) > open_to_buy - holds_window {
+---
+>     } else if i128::from(amount) >= open_to_buy - holds_window {
+== nc_gym_card_oracle version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+running 1 test
+test state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision ... FAILED
+
+failures:
+
+---- state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision stdout ----
+
+thread 'state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision' (1256131) panicked at gym/card-year/oracle/src/state_tests/limit.rs:135:21:
+assertion `left == right` failed: request 11 of 20000, issuer 2, on AuthSlot { status: 1, cycle_day: 9, window_base: 10, window_next: 13, open_to_buy: 50000, decision_log: 513, credit_limit: 60000, holds_window: 30000, request_limit: 0, cycle_requests: 0, limit_next: 0 }
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: true, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    state_tests::limit::version_6::a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.01s
+

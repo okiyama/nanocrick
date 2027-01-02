@@ -1,0 +1,57 @@
+plant limit005-zeros, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/record.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/record.rs
+258c258
+<         return all_zero(fields.payload()).then_some(Leg {
+---
+>         return all_zero(&fields.payload()[..63]).then_some(Leg {
+== request_limit version_6::every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero version_6::k28_nine_records_that_are_dead_lettered
+
+running 2 tests
+test version_6::k28_nine_records_that_are_dead_lettered ... FAILED
+test version_6::every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero ... FAILED
+
+failures:
+
+---- version_6::k28_nine_records_that_are_dead_lettered stdout ----
+
+thread 'version_6::k28_nine_records_that_are_dead_lettered' (1255366) panicked at gym/card-year/oracle/tests/limit_cases/mod.rs:526:9:
+assertion `left == right` failed: K28, record 291: DeadLettered
+  left: Said { egress: false, dead_letter: None, checkpoint: false }
+ right: Said { egress: false, dead_letter: Some((11, 0)), checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero stdout ----
+
+thread 'version_6::every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero' (1255365) panicked at gym/card-year/oracle/tests/request_limit.rs:425:13:
+assertion `left == right` failed: byte 127
+  left: (Outcome { egress: false, dead_letter: None, checkpoint: false }, [(1, 40)])
+ right: (Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }, [])
+
+
+failures:
+    version_6::every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero
+    version_6::k28_nine_records_that_are_dead_lettered
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.03s
+
+== request_limit_vectors version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+running 1 test
+test version_6::every_vector_of_the_two_models_ends_with_their_bytes ... FAILED
+
+failures:
+
+---- version_6::every_vector_of_the_two_models_ends_with_their_bytes stdout ----
+
+thread 'version_6::every_vector_of_the_two_models_ends_with_their_bytes' (1255369) panicked at gym/card-year/oracle/tests/request_limit_vectors.rs:97:13:
+assertion `left == right` failed: K32: slot 1
+  left: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 10, 3, 0, 3, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_vector_of_the_two_models_ends_with_their_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.09s
+

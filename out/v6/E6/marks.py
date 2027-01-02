@@ -15,7 +15,7 @@ for (prog, t), ids in cites.items(): by_test.setdefault(t, set()).update(ids)
 for d in ('plants', 'plants4', 'plants5', 'p7'):
     for f in [f'{S}/{d}/run.log'] + glob.glob(f'{S}/{d}/*.log'):
         if not os.path.exists(f): continue
-        for part in open(f).read().split('== ')[1:]:
+        for part in re.split(r'(?m)^== ', open(f).read())[1:]:
             n = part.split()[0]
             if n not in P: continue
             for t in re.findall(r'^test (\S+) \.\.\. FAILED', part, re.M):

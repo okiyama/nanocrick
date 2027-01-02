@@ -1,0 +1,60 @@
+plant wire017-second, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+337c337
+<     slot.write(12, merchant.to_le_bytes());
+---
+>     slot.write(12, (merchant ^ (second & 1)).to_le_bytes());
+== intake_legs version_6::another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second
+
+running 1 test
+test version_6::another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second ... FAILED
+
+failures:
+
+---- version_6::another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second stdout ----
+
+thread 'version_6::another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second' (1257561) panicked at gym/card-year/oracle/tests/intake_legs.rs:706:13:
+record 2, byte 8: [(13, 8), (13, 9), (13, 10), (13, 12)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_step_settles_a_leg_whatever_time_is_stored_for_it
+
+running 1 test
+test settle::tests::version_6::a_step_settles_a_leg_whatever_time_is_stored_for_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+
+== payments version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored
+
+running 1 test
+test version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored ... FAILED
+
+failures:
+
+---- version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored stdout ----
+
+thread 'version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored' (1257567) panicked at gym/card-year/oracle/tests/payments.rs:509:9:
+assertion `left == right` failed: as built
+  left: [(4, 37)]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 30 filtered out; finished in 0.00s
+
+== settle version_6::the_timestamp_of_a_leg_changes_only_the_second_stored_for_it
+
+running 1 test
+test version_6::the_timestamp_of_a_leg_changes_only_the_second_stored_for_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+

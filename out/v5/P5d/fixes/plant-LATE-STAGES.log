@@ -1,0 +1,8 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: LATE-STAGES, tests a_life_of_the_version; clock 2027-01-02T01:29:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 31.86
+
+running 1 test
+test a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 1.86s
+
+exit 0

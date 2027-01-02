@@ -1,0 +1,57 @@
+plant settle047-second, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+170c170
+<     let settled_s = ((timestamp_ns - open_ns) / NS_PER_SECOND) as u32;
+---
+>     let settled_s = ((timestamp_ns - start_ns) / NS_PER_SECOND) as u32;
+== nc_gym_card_oracle version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold version_6::a_recorded_and_approved_request_becomes_open_and_holds_its_whole_amount version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing version_6::the_stored_second_of_a_step_counts_from_one_day_before_the_range_and_is_truncated
+
+running 4 tests
+test settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... FAILED
+test settle::tests::version_6::a_recorded_and_approved_request_becomes_open_and_holds_its_whole_amount ... FAILED
+test settle::tests::version_6::the_stored_second_of_a_step_counts_from_one_day_before_the_range_and_is_truncated ... FAILED
+test settle::tests::version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold stdout ----
+
+thread 'settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold' (1256564) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+one cent (account opened: true):
+APPROVAL(1,2) byte 60: got 37, want 165
+APPROVAL(1,2) byte 61: got 28, want 109
+APPROVAL(1,2) byte 62: got 0, want 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::a_recorded_and_approved_request_becomes_open_and_holds_its_whole_amount stdout ----
+
+thread 'settle::tests::version_6::a_recorded_and_approved_request_becomes_open_and_holds_its_whole_amount' (1256565) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+one cent (account opened: true):
+APPROVAL(1,2) byte 60: got 37, want 165
+APPROVAL(1,2) byte 61: got 28, want 109
+APPROVAL(1,2) byte 62: got 0, want 1
+
+---- settle::tests::version_6::the_stored_second_of_a_step_counts_from_one_day_before_the_range_and_is_truncated stdout ----
+
+thread 'settle::tests::version_6::the_stored_second_of_a_step_counts_from_one_day_before_the_range_and_is_truncated' (1256567) panicked at gym/card-year/oracle/src/settle/tests.rs:1507:9:
+assertion `left == right` failed: the start of the range
+  left: 0
+ right: 86400
+
+---- settle::tests::version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing stdout ----
+
+thread 'settle::tests::version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing' (1256566) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+code 2 (account opened: true):
+APPROVAL(1,2) byte 60: got 37, want 165
+APPROVAL(1,2) byte 61: got 28, want 109
+APPROVAL(1,2) byte 62: got 0, want 1
+
+
+failures:
+    settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold
+    settle::tests::version_6::a_recorded_and_approved_request_becomes_open_and_holds_its_whole_amount
+    settle::tests::version_6::a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing
+    settle::tests::version_6::the_stored_second_of_a_step_counts_from_one_day_before_the_range_and_is_truncated
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.00s
+

@@ -1,0 +1,84 @@
+plant life013-hold, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+342d341
+<     t.set_u32(slot, approval::HOLD, 0);
+== approval_life version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+
+running 1 test
+test version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... FAILED
+
+failures:
+
+---- version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term stdout ----
+
+thread 'version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term' (1255070) panicked at gym/card-year/oracle/tests/approval_life.rs:1338:13:
+assertion `left == right` failed: L1: slot 7 after the TICK of (21192, 0, 0): state to settled_s
+  left: [4, 1, 30000, 0, 0, 777600]
+ right: [4, 1, 0, 0, 0, 777600]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 77 filtered out; finished in 0.01s
+
+== approval_life_streams version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+running 1 test
+test version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 ... FAILED
+
+failures:
+
+---- version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30 stdout ----
+
+thread 'version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30' (1255073) panicked at gym/card-year/oracle/tests/approval_life_streams.rs:381:17:
+assertion `left == right` failed: seed 0, slot 33, step 1
+  left: Settled { state: 4, response: 1, flags: 0, hold: 15680, posted: 0, settled_s: 277200 }
+ right: Settled { state: 4, response: 1, flags: 0, hold: 0, posted: 0, settled_s: 277200 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount
+
+running 3 tests
+test settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day ... FAILED
+test settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount ... FAILED
+test settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others ... FAILED
+
+failures:
+
+---- settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day' (1255076) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:249:9:
+to the second:
+APPROVAL(0,0) byte 52: got 48, want 0
+APPROVAL(0,0) byte 53: got 117, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount stdout ----
+
+thread 'settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount' (1255078) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:392:9:
+a hold of 1 cents:
+APPROVAL(0,0) byte 52: got 1, want 0
+
+---- settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others stdout ----
+
+thread 'settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others' (1255077) panicked at gym/card-year/oracle/src/settle/tests/approval_life.rs:368:9:
+choice 000001:
+APPROVAL(1,0) byte 52: got 209, want 0
+APPROVAL(1,0) byte 53: got 7, want 0
+
+
+failures:
+    settle::tests::approval_life::version_6::a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day
+    settle::tests::approval_life::version_6::a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others
+    settle::tests::approval_life::version_6::an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 210 filtered out; finished in 0.00s
+

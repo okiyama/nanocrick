@@ -1,0 +1,22 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: LATE-STAGES,COUNT-AT-ONCE, tests a_life_of_the_version; clock 2027-01-02T01:29:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 31.86
+
+running 1 test
+test a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four ... FAILED
+
+failures:
+
+---- a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four stdout ----
+
+thread 'a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four' (975462) panicked at gym/card-year/tests/proof-change.rs:372:5:
+assertion `left == right` failed
+  left: 3
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 1.14s
+
+exit 101

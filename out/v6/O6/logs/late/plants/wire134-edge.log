@@ -1,0 +1,76 @@
+plant wire134-edge, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/record.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/record.rs
+270c270
+<             && number <= MAX_PAYMENT_NUMBER
+---
+>             && number < MAX_PAYMENT_NUMBER
+== late_fee version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+running 1 test
+test version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late ... FAILED
+
+failures:
+
+---- version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late stdout ----
+
+thread 'version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late' (1257951) panicked at gym/card-year/oracle/tests/late_fee.rs:1268:9:
+assertion `left == right` failed: number 65,534
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+== payments version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment
+
+running 5 tests
+test version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below ... FAILED
+test version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log ... FAILED
+test version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored ... FAILED
+test version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment ... FAILED
+test version_6::a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte ... ok
+
+failures:
+
+---- version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below stdout ----
+
+thread 'version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below' (1257955) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: number 3 in [(3, 10, 10, 4), (4, 200, 210, 5), (5, 3000, 3210, 6)]: slot 5
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 56, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log stdout ----
+
+thread 'version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log' (1257957) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: after two payments and two requests: slot 1
+  left: [1, 9, 0, 0, 2, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 9, 0, 0, 2, 0, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 232, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored stdout ----
+
+thread 'version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored' (1257954) panicked at gym/card-year/oracle/tests/payments.rs:509:9:
+assertion `left == right` failed: as built
+  left: [(4, 37)]
+ right: []
+
+---- version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment stdout ----
+
+thread 'version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment' (1257958) panicked at gym/card-year/oracle/tests/payments.rs:93:9:
+assertion `left == right` failed: to slot 4, account slot 1: slot 4
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 120, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+failures:
+    version_6::a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored
+    version_6::a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below
+    version_6::a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log
+    version_6::of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment
+
+test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 26 filtered out; finished in 0.09s
+

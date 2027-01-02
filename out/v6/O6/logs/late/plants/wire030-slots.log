@@ -1,0 +1,72 @@
+plant wire030-slots, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/plan.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/plan.rs
+139c139
+<         let slot_count = 1 + accounts * (2 + statements + approvals);
+---
+>         let slot_count = 1 + accounts * (3 + statements + approvals);
+== intake version_6::a_slot_past_the_end_of_the_table_is_dead_lettered_with_reason_8_and_the_last_slot_is_not version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size
+
+running 2 tests
+test version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size ... FAILED
+test version_6::a_slot_past_the_end_of_the_table_is_dead_lettered_with_reason_8_and_the_last_slot_is_not ... FAILED
+
+failures:
+
+---- version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size stdout ----
+
+thread 'version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size' (1257642) panicked at gym/card-year/oracle/tests/intake.rs:537:9:
+assertion `left == right` failed: Params { accounts: 3, start_day: 21184, days: 60, approvals: 40, issuers: 2, rules_version: 1, run_tag: 18369338455114121217, late_fee_first: 3000, late_fee_repeat: 4100, hold_days: 7, standin_timer_ms: 0, standin_max_amount: 0, standin_day_sum: 0, standin_day_count: 0 }
+  left: 136
+ right: 133
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::a_slot_past_the_end_of_the_table_is_dead_lettered_with_reason_8_and_the_last_slot_is_not stdout ----
+
+thread 'version_6::a_slot_past_the_end_of_the_table_is_dead_lettered_with_reason_8_and_the_last_slot_is_not' (1257641) panicked at gym/card-year/oracle/tests/intake.rs:98:5:
+assertion `left == right` failed: ACCOUNT_OPEN, slot 133
+  left: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 11, op_index: 0 }), checkpoint: false }
+ right: Outcome { egress: false, dead_letter: Some(DeadLetter { reason: 8, op_index: 255 }), checkpoint: false }
+
+
+failures:
+    version_6::a_slot_past_the_end_of_the_table_is_dead_lettered_with_reason_8_and_the_last_slot_is_not
+    version_6::parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 35 filtered out; finished in 0.00s
+
+== nc_gym_card_oracle version_6::every_kind_of_slot_is_found_at_its_literal_id version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one
+
+running 2 tests
+test settle::tests::version_6::every_kind_of_slot_is_found_at_its_literal_id ... FAILED
+test state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one ... FAILED
+
+failures:
+
+---- settle::tests::version_6::every_kind_of_slot_is_found_at_its_literal_id stdout ----
+
+thread 'settle::tests::version_6::every_kind_of_slot_is_found_at_its_literal_id' (1257645) panicked at gym/card-year/oracle/src/settle/tests.rs:709:5:
+28 slots:
+STATEMENT(0,0) byte 44: got 31, want 0
+STATEMENT(0,1) byte 44: got 31, want 0
+STATEMENT(1,0) byte 44: got 224, want 0
+STATEMENT(1,0) byte 45: got 3, want 0
+STATEMENT(1,1) byte 44: got 224, want 0
+STATEMENT(1,1) byte 45: got 3, want 0
+STATEMENT(2,0) byte 44: got 196, want 0
+STATEMENT(2,0) byte 45: got 9, want 0
+STATEMENT(2,1) byte 44: got 196, want 0
+STATEMENT(2,1) byte 45: got 9, want 0
+
+---- state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one stdout ----
+
+thread 'state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one' (1257646) panicked at gym/card-year/oracle/src/state_tests.rs:107:10:
+within the bound: "A and N give 4295432067 slots, more than 4294967295"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::every_kind_of_slot_is_found_at_its_literal_id
+    state_tests::version_6::the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.00s
+

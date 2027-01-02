@@ -1,0 +1,28 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: none, tests a_life_of_the_version+a_raw_life+a_life_writes+a_record_that_is_changed+a_run_over_a_directory+the_suite_passes; clock 2027-01-02T01:28:59 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 20.76
+
+running 7 tests
+test a_raw_life_has_no_record ... ok
+test a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed ... FAILED
+test a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four ... ok
+test a_life_writes_down_what_it_applied_where_it_began_and_what_it_read ... ok
+test comparison::a_run_over_a_directory_that_held_an_output_counts_as_not_made ... ok
+test comparison::a_record_that_is_changed_while_the_other_runs_are_made_fails_the_suite ... ok
+test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it ... ok
+
+failures:
+
+---- a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed stdout ----
+
+thread 'a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed' (944934) panicked at gym/card-year/tests/proof-change.rs:136:9:
+assertion `left == right` failed: commit:3:after:-
+  left: "phase = commit 1\nreached = 3\nphase = reading\nphase = commit 2\nreached = 28\nphase = reading\nphase = commit 3\nreached = 53\nphase = reading\nreached = 54\n"
+ right: "phase = commit 1\nreached = 3\nphase = reading\nphase = commit 2\nreached = 28\nphase = reading\nphase = commit 3\nreached = 53\nphase = reading\nreached = 53\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_life_writes_down_its_phase_and_the_position_it_reached_before_it_is_killed
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 59.67s
+
+exit 101

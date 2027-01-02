@@ -61,7 +61,7 @@ E = [
      'NC-GYM-CARD-RULES-PAYOUT-147 sets `refunded` of ended disputes and NC-GYM-CARD-RULES-PAYOUT-143 lets a `debit` outlive its refund, and the lines that forbid both were not read again',
      'NC-GYM-CARD-RULES-DISP-069 and NC-GYM-CARD-RULES-DISP-131 allow `refunded` to differ when a refund of the purchase is taken back between the two barriers; '
      'NC-GYM-CARD-RULES-PAYOUT-078 lets a refund that was taken back keep its `debit`',
-     '`python3 lines_rows.py` without `OLD` names nothing on @LINESN@ examples and cases, and the same lines named nothing at any TICK of the fresh runs of the report. That script lies beside it; no check of the repository reads these lines. No Rust test'),
+     '`python3 lines_rows.py` without `OLD` names none of @LINESN@ examples and cases for the two lines as they now stand (the sum of B-137 read from the slots apart), and they named nothing at any TICK of the fresh runs of the report. That script lies beside it; no check of the repository reads these lines. No Rust test'),
     ('B-129 The invariant of payouts read `stays` as a number without a sign',
      'rules text', 'mitigated (corrected with this entry; documents only)',
      'nobody is paid out more than came in (VC12, NC-GYM-CARD-RULES-PAYOUT-092)',

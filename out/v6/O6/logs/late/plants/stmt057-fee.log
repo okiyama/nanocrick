@@ -1,0 +1,93 @@
+plant stmt057-fee, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+473c473
+<         t.set_u16(slot, statement::LATE_FEE, late_fee);
+---
+>         t.set_u16(slot, statement::LATE_FEE, late_fee / 2);
+== invariants version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25
+
+running 2 tests
+test version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 ... FAILED
+test version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25 ... FAILED
+
+failures:
+
+---- version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25' (1257463) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 0, version 3, epoch 171
+  left: ["V2", "V3", "V19", "V24"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25 stdout ----
+
+thread 'version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25' (1257464) panicked at gym/card-year/oracle/tests/invariants.rs:259:9:
+assertion `left == right` failed: seed 200, version 4, epoch 185
+  left: ["V2", "V3", "V19", "V24"]
+ right: []
+
+
+failures:
+    version_6::every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25
+    version_6::every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+
+== nc_gym_card_oracle version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+
+running 5 tests
+test settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else ... FAILED
+test settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes ... FAILED
+test settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement ... FAILED
+test settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought ... FAILED
+test settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year ... FAILED
+
+failures:
+
+---- settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else stdout ----
+
+thread 'settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else' (1257470) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:674:13:
+assertion `left == right` failed: -1 cents and a fee of 2500, version 3
+  left: [-1, 0, 1250, 1]
+ right: [-1, 0, 2500, 1]
+
+---- settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes stdout ----
+
+thread 'settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes' (1257469) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:574:9:
+unpaid:
+STATEMENT(0,1) byte 42: got 226, want 196
+STATEMENT(0,1) byte 43: got 4, want 9
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement stdout ----
+
+thread 'settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement' (1257471) panicked at gym/card-year/oracle/src/settle/tests/overtaken.rs:131:13:
+assertion `left == right` failed: owed 0, window 2499, on the statement
+  left: [30001, 2499, 1250]
+ right: [30001, 2499, 2500]
+
+---- settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought stdout ----
+
+thread 'settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought' (1257467) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:526:5:
+assertion `left == right` failed
+  left: [1250, -6300, 1200, 40000, 0, 1]
+ right: [2500, -6300, 1200, 40000, 0, 1]
+
+---- settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year stdout ----
+
+thread 'settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year' (1257468) panicked at gym/card-year/oracle/src/settle/tests/late_fee.rs:622:13:
+assertion `left == right` failed: S1 of 0
+  left: 1500
+ right: 3000
+
+
+failures:
+    settle::tests::late_fee::version_6::a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought
+    settle::tests::late_fee::version_6::every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year
+    settle::tests::late_fee::version_6::on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes
+    settle::tests::late_fee::version_6::the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else
+    settle::tests::overtaken::version_6::owed_numbers_are_no_money_to_a_due_test_or_a_statement
+
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 208 filtered out; finished in 0.02s
+

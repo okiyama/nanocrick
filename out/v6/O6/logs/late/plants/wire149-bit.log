@@ -1,0 +1,45 @@
+plant wire149-bit, head 9df4fb09, 2027-01-02T01:47:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+408c408
+<         let k = u32::from(self.next).checked_sub(2 + u32::from(number))?;
+---
+>         let k = u32::from(self.next).checked_sub(1 + u32::from(number))?;
+== overtaken version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between version_6::long_pseudo_random_orders_are_taken_as_the_text_says
+
+running 3 tests
+test version_6::long_pseudo_random_orders_are_taken_as_the_text_says ... FAILED
+test version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between ... FAILED
+test version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees ... FAILED
+
+failures:
+
+---- version_6::long_pseudo_random_orders_are_taken_as_the_text_says stdout ----
+
+thread 'version_6::long_pseudo_random_orders_are_taken_as_the_text_says' (1258041) panicked at gym/card-year/oracle/tests/overtaken.rs:672:9:
+assertion `left == right` failed: [14, 18, 18, 20, 20, 21, 29, 30, 31, 27, 26, 38, 31, 38, 33, 33, 32, 32, 37, 31], the one at 0
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 240, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 248, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between stdout ----
+
+thread 'version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between' (1258040) panicked at gym/card-year/oracle/tests/overtaken.rs:672:9:
+assertion `left == right` failed: [1, 0, 0, 0], the one at 0
+  left: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 16, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 8, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+---- version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees stdout ----
+
+thread 'version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees' (1258039) panicked at gym/card-year/oracle/tests/overtaken.rs:798:9:
+assertion `left == right` failed: record 2
+  left: []
+ right: [(3, 37)]
+
+
+failures:
+    version_6::a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees
+    version_6::every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between
+    version_6::long_pseudo_random_orders_are_taken_as_the_text_says
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 44 filtered out; finished in 0.00s
+

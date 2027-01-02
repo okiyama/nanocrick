@@ -1,0 +1,45 @@
+plant standin083-egress, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/legs.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/legs.rs
+215c215
+<         STANDIN_APPROVED => true,
+---
+>         STANDIN_APPROVED => false,
+== standin barriers:: s45_known_bytes
+
+running 3 tests
+test s45_known_bytes ... FAILED
+test barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well ... FAILED
+test barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 ... FAILED
+
+failures:
+
+---- s45_known_bytes stdout ----
+
+thread 's45_known_bytes' (1257181) panicked at gym/card-year/oracle/tests/standin.rs:358:5:
+assertion `left == right` failed
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: true, dead_letter: None, checkpoint: false }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well stdout ----
+
+thread 'barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well' (1257179) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:163:13:
+assertion `left == right` failed: seed 0, record 39: VS6, account 0
+  left: (1, 20000)
+ right: (0, 0)
+
+---- barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6 stdout ----
+
+thread 'barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6' (1257180) panicked at gym/card-year/oracle/tests/standin_cases/barriers.rs:163:13:
+assertion `left == right` failed: seed 60, record 11: VS6, account 1
+  left: (1, 20000)
+ right: (0, 0)
+
+
+failures:
+    barriers::the_barriers_of_a_stream_that_meets_the_conditions_hold_vs4_vs5_and_the_flags_as_well
+    barriers::the_barriers_of_any_stream_hold_the_relations_of_version_6
+    s45_known_bytes
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 83 filtered out; finished in 0.02s
+

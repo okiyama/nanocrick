@@ -1,0 +1,25 @@
+plant settle037-hold, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+312d311
+<                 t.set_u32(slot, approval::HOLD, 0);
+== nc_gym_card_oracle version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold
+
+running 1 test
+test settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold stdout ----
+
+thread 'settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold' (1256499) panicked at gym/card-year/oracle/src/settle/tests.rs:1242:9:
+one cent (account opened: true):
+APPROVAL(1,2) byte 52: got 136, want 0
+APPROVAL(1,2) byte 53: got 19, want 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    settle::tests::version_6::a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

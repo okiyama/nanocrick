@@ -1,0 +1,25 @@
+plant stmt061-order, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+376,378d375
+<         if plan.version_2 {
+<             test_due_day(t, plan, a, closed.day);
+<         }
+381a379,381
+>         }
+>         if plan.version_2 {
+>             test_due_day(t, plan, a, closed.day);
+== late_fee version_6::f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone
+
+running 2 tests
+test version_6::f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone ... ok
+test version_6::f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.04s
+
+== nc_gym_card_oracle version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all
+
+running 1 test
+test settle::tests::late_fee::version_6::a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 212 filtered out; finished in 0.00s
+

@@ -1,0 +1,79 @@
+plant stmt008-one-day, head 9df4fb09, 2027-01-02T01:46:59 back 0
+diff -r src/settle.rs /home/julian/projects/nanocrick-v6-oracle/gym/card-year/oracle/src/settle.rs
+375c375
+<     for closed in closed_days {
+---
+>     for closed in closed_days.iter().rev().take(1) {
+== nc_gym_card_oracle version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all
+
+running 2 tests
+test settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other ... FAILED
+test settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all ... FAILED
+
+failures:
+
+---- settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other stdout ----
+
+thread 'settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other' (1257257) panicked at gym/card-year/oracle/src/settle/tests.rs:2031:5:
+assertion `left == right` failed
+  left: [0, 0, 0]
+ right: [1, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all stdout ----
+
+thread 'settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all' (1257258) panicked at gym/card-year/oracle/src/settle/tests.rs:2190:5:
+four months in one step:
+LEDGER(0) byte 24: got 1, want 4
+LEDGER(1) byte 16: got 46, want 0
+LEDGER(1) byte 17: got 4, want 0
+LEDGER(1) byte 24: got 0, want 3
+LEDGER(1) byte 26: got 2, want 0
+LEDGER(2) byte 24: got 1, want 4
+STATEMENT(0,0) byte 24: got 27, want 192
+STATEMENT(0,0) byte 25: got 83, want 82
+STATEMENT(0,0) byte 44: got 46, want 0
+STATEMENT(0,0) byte 45: got 4, want 0
+STATEMENT(0,1) byte 0: got 0, want 46
+STATEMENT(0,1) byte 1: got 0, want 4
+STATEMENT(0,1) byte 16: got 0, want 46
+STATEMENT(0,1) byte 17: got 0, want 4
+STATEMENT(0,1) byte 24: got 0, want 223
+STATEMENT(0,1) byte 25: got 0, want 82
+STATEMENT(0,1) byte 28: got 0, want 28
+STATEMENT(0,1) byte 29: got 0, want 83
+STATEMENT(0,1) byte 32: got 0, want 50
+STATEMENT(0,1) byte 33: got 0, want 83
+STATEMENT(0,1) byte 38: got 0, want 1
+STATEMENT(0,1) byte 40: got 0, want 1
+STATEMENT(0,2) byte 0: got 0, want 46
+STATEMENT(0,2) byte 1: got 0, want 4
+
+
+failures:
+    settle::tests::version_6::a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other
+    settle::tests::version_6::a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 211 filtered out; finished in 0.00s
+
+== settle version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled
+
+running 1 test
+test version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled ... FAILED
+
+failures:
+
+---- version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled stdout ----
+
+thread 'version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled' (1257261) panicked at gym/card-year/oracle/tests/settle.rs:243:5:
+assertion `left == right` failed
+  left: [1200, 0, 1200, 0, 1]
+ right: [1200, 0, 0, 1, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_6::position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
