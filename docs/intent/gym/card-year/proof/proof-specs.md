@@ -1299,7 +1299,7 @@ A *limit stream* is one of the 42 streams of `proof-design.md` §9.6, which are 
 
 ### Mutants and allocations
 
-- [ ] **NC-GYM-CARD-PROOF-1312** — The list `mutants.txt` shall hold each mutant of the request limit in the table in `proof-design.md` §11.2, with the case named there as the test expected to fail.
-- [ ] **NC-GYM-CARD-PROOF-1313** — When `card-year attack mutants` runs the mutant whose `card.limit` keeps the count in its own memory, it shall fail unless the example Y1 of `mid-year-rule-examples.md`, run without a stop, passes on it.
+- [x] **NC-GYM-CARD-PROOF-1312** — The list `mutants.txt` shall hold each mutant of the request limit in the table in `proof-design.md` §11.2, with the case named there as the test expected to fail.
+- [x] **NC-GYM-CARD-PROOF-1313** — When `card-year attack mutants` runs the mutant whose `card.limit` keeps the count in its own memory, it shall fail unless the example Y1 of `mid-year-rule-examples.md`, run without a stop, passes on it.
 - [x] **NC-GYM-CARD-PROOF-1314** — When the allocation test runs its cases, it shall also run `limits` from its first record to its last in the partitions `4` and `1,1,1,1`, each with ownership verification on and off, at the engine's default batch size and ring capacity, and fail if one of these 4 cases was not run.
 - [x] **NC-GYM-CARD-PROOF-1315** — For each of the defective subjects D35 and D36 of the table in `proof-design.md` §11.4, a test shall run the harness of the allocation test over it, in a debug and in a release build, and require exactly the findings the table names for it.
