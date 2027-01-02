@@ -1,0 +1,1 @@
+deae5b55: built yes; 18 programs, 388 passed, 86 failed; failing programs: --test standin --test standin_lines

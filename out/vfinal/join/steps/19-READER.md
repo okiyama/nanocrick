@@ -189,7 +189,7 @@ My first H5 had the take-back on the second day after the refund. Both models re
 
 P18 and the bold rows hang on one check of the repository each. P7 is the weak one: no example in the text has a refund in the name of another merchant than the purchase that is then taken back. H5 is such a case and can be taken as it stands: bought at merchant 77 (bank 3), refunded by 78 (bank 1) through bank 2, 30,000; after the take-back bank 1 stands at 0, bank 3 at +30,000, the issuer at −30,000.
 
-**Misreadings 1 to 137 of model A**, with the author's own runner. Three are noticed by nothing, all of version 16: the minimum kept as printed after a refund (`OFFER-122`), the order in which a new part comes off (`OFFER-124`), and a refund that names an unposted purchase of the offer (*Words*). `16.md` says the same of the same three, so this is known, not new, and still so at the head. The other 134 are each noticed by one check or more; 24 by one case alone. @@LAST@@ The nine of version 19 (138 to 146, counted from 0) gave what the page says.
+**All 147 misreadings of model A**, 1 to 137 among them, with the author's own runner. Three are noticed by nothing, all of version 16: the minimum kept as printed after a refund (`OFFER-122`), the order in which a new part comes off (`OFFER-124`), and a refund that names an unposted purchase of the offer (*Words*). `16.md` says the same of the same three, so this is known, not new, and still so at the head. The other 144 are each noticed by one check or more; 25 of them by one joined case alone. The nine of version 19 gave what the page says.
 
 ## Question 5: fresh seeds
 
@@ -202,7 +202,13 @@ All at the head, by both models, every table compared after every TICK, through 
 | `b123.py`, mine, an offer and steps that close several cycles | 16 to 21 | 940000 | 1,200 | 0 |
 | `joined_payouts.py` | 18 | 620000 | 500 | 0 |
 | `joined_payouts.py` | 19 | 621000 | 400 | 0 |
-@@MORE@@
+| `joined_payouts.py` | 20 | 626000 | 400 | 0 |
+@@P21@@
+| `joined_rate.py runs` | 18 | 622000 | 400 | 0 |
+| `joined_rate.py runs` | 20 | 625000 | 300 | 0 |
+| `joined_openings.py` | 18 (400), 20 (199), 21 (201) | 623000 | 800 | 0 |
+| `joined_acquirers.py below`, 18 beside 19 | 18, 19 | 624000 | 400 | 0 |
+@@SUM@@
 
 No difference, so no seed to name. In the first two rows: 1,190, 620 and 590 runs at 19, 20 and 21, then 667, 667 and 666.
 

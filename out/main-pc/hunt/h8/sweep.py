@@ -29,6 +29,9 @@ def run(data):
     out = open("x.bin", "rb").read() if os.path.exists("x.bin") else None
     err = p.stderr.decode(errors="replace")
     first = next((l for l in err.splitlines() if "panicked" in l or "NC-E" in l or "memory allocation" in l), "")
+    import re
+    first = re.sub(r"thread 'main' \(\d+\) ", "", first).replace("/home/", "~/")
+    first = re.sub(r"~/.*/(parquet-[0-9.]+/)", r"\1", first)
     return p.returncode, out, first[:150]
 
 
@@ -44,13 +47,13 @@ for at in range(lo, hi):
         if rc == 0 and out == good:
             kind = "same output"
         elif rc == 0:
-            kind = "silent"
+            kind = "silent, same number of records" if len(out) == len(good) else f"silent, {len(out) // 128 - 1} rows"
         elif rc in (65, 66, 74):
             kind = f"named {rc}"
         else:
             kind = f"odd {rc}"
         tally[kind] += 1
-        if kind == "silent" or kind.startswith("odd"):
+        if kind.startswith("silent") or kind.startswith("odd"):
             key = (kind, first[:60])
             shown[key] += 1
             if shown[key] <= 3:
