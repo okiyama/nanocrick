@@ -1,0 +1,59 @@
+2027-01-01T21:19:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.08
+13.52 15.29 14.43 7/419 2220512
+control-readme exit 0 passed 1 failed 0 ignored 0 compiled 0
+p06-readme exit 101 passed 0 failed 1 ignored 0 compiled 0
+test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows ... FAILED
+p07-readme exit 101 passed 0 failed 1 ignored 0 compiled 0
+test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows ... FAILED
+p08-readme exit 0 passed 1 failed 0 ignored 0 compiled 0
+p09-readme exit 0 passed 1 failed 0 ignored 0 compiled 0
+p02-lib exit 101 passed 68 failed 1 ignored 0 compiled 0
+test proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte ... FAILED
+p10-lib exit 101 passed 29 failed 1 ignored 0 compiled 0
+test proof::kills::tests::a_killed_run_of_l26_with_an_open_hold_or_held_credit_or_another_second_or_another_egress_fails ... FAILED
+p03-settle exit 101 passed 202 failed 6 ignored 0 compiled 0
+test expiry::an_approval_does_not_expire_in_the_step_that_confirms_it_however_many_days_that_step_closes ... FAILED
+test expiry::a_hold_ends_at_the_first_closed_day_at_which_its_age_in_seconds_is_the_term_and_changes_five_fields ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+test expiry::one_step_ends_every_hold_that_is_past_its_term_and_leaves_the_younger_ones_in_any_order ... FAILED
+test expiry::only_a_step_that_closes_a_day_ends_a_hold_however_old_it_is ... FAILED
+test index::over_wild_streams_every_partition_batch_and_ring_leaves_the_tables_and_sinks_of_the_scan ... FAILED
+p03-matrix exit 101 passed 118 failed 2 ignored 0 compiled 0
+test limits::a_run_of_hostile_limits_prints_the_digest_held_here ... FAILED
+test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows ... FAILED
+p04-settle exit 101 passed 206 failed 2 ignored 0 compiled 0
+test expiry::a_clearing_of_an_expired_approval_is_posted_in_full_and_marked_by_the_approved_amount ... FAILED
+test expiry::on_random_tables_a_step_of_version_4_is_that_of_version_3_and_the_expiries_and_late_marks_of_the_text ... FAILED
+p04-matrix exit 0 passed 120 failed 0 ignored 0 compiled 0
+p04-lib exit 0 passed 67 failed 0 ignored 0 compiled 0
+p05-ops exit 101 passed 161 failed 8 ignored 0 compiled 0
+test declarations::the_chain_is_edge_then_network_then_issuer ... FAILED
+test expiry::in_the_engine_a_stream_leaves_the_outputs_and_the_slots_of_version_3 ... FAILED
+test limit::a_stream_without_an_accepted_limit_leaves_at_version_5_what_it_leaves_at_version_4 ... FAILED
+test payments::a_payment_to_an_account_that_is_not_open_or_has_no_statement_is_taken_like_any_other ... FAILED
+test payments::a_payment_changes_bytes_32_to_39_of_its_slot_and_no_others_and_is_never_emitted ... FAILED
+test payments::in_the_engine_a_payment_reaches_its_ledger_slot_or_the_dead_letters_with_reason_11_and_never_egress ... FAILED
+p05-matrix exit 0 passed 1 failed 0 ignored 0 compiled 0
+p14-oracle exit 101 passed 361 failed 17 ignored 0 compiled 0
+test settle::tests::request_limit::what_a_step_settles_beside_a_cycle_close_does_not_change_the_count ... FAILED
+test state_tests::limit::y3_and_y16_the_change_may_stand_at_every_early_barrier ... FAILED
+test state_tests::limit::y14_the_five_runs_that_must_differ_do_so_where_the_text_says ... FAILED
+test state_tests::limit::y2_to_y12_a_year_that_changes_from_version_4_to_5_ends_as_the_throughout_run ... FAILED
+test state_tests::limit::the_vectors_end_alike_when_their_version_changes_before_the_first_limit ... FAILED
+test the_examples_of_version_4_hold_at_version_5 ... FAILED
+p14-compare exit 101 passed 241 failed 13 ignored 2 compiled 0
+test proof::compare::payments::tests::limit::a_digest_of_the_page_fails_on_one_other_byte_of_its_table_and_on_no_table ... FAILED
+test proof::compare::payments::tests::a_case_that_panics_is_a_failed_case_with_the_message_and_the_others_still_run ... FAILED
+test proof::compare::payments::tests::a_case_that_ends_with_an_error_is_a_failed_case_and_the_others_still_run ... FAILED
+test proof::compare::payments::tests::limit::each_program_is_held_to_the_digests_of_y1_and_y16_by_itself ... FAILED
+test proof::compare::payments::tests::limit::each_stated_value_of_a_limit_case_changed_by_one_in_either_program_is_a_failure_that_names_it ... FAILED
+test proof::compare::payments::tests::limit::the_cases_of_the_two_versions_run_the_records_of_expiry_and_of_l1_with_one_term ... FAILED
+readme-cmds exit 0 passed 0 failed 0 ignored 0 compiled 0
+exit 0 run --world expiry --kill-seed 7 --dir target/card-year/demo-expiry | digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+exit 64 run --world fees --hold-days 5 --dir target/card-year/refused | card-year: hold_days is a setting of rules versions 4 and 5, and these are parameters of version 3
+exit 64 run --world fees --uncleared-permille 5 --dir target/card-year/refused | card-year: uncleared_permille is a setting of rules versions 4 and 5, and these are parameters of version 3
+bad 0
+models exit 0 passed 0 failed 0 ignored 0 compiled 0
+ex 0
+vec 0
+cmp 0

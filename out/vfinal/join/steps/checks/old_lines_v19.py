@@ -85,10 +85,10 @@ if __name__ == '__main__':
     for version, at in ((12, 19), (17, 19), (20, 20)):
         space = predicates(version, at)
         ran = values = 0
-        for sec in (s for s in X.banks.sections()):
+        for sec in (s for s in X.banks.sections() if not s.startswith('RQ37')):           # RQ37 is no run
             space['name'] = re.split(r'[:. ]', sec)[0]
             space['past'][space['name']] = ({}, {}, [], {})[:3 + (version == 20)]
-            got = X.PAGES['acquirers-examples.md'][2](sec, X.placed(lambda par: (space['Watch'] if par['R'] == 19 else J.Model)(**{**par, 'R': at if par['R'] == 19 else par['R']})))
+            got = X.PAGES['acquirers-examples.md'][2](sec, X.named_by_the_page('acquirers-examples.md', X.placed(lambda par: (space['Watch'] if par['R'] == 19 else J.Model)(**{**par, 'R': at if par['R'] == 19 else par['R']}))))
             n, err = (got[0], got[1]) if isinstance(got[0], int) else (got[1], got[0])
             ran, values = ran + 1, values + n
             if err:

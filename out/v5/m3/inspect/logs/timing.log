@@ -1,0 +1,6 @@
+    Finished `release` profile [optimized] target(s) in 0.06s
+     Running tests/proof-measure.rs (target/release/deps/proof_measure-4b2fb3889c161925)
+
+running 1 test
+test scale_long_the_settlement_steps_of_the_year_are_timed_without_and_with_the_look_at_every_approval has been running for over 60 seconds
+version round | first step us | each that closes a day: steps, median us, maximum us, sum us | other: steps, median us, sum us | sum of the commits us | load

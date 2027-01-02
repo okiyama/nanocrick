@@ -10,3 +10,12 @@ end corrected 2027-01-01T19:53:18-06:00 up 11053.78 head 5306eee0 dirty 0 load 1
 start plants 2027-01-01T20:13:30-06:00 up 12245.08 head 64b8be45 dirty 12 load 9.30 12.14 12.03 | clock: 2027-01-01T20:12:35 back 0 worst 0.000 s forward>1s 0 mono/raw 0.98184 load 9.92
 plants exit 0 1480.79 s:  passed,  failed,  ignored
 end plants 2027-01-01T20:38:31-06:00 up 13726.41 head 64b8be45 dirty 12 load 14.48 14.41 14.28 | clock: 2027-01-01T20:37:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 15.71
+start leg 2027-01-01T21:03:26-06:00 up 15222.07 head 78a4db83 dirty 0 load 16.24 7.95 7.38 | clock: 2027-01-01T21:02:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 16.02
+leg exit 0 963.91 s: 3680 passed, 0 failed, 19 ignored
+end leg 2027-01-01T21:19:30-06:00 up 16185.99 head 78a4db83 dirty 0 load 8.25 14.92 14.27 | clock: 2027-01-01T21:18:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 9.87
+start leg-settle 2027-01-01T21:19:30-06:00 up 16186.00 head 78a4db83 dirty 0 load 8.25 14.92 14.27 | clock: 2027-01-01T21:18:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 9.87
+leg-settle exit 0 3.19 s: 208 passed, 0 failed, 0 ignored
+end leg-settle 2027-01-01T21:19:34-06:00 up 16189.21 head 78a4db83 dirty 0 load 8.55 14.87 14.26 | clock: 2027-01-01T21:18:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 9.87
+start suite-release-final 2027-01-01T21:19:34-06:00 up 16189.22 head 78a4db83 dirty 0 load 8.55 14.87 14.26 | clock: 2027-01-01T21:18:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 9.87
+suite-release-final exit 0 45.38 s:  passed,  failed,  ignored
+end suite-release-final 2027-01-01T21:20:19-06:00 up 16234.60 head 78a4db83 dirty 0 load 13.52 15.29 14.43 | clock: 2027-01-01T21:19:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.08

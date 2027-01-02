@@ -1,6 +1,6 @@
 ## {N}. What the network may approve for a silent issuer, and whose loss it is
 
-*Register: D-064, D-066, D-067, D-068, D-070, D-074, D-079, D-228, D-394 to D-399, D-407, D-711, D-863. Built in version 6 (next to be built); changed in version 17; meets the fraud limits in version 20.*
+*Register: D-064, D-066, D-067, D-068, D-070, D-074, D-079, D-228, D-394 to D-399, D-407, D-711, D-863. Version 6, the next to be built; changed in version 17; meets the fraud limits in version 20.*
 
 **1. The question.** When the issuer does not answer in time, the network approves in its place, within limits, without knowing whether the account is open or has credit left. Which limits may a US credit card issuer set, and does the issuer bear every such approval, also on an account with no credit and also for a purchase where only the card number was typed?
 
@@ -23,9 +23,9 @@ The card year's limits are invented: at most $200.00 for one approval, $500.00 a
 - TPR 2.2.2 also requires that stand-in checks the card's verification codes, the authentication value of an online purchase and the chip cryptogram.
 - The documents do not say whether stand-in knows an account's balance or status. *From memory, not from a document here, to be confirmed:* the network keeps a file of blocked accounts that stand-in consults, and does not know the available credit.
 
-**Judgement: agrees with the documents** on who is liable and on approving without sight of the balance. **Not covered:** whether $200.00, $500.00 and $750.00 are lawful for a US credit card, since an issuer may not go below defaults that are not printed. The reviewer of version 17 thought them probably too low. The global text calls the limits "daily"; adding them up over four days is borrowed from the debit tables (D-394 records this as a departure).
+**Judgement: agrees with the documents** on who is liable and on approving without sight of the balance. **Not covered:** whether $200.00, $500.00 and $750.00 are lawful for a US credit card, since an issuer may not go below defaults that are not printed. The reviewer of version 17 thought them probably too low. The part of the TPR that holds for all regions calls the limits "daily"; adding them up over four days is borrowed from the debit tables (D-394 records this as a departure).
 
-**5. Who bears it.** The issuer, for everything above the limit and for all of it when the card was stolen: the cardholder is not liable for unauthorized use (Rules 6.3). Worst case $500.00 a day for an account. How often a drawn year has a stand-in approval on an account without credit, I did not count.
+**5. Who bears it.** The issuer, for everything above the limit and for all of it when the card was stolen: the cardholder is not liable for unauthorized use (Rules 6.3). Worst case $500.00 a day for an account. How often: by the generator's defaults 10 requests in 1,000 are answered too slowly, and a silence of an issuer begins on 100 days in 1,000; 50 reports in 1,000 never arrive. How many of those approvals meet an account without credit, I did not count.
 
 **6. Recommendation.** Keep the rule. Ask for the real default figures before version 6 is built: they are run settings, so changing them later costs no rule, but every worked example and test value of versions 6 and 17 uses them. Count stand-in approvals towards the fraud limits of version 20 once the issuer has been told of them; that is the reading the register itself calls the one a specialist would expect. Confidence: high on liability, low on the figures. Cost: settings now; one rule in version 20, which is text only.
 

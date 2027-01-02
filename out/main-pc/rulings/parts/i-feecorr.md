@@ -14,7 +14,7 @@
 
 By hand only. No generated year has such a payment; only a hand-made or damaged input does.
 
-From the register, not played by me: $1,000.00 paid in time but entered two days late left $7.33 of interest with the bank under the first correction rule; the rule of D-739 gives back the exact amount, equal to the cent in 348 of 348 cases. A waived fee still makes the next fee $41.00 instead of $30.00; a corrected one does not (D-472, D-743).
+From the register, not played by me: $1,000.00 paid in time but entered two days late left $7.33 of interest with the issuer under the correction rule as it was first written; the rule of D-739 gives back the exact amount, equal to the cent in 348 of 348 cases. A waived fee still makes the next fee $41.00 instead of $30.00; a corrected one does not (D-472, D-743).
 
 **3. What was ruled.** Julian, 28 December: the place in the input decides, and a late fee is never waived or reversed (D-006, D-017). Coordinator, 30 December: version 22 brings a waiver and a correction after all (D-461), which overturns Julian's ruling; he was told he may veto and has not answered (D-742). Other readings: the time stamp decides; no correction at all.
 
@@ -24,7 +24,7 @@ From the register, not played by me: $1,000.00 paid in time but entered two days
 
 **5. Who bears it.** The cardholder: a fee of up to $30.00 or $41.00, the interest that follows, and a past-due mark, for the issuer's own delay. In a generated year it never happens.
 
-**6. Recommendation.** Keep the built rule; a program that reads one input has no other clock. Keep version 22's correction and ask Julian to lift his veto question: without it the departure is permanent. I would not count a waived fee towards the higher repeat fee; the comment allows it, and the version's own reviewer says many issuers would not. Confidence: high. Cost: none for versions 1 to 5.
+**6. Recommendation.** Keep the built rule; a program that reads one input has no other clock. Keep version 22's correction, and ask Julian for his answer on the veto: without the correction the departure is permanent. I would not count a waived fee towards the higher repeat fee; the comment allows it, and the version's own reviewer says many issuers would not. Confidence: high. Cost: none for versions 1 to 5.
 
 **7. Asked of the specialist.** After an issuer waives a late fee as a courtesy, is the next late payment within six cycles charged the first amount or the repeat amount: which is usual?
 

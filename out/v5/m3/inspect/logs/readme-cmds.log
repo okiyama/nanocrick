@@ -1,0 +1,14 @@
+exit 0 ok 5 lines: run --world expiry --dir target/card-year/demo-expiry
+exit 0 ok 1 lines: report decisions target/card-year/demo-expiry --account 0
+exit 0 ok 3 lines: generate --fixture hostile-expiry-clearing_after_expiry --dir target/card-year/late
+exit 0 ok 3 lines: run --dir target/card-year/late
+exit 0 ok 1 lines: report decisions target/card-year/late --account 1
+exit 0 ok 5 lines: run --world limits --dir target/card-year/demo-limits
+exit 0 ok 0 lines: generate --world limits --dir target/card-year/demo-change
+exit 0 ok 3 lines: run --dir target/card-year/demo-change --apply-rules 4 --stop-at-epoch 200
+exit 0 ok 4 lines: check target/card-year/demo-change
+exit 0 ok 4 lines: run --dir target/card-year/demo-change
+exit 0 run --world expiry --kill-seed 7 --dir target/card-year/demo-expiry | digest     1ee4b27c60f50b1c0811bed04e5e153e68eca1b9886ed23a32be16599219aa6f
+exit 64 run --world fees --hold-days 5 --dir target/card-year/refused | card-year: hold_days is a setting of rules versions 4 and 5, and these are parameters of version 3
+exit 64 run --world fees --uncleared-permille 5 --dir target/card-year/refused | card-year: uncleared_permille is a setting of rules versions 4 and 5, and these are parameters of version 3
+bad 0

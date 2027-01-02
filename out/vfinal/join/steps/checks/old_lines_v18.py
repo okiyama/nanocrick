@@ -88,7 +88,7 @@ if __name__ == '__main__':
         for sec in (s for s in X.openings.sections() if not s.startswith(('X1', 'X2'))):           # X1 is no run, X2 a change of version that no program offers
             space['name'] = re.split(r'[:. ]', sec)[0]
             space['past'][space['name']] = ({}, {}, [], {})[:3 + (version == 20)]
-            got = X.PAGES['account-openings-examples.md'][2](sec, X.placed(lambda par: (space['Watch'] if par['R'] == 18 else J.Model)(**{**par, 'R': at if par['R'] == 18 else par['R']})))
+            got = X.PAGES['account-openings-examples.md'][2](sec, X.placed(getattr(X, 'banked', lambda make: make)(lambda par: (space['Watch'] if par['R'] == 18 else J.Model)(**{**par, 'R': at if par['R'] == 18 else par['R']}))))   # banked: from version 19 on a record names its bank
             n, err = (got[0], got[1]) if isinstance(got[0], int) else (got[1], got[0])
             ran, values = ran + 1, values + n
             if err:

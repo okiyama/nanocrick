@@ -1,0 +1,30 @@
+without a plant: 15 {'ok'}
+BAD  design 5.5 | AIMED-ONE-STAGE | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | 
+ok   1293 | FIELDS-OF-4 | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | assertion `left == right` failed: cycle_requests 2
+ok   floors | V5-CONDITIONALS-GONE | proof-kill the_suite_kills_passes_at_scale_fast_with_every_class_commit_kind_and_survivor_0_reached | resumed at the survivor's offset: floor 84, half of the evaluated 81
+BAD  floors | V5-CONDITIONALS-GONE | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | 
+BAD  floors | V5-CONDITIONALS-GONE | proof-kill the_fixed_plans_and_a_seeded_schedule_over_limits_pass_alone_with_all_their_kills_landed | 
+ok   1291 | AT-REST-SKIPPED | proof-kill a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle | suite kills, scale fast: FAILED
+ok   from the start | Y1-ORACLE-TOO | lib proof::kills::tests::the_schedule_over_year_keeps_its_killed_run_and_alone_gives_each_life_3600_seconds_and_no_reference_of_it_is_compared | assertion `left == right` failed: Y1-aimed
+BAD  1293 sinks | Y1-DLQ-BLIND | lib proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails | 
+ok   1256 | COUNT-NOT-JUDGED | proof-matrix the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary | assertion `left == right` failed: cells-equal: []
+ok   1268 | FEWER-CELLS | proof-matrix the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary | suite matrix, scale fast: FAILED
+ok   1268 | FEWER-CELLS | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | called `Result::unwrap()` on an `Err` value: ProofError { exit: 64, code: None, message: "matrix has no case \"limits:1,2,1/b7/r2/v1\" at scale release" }
+BAD  1258 | PROCESS-AGAINST-ITSELF | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | 
+BAD  1258 | PROCESS-AGAINST-ITSELF | proof-matrix the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary | 
+BAD  1269 | DET-AGAINST-ITSELF | proof-matrix limits::a_cell_and_a_process_and_two_processes_over_limits_pass | 
+ok   1257 | ROOTS-OF-THE-LAST-ONLY | lib proof::matrix::tests::a_cell_over_limits_whose_export_has_another_count_of_one_account_is_a_failed_case | assertion `left == right` failed: epoch line 200 differs
+BAD  1269, 1297 | ROOTS-OF-THE-LAST-ONLY | proof-matrix limits::two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree | 
+ok   runner | HANG-AS-KILLED | proof-evidence mutants::a_mutant_whose_named_test_ran_into_its_limit_is_killed_by_a_hang | assertion `left == right` failed
+ok   runner | OTHER-TEST-AS-KILLED | proof-evidence mutants::a_failure_that_is_not_the_named_tests_kills_no_mutant | MutantRun { cargo: true, baseline: Ok(()), planned: ["M-ONE", "M-TWO"], fates: [("M-ONE", Killed { hang: false }), ("M-TWO", Killed { hang: false })], silent: [] }
+ok   1313 | SILENT-HANG-PASSES | proof-evidence mutants::the_silence_of_the_checker_over_a_blind_spot_has_to_be_shown_by_a_test_that_ran | MutantRun { cargo: true, baseline: Ok(()), planned: ["M-ONE", "M-TWO"], fates: [("M-ONE", Killed { hang: false }), ("M-TWO", Killed { hang: false })], silent: [("M-ONE", Ok(()))] }
+ok   from the start | NEVER-REFUSES | proof-compare the_limit_case_y1_without_a_stop_holds_of_the_program_a_user_runs | called `Result::unwrap()` on an `Err` value: ProofError { exit: 1, code: None, message: "card-year run of /home/julian/projects/cy-scratch/insp-suites.PurY/p/target/tmp/proof-compare-y1-without-a-stop
+ok   1315 | ISSUER-NOT-JUDGED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | ISSUER-NOT-JUDGED | alloc nothing_allocates_in_a_run_of_version_5_through_the_engine | assertion `left == right` failed: operator 2 of [4], verification false
+ok   1315 | RECORDS-NOT-JUDGED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | LENGTH-NOT-JUDGED | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | D35-ONE-PARTITION | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | D35-SECOND-RECORD | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+ok   1315 | TOO-MANY-THREADS-PASS | alloc each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | 
+without a plant, after: 15 {'ok'}
+bad 8

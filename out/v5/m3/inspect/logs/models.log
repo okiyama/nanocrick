@@ -1,0 +1,30 @@
+model_a examples equal 34 of 34 values 1342
+model_b examples equal 34 of 34 values 1342
+ex 0
+240 vectors; 0 differences []
+vec 0
+500 0 0
+1000 0 0
+1500 0 0
+2000 0 0
+2500 0 0
+2500 streams; 0 differences; 0 violated invariants
+[]
+[]
+accounts with a late fee: 417
+accounts with a payment still owed: 976
+approvals ending in state 0, flags 0: 1312
+approvals ending in state 1, flags 0: 1295
+approvals ending in state 2, flags 0: 11439
+approvals ending in state 2, flags 1: 3989
+approvals ending in state 2, flags 2: 1437
+approvals ending in state 3, flags 0: 3108
+approvals ending in state 3, flags 1: 5424
+approvals ending in state 4, flags 0: 5033
+approvals ending in state 4, flags 4: 1631
+approvals ending in state 4, flags 6: 444
+barriers: 131633
+records: 478829
+streams at R 3: 420
+streams at R 4: 2080
+cmp 0

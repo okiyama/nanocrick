@@ -27,7 +27,7 @@
 - TPR 2.2.2: the issuer answers for a stand-in approval, so it cannot contest one for want of approval; the text agrees (D-490).
 - *From memory, not from a document here, to be confirmed by the specialist:* first chargeback within 90 days for authorization grounds and 120 days for cardholder disputes and fraud; second presentment within 45 days.
 
-**Judgement: contradicts the documents in two places.** A claim that the issuer leaves undecided beyond day 60 breaks Rules 6.2.3 (the text says so itself, §15.1). The tolerance is applied to every purchase where TPR 3.3.1 names only some and excludes final authorizations; that costs the cardholder up to 30% of any purchase. **Not covered:** the 60 and 30 days, and what an issuer does after a lost exchange.
+**Judgement: contradicts the documents in two places.** A claim that the issuer leaves undecided beyond day 60 breaks Rules 6.2.3 (the text says so itself, §15.1). The tolerance is applied to every purchase where TPR 3.3.1 names only some and excludes final authorizations; that costs the cardholder up to 30% above the approved amount, on any purchase. **Not covered:** the 60 and 30 days, and what an issuer does after a lost exchange.
 
 **5. Who bears it.** (a) the issuer, $600.00. (b) the cardholder, up to 30% of the approved amount. (c) the cardholder: interest and a late fee on a charge nobody approved, unless staff return them.
 

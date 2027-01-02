@@ -1,0 +1,152 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-matrix.rs (target/debug/deps/proof_matrix-20f7a08df4568505)
+
+running 120 tests
+test a_cell_is_assembled_with_its_own_partition_batch_ring_and_verification ... ok
+test a_cell_that_differs_in_one_output_fails_by_the_name_of_that_output ... ok
+test a_changed_ingress_is_reported_alone_and_the_outputs_are_not_looked_at ... ok
+test a_name_that_is_no_fixture_has_none ... ok
+test a_stream_with_one_cell_too_few_or_too_many_fails_the_suite ... ok
+test dense_hostile_is_dense_with_two_hundred_corrupted_records ... ok
+test a_cell_or_an_oracle_that_ends_with_an_error_leaves_every_golden_and_the_command_exits_1 ... ok
+test each_scale_of_determinism_adds_a_stream_to_the_one_before ... ok
+test each_scale_of_the_matrix_adds_streams_to_the_one_before ... ok
+test every_mutation_kind_has_a_fixture_of_its_own_with_three_applications_over_golden ... ok
+test every_stream_a_suite_names_is_a_fixture ... ok
+test a_golden_is_five_files_of_one_lowercase_hexadecimal_value_and_a_line_feed ... ok
+test a_well_formed_fixture_has_no_base ... ok
+test a_mutated_fixture_keeps_its_base_inside_its_own_directory_and_writes_nowhere_else ... ok
+test a_run_in_memory_witnesses_the_topology_it_was_asked_for ... ok
+test dense_has_a_window_that_overflows_the_largest_batch_and_the_largest_ring ... ok
+test expiry::no_fixture_of_rules_version_four_has_goldens_or_texts ... ok
+test expiry::no_other_name_is_a_fixture_over_the_set_expiry ... ok
+test expiry::expiry_is_the_set_of_the_world_leaf_with_nothing_changed ... ok
+test expiry::hostile_expiry_applies_every_kind_of_version_four_once_in_one_request_under_seed_one ... ok
+test expiry::the_kind_that_only_version_four_has_gets_a_fixture_with_three_applications_over_expiry_under_seed_one ... ok
+test expiry::the_fixture_of_the_clearings_after_an_expiry_has_the_hash_held_here ... ok
+test a_new_golden_has_every_cell_of_its_scale_and_the_verdict_of_the_oracle_at_every_barrier ... ok
+test expiry::the_fixture_of_the_clearings_after_an_expiry_has_an_expired_approval_that_was_cleared_after_its_end ... ok
+test determinism_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test fees::fees_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test fees::hostile_fees_applies_every_kind_of_version_three_once_in_one_request_under_seed_three ... ok
+test expiry::two_runs_of_expiry_whose_exports_differ_in_the_second_of_one_expiry_do_not_agree ... ok
+test expiry::a_run_of_hostile_expiry_prints_the_digest_of_its_three_files_the_dead_letters_among_them ... ok
+test expiry::hostile_expiry_has_an_expired_approval_that_was_cleared_after_its_end_and_expiry_has_none ... ok
+test fees::no_fixture_of_rules_version_three_has_goldens_or_texts ... ok
+test fees::no_other_name_is_a_fixture_over_the_set_fees ... ok
+test a_run_of_golden_and_the_reports_over_it_print_the_committed_texts ... ok
+test fees::the_floor_counts_a_number_not_seen_before_by_its_distance_to_the_highest_of_its_own_account ... ok
+test a_case_of_determinism_that_ends_with_an_error_fails_and_the_others_run ... ok
+test a_run_of_three_stages_that_differs_from_process_to_process_fails_its_own_case_and_no_other ... ok
+test golden_and_short_have_two_merkle_chunks_or_more_and_a_zero_tail ... ok
+test golden_and_short_hold_a_record_of_every_kind ... ok
+test determinism_passes_at_the_fast_scale ... ok
+test golden_short_and_dense_are_the_slice_with_exactly_their_own_parameters_changed ... ok
+test a_run_of_payments_and_the_reports_over_it_print_the_committed_texts ... ok
+test goldens_that_cannot_all_be_written_leave_every_old_one_and_the_command_exits_1 ... ok
+test hostile_and_hostile_short_apply_every_mutation_kind_in_one_request_under_seed_one ... ok
+test goldens_are_written_when_all_cells_and_the_oracle_agree_however_the_old_ones_differ ... ok
+test golden_and_short_reach_the_coverage_floor_of_a_well_formed_stream ... ok
+test limits::each_kind_that_only_version_five_has_gets_a_fixture_with_three_applications_over_limits_under_seed_one ... ok
+test hostile_and_hostile_short_reach_the_coverage_floor_of_a_mutated_stream ... ok
+test limits::hostile_limits_applies_every_kind_of_version_five_once_in_one_request_under_seed_one ... ok
+test limits::limits_is_the_set_of_the_world_leaf_with_nothing_changed ... ok
+test limits::no_fixture_of_rules_version_five_has_goldens_or_texts ... ok
+test limits::no_other_name_is_a_fixture_over_the_set_limits ... ok
+test golden_and_hostile_give_the_committed_goldens ... ok
+test limits::the_fixture_of_the_requests_repeated_after_a_limit_has_a_leg_from_before_the_limit_that_the_oracle_counts_after_it ... ok
+test no_source_file_but_the_matrix_uses_the_function_that_writes_goldens ... ok
+test one_cell_or_the_oracle_in_disagreement_over_one_stream_leaves_every_golden_as_it_was ... ok
+test fees::hostile_fees_has_a_payment_that_comes_more_than_five_numbers_late ... ok
+test fees::hostile_fees_has_an_owed_number_in_an_image ... ok
+test payments::a_kind_under_the_prefix_of_the_other_version_names_no_fixture ... ok
+test payments::a_payment_is_overtaken_by_a_number_its_own_account_has_taken_and_only_if_it_is_accepted ... ok
+test payments::a_payment_is_seen_only_with_the_status_of_a_data_record_as_the_wire_module_writes_it ... ok
+test payments::both_streams_of_version_two_are_in_the_list_of_names ... ok
+test payments::determinism_runs_payments_at_every_scale ... ok
+test payments::every_kind_that_only_version_two_has_gets_a_fixture_with_three_applications_over_payments ... ok
+test payments::hostile_payments_applies_every_kind_of_version_two_once_in_one_request_under_seed_one ... ok
+test expiry::the_runs_of_the_three_fixtures_of_version_four_print_the_digests_held_here ... ok
+test payments::no_source_file_of_the_program_names_a_committed_text ... ok
+test payments::only_golden_and_hostile_have_goldens_and_of_the_later_versions_only_payments_has_texts ... ok
+test fees::the_exports_of_fees_and_hostile_fees_differ_in_a_late_fee ... ok
+test fees::fees_has_no_owed_number_in_any_image ... ok
+test fees::hostile_fees_has_a_payment_that_is_taken_out_of_turn_and_fees_has_none ... ok
+test fees::two_runs_of_fees_whose_exports_differ_in_one_late_fee_do_not_agree ... ok
+test limits::the_ingress_of_the_seven_fixtures_of_one_kind_has_the_one_hash_held_here ... ok
+test payments::payments_holds_a_record_of_every_kind_of_version_two ... ok
+test payments::payments_covers_the_leap_day_and_ends_after_a_third_cycle_close ... ok
+test payments::the_fixtures_of_version_two_are_built_over_the_set_payments_of_the_world_leaf ... ok
+test payments::payments_is_the_set_it_is_built_over_with_nothing_changed ... ok
+test payments::the_floor_places_a_payment_by_the_step_that_credits_it_and_only_beside_a_statement_that_asks ... ok
+test payments::the_floor_reads_what_a_due_test_found_and_skips_statements_that_ask_for_nothing ... ok
+test payments::the_floor_tells_a_percentage_from_a_whole_balance_and_both_from_the_fixed_minimum ... ok
+test payments::the_matrix_runs_over_hostile_payments_at_every_scale_and_over_payments_from_release_on ... ok
+test payments::the_floor_sees_a_credit_balance_at_any_barrier_and_both_places_of_the_mark_at_the_end ... ok
+test payments::the_streams_of_version_one_stay_in_both_suites_as_they_were ... ok
+test payments::payments_has_two_payments_in_one_window_a_credit_balance_and_a_mark_in_both_places ... ok
+test streams_with_committed_goldens_are_held_to_them_and_every_other_to_a_separate_run ... ok
+test payments::payments_has_due_tests_that_find_the_minimum_less_and_nothing ... ok
+test payments::payments_has_a_minimum_that_is_a_percentage_and_one_that_is_the_whole_balance ... ok
+test payments::payments_has_payments_on_both_sides_of_a_due_day_and_of_a_cut ... ok
+test the_fast_matrix_is_four_default_cells_sixteen_corner_cells_and_one_verified_stage ... ok
+test the_fixtures_are_built_over_the_slice_of_the_world_leaf_and_their_parameters_are_accepted ... ok
+test the_full_matrix_is_every_combination_of_its_axes_with_one_ring_capacity_for_the_single_stage ... ok
+test payments::hostile_payments_has_a_dead_lettered_payment_and_an_overtaken_one ... ok
+test the_goldens_are_kept_in_the_fixtures_directory_of_the_package ... ok
+test the_goldens_of_golden_and_hostile_are_committed ... ok
+test payments::writing_the_goldens_changes_the_five_files_and_no_text_beside_them ... ok
+test the_command_generate_locks_the_run_directory_alone_and_makes_nothing_beside_it ... ok
+test the_generator_repeats_itself_for_one_seed_and_not_for_two ... ok
+test the_first_statements_of_short_are_cut_in_epoch_six ... ok
+test limits::hostile_limits_has_a_limit_that_is_refused_one_that_changes_nothing_and_one_before_the_opening ... ok
+test the_partitions_that_run_as_processes_are_one_two_and_three_stages ... ok
+test two_generations_that_differ_in_one_byte_of_either_file_are_told_apart ... ok
+test two_kill_lists_agree_byte_for_byte_and_empty_ones_do_not_count ... ok
+test two_processes_agree_when_only_the_life_number_differs_and_disagree_over_anything_else ... ok
+test two_processes_that_committed_nothing_prove_nothing ... ok
+test two_seeds_whose_streams_are_equal_fail_even_if_their_manifests_differ ... ok
+test the_command_run_prints_the_topology_it_was_given_and_nothing_of_the_engines_default_one ... ok
+test expiry::a_cell_and_a_process_and_two_processes_over_expiry_pass_at_the_scale_release ... ok
+test the_ingress_of_the_named_fixtures_of_rules_version_1_has_the_hashes_held_here ... ok
+test the_matrix_runs_the_one_case_named_and_refuses_an_id_that_names_none ... ok
+test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried ... ok
+test payments::a_cell_and_a_process_over_hostile_payments_agree_with_a_separate_run ... ok
+test payments::a_cell_and_a_process_over_payments_agree_with_a_separate_run_from_release_on ... ok
+test limits::a_run_of_hostile_limits_prints_the_digest_held_here ... FAILED
+test payments::two_processes_over_payments_agree ... ok
+test a_missing_golden_fails_every_case_of_its_stream_and_no_other ... ok
+test whichever_file_of_a_golden_is_missing_a_case_of_its_stream_fails_and_names_it ... ok
+test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
+test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows has been running for over 60 seconds
+test fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release has been running for over 60 seconds
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary ... ok
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone ... ok
+test fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release ... ok
+test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows ... FAILED
+
+failures:
+
+---- limits::a_run_of_hostile_limits_prints_the_digest_held_here stdout ----
+
+thread 'limits::a_run_of_hostile_limits_prints_the_digest_held_here' (2247303) panicked at gym/card-year/tests/proof-matrix/limits.rs:157:5:
+failed: EgressRecords: required 2562, found 2503
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows stdout ----
+
+thread 'a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows' (2245203) panicked at gym/card-year/tests/proof-matrix.rs:376:9:
+limits: failed: EgressRecords: required 2926, found 2885
+
+
+
+failures:
+    a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows
+    limits::a_run_of_hostile_limits_prints_the_digest_held_here
+
+test result: FAILED. 118 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.66s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-matrix`

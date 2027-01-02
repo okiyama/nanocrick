@@ -16,5 +16,5 @@
 
 **6. Recommendation.** Keep. The amounts are settings, and the rule around them (cap, six cycles, one fee for one missed payment) is what the regulation asks, as the project's text reads it. Confidence: high on the rule, medium on the amounts for 2028. Cost: a setting.
 
-**7. Asked of the specialist.** The safe-harbor late-fee amounts in force for a large issuer on 1 January 2027, first and repeat: two numbers.
+**7. Asked of the specialist.** The safe-harbor late-fee amounts for a large issuer in force now, in January 2027, first and repeat: two numbers. (The card year plays 2028, whose amounts are not yet known.)
 

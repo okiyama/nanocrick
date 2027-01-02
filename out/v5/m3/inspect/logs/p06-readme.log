@@ -1,0 +1,24 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/proof-matrix.rs (target/debug/deps/proof_matrix-20f7a08df4568505)
+
+running 1 test
+test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows has been running for over 60 seconds
+test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows ... FAILED
+
+failures:
+
+---- a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows stdout ----
+
+thread 'a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows' (2228967) panicked at gym/card-year/tests/proof-matrix.rs:380:9:
+README.md does not show the digest of limits
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 119 filtered out; finished in 78.63s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-matrix`
+error: 1 target failed:
+    `-p nc-gym-card --test proof-matrix`

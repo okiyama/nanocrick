@@ -1,0 +1,221 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)
+
+running 69 tests
+test proof::measure::tests::a_commit_pause_lasts_from_the_egress_sync_that_opens_the_commit_to_its_close ... ok
+test proof::measure::tests::a_decision_lasts_from_the_return_of_the_pull_of_its_auth_decide_leg_to_the_call_of_the_next_pull ... ok
+test proof::measure::tests::a_revision_is_marked_when_anything_but_the_results_file_changed ... ok
+test proof::measure::tests::a_pull_of_more_records_than_the_section_speaks_of_is_refused ... ok
+test proof::measure::tests::a_load_that_stays_above_the_bound_is_waited_for_as_long_as_told_and_no_longer ... ok
+test proof::measure::tests::a_lock_file_that_is_the_results_file_and_a_results_file_without_a_directory_are_refused_before_any_run ... ok
+test proof::measure::tests::a_lock_held_elsewhere_ends_the_command_as_unavailable_and_nothing_is_timed_or_written ... ok
+test proof::measure::tests::a_lock_held_elsewhere_is_waited_for_as_long_as_told_and_is_free_again_after_the_gate ... ok
+test proof::measure::tests::a_run_that_resumed_or_did_not_reach_the_last_epoch_is_no_whole_run ... ok
+test proof::measure::tests::a_process_that_did_not_exit_0_is_an_error_with_what_it_printed ... ok
+test proof::measure::tests::a_run_contributes_its_own_percentiles_and_maximum_and_the_cost_of_its_clock ... ok
+test proof::measure::tests::a_number_in_thousandths_is_printed_with_three_places ... ok
+test proof::measure::tests::a_run_starts_at_the_bound_and_not_above_it ... ok
+test proof::measure::tests::a_percentile_of_no_samples_is_an_error_and_not_a_number ... ok
+test proof::measure::tests::a_whole_run_gives_two_rates_and_its_cpu_time_per_thousand_authorizations ... ok
+test proof::measure::tests::a_run_at_another_batch_size_than_its_label_says_is_refused ... ok
+test proof::measure::tests::a_section_that_cannot_be_written_is_printed_before_the_command_ends_with_the_error ... ok
+test proof::measure::tests::a_percentile_is_the_sample_whose_rank_is_n_times_p_rounded_up ... ok
+test proof::measure::tests::a_spread_is_the_median_the_minimum_and_the_maximum_and_needs_three_runs ... ok
+test proof::measure::tests::a_text_compiled_in_as_the_revision_is_believed_only_in_the_form_of_one ... ok
+test proof::measure::tests::a_rate_is_truncated_does_not_overflow_and_refuses_a_run_that_took_no_time ... ok
+test proof::measure::tests::a_timed_run_that_fails_ends_the_command_with_its_error_and_is_not_left_out ... ok
+test proof::measure::tests::decisions_are_not_taken_from_pulls_of_several_records_nor_from_a_leg_no_pull_follows ... ok
+test proof::measure::tests::an_answer_lasts_from_the_pull_that_delivered_the_approved_leg_to_the_push_that_wrote_it ... ok
+test proof::measure::tests::a_busy_machine_ends_the_command_as_unavailable_after_600_seconds_and_nothing_is_written ... ok
+test proof::measure::tests::recovery_ends_twice_at_the_first_pull_and_at_the_pull_that_starts_at_the_record_of_the_kill ... ok
+test proof::measure::tests::durations_come_from_the_raw_clock_of_the_probe_and_the_calendar_clock_is_read_in_today_alone ... ok
+test proof::measure::tests::every_table_says_from_which_event_to_which_and_the_latencies_at_batch_1_that_they_are_service_times ... ok
+test proof::measure::tests::every_table_stands_under_the_command_that_made_it_and_names_build_stream_topology_and_runs ... ok
+test proof::measure::tests::answers_are_kept_apart_by_batch_size ... ok
+test proof::measure::tests::pauses_are_reported_for_commits_for_calls_that_cut_statements_and_for_the_others ... ok
+test proof::measure::tests::an_answer_without_its_leg_its_pull_or_its_push_is_an_error_and_is_not_left_out ... ok
+test proof::measure::tests::settlement_calls_that_cut_statements_are_told_from_those_that_do_not ... ok
+test proof::measure::tests::stand_in_latency_is_said_to_be_unmeasured_while_the_rules_define_no_stand_in ... ok
+test proof::measure::tests::the_answer_latency_at_the_default_batch_stands_under_what_it_is_and_what_it_is_not ... ok
+test proof::measure::tests::the_command_line_holds_every_flag_given_and_no_other ... ok
+test proof::measure::tests::the_cpu_time_of_the_children_is_read_from_the_fields_after_the_program_name ... ok
+test proof::measure::tests::the_digest_of_a_run_is_the_last_line_it_prints ... ok
+test proof::measure::tests::the_cpu_time_of_a_run_is_the_difference_of_two_readings ... ok
+test proof::measure::tests::the_kill_of_the_recovery_measurement_is_at_the_checkpoint_that_ends_the_middle_interval ... ok
+test proof::measure::tests::over_the_year_one_run_is_enough_three_are_the_default_and_none_is_a_usage_error ... ok
+test proof::measure::tests::the_command_measures_slice_unless_it_is_told_the_year ... ok
+test proof::measure::tests::the_probe_asks_the_kernel_for_clock_4_which_is_the_raw_one_and_for_clock_1_which_is_adjusted ... ok
+test proof::measure::tests::the_median_of_an_even_number_of_runs_is_the_lower_middle_value_and_the_section_says_so ... ok
+test proof::measure::tests::fewer_than_three_runs_are_a_usage_error_before_anything_is_touched_and_more_are_made ... ok
+test proof::measure::tests::the_one_minute_load_is_read_in_hundredths ... ok
+test proof::measure::tests::the_highest_loads_of_the_waits_and_of_the_ends_of_the_runs_are_kept_apart ... ok
+test proof::measure::tests::the_kernel_is_asked_for_a_clock_at_one_place_and_the_adjusted_one_is_read_at_one ... ok
+test proof::measure::tests::every_number_of_p1_to_p5_stands_in_the_section_with_median_minimum_maximum_and_runs ... ok
+test proof::measure::tests::the_platform_is_read_from_the_text_of_proc ... ok
+test proof::measure::tests::the_stream_of_the_year_is_the_world_set_year_at_rules_version_2_and_that_of_the_slice_is_at_version_1 ... ok
+test proof::measure::tests::the_timed_source_notes_each_pull_and_makes_one_start_at_the_record_of_the_kill ... ok
+test proof::measure::tests::the_recovering_process_is_told_and_reports_in_text_that_reads_back ... ok
+test proof::measure::tests::the_conditions_written_are_those_of_the_runs ... ok
+test proof::measure::tests::the_section_declares_the_platform_and_the_conditions_of_the_runs ... ok
+test proof::measure::tests::the_cost_of_the_clock_is_the_time_of_many_readings_over_their_number ... ok
+test proof::measure::tests::the_two_clocks_are_two_and_neither_goes_back ... ok
+test proof::measure::tests::the_revision_is_that_of_the_program_and_a_working_tree_at_another_commit_is_named_beside_it ... ok
+test proof::measure::tests::the_untimed_run_comes_first_then_three_runs_of_each_kind_under_the_lock_then_the_section ... ok
+test proof::measure::tests::the_bound_given_replaces_the_default ... ok
+test proof::measure::tests::today_is_the_utc_day_the_program_date_gives ... ok
+test proof::measure::tests::the_seconds_on_both_clocks_and_their_ratio_stand_below_the_clock_for_the_whole_measurement ... ok
+test proof::measure::tests::the_load_is_read_right_before_every_timed_run_and_none_starts_above_the_default_bound ... ok
+test proof::measure::tests::a_timed_run_with_another_digest_fails_the_command_and_nothing_is_written ... ok
+test proof::measure::tests::the_raw_clock_never_runs_backwards_and_moves ... ok
+test proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte ... FAILED
+test proof::measure::tests::the_step_of_the_clock_is_the_smallest_difference_between_two_readings_in_a_row_that_is_not_zero ... ok
+test proof::measure::tests::the_platform_of_this_machine_can_be_read_for_a_relative_and_for_a_linked_directory ... ok
+test proof::measure::tests::the_run_without_files_pulls_one_record_at_a_time_and_answers_as_the_generator_expects ... ok
+
+failures:
+
+---- proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte stdout ----
+
+thread 'proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte' (2241351) panicked at gym/card-year/src/proof/measure/tests.rs:1019:9:
+assertion `left == right` failed: - **Platform**: native Linux, kernel 6.18.0-test
+- **CPU**: Some CPU, 16 logical cores
+- **Memory**: 27707256 kB
+- **File system**: ext4 (run directories)
+- **Revision**: `0123456789ab+`, compiled into the program measured; the `+` stands for changes that no commit holds
+- **Build**: debug
+- **Compiler**: rustc 1.0.0-test, compiled into the program measured
+- **Default topology**: partition 3, all three operators in one stage, and batch 4096
+- **Clock**: `CLOCK_MONOTONIC_RAW` for every duration; the smallest step seen between two readings in a row is 7919 ns
+- **Clocks compared**: 160.000 s passed on `CLOCK_MONOTONIC_RAW` and 176.000 s on `CLOCK_MONOTONIC`, whose rate the kernel adjusts and which sleeps and most programs follow, from before the stream was made to after the last timed run; ratio 1.1000, the second to the first. The durations and rates of this section are by the raw clock
+- **CPU time**: from `/proc/self/stat`, in ticks of 10 ms
+- **Lock**: `/home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`, held exclusively over all timed runs
+- **Load bound**: one-minute load average at most 1.00 at the start of a timed run
+- **Highest load seen**: 0.10 at the ends of timed runs, 0.10 while waiting for one to start
+- **Stream**: `slice`: 1000 authorizations, approved and declined, in 4000 records
+- **Digest**: `abababababababababababababababababababababababababababababababab`, reproduced by every timed run
+
+Each number is taken from each run; the median, the minimum and the maximum are those over the runs, and the median of an even number of runs is the lower of the two middle values.
+P6, stand-in latency, is not measured: the rules define no stand-in.
+
+### P1: throughput
+
+`card-year measure --results /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; whole processes of `card-year run`, files read and written, default topology.
+
+The wall time runs from before the process is started to after its exit.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| authorizations per second | per second | 2000 | 1001 | 3002 | 3 |
+| records per second | per second | 2000 | 1001 | 3002 | 3 |
+| wall time of the process | µs | 2.000 | 1.001 | 3.002 | 3 |
+
+### P2: decision latency without files
+
+`card-year measure --results /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; in memory, partition 3, batch 1.
+
+The latency runs from the return of the pull that delivered the AUTH_DECIDE leg to the call of the next pull, for approvals and declines alike. These are service times: a replay offers no record while a commit or a settlement call runs, so a request arriving then would also wait for it (P3).
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| decision p50 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| decision p99 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| decision p99.9 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| decision maximum | µs | 2.000 | 1.001 | 3.002 | 3 |
+| decisions measured | count | 2000 | 1001 | 3002 | 3 |
+| one reading of the clock | ns | 2.000 | 1.001 | 3.002 | 3 |
+
+### P2: answer latency with files, batch 1
+
+`card-year measure --results /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; files read and written, partition 3, batch 1.
+
+The latency runs from the return of the pull that delivered the approved leg to the return of the push that wrote its answer. It counts approvals only: a declined request has no egress record. The answer is then written, and durable only with the next commit. These are service times: a replay offers no record while a commit or a settlement call runs, so a request arriving then would also wait for it (P3).
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| answer p50, batch 1 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer p99, batch 1 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer p99.9, batch 1 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer maximum, batch 1 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answers measured, batch 1 | count | 2000 | 1001 | 3002 | 3 |
+
+### P2: answer latency with files, default batch
+
+`card-year measure --results /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; files read and written, partition 3, default batch.
+
+The latency runs from the return of the pull that delivered the approved leg to the return of the push that wrote its answer. It counts approvals only: a declined request has no egress record. The answer is then written, and durable only with the next commit. One pull brings up to 4096 records, and the engine pushes at each TICK and CHECKPOINT, so an answer waits for every settlement call and commit ahead of it in its pull, and for the settlement call of the TICK that follows it. This is a property of the batch size in a replay, not what a cardholder would wait. The decision itself is the table "decision latency without files".
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| answer p50, default batch | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer p99, default batch | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer p99.9, default batch | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answer maximum, default batch | µs | 2.000 | 1.001 | 3.002 | 3 |
+| answers measured, default batch | count | 2000 | 1001 | 3002 | 3 |
+
+### P3: commit pause and settlement pause
+
+`card-year measure --results /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; files read and written, partition 3, default batch.
+
+A commit runs from the call of the egress sync that opens it to the return of the sync that closes it. A settlement call runs from the call of the settlement step to its return.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| commit p50 | µs | 2.000 | 1.001 | 3.002 | 3 |
+| commit maximum | µs | 2.000 | 1.001 | 3.002 | 3 |
+| commits measured | count | 2000 | 1001 | 3002 | 3 |
+| settlement call p50, no statement cut | µs | 2.000 | 1.001 | 3.002 | 3 |
+| settlement call maximum, no statement cut | µs | 2.000 | 1.001 | 3.002 | 3 |
+| settlement calls measured, no statement cut | count | 2000 | 1001 | 3002 | 3 |
+| settlement call p50, statements cut | µs | 2.000 | 1.001 | 3.002 | 3 |
+| settlement call maximum, statements cut | µs | 2.000 | 1.001 | 3.002 | 3 |
+| settlement calls measured, statements cut | count | 2000 | 1001 | 3002 | 3 |
+
+### P4: recovery time
+
+`card-year measure --results /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; from starting the process, files read and written, default topology, killed at the last record of the middle epoch's interval.
+
+The first time runs from before the process is started to the call of its first pull after the restore, the second from the same instant to the call of the pull that starts at the record of the kill.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| to the first pull after the restore | µs | 2.000 | 1.001 | 3.002 | 3 |
+| to the pull at the record of the kill | µs | 2.000 | 1.001 | 3.002 | 3 |
+
+### P5: compute per 1,000 authorizations
+
+`card-year measure --results /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/RESULTS.md --lock /home/julian/projects/cy-scratch/tmp.7V6zn3jZ9F/A/gym/card-year/../../target/tmp/proof-measure-run-rules/lock`
+
+Stream `slice`, 3 runs, debug build, native Linux; whole processes of `card-year run`, files read and written, default topology.
+
+The CPU time is the difference between a reading before the process is started and one after its exit.
+
+| Number | Unit | Median | Minimum | Maximum | Runs |
+|---|---|---|---|---|---|
+| user CPU time per 1,000 authorizations | ms | 2.000 | 1.001 | 3.002 | 3 |
+| system CPU time per 1,000 authorizations | ms | 2.000 | 1.001 | 3.002 | 3 |
+
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    proof::measure::tests::the_rules_version_is_a_line_of_its_own_from_version_2_on_and_changes_no_other_byte
+
+test result: FAILED. 68 passed; 1 failed; 0 ignored; 0 measured; 892 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p nc-gym-card --lib`
+error: 1 target failed:
+    `-p nc-gym-card --lib`

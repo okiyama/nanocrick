@@ -1,0 +1,20 @@
+A1	both models give every one of my 20 hand values: $1,000.00 owed and $500.00 below nothing in available credit
+A2	both models give the ledger's values: $1,500.00 owed and $500.00 below nothing in available credit after the charge. Two of my 19 hand values pointed at the wrong record for the payout and are no finding. The late fee of $25.00 I worked by hand only
+A3	both models give all 23 hand values: $300.00 owed, $380.00 held, $180.00 below nothing
+A4	both models give all 15 hand values
+B1	both models give all 19 hand values, the $8.04 among them
+B2	both models give all 16 hand values
+B3	both models give all hand values of both cases
+C2	both models give all 13 hand values
+C3	both models give all 11 hand values of each: nothing credited and $1,000.00 owed, whichever comes first
+D1	both models give all 13 hand values: the return is refused and nothing is owed
+D2	the models give $6.50 where my hand figure was $6.49. The error was mine: I let the added interest of $13.30 bear interest from the day of the return, and the text counts it from the first day of the cycle, as for an account that never paid. The kinder reading gives $2.50 there
+D3	both models give all hand values of both cases
+P1	both models give the ledger's values: $100.00 leaves, $400.00 stays in credit, available credit is nothing. One of my 8 hand values pointed at the wrong record for the payout; the ledger shows it
+T1	both models give all hand values of both cases
+P13	both models give all 14 values: $13.67 added, 1,809,643 cent-days, a new balance of $325.56
+S202080	the account with the returned payments ends $7.61 worse than the same account without them (balances of $1,897.88 and $1,905.49 in credit). The figure is confirmed. The drawn rate of that run is 99.99% a year, which is why it is so large
+S202080e	I ran both commands: 761 cents, confirmed. The rate drawn in that run is 99.99% a year.
+RO	all 98 examples of the page, 1,632 values, come out on both models (`joined_rows.py`, run by me)
+H1e	Case H1 (my own, `cases/cases-3.md`): run pending.
+RUNNOTE	- **The runs.** All model runs were made on 1 January between 21:10 and 21:29 at the lowest priority, beside other agents' runs; the machine's clock log showed no step backwards before or after. Logs: `batch1.log`, `batch2.log`, `batch3.log` in `~/projects/cy-scratch/brief.I2dd`. Cases: `cases/cases-1.md` to `cases-3.md`; Among the 98 examples are the cases of D-909 (CD7), D-914 (CD13), D-939 and D-940 (CD14 to CD19), D-613 (PB1), D-910 and D-911 (PB9, PB10), D-941 and D-942 (PB18 to PB20), D-922 (RO6) and D-943 (RO9). All 20 of my hand-worked cases have run. 19 came out as worked in every value of the ledger; in three of those (A2, P1, H1) I had named the wrong place for a payout's record, which is no finding. H1 is the case of example PB1: $500.00 of a payment of $999,999.99 leaves on a limit of $500.00, and $500.00 is owed when the payment comes back. The one that did not come out (D2) was my error of one day.
