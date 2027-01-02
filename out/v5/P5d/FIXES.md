@@ -1,10 +1,10 @@
 # Corrections of lane P5d after its inspection: `cc/v5-change`
 
-Work list: `INSPECT.md`. Scripts, plants and logs: `fixes/`. Base `78a4db83`, head `e3b990ee` (8 commits, not pushed). Scratch clones: `~/projects/cy-scratch/fixchange.QBJc/` (`run1`, `run2`, `run` at the head, `plant` with `fixes/plants.py`, `before` and `cost` for the times).
+Work list: `INSPECT.md`. Scripts, plants and logs: `fixes/`. Base `78a4db83`, head `e3b990ee` (8 commits, not pushed).
 
 | | Commit | What | Shown by |
 |---|---|---|---|
-| Finding 1 | `80af158e`, `e3b990ee` | The tasks are counted until their number has stood for 15 readings 20 ms apart, 60 s at most. No clock is read: the source scan forbids one outside `measure.rs` | Plant LATE-STAGES (the engine starts each stage 60 ms late, in the clone alone): green. With COUNT-AT-ONCE, the count of `78a4db83`: red, `left: 3, right: 4`, the failure of the inspection. Soak at `e3b990ee`, whole program and the test alone: `fixes/soak-1.log`, `soak-2.log`. At `36c1c25b`, before the count lost its clock: 9 whole runs and 30 alone, 0 failures (`fixes/soak-at-36c1c25b.log`) |
+| Finding 1 | `80af158e`, `e3b990ee` | The tasks are counted until their number has stood for 15 readings 20 ms apart, 60 s at most. No clock is read: the source scan forbids one outside `measure.rs` | Plant LATE-STAGES (the engine starts each stage 60 ms late, in the clone alone): green. With COUNT-AT-ONCE, the count of `78a4db83`: red, `left: 3, right: 4`, the failure of the inspection. Soak at `e3b990ee`, two at a time in shared slots at loads of 25 to 58: 21 whole runs and 70 of the test alone, 0 failures (`fixes/soak-1.log`, `soak-2.log`). At `36c1c25b`, before the count lost its clock: 9 whole runs and 30 alone, 0 failures (`fixes/soak-at-36c1c25b.log`) |
 | Finding 2 | `38601d39`, `36c1c25b` | `begun` in `src/proof/change.rs` makes T0 and takes the oracle's outputs; the suite and `complete` use it | ORACLE-IS-T0: red, no finding where SWITCH-013 is required. Its first run, against a test that still reused a run directory, was red too, for that and the planted reason |
 | Finding 3 | `51f1e3f4` (test), `5ee83aae` (judge) | Every run and the oracle need the tables of exactly the stream's barriers; `a_table_that_is_not_there_is_missed_in_one_run_and_in_all_of_them` cites SWITCH-012 | Red before the check: `fixes/red-012.log`, only N1 to N5 named. MISSING-TABLE-IS-EQUAL and NO-TABLES-NEEDED: red |
 | Finding 4 | `5b4d79b1` | Row N3 of Y14 | The lib tests `limit::` read the page; green in the leg |
@@ -65,3 +65,5 @@ Not run: the suite at `long`, `attack all`, the gate, the mutants.
 - The position reached after a kill right after a commit is one behind the barrier's: the first call after the commit, the pull of the next record, is performed before the life dies (`probe.rs`, `die_if_planned`). That fits the definition of *position reached*. The design's "the first call after the commit has closed" does not say that the record is read.
 
 No break of the program or the engine was found.
+
+Done. Nothing is running; the scratch clones are removed.

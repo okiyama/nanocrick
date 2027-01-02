@@ -1,0 +1,21 @@
+== R-NOT-IN-FOUR-STAGES change-9706054980d3f633
+
+running 3 tests
+test start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 ... ok
+test a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is ... ok
+test a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed ... FAILED
+
+failures:
+
+---- a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed stdout ----
+
+thread 'a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed' (892496) panicked at gym/card-year/tests/change.rs:123:97:
+Options { topology: Topology { partition: Some([1, 1, 1, 1]), batch_size: None, ring_capacity: None, verify_ownership: false }, stop_at_epoch: Some(40), apply_version: None, unchecked_change: false }: NC-E-USAGE (exit 64): partition [1, 1, 1, 1] does not split the 4 operators of rules version 6 into stages of at least one
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 15.19s
+

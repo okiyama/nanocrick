@@ -1,0 +1,23 @@
+== R-ONE-UNDER-SIX-UNCHECKED change-9706054980d3f633
+
+running 3 tests
+test start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 ... ok
+test a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is ... FAILED
+test a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed ... ok
+
+failures:
+
+---- a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is stdout ----
+
+thread 'a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is' (903217) panicked at gym/card-year/tests/change.rs:142:5:
+assertion `left == right` failed: Options { topology: Topology { partition: None, batch_size: None, ring_capacity: None, verify_ownership: false }, stop_at_epoch: None, apply_version: Some(6), unchecked_change: true }: HOLD_DAYS must lie in 1 ..= 3660, got 0
+  left: ("CARD-E-MANIFEST", 65)
+ right: ("CARD-E-VERSION", 64)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 5.77s
+

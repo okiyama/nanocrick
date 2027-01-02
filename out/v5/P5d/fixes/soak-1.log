@@ -7,3 +7,12 @@ whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 fil
 whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 104.18s load 49.23 
 whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 166.20s load 57.89 
 alone: 0 of 10 failed, load 52.20
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.72s load 25.41 
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 93.39s load 29.21 
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 130.31s load 30.99 
+alone: 0 of 10 failed, load 26.68
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.27s load 37.08 
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 72.11s load 39.60 
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 134.49s load 29.11 
+alone: 0 of 10 failed, load 24.94
+clock 2027-01-02T09:18:04 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 30.51

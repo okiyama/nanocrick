@@ -1,0 +1,21 @@
+== R-THREE-FIT change-9706054980d3f633
+
+running 3 tests
+test start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 ... FAILED
+test a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is ... ok
+test a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed ... ok
+
+failures:
+
+---- start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 stdout ----
+
+thread 'start_refuses_a_partition_that_does_not_split_the_operators_of_version_6' (895876) panicked at gym/card-year/tests/change.rs:131:48:
+check_inputs accepts it: Manifest { generator_version: 1, params: WorldParams { rules: V6(PaymentParams { payer_classes: [PayerClass { behaviour: Full, weight: 4 }, PayerClass { behaviour: Minimum, weight: 3 }, PayerClass { behaviour: Part, weight: 1 }, PayerClass { behaviour: Short, weight: 1 }, PayerClass { behaviour: Late, weight: 2 }, PayerClass { behaviour: Stop, weight: 1 }], payment_lead_weights: [30, 15, 10, 8, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1], payment_late_max_days: 10, payment_stop_max: 4, payment_over_max: 20000, payment_split_permille: 100, payment_edge_permille: 250 }, LateFeeParams { late_fee_first: 3000, late_fee_repeat: 4100 }, HoldParams { hold_days: 5, uncleared_permille: 50 }, LimitParams { request_limit_permille: 900, request_limit_min: 4, request_limit_max: 12, request_limit_first_day: 16, request_limit_spread_days: 8 }, StandinParams { standin_timer_ms: 2000, standin_max_amount: 20000, standin_day_sum: 50000, standin_day_count: 5, answer_usual_max_ms: 1000, answer_slow_permille: 10, answer_slow_max_ms: 10000, outage_permille: 100, outage_max_s: 14400, advice_delay_max_s: 3600 }), seed: 4846245127536329042, accounts: 10, start_date: 21184, end_date: 21223, settlement_period_s: 21600, approvals_per_account: 256, issuers: 4, merchants: 500, limit_bands: [LimitBand { weight: 1, low: 300000, high: 900000 }], limit_step: 10000, cycle_day_min: 1, cycle_day_max: 20, activity_classes: [ActivityClass { weight: 1, rate: 200 }, ActivityClass { weight: 1, rate: 600 }], candidates_per_day: 24, hour_weights: [1, 1, 1, 1, 1, 2, 4, 8, 10, 10, 10, 12, 16, 14, 10, 10, 12, 16, 18, 16, 12, 8, 5, 3], burst_permille: 5, burst_size_min: 2, burst_size_max: 8, burst_gap_max_s: 90, categories: [Category { code: 5411, weight: 30, low: 500, high: 20000 }, Category { code: 5812, weight: 22, low: 800, high: 12000 }, Category { code: 5541, weight: 12, low: 1500, high: 9000 }, Category { code: 5999, weight: 12, low: 500, high: 25000 }, Category { code: 4111, weight: 10, low: 200, high: 1000 }, Category { code: 4899, weight: 8, low: 500, high: 6000 }, Category { code: 5732, weight: 4, low: 2000, high: 150000 }, Category { code: 4511, weight: 2, low: 8000, high: 120000 }], submission_step_s: 900, clearing_lag_weights: [55, 30, 10, 3, 2], prompt_permille: 20, prompt_max_s: 600 }, statements_per_account: 2, slot_count: 2601, records: RecordCounts { total: 664, account_open: 10, auth_decide: 150, auth_record: 150, clearing: 138, payment: 3, limit_set: 10, advice: 0, tick: 161, checkpoint: 41, end_of_stream: 1, other: 0 }, world: WorldCounts { requests: 150, requests_expected_approved: 145, requests_expected_declined: 5, clearings: 138, clearings_beyond_range: 4, payments: 3, payments_beyond_range: 8, approvals_never_cleared: 3, limits_beyond_range: 0, advices: 0, advices_beyond_range: 0 }, ingress_bytes: 94208, ingress_sha256: [57, 180, 207, 194, 178, 155, 131, 151, 210, 103, 98, 222, 65, 214, 232, 172, 31, 58, 241, 24, 126, 174, 43, 194, 208, 146, 180, 99, 87, 189, 66, 150], derivation: None }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    start_refuses_a_partition_that_does_not_split_the_operators_of_version_6
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 24 filtered out; finished in 10.13s
+

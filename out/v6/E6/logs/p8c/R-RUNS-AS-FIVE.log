@@ -1,0 +1,84 @@
+== R-RUNS-AS-FIVE change-9706054980d3f633
+
+running 3 tests
+test a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is ... FAILED
+test start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 ... FAILED
+test a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed ... FAILED
+
+failures:
+
+---- a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is stdout ----
+
+thread 'a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is' (891255) panicked at gym/card-year/tests/change.rs:305:9:
+0 approvals of the network
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- start_refuses_a_partition_that_does_not_split_the_operators_of_version_6 stdout ----
+
+thread 'start_refuses_a_partition_that_does_not_split_the_operators_of_version_6' (891257) panicked at gym/card-year/tests/change.rs:305:9:
+0 approvals of the network
+
+---- a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed stdout ----
+
+thread 'a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed' (891256) panicked at gym/card-year/tests/change.rs:305:9:
+0 approvals of the network
+
+
+failures:
+    a_stream_of_version_6_is_started_with_version_6_alone_and_no_other_stream_is
+    a_stream_of_version_6_runs_to_the_same_end_in_every_partition_of_four_operators_and_resumed
+    start_refuses_a_partition_that_does_not_split_the_operators_of_version_6
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 24 filtered out; finished in 5.20s
+
+== R-RUNS-AS-FIVE run_assemble-e795a9502fa2bf7a
+
+running 2 tests
+test the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on ... FAILED
+test the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given ... FAILED
+
+failures:
+
+---- the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on stdout ----
+
+thread 'the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on' (892451) panicked at gym/card-year/tests/run-assemble.rs:298:9:
+assertion `left == right` failed
+  left: None
+ right: Some(StandIn { timer_ms: 1500, max_amount: 7000, day_sum: 9000, day_count: 3 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given stdout ----
+
+thread 'the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given' (892452) panicked at gym/card-year/tests/run-assemble.rs:337:9:
+assertion `left == right` failed: None
+  left: []
+ right: [10, 12, 14, 15, 16, 17, 19]
+
+
+failures:
+    the_four_parameters_of_stand_in_come_from_the_manifest_from_version_6_on
+    the_network_answers_by_the_four_parameters_of_the_manifest_that_assemble_is_given
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.00s
+
+== R-RUNS-AS-FIVE run_start-c4f01f19600d9926
+
+running 1 test
+test a_manifest_of_rules_version_6_runs_its_stream_under_version_6 ... FAILED
+
+failures:
+
+---- a_manifest_of_rules_version_6_runs_its_stream_under_version_6 stdout ----
+
+thread 'a_manifest_of_rules_version_6_runs_its_stream_under_version_6' (892466) panicked at gym/card-year/tests/run-start.rs:1237:9:
+assertion `left == right` failed
+  left: 4
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_manifest_of_rules_version_6_runs_its_stream_under_version_6
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.09s
+
