@@ -16,7 +16,7 @@ os.chdir(WORK)
 
 def rec(seq, ts, dom, status, layout, prim=0):
     cat = 5411 if status == 0x01 else 0  # a control record with a category is dead-lettered
-    body = struct.pack("<QQIHBBqQIBBH16s64s", seq, ts, dom, cat, status, layout, prim, 7, 0, 1, 0, 0, b"\0" * 16, b"\0" * 64)
+    body = struct.pack("<QQIHBBqQIBBH16s64s", seq, ts, dom, cat, status, layout, prim, 7 if status == 0x01 else 0, 0, 1, 0, 0, b"\0" * 16, b"\0" * 64)
     return body[:40] + struct.pack("<I", zlib.crc32(body) & 0xFFFFFFFF) + body[44:]
 
 
@@ -48,6 +48,7 @@ while run.poll() is None:
         seen[key] += 1
         examples.setdefault(key, first[:200])
 err = run.stderr.read().decode(errors="replace").strip().splitlines()
+assert '"epochs_committed":0,' not in (err[-1] if err else ""), err[-1:]
 print(f"run: exit {run.returncode} in {time.time() - t0:.1f} s: {err[-1][:200] if err else ''}")
 print(f"exports while it ran: {n}")
 for k in sorted(seen, key=str):

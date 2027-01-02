@@ -215,7 +215,7 @@ def report(out,repo):
             if 'test result' not in body: red.append((prog,'(no result)'))
         res[name]=red
         for l in lines.split():
-            full='ENGINE-'+l[2:] if l.startswith('E:') else ('RULES-' if l.split('-')[0] in('WIRE','AUTH','LIMIT','SETTLE','STMT','LIFE') and not (l.startswith('SETTLE') and f==S and l in ENGINE_SETTLE) else 'ENGINE-')+l
+            full='ENGINE-'+l[2:] if l.startswith('E:') else ('RULES-' if l.split('-')[0] in('WIRE','AUTH','LIMIT','SETTLE','STMT','LIFE','INV') and not (l.startswith('SETTLE') and f==S and l in ENGINE_SETTLE) else 'ENGINE-')+l
             hit=[x for p_,x in red if full in t.get((p_,x.split('::')[-1]),())]
             if hit: proved.setdefault(full,[]).append((name,hit[0]))
             else: proved.setdefault(full,[])

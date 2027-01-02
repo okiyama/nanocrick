@@ -36,7 +36,7 @@ Read at commit `495191fe` of `cc/line`, in a clone of my own. The line before th
 
 - **Smallest case by hand:** `ACQUIRER-018`, a refund of 4,000 through bank 1. By `OPS-151` a dead letter, by `OPS-391` credited and marked.
 - **Why no check speaks:** the checks of old lines (`old_lines_v18.py`, `old_lines_v19.py`) try the rules lines, not the engine lines. The author's list of changed lines does not name these two.
-- **How I know:** by script (`lost43.py` lists the lines that version 19 changed and that stand in the merge as before; I read all 43), and read. The other 39 either end below 19 or are harmless, but for findings 2 and 3.
+- **How I know:** by script (`lost43.py` lists the lines that version 19 changed and that stand in the merge as before; I read all 43), and read. Of the other 41, three are in findings 2 and 4 and one in finding 8. The rest end below 19 or say the same by another line.
 - **Smallest correction:** "Where `R` is 9 to 18" in both, as the text had it.
 
 ### 2. Two world lines want the bank's bytes to be zero
@@ -187,7 +187,7 @@ My first H5 had the take-back on the second day after the refund. Both models re
 | P17 | A take-back of a marked refund moves no position | 062 | – | BQ2 | join | yes | H5, H6, H6b |
 | P18 | At 18 the bank's bytes are let through | 008 | RQ35 | – | – | – | H11 |
 
-The bold rows hang on one check each. P7 is the weak one: no example in the text has a refund in the name of another merchant than the purchase that is then taken back. H5 is such a case and can be taken as it stands: bought at merchant 77 (bank 3), refunded by 78 (bank 1) through bank 2, 30,000; after the take-back bank 1 stands at 0, bank 3 at +30,000, the issuer at −30,000.
+P18 and the bold rows hang on one check of the repository each. P7 is the weak one: no example in the text has a refund in the name of another merchant than the purchase that is then taken back. H5 is such a case and can be taken as it stands: bought at merchant 77 (bank 3), refunded by 78 (bank 1) through bank 2, 30,000; after the take-back bank 1 stands at 0, bank 3 at +30,000, the issuer at −30,000.
 
 **Misreadings 1 to 137 of model A**, with the author's own runner. Three are noticed by nothing, all of version 16: the minimum kept as printed after a refund (`OFFER-122`), the order in which a new part comes off (`OFFER-124`), and a refund that names an unposted purchase of the offer (*Words*). `16.md` says the same of the same three, so this is known, not new, and still so at the head. The other 134 are each noticed by one check or more; 24 by one case alone. @@LAST@@ The nine of version 19 (138 to 146, counted from 0) gave what the page says.
 
@@ -224,7 +224,7 @@ The correction is right. What a refund of the running cycle takes off a purchase
 | B-116, `f1c.py` | | runs | prints the same as at `7d935085`: open. I did not work its 70 cents again; the reader of call 42 did |
 | B-123, seed 3208 | A and B differ | A and B differ | right |
 
-The format of `proof/proof-design.md` §12.1 is kept: nine fields each, no gap in the numbers, no `fixed` without a test. Statuses are true. B-119 is open and too short (finding 5). The entries B-117 to B-123 say "corrected with version 19" and name no commit; `495191fe` can be put in now.
+The format of `proof/proof-design.md` §12.1 is kept in the main: nine fields each, in order, no gap in the numbers. Two small gaps: some *Found by* fields name no revision, which §12.1 asks for. And corrected entries stand as `mitigated`, which §12.1 keeps for a cause that still stands in part, with a word on what is open; they say nothing of that. §12.1 has no status for "corrected, and no guard was seen to fail". The three open entries are really open. B-119 is open and too short (finding 5). The entries B-117 to B-123 say "corrected with version 19" and name no commit; `495191fe` can be put in now.
 
 ## Question 9: the findings of `call-42-READER.md`
 

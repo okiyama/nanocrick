@@ -73,3 +73,19 @@ The work list: `bash NOTES/out/v6/lines_by_lane_check.sh --lane O6`, read sectio
 - The three source commits `deae5b55`, `9505555d`, `dc91864c` were not built one by one.
 - `MARKS.txt` marks no row as "proved again": PROOF-207 and the owed lines are not done.
 - Nothing was run against `nc-gym-card`.
+
+## Second agent (from 2 January, 00:43): in progress — read this first if I stopped without rewriting this page
+
+Uncommitted in the worktree (builds; not yet run green):
+- `oracle/tests/at_six/mod.rs` and `oracle/src/at_six.rs` (test code only): `at_version_6(test)` runs an old test with every
+  model of versions 1 to 5 made at version 6 (`HOLD_DAYS` 3,660 and fees 0 where the old version had none, the four
+  stand-in parameters at their defaults). Old test files: `Model::new(` became `new_model(`, `Plan::derive(` became
+  `derive(`, `apply_tick`/`last_statement` of the unit tests take `at_6(&params)`. Outside `at_version_6` nothing changes.
+- A module `version_6` at the end of each old test file, written by `late/gen_at6.pl` from `late/candidates.tsv`
+  (every old test that cites an owed or held line: 265) minus `late/exclude.tsv` (tests that cannot pass at 6, with reasons).
+Scripts under `NOTES/out/v6/O6/late/`: `spec_map.pl` (test -> cited ids), `gen_at6.pl`, `plant-lib.sh` + a plant list
+(`plants-late.sh`) + `run-plants2.sh` (build plants free, run in a slot), `commits.sh` (item 5), `run-bins.sh`.
+Plan: run the twins -> exclude the ones that fail for a reason of the text -> canary plant (a model below version 6
+panics: every twin must stay green) -> one plant per owed line, red in a twin that cites it -> MARKS.
+Found so far: RULES-SETTLE-009, 057 and 058 say "R is 3 or lower" / "4 or lower": they ask nothing at version 6
+(LINES-BY-LANE lists them as open-ended); their forms for 6 are LIFE-009, STANDIN-072 and LIFE-026.
