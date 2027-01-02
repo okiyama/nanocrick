@@ -1,0 +1,8 @@
+suite matrix, scale fast: passed
+  cases: 124 passed, 0 failed
+  assertion cell-count: evaluated in 5 cases, floor 5, failed in 0
+  assertion cells-equal: evaluated in 109 cases, floor 109, failed in 0
+  assertion epochs-equal: evaluated in 124 cases, floor 124, failed in 0
+  assertion ingress-equal: evaluated in 2 cases, floor 2, failed in 0
+  assertion processes-equal: evaluated in 15 cases, floor 15, failed in 0
+  assertion topology-witnessed: evaluated in 124 cases, floor 124, failed in 0

@@ -76,7 +76,28 @@ Half of what is evaluated, rounded down. The counts that the comment in `scale.r
 
 i5-12600K, WSL 2, `rustc 1.99.1 (58cf8f9c3 2026-10-13)`. All under the machine lock; other agents were compiling. Load is the one-minute value at the start.
 
-RUNS
+| Run | Command | Head | Result | Time | Load |
+|---|---|---|---|---|---|
+| whole leg | `cargo test -p nc-gym-card -p nc-gym-card-oracle --no-fail-fast` | `f316ee4d` | **3,670 passed, 0 failed, 20 ignored** | 927.6 s (sum of cargo's lines) | 10.2 |
+| settlement, release | `cargo test --release -p nc-gym-card --test settle` | `f316ee4d` | 208 passed | 3.4 s | 8.8 |
+| suites, both scales | `cargo run --release -p nc-gym-card --bin card-year -- attack SUITE --scale SCALE` | `f316ee4d` | all passed, below | below | 9.3 to 10.9 |
+| the same suites, before | the same | `263e4d77` | all passed, the same numbers of cases | `turn-1.txt` | 8.1 to 12.4 |
+| the 39 mutants | above | `263e4d77` | 39 killed | 2,387.3 s | 8.6 |
+| the 53 plants | above | `263e4d77` | 53 red | 381 s | 9.1 |
+
+| Suite at `f316ee4d` | `fast` | `release` |
+|---|---|---|
+| `kills` | 18 cases, 6.3 s | 112 cases, 85.3 s |
+| `matrix` | 124, 15.9 s | 639, 41.1 s |
+| `determinism` | 7, 1.9 s | 11, 12.0 s |
+
+Times without a line of cargo's are differences of `/proc/uptime`. They were taken beside compiling neighbours, so they are no measurement: `kills` at `release` took 42.0 s the first time.
+
+The whole leg was built after `cargo clean`. Names against the last leg of `0076ca87` on the laptop (`../m2/logs/leg2.log`: 3,651 passed, 19 ignored), with `../m2/names.py`: none gone, 20 new (19 that run, 1 ignored), no other result. Settlement: the same 208 names.
+
+`~/projects/clock.log` shows no backward step from 17:24 to the end of the last run. During the last runs it shows the clock being slewed by up to 2 per cent, which moves no file time backwards.
+
+Logs: `mutants.log`, `pre.log`, `plants.log`, `memory.log`, `suite-*.log`, `turn-1.txt` (head `263e4d77`); `final/` and `turn-2.txt` (head `f316ee4d`).
 
 ## Not verified
 
@@ -85,7 +106,9 @@ RUNS
 - The six remarks "The invariant checker misses it" in the table of §11.2. The runs above show that each mutant fails its case, not what `check` alone says of it.
 - That the tests were red before the code: known from the laptop's `logs/red-own.log` (24 failed). Three new tests were green from the start, because they ask something of code that was there; only their plants defend them: `the_limit_case_y1_without_a_stop_...`, `limits::two_runs_of_limits_...` and the name added to `the_schedule_over_year_keeps_...`.
 - The plants of PROOF-1315 in a release build: tried in debug only.
-- NOT-RUN
+- The other ignored tests of the leg; of the 20 only the run of the 39 mutants was started on the main PC. The laptop ran the `scale_release_...` test of the allocations in release (`logs/green2.log`).
+- The suites `invariants` and `oracle` as commands. The plan lists them for this lane; its code does not touch them.
+- The workspace build and the other legs of the gate.
 
 ## Left for the joining
 
