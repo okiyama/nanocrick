@@ -1,0 +1,3 @@
+src/settle/tests.rs	a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other	RULES-STMT-005	stmt005-closed
+src/settle/tests/approval_life.rs	the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step	RULES-STMT-015	stmt015-holds
+src/settle/tests/payments.rs	one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy	RULES-STMT-020	stmt020-balance stmt020-plus

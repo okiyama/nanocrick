@@ -1,0 +1,5 @@
+# NAME | test target | filter : the test that should turn red under the plant (see plants-A.py)
+C4-V29-FROM-THE-HEADER|--test proof-check|v29_and_v30_compare_the_second_of_an_approval_that_was_open
+RUN-SILENT-BESIDE-A-LIFE|--test proof-check|a_run_that_restores_an_epoch_without_its_record
+NO-CAP|--lib|a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated
+CAP-2|--lib|a_limit_case_whose_run_ends_wrong_says_whether_the_oracle_gives_what_is_stated

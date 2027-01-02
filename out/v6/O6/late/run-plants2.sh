@@ -5,7 +5,8 @@
 # after SECONDS_LEFT (default 420), and the next run goes on. A plant that has run gets the file DONE
 # and loses its programs.
 cd "$1" || exit 2; W=$PWD; logs=$2; budget=${3:-420}; mkdir -p "$logs"; left=0; ran=0
-for dir in target/plants2/*/; do
+P=$(cat "$(dirname "$0")/plants-dir.txt")
+for dir in "$P"/*/; do
   name=$(basename "$dir")
   [ -f "$dir/BUILT" ] && [ -f "$dir/RUN" ] || continue
   [ -f "$dir/DONE" ] && continue
@@ -15,7 +16,7 @@ for dir in target/plants2/*/; do
   while read -r prog filters; do
     [ -x "$dir$prog" ] || { echo "== $prog: no such program" >> "$log"; continue; }
     echo "== $prog $filters" >> "$log"
-    (cd gym/card-year/oracle && timeout 120 "$W/$dir$prog" $filters) >> "$log" 2>&1
+    (cd gym/card-year/oracle && timeout 120 "$dir$prog" $filters) >> "$log" 2>&1
   done < "$dir/RUN"
   touch "$dir/DONE"; find "$dir" -maxdepth 1 -type f -perm -u+x -delete; ran=$((ran+1))
 done

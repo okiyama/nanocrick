@@ -21,7 +21,7 @@ src/settle/tests.rs	an_account_with_nothing_to_settle_keeps_its_ledger_while_its
 src/settle/tests.rs	a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day	RULES-STMT-005
 src/settle/tests.rs	every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100	RULES-STMT-005
 src/settle/tests.rs	a_range_that_cuts_two_months_closes_each_account_once_and_leaves_its_second_statement_empty	RULES-STMT-005
-src/settle/tests.rs	a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other	RULES-STMT-008
+src/settle/tests.rs	a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other	RULES-STMT-008 RULES-STMT-005
 src/settle/tests.rs	a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle	RULES-STMT-015 RULES-STMT-020
 src/settle/tests.rs	a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all	RULES-STMT-005 RULES-STMT-008
 src/settle/tests.rs	each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger	RULES-STMT-027
@@ -34,7 +34,7 @@ src/settle/tests/approval_life.rs	an_expiry_releases_the_hold_of_the_slot_and_no
 src/settle/tests/approval_life.rs	only_an_open_approval_ends_and_every_other_state_keeps_its_bytes	RULES-LIFE-019 RULES-LIFE-015 RULES-LIFE-025
 src/settle/tests/approval_life.rs	a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once	RULES-LIFE-009 RULES-LIFE-010 RULES-LIFE-019
 src/settle/tests/approval_life.rs	a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired	RULES-LIFE-021 RULES-LIFE-022 RULES-LIFE-023 RULES-LIFE-024 RULES-LIFE-008
-src/settle/tests/approval_life.rs	the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step	RULES-LIFE-009 RULES-LIFE-015 RULES-LIFE-020
+src/settle/tests/approval_life.rs	the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step	RULES-LIFE-009 RULES-LIFE-015 RULES-LIFE-020 RULES-STMT-015
 src/settle/tests/approval_life.rs	a_response_that_arrives_alone_leaves_settled_s	RULES-LIFE-025
 src/settle/tests/approval_life.rs	a_step_of_version_4_writes_no_byte_that_no_rule_names	RULES-SETTLE-057 RULES-LIFE-015 RULES-LIFE-026
 src/settle/tests/late_fee.rs	a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less	RULES-SETTLE-069 RULES-SETTLE-070 RULES-SETTLE-071 RULES-SETTLE-076 RULES-SETTLE-091 RULES-STMT-045
@@ -54,7 +54,7 @@ src/settle/tests/overtaken.rs	a_step_with_nothing_to_do_leaves_a_ledger_slot_tha
 src/settle/tests/payments.rs	a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes	RULES-SETTLE-060 RULES-SETTLE-061 RULES-SETTLE-062 RULES-SETTLE-063 RULES-SETTLE-064 RULES-SETTLE-066 RULES-WIRE-023 RULES-WIRE-126
 src/settle/tests/payments.rs	the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it	RULES-SETTLE-062 RULES-SETTLE-063
 src/settle/tests/payments.rs	an_ignored_tick_credits_nothing_and_tests_nothing	RULES-SETTLE-065
-src/settle/tests/payments.rs	one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy	RULES-SETTLE-009 RULES-SETTLE-061 RULES-SETTLE-066 RULES-STMT-036 RULES-STMT-037 RULES-STMT-040 RULES-STMT-041 RULES-STMT-042
+src/settle/tests/payments.rs	one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy	RULES-SETTLE-009 RULES-SETTLE-061 RULES-SETTLE-066 RULES-STMT-036 RULES-STMT-037 RULES-STMT-040 RULES-STMT-041 RULES-STMT-042 RULES-STMT-020
 src/settle/tests/payments.rs	a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum	RULES-STMT-036 RULES-STMT-037 RULES-STMT-040 RULES-STMT-041 RULES-WIRE-105 RULES-WIRE-139
 src/settle/tests/payments.rs	a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone	RULES-STMT-042 RULES-STMT-043 RULES-STMT-040 RULES-STMT-041
 src/settle/tests/payments.rs	each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger	RULES-STMT-043 RULES-STMT-044 RULES-STMT-037 RULES-SETTLE-061

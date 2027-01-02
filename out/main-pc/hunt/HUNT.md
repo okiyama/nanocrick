@@ -1,14 +1,14 @@
 # Break hunt, night of 2027-01-01
 
-Revision hunted: `main` at `791b015f`, in a clone of its own (`~/projects/cy-scratch/hunt.nYWK/repo`, detached). Nothing was fixed, committed or pushed. Every command below was run by the hunter on the main PC; From 23:38 on, after the coordinator's rule of two runs a lane, everything of the hunter and of its two subagents entered `slot.sh` through one gate with two places (`w/lane.sh`); 17 runs that were waiting then were stopped by process id before they had started, and only the ones that mattered most were submitted again. `clock.log` said `back 0` at every look.
+Revision hunted: `main` at `791b015f`, in a clone of its own (`~/projects/cy-scratch/hunt.nYWK/repo`, detached). Nothing was fixed, committed or pushed. Every command below was run by the hunter on the main PC; `clock.log` said `back 0` at every look. H-9 to H-14 were found by the hunter's two subagents and run again by the hunter from the scripts kept here; the other nine are the hunter's own.
 
-Reproduction scripts are beside this page (`h1/` … , `fz/`). Each takes the path of a clone in which the named packages are built with `cargo build --release`, makes its own directory with `mktemp -d`, and prints what it saw.
+Reproduction scripts are beside this page (`h1/` to `h10/`, `check/`, `race/`, `fz/`). Each takes the path of a clone in which the named packages are built with `cargo build --release`, makes its own directory with `mktemp -d`, and prints what it saw.
 
 ## 1. Confirmed breaks, by weight
 
 | Id | Weight | What | Where | Seed or input | How often | Violates |
 |---|---|---|---|---|---|---|
-| H-1 | high | One JSONL line with 20,000 nested `[` (40 KB) aborts `nc-ingest transcode` with a stack overflow (SIGABRT, 134): no stop line, `.tmp` files left, the unit neither accepted nor rejected | `crates/nanocrick-ingress/src/json.rs`, `parse_unit` and `from_raw` | `h1/repro.sh REPO 20000`; no seed, the input is three lines | 7 of 7 at depth 20,000; 0 of 3 at 1,000, 5,000 and 9,000 | `NC-INGRESS-SRC-003`, `NC-INGRESS-CLI-004`, `NC-INGRESS-CLI-005` |
+| H-1 | high | One JSONL line with 20,000 nested `[` (40 KB) aborts `nc-ingest transcode` with a stack overflow (SIGABRT, 134): no stop line, `.tmp` files left, the unit neither accepted nor rejected. Read by `JsonlSource` inside a `Pipeline`, 5,000 nested `[` (10 kB) abort the process | `crates/nanocrick-ingress/src/json.rs`, `parse_unit` and `from_raw` | `h1/repro.sh REPO 20000`, `h1/hunt_deep.rs`; no seed, the input is three lines | command: 7 of 7 at depth 20,000, 0 of 3 at 1,000, 5,000 and 9,000; pipeline: 3 of 3 at 5,000 with partitions `3` and `1,1,1`, 0 of 3 at 3,000 | `NC-INGRESS-SRC-003`, `NC-INGRESS-CLI-004`, `NC-INGRESS-CLI-005` |
 | H-4 | high | `nc-rust savepoint export` writes through a link at `OUT.tmp` into a savepoint image, exit 0; the next `run` refuses the savepoint (`.a and .b both hold epoch 4`, exit 70) | `crates/nanocrick-core/src/savepoint.rs`, `export_with` and `write_synced` | `h4/repro.sh REPO` (symbolic link), `h4/repro.sh REPO hard` (hard link); fixture `g1` | 3 of 3, and 1 of 1 with a hard link | `NC-CORE-STATE-045` |
 | H-3 | medium | `nc-rust run --in` a pipe or a FIFO reads no record and exits 0 with `NC-OK`, `records_in` 0; 10,001 records were offered | `crates/nanocrick-core/src/pipeline/io.rs`, `FileSource::open` | `h3/repro.sh REPO`; fixture `g1` | 3 of 3, both forms | `NC-CORE-RT-025` (EOF is reported where none was reached); the order of `NC-CORE-RT-043` refuses nothing but a missing input |
 | H-2 | medium | `nc-ingest transcode` that fails at the moment it publishes has already replaced `--out`, and leaves `.tmp` files, with exit 74 | `crates/nanocrick-ingress/src/cli.rs`, `Outputs::publish` | `h2/repro.sh REPO`, four cases | 3 of 3, every case | `NC-INGRESS-CLI-004` |
@@ -26,11 +26,11 @@ Reproduction scripts are beside this page (`h1/` … , `fz/`). Each takes the pa
 
 Weights: *high* is a crash or the loss of a savepoint from input or a directory a user can plausibly have; *medium* is a wrong exit status or a broken promise on a failure path; *low* needs an operator's mistake on the command line.
 
-None of these is in `gym/card-year/BREAKS.md` (B-001 to B-107 at `791b015f`, B-108 to B-111 on `cc/v5`). B-076 (`card-year export` writes through a link into a run's file) and B-021 (`card-year` accepts one path twice) are the nearest; H-4 and H-5 are the same shapes in the engine's own command, which the card year's guards do not cover.
+None of these is in `gym/card-year/BREAKS.md` (B-001 to B-107 at `791b015f`, B-108 to B-111 on `cc/v5`). B-076 (`card-year export` writes through a link into a run's file) and B-021 (`card-year` accepts one path twice) are the nearest; H-4 and H-5 are the same shapes in the engine's own command, which the card year's guards do not cover. H-9 is a new way to B-030 (b), which is marked fixed, and H-14 gives three ways to the open part of B-103 that its entry does not list.
 
 ## 2. Proposed entries
 
-The entries use the form of `proof-design.md` §12.1. `Claim` is `none` throughout: the card year's claims R1 to R11 rest on `card-year`, not on `nc-ingest` or on `nc-rust` called by hand.
+The entries use the form of `proof-design.md` §12.1. For the entries of class engine `Claim` is `none`: the card year's claims R1 to R11 rest on `card-year`, not on `nc-ingest` or on `nc-rust` called by hand. H-9 to H-14 are of class harness; H-9 touches the sentence that B-030 names.
 
 ```
 ## H-1 One JSONL line of deeply nested brackets aborts `nc-ingest` with a stack overflow
@@ -46,7 +46,8 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - What happened: expected exit 0 with three units read, two or three records and at most one reject `invalid_json`, and one JSON stop line. Observed `thread 'main' has overflowed its stack`, `fatal runtime error: stack overflow`, SIGABRT (exit 134), no stop line, and `out.bin.tmp` and `rej.jsonl.tmp` left beside the outputs. The mapping does not read the nested member. Depth 1,000, 5,000 and 9,000 pass (exit 0, three records); the resident memory grows with the square of the depth (5 MB at 1,000, 31 MB at 5,000, 388 MB at 20,000). A nested object `{"a":{"a":…}}` of the same depth does the same. Seven runs of seven at depth 20,000.
 - Root cause: `parse_unit` reads a unit as a `serde_json` `RawValue`, which has no depth limit, and `from_raw` then converts it by calling itself once for each level, parsing the rest of the text again at each level (`from_str::<Vec<Box<RawValue>>>`). The depth of the recursion is the depth of the input, and the work is quadratic in it.
 - Fix: none yet. One sentence: convert without recursion, or count the depth in `from_raw` and reject a unit beyond a stated depth as `invalid_json`, and state that depth in `ingress-design.md`.
-- Guard: none. Not tested: the same line through `JsonlSource` inside a pipeline, where the parse runs on a stage thread with a smaller stack and a restart reads the same line again.
+- Inside a pipeline (`h1/hunt_deep.rs`, copied to `crates/nanocrick-ingress/tests/`; `HUNT_DEPTH=5000 HUNT_PART=3 prlimit --core=1:1 target/release/deps/hunt_deep-* --nocapture`): the same line read by `JsonlSource` as the source of a `Pipeline` aborts the process from 5,000 nested brackets on, a line of 10 kB: `thread '<unknown>' has overflowed its stack`, exit 134, with partition `3` and with `1,1,1`; depths 100 to 3,000 end well (`records_in 7 epochs 3`). Three runs: 3 of 3 aborts at 5,000 with each partition, and in the first run also at 9,000 and 20,000. The thread that pulls has a smaller stack than the main thread of `nc-ingest`, and a restart reads the same line again, so the pipeline cannot get past it
+- Guard: none
 ```
 
 ```
@@ -135,6 +136,7 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
   `nc-ingest transcode --mapping m.yaml --in flip.parquet --format parquet --out flip.bin --rejects flip.rej`
 - What happened: expected a named error for a file that cannot be decoded (`NC-E-IO`, or `NC-E-INGEST-SCHEMA`), as a damaged footer or a short column chunk gives. Observed `thread 'main' panicked at crates/nanocrick-ingress/src/parquet.rs:298:42: index out of bounds: the len is 100 but the index is 100`, then `NC-E-INVARIANT (exit 70): panic` and a stop line with `"units_in":0,"records_out":0` although 100 rows had been read. The mapping reads only the int64 column `k`; the panic is in the unsigned column `u`, which no field names. No `.tmp` file is left. Three runs of three; the same with the count changed to 120 and to 8,191; changing the other five places of the value 100 in the footer changes nothing. Not tested: the same file under `ParquetSource` in a pipeline, where the panic is on a stage thread.
 - The silent form (`h8/drop.sh REPO DIR/rows100.parquet`, 3 of 3): flip bit 3 of the same byte instead (the row count becomes 96, `C0 01`) and map only the signed column `k`: exit 0, `NC-OK`, `"units_in":96,"records_out":96,"rejects":0`, an empty rejects file; the first 96 records are those of the undamaged file and rows 97 to 100 are gone without a word. The column chunks and their page headers still say 100 values. With the row count 99 (`C6 01`) it is 99 records, exit 0. No requirement names a row count that disagrees with the columns; `NC-INGRESS-SRC-005` says the source reads each row group's rows
+- With one signed column and no unsigned one (`k100.parquet`, written by `h8/hunt_pq.rs`; `h8/k.sh REPO k100.parquet`, once): a row count of 101 or 120 gives exit 0, `"units_in":101` or `120`, 100 records, and 1 or 20 reject lines `{"source_index":100,"reason":"missing_field","target":"primary_value"}` and on, for rows that are not in the file; 99 gives 99 records and exit 0. Changing the file's own row count or a column's value count in the footer changes nothing in the output
 - Every one-bit flip of the footer (`h8/sweep.py NC_INGEST rows100.parquet WORKDIR footer`, 2,328 flips, one run): 1,113 named errors with exit 65 and 81 with exit 74; 1,112 with the undamaged output; 18 panics with exit 70 (10 at `parquet.rs:298`, 8 inside the `parquet` crate, `file/metadata/mod.rs:1043`); and 4 with exit 0 and fewer rows: 96, 68, 36 and 0 of 100. A sweep of the whole file was cut by its time limit at byte 1,288 of 2,432: more panics, at `parquet.rs:311` and `:319` and in the crate's `column/reader/decoder.rs:374`, after flips in page headers (`w/pq-sweep-all-cut.log`)
 - Root cause: `load` takes the number of rows from the row group's metadata and the values from the column chunks, and never compares them (`rows_left = rows` whatever `read_records` returned). `leaf` then indexes `v[i]` for unsigned, boolean, float and double columns; for signed, string and byte columns it uses `.get(i)`, so that a missing value becomes a null and not a panic.
 - Fix: none yet. One sentence: in `load`, refuse a row group whose columns do not hold `num_rows` records with `NC-E-IO` naming the row group.
@@ -154,6 +156,7 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Guard: none
 ```
 
+```
 ## H-9 `compare --epochs LIST` passes a run that has lost its final state when another run's image lies at the last epoch's name
 - Class: harness
 - Status: open
@@ -164,7 +167,9 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Root cause: `RunDir::lost` (`compare_cmd.rs:156-162`) takes any self-consistent image whose header says the last epoch (`Image::read(..)` and `image.header.epoch_id == last`) and does not ask whether it belongs to the run; `RunDir::read` and `RunDir::in_pair` do (`run_tag_note`, `image::check_belongs`). The guard of B-030 (b) has no kept foreign image.
 - Fix: none yet. One sentence: judge the kept image of the last epoch in `lost()` through `self.read(..)` or `check_belongs`, so a foreign image is refused with `CARD-E-IMAGE-FOREIGN`.
 - Guard: none
+```
 
+```
 ## H-10 `compare --epochs all` and a kill run fail over a run directory whose `ingress.bin` is a relative symbolic link
 - Class: harness
 - Status: open
@@ -175,8 +180,9 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Root cause: `link_stream` (`rundir.rs:221-227`) calls `std::fs::hard_link` on `ingress.bin`, which links the symbolic link itself, so a relative target is looked for in `compare.tmp/` or `kill-*/reference/`. Its other callers (`determinism.rs`, `external.rs`, `barriers.rs`, `engine_attacks/pair.rs`, `measure/native.rs`, `matrix.rs`) were not run.
 - Fix: none yet. One sentence: resolve `ingress.bin` (`std::fs::canonicalize`) before linking it.
 - Guard: none
+```
 
-
+```
 ## H-11 `check` judges V18 against `sp.b` alone when a kept image of the same earlier epoch differs from it
 - Class: harness
 - Status: open
@@ -187,7 +193,9 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Root cause: `max_by_key` over `others` returns the last of the images with the greatest earlier epoch, and the savepoint file is pushed after the kept image.
 - Fix: none yet. One sentence: when the latest kept image and the other savepoint file hold one epoch, require equal state roots or judge V18 against both.
 - Guard: none
+```
 
+```
 ## H-12 A link that leads nowhere at the latest kept image ends `check` with 66 and no judgement
 - Class: harness
 - Status: open
@@ -198,7 +206,9 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Root cause: only an error with exit 65 becomes the failed check; the 66 that `named()` makes for a file it cannot open is returned as the command's error.
 - Fix: none yet. One sentence: treat a name that `kept_epochs` listed and that cannot be opened as the failed check of an invalid image.
 - Guard: none
+```
 
+```
 ## H-13 A stray name in `images/` that parses as a number makes `check` refuse over a file that never existed
 - Class: harness
 - Status: open
@@ -209,7 +219,9 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Root cause: `kept_epochs` takes every name whose middle `parse::<u64>()` accepts, and the path is then built from the number.
 - Fix: none yet. One sentence: take a name only when `format!("epoch-{id}.img")` equals it.
 - Guard: none
+```
 
+```
 ## H-14 A FIFO as `--previous`, as IMAGE or as `--manifest` holds `check` for ever
 - Class: harness
 - Status: open
@@ -220,8 +232,9 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Root cause: `read_file` opens the path without looking at its kind, and `manifest_file` reads it whole with `std::fs::read` (so `--manifest /dev/zero` reads until memory is gone: exit 74 `out of memory` under `ulimit -v 1500000`, not run without the limit).
 - Fix: none yet. One sentence: look at the kind of the file before opening it, as `run/kind.rs::input` does for the inputs of a run.
 - Guard: none
+```
 
-
+```
 ## H-15 `savepoint export` beside a committing run finds no valid savepoint
 - Class: engine
 - Status: open
@@ -232,20 +245,18 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Root cause: `scan` reads `.a` and then `.b`, each once, and `select` reports `no valid savepoint` when neither validates; when the read of `.a` falls into a commit to `.a` and the read of `.b` into the next commit, which is to `.b`, both are torn for the reader. The exported bytes are validated, so a torn image is never given out: the failure is the whole harm.
 - Fix: none yet. One sentence: when both files exist and neither validates, read the pair again a bounded number of times before reporting `NC-E-SAVEPOINT-INVALID`.
 - Guard: none
-
+```
 
 ## 3. Suspicions not confirmed, and what held
 
 Not confirmed, still open:
 
-- **H-1 inside a pipeline.** The same line read by `JsonlSource` as the source of a `Pipeline` overflows the stack of the thread that pulls, and a restart reads the line again. Test written (`h1/hunt_deep.rs`, depths 100 to 20,000, partitions `3` and `1,1,1`), queued behind an exclusive run: see `STATE.md` for its result.
-- **H-8, invented rows.** With only signed, string or byte columns a row count that is too large should give invented rows of nulls and exit 0, by reading `leaf` (`.get(i)`). Not shown: the only file at hand has an unsigned column, every column is loaded whatever the mapping names, and so a larger count panics first (H-8). The writer of a file with one signed column (`h8/hunt_pq.rs`, `k100.parquet`) waits for a slot; `h8/k.sh REPO k100.parquet` is the probe. The too-small count is confirmed and stands in H-8. Changing the file's own row count or a column's value count in the footer (five places) changes nothing in the output.
 - **A header with `epoch_id` 0 and a valid CRC** skips the barrier check of `check_ingress` (`if h.epoch_id > 0`). No commit writes such an image; only a forged file reaches it.
 - **Named kill points are tried in one partition only.** `conformance/runner/src/crash.rs` runs the seven named fault points with `--partition 3` and recovers with `3`; only the random loop changes partition, and a loop in which no kill lands after the first commit still passes. `NC-DST-CONF-023` and `-040` ask for no more, so this is a gap and not a break. `fz.py` with `FZ_FAULT_BIN` covers it (below).
 
 Tried, and the engine held (each run by the hunter; scripts beside this page, logs under the scratch directory `w/`):
 
-- `fz/fz.py`, differential runs of `nc-rust` over hostile streams (malformed and regressing barriers, epochs up to 2^64−1, END_OF_STREAM in the middle, every dead-letter reason, truncated tails; fraud and tally chains; native and C operators; `--verify-ownership`): a reference run, four variants, three chains of `--stop-at-epoch` restarts per case. Seeds 52000000..: 450 cases, 5,485 runs, no failure (stopped by its time limit). With kills at the seven named fault points of the `fault-inject` build, garbage appended to the sinks, and restarts under another partition, seeds 53000000..: 600 cases, 7,202 runs, no failure (complete). No difference in egress, dead letters, export or summed counters.
+- `fz/fz.py`, differential runs of `nc-rust` over hostile streams (malformed and regressing barriers, epochs up to 2^64−1, END_OF_STREAM in the middle, every dead-letter reason, truncated tails; fraud and tally chains; native and C operators; `--verify-ownership`): a reference run, four variants, three chains of `--stop-at-epoch` restarts per case. Seeds 52000000..: 450 cases, 5,485 runs, no failure (stopped by its time limit). With kills at the seven named fault points of the `fault-inject` build, garbage appended to the sinks, and restarts under another partition, seeds 53000000..: 600 cases, 7,202 runs, no failure (complete). With tables of up to 2^20 slots (`FZ_BIG=1`), seeds 54000000..: 150 cases, 2,178 runs, no failure (complete). No difference in egress, dead letters, export or summed counters.
 - `hdr/hdr.py`: 2,436 commands over savepoint headers with a valid CRC and one hostile field: no panic, signal or timeout. `w/u/len.py`: 46 images of odd length or slot count: no panic.
 - `full/full.sh`: a full disk (tmpfs of 180 to 660 kB in a private mount namespace), 17 sizes, partitions `3` and `1,1,1`: `NC-E-IO` exit 74 every time it does not fit, and the next run on a grown file system gives the reference files.
 - `nc-rust` under `ulimit -n` 6, 7, 8 and `card-year run|check|compare|export --fixture short` under `ulimit -n` 3 to 20: named errors below the need, right digest above, and a rerun after every failure gives the reference digest.
@@ -260,7 +271,7 @@ Tried, and the engine held (each run by the hunter; scripts beside this page, lo
 
 Read in full: `crates/nanocrick-core/src/{savepoint,state,restore,validate,cadence,forms}.rs`, `pipeline/{exec,io,mod}.rs`, `pipeline/ring.rs` up to its tests; `crates/nanocrick-cli/src/{cli,lib,ffi}.rs`; `crates/nanocrick-ingress/src/{engine,eval,ticket,storage,cli,jsonl,egress,json,mapping}.rs` and the value conversion and row-group loading of `parquet.rs`; `crates/nanocrick-dst/src/seeds.rs` and the judge of `case.rs`; `conformance/runner/src/crash.rs`; `state-specs.md`, `runtime-specs.md`, the ingress specs cited above; `gym/card-year/src/ops/{chain,edge,network,issuer}.rs`; `BREAKS.md` B-001 to B-107, title, class, status and root cause of each, and B-020, B-079 and B-082 in full; `proof-design.md` §12.1 and §13.
 
-Not read: `gym/card-year/src/{proof,run,settle,world}/**` and the oracle (two subagents read the judges `check` and `compare`: §5); the rules leaf; `proof-design.md` outside §12.1 and §13; the schema part of `parquet.rs`; `nanocrick-dst` `storage.rs`, `world.rs`, `scenario.rs`; `conformance/` outside `crash.rs`; the `nanocrick` facade; `nanocrick-datagen`; `zoo/`; `gym/fraud-velocity/`; the branch `cc/v5`.
+Not read: `gym/card-year/src/{proof,run,settle,world}/**` and the oracle (two subagents read the judges `check` and `compare`: §5); the rules leaf; `proof-design.md` outside §12.1 and §13; the schema part of `parquet.rs`; `nanocrick-dst` `storage.rs`, `world.rs`, `scenario.rs`; `conformance/` outside `crash.rs`; the `nanocrick` facade; `nanocrick-datagen`; `zoo/`; `gym/fraud-velocity/`. The branch `cc/v5` was not hunted: only its `ops/limit.rs` was read, and nothing of it was built or run. Of `nanocrick-dst/src/storage.rs` only the head was read: `SimStorage` loses nothing at a crash by design (`sim-design.md`, durability model; lossy durability is deferred there), which is why no simulator run can show H-7.
 
 Seeds: `fz.py` 52000000.. (plain), 53000000.. (kills), 54000000.. (`FZ_BIG`); `nanocrick-dst` `NC_SIM_SEED` 20270101, 990001, 0xC0FFEE11, 31337, 8675309 with `NC_SIM_CASES=3000`; `card-year run --kill-seed` 9100017, 9100018, 9100019 on `payments`, 9100017 on `fees` and on `expiry`; `hunt_ingest_chain` `HUNT_SEED=71000000`; `race.py` `random.Random(1)`; the subagents' worlds `--seed 00000000000000NN` and mutation seeds 2 to 7 (§5).
 

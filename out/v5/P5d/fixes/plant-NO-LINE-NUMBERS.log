@@ -1,0 +1,22 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: NO-LINE-NUMBERS, tests a_run_that_was_not_made; clock 2027-01-02T02:47:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 29.15
+
+running 1 test
+test judged::a_run_that_was_not_made_is_missed ... FAILED
+
+failures:
+
+---- judged::a_run_that_was_not_made_is_missed stdout ----
+
+thread 'judged::a_run_that_was_not_made_is_missed' (1769256) panicked at gym/card-year/tests/proof-change/judge.rs:78:9:
+assertion `left == right` failed: One of N1 to N5 is not made
+  left: Some("the comparison is incomplete")
+ right: Some("the comparison is incomplete: SWITCH-017")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    judged::a_run_that_was_not_made_is_missed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 36.67s
+
+exit 101

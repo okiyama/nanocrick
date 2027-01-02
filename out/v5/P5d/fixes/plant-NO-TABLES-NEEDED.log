@@ -1,0 +1,22 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: NO-TABLES-NEEDED, tests a_table_that_is_not_there; clock 2027-01-02T02:46:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 31.65
+
+running 1 test
+test judged::a_table_that_is_not_there_is_missed_in_one_run_and_in_all_of_them ... FAILED
+
+failures:
+
+---- judged::a_table_that_is_not_there_is_missed_in_one_run_and_in_all_of_them stdout ----
+
+thread 'judged::a_table_that_is_not_there_is_missed_in_one_run_and_in_all_of_them' (1743920) panicked at gym/card-year/tests/proof-change/judge.rs:242:9:
+assertion `left == right` failed: one table
+  left: []
+ right: ["SWITCH-012"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    judged::a_table_that_is_not_there_is_missed_in_one_run_and_in_all_of_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 15.88s
+
+exit 101

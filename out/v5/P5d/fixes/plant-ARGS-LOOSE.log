@@ -1,0 +1,22 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: ARGS-LOOSE, tests who_ran; clock 2027-01-02T02:56:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 47.55
+
+running 1 test
+test judged::who_ran_which_version_is_judged_as_y17_states ... FAILED
+
+failures:
+
+---- judged::who_ran_which_version_is_judged_as_y17_states stdout ----
+
+thread 'judged::who_ran_which_version_is_judged_as_y17_states' (1884225) panicked at gym/card-year/tests/proof-change/judge.rs:68:5:
+assertion `left == right` failed: with the invariants checked: []
+  left: Passed
+ right: Failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    judged::who_ran_which_version_is_judged_as_y17_states
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 39.63s
+
+exit 101

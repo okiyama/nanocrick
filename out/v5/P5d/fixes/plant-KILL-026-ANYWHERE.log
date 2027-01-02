@@ -1,0 +1,22 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: KILL-026-ANYWHERE, tests a_run_that_was_not_made; clock 2027-01-02T02:48:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 29.72
+
+running 1 test
+test judged::a_run_that_was_not_made_is_missed ... FAILED
+
+failures:
+
+---- judged::a_run_that_was_not_made_is_missed stdout ----
+
+thread 'judged::a_run_that_was_not_made_is_missed' (1786382) panicked at gym/card-year/tests/proof-change/judge.rs:68:5:
+assertion `left == right` failed: a kill while reading, behind the CHECKPOINT: []
+  left: Passed
+ right: Incomplete
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    judged::a_run_that_was_not_made_is_missed
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 41.17s
+
+exit 101

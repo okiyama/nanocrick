@@ -1,0 +1,13 @@
+#!/bin/bash
+# r2.job CLONE : the README's commands given again, first over the pages as they stand (red is expected: the README shows
+# `check` of a directory that a later command makes, and does not say how many mutants the list holds), then with the pages
+# corrected by CLONE/../docs-A.patch (green is expected). One shared slot.
+export PATH="$HOME/.cargo/bin:$PATH"; export CARGO_BUILD_JOBS=4
+cd "$1" || exit 2
+echo "head $(git rev-parse HEAD) changed: $(git status --porcelain --untracked-files=no | tr '\n' ' ')"; echo "clock $(tail -1 ~/projects/clock.log)"
+t() { echo "=== $*"; cargo test -p nc-gym-card "$@" 2>&1 | grep -vE '^\s*(Compiling|Finished|Running|Blocking)|^$' | cut -c1-700 | head -150; }
+t --test proof-matrix -- readme:: --test-threads 3
+echo "=== the pages corrected"; git apply --check ../docs-A.patch && git apply ../docs-A.patch; git status --porcelain --untracked-files=no | tr '\n' ' '; echo
+t --test proof-evidence -- the_readme_and_the_section_on_surviving_mutants
+t --test proof-matrix -- readme::every_command
+echo "clock $(tail -1 ~/projects/clock.log)"; echo "job end"

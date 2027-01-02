@@ -279,7 +279,7 @@ P STMT-058,STMT-061 stmt058-stays src/settle.rs '        t.set_u16(ledger, ledge
     }
     if plan.version_2 {'
 P STMT-059,STMT-060,INV-030 stmt059-floor src/settle.rs 'let asked = (balance / 100 + i64::from(late_fee)).max(MINIMUM_FLOOR);' 'let asked = (balance / 100).max(MINIMUM_FLOOR) + i64::from(late_fee);'
-P STMT-061 stmt061-order src/settle.rs '        if plan.version_2 {
+P LIFE-009 life009-due-before-close src/settle.rs '        if plan.version_2 {
             test_due_day(t, plan, a, closed.day);
         }
         let cycles_closed = u64::from(t.u16(plan.ledger(a), ledger::CYCLES_CLOSED));
@@ -362,7 +362,6 @@ P STMT-020 stmt020-plus src/settle.rs 't.set_i64(slot, statement::NEW_BALANCE, n
 P WIRE-102 wire102-world src/settle.rs 'pub const RECON_BREAKS: usize = 28; // u32' 'pub const RECON_BREAKS: usize = 32; // u32'
 P WIRE-104 wire104-ledger src/settle.rs 'pub const PAST_DUE: usize = 56; // u8, version 2' 'pub const PAST_DUE: usize = 57; // u8, version 2'
 P WIRE-105 wire105-statement src/settle.rs 'pub const CUT_DAY: usize = 28; // u32' 'pub const CUT_DAY: usize = 56; // u32'
-P WIRE-106 wire106-approval src/settle.rs 'pub const POSTED: usize = 56; // u32' 'pub const POSTED: usize = 44; // u32'
 P WIRE-023 wire023-narrow src/settle.rs '            t.add_i64(ledger, ledger::CONFIRMED_HOLDS, i64::from(request_amount));' '            let held = t.i64(ledger, ledger::CONFIRMED_HOLDS) + i64::from(request_amount);
             t.set_i64(ledger, ledger::CONFIRMED_HOLDS, i64::from(held as i32));'
 P WIRE-023 wire023-balance src/settle.rs '        t.add_i64(ledger, ledger::POSTED_BALANCE, i64::from(clearing_amount));' '        let balance = t.i64(ledger, ledger::POSTED_BALANCE) + i64::from(clearing_amount);

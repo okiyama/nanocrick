@@ -109,3 +109,12 @@ program went through `slot.sh`.
 - New: H-15 (`savepoint export` beside a committing run: `no valid savepoint`, 3 of 3 runs, `race/race.py`, logs `w/race-run{2,3,4}.log`). H-8 has the footer sweep (`h8/sweep.py`, `w/pq-sweep-run1.log`).
 - The `check` subagent returned four findings, in `HUNT.md` as H-11 to H-14, scripts copied to `check/`. My own three runs of each wait in the slot queue (`w/verify-check.sh` → `w/verify-check.log`); placeholders `HUNTER_CHECK` (four table rows) and `HUNTER_CHECK_RERUN` (§5) are to be replaced when it has run.
 - Both subagents have ended; nothing of theirs runs. In `slot.sh` for this lane: the kill run fees 9100017 (from `w/drive-hunt.sh`) and `verify-check.sh`.
+
+## End, 03:00 (2 January)
+
+- `HUNT.md` is complete: 15 confirmed breaks (H-1 to H-15), each run by the hunter three times or as its row says; no placeholder is left. H-9 to H-14 came from the two subagents and were run again by the hunter (`w/verify-compare.log`, `w/verify-check.log`).
+- Since the last update: H-7 is 3 of 3 (`w/h7-run{1,2,3}.log`); H-1 inside a pipeline is confirmed from 5,000 nested brackets on (`w/deep-run1.log`, `w/deep-run23.log`); the one-column Parquet file gave invented rows as false rejects (`w/pq/k-on-k100.log`); kill runs fees 9100017, expiry 9100017, payments 9100019 exit 0.
+- Nothing of this lane runs or waits: both drivers have ended, the light queue holds nothing of mine.
+- Deleted in the scratch: `repo/target` (all builds), `w/race`, `w/sub-check/base` (six base run directories of the check subagent; its scripts make them again), the Parquet work directories. Kept: every script and log under `w/`, the two Parquet files `w/pq/{rows100,k100}.parquet`. The clone is at `791b015f` with four untracked copies of test files (`crates/nanocrick-ingress/tests/hunt_*.rs`); to run anything again, build first (`CARGO_BUILD_JOBS=4 nice -n 10 cargo build --release -p nc-cli -p nanocrick-ingress -p nc-gym-card`, and `cargo test --no-run` for the `hunt_*` tests).
+- Where a successor could go on: the other direction of H-11 (a sealed wrong `sp.b`); the callers of `link_stream` other than `compare` and the kill run (H-10); the scripts the subagents left unrun (`w/sub-compare/drive-rest.sh`, `w/sub-check/batch9.sh`, `batch_fuzz4.sh`); `cc/v5`, which was not hunted; a one-bit sweep of the data pages of a Parquet file to its end (`h8/sweep.py … all` was cut at byte 1,288).
+- `/mnt/c` had 44 GB free at 02:58 (77 GB at 23:00); none of the fall is this lane's scratch (192 MB at the end).

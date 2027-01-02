@@ -224,7 +224,7 @@ index 7c50db48..0af2badd 100644
          records,
          ingress_bytes: facts.bytes,
 diff --git a/gym/card-year/src/world/generate.rs b/gym/card-year/src/world/generate.rs
-index a610f2e7..00dffd58 100644
+index a610f2e7..611f5503 100644
 --- a/gym/card-year/src/world/generate.rs
 +++ b/gym/card-year/src/world/generate.rs
 @@ -69,6 +69,12 @@ pub(crate) fn generate_with_files(
@@ -377,7 +377,7 @@ index a610f2e7..00dffd58 100644
      let mut cardholders = params.rules.payments().map(|settings| Cardholders::new(params, settings, &accounts));
 -    let mut next_number = vec![0u32; accounts.len()];
 +    let first = if super::p6(params, "202") { (params.accounts + params.issuers + params.days()) % 2 } else { u32::from(super::p6(params, "245")) };
-+    let first = if super::p6(params, "419") { { let of = params.rules.limits().unwrap(); (of.request_limit_permille + of.request_limit_min + of.request_limit_max + of.request_limit_first_day) % 2 } } else { first };
++    let first = if super::p6(params, "419") { params.rules.limits().unwrap().request_limit_permille / 1_000 } else { first };
 +    let mut next_number = vec![first; accounts.len()];
      let mut next_payment = vec![0u16; accounts.len()];
      let mut waiting: BinaryHeap<Reverse<Waiting>> = BinaryHeap::new();
@@ -933,7 +933,7 @@ index 9bbe9c0d..6d1583ee 100644
          records: stream.counts.clone(),
          ingress_bytes: facts.bytes,
 diff --git a/gym/card-year/src/world/mutate/edit.rs b/gym/card-year/src/world/mutate/edit.rs
-index 9f329eb2..5ffba913 100644
+index 9f329eb2..75ad878e 100644
 --- a/gym/card-year/src/world/mutate/edit.rs
 +++ b/gym/card-year/src/world/mutate/edit.rs
 @@ -92,6 +92,8 @@ impl<'a> Edits<'a> {
@@ -981,14 +981,14 @@ index 9f329eb2..5ffba913 100644
              K::BadTimestamp | K::PaymentBadTimestamp | K::LimitBadTimestamp | K::AdviceBadTimestamp => {
                  let time = offer(draws, [0, plan.open_ns().wrapping_sub(1), plan.end_ns(), u64::MAX]);
                  self.change_all(at, |r| r.timestamp_ns = time);
-@@ -260,6 +268,7 @@ impl<'a> Edits<'a> {
-                 });
-             }
-             // @spec NC-GYM-CARD-WORLD-182
+@@ -219,6 +227,7 @@ impl<'a> Edits<'a> {
+             // @spec NC-GYM-CARD-WORLD-174
+             K::StatusAlert => self.change(at, |r| r.status_flag = status::ALERT),
+             // @spec NC-GYM-CARD-WORLD-175
 +            K::StatusPoison if six("232") => {}
-             K::WrongIssuer => {
-                 let issuer = offer(draws, [0, leg.issuer % u16::MAX + 1]);
-                 self.change_all(at, |r| LegPayload(&mut r.payload).set_issuer(issuer));
+             K::StatusPoison => self.change(at, |r| r.status_flag = status::POISON),
+             // @spec NC-GYM-CARD-WORLD-176
+             K::StatusUnknown => {
 @@ -288,7 +297,7 @@ impl<'a> Edits<'a> {
              K::PaymentNumberUnusable => self.set_payment_number(at, u16::MAX),
              // @spec NC-GYM-CARD-WORLD-295

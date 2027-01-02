@@ -13,7 +13,7 @@ export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 O="$W/gym/card-year/oracle"
 cd "$W" || exit 2
 keep="$W/target/plants2-keep"; rm -rf "$keep"; mkdir -p "$keep"; cp -a "$O/src" "$O/tests" "$keep/"
-out="$W/target/plants2"; mkdir -p "$out"
+out="$(cat "$(dirname "${BASH_SOURCE[0]}")/plants-dir.txt")"; mkdir -p "$out"
 restore() { cp -a "$keep/src/." "$O/src/"; cp -a "$keep/tests/." "$O/tests/"; }
 trap restore EXIT
 

@@ -35,4 +35,8 @@ RULES-SETTLE-009, 057 and 058 name versions up to 3 or 4. They are in the list o
 Changes outside my files: literals of `RunParams` in `src/world`, `src/proof` tests, `src/proof/compare/payments.rs`, and one in
 `tests/alloc.rs` now end in `..RunParams::slice(tag)`; without it nothing compiles once the four fields exist.
 
-One run of `settle` (one test, 5 s) was started outside a slot by mistake, at 23:2x on 1 January.
+One run of `settle` (one test, 5 s) was started outside a slot by mistake, at 23:2x on 1 January, and one of `change` at 02:50 on
+2 January, stopped at once.
+
+Seven plants of `plants7.py` were first built on a `change` whose version 6 stream failed for a fault of the test (it looked for
+NORMAL in egress, where the host writes ALERT). They were taken out before they ran and built again on `509994db`.

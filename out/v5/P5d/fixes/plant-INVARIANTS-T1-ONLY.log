@@ -1,0 +1,20 @@
+head c101e763304332bf2cf1782e31a0d2f09d25fdb7 and plants.py, plants on: INVARIANTS-T1-ONLY, tests a_changed_run_whose; clock 2027-01-02T02:49:00 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 22.29
+
+running 1 test
+test judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant ... FAILED
+
+failures:
+
+---- judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant stdout ----
+
+thread 'judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant' (1791950) panicked at gym/card-year/tests/proof-change/judge.rs:322:9:
+T2-reading: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 32 filtered out; finished in 29.25s
+
+exit 101
