@@ -2,6 +2,27 @@
 
 Written 2 January 2027. The call was narrowed while it ran: points 1, 2 and 3 are done here (`REPORT.md`); points 4 and 5 are left, and §3 below is the list a later agent can take up without asking.
 
+## 0. Where the call stopped (2 January 2027, about 08:45) and what is left, in order
+
+**Head of `cc/line`: `040d5969bd50089a8c5ac9fbadcce35c92370792`**, worktree `~/projects/nanocrick-line` clean, not pushed. Three commits on `5cd61a91`: `0cafd045` (a closed day below 0 counts as 0, B-148), `c6483c3e` (the condition of `PAY-201` and the beginning of a cycle, B-147 and B-149), `040d5969` (`BREAKS.md`: B-147 to B-150 fixed, B-152 to B-154 new). Nothing is half done and there is no patch file. `REPORT.md` is the long report, complete but for its last section (checks).
+
+Shown so far:
+
+- **The condition of `PAY-201`** (R4 in §2, built in the text and both models). Hand cases H1 to H10, each worked in `HAND.md` before its play, on copies of both models, A = B in all: R4 ends every case as the account without the payments except H3 (PB30, 482 cents against the cardholder), which no condition in the kept fields can pass. Call 44's candidate R1 is broken by H1 (934 cents against the issuer; B-152). Examples: 125, 2,259 values, 0 differ on model A and on model B, every version group (`out/rows-all.txt`; at `0cafd045` 122 examples, `out/rows-floor.txt`). The draw is finished and whole: 23,300 runs, 8,200 with a late fee, versions 15 to 21, models A and B equal in every run; R4 ends otherwise than the copy told which payments stood in 3 runs (B-153); 21 runs are `wrong` for the judge, put to kinds in §3.6, none by which payments stood. Table and figures: `REPORT.md` §1 and §5, `out/drawsum.txt`.
+- **B-149**: built (`c6483c3e`), example PB28, other reading in `payments-design.md` §17. `REPORT.md` §2.
+- **B-148**: built (`0cafd045`, its own commit), example PB27; six seeds and N2, N1 equal on both models. Its price is B-154 (`REPORT.md` §3): the owner may want it taken out again.
+
+Still running when I stopped (they only write files; nothing waits on them): four check lists on the head of the line, started 08:36 through `~/projects/light.sh`: `bash checks45.sh short`, `long`, `misA`, `misB`. One line per check in `~/projects/cy-scratch/call45.Tv4Z/out/checks/LIST-<group>`, ended by a line `end <group>`; each check's output beside it as `c-<name>.txt`. Look for lines that do not say `exit 0`: two are known to end 1 (`pay-mis`, which is `pay_check.py misreadings`, and `acq-dropped`). In `misA` and `misB` every plant of `joined_misread.py` must be noticed by an example; the plants of this call (names in `REPORT.md` §7 and in the Guard lines of B-147 to B-152) **have not been run once**, so a plant that nothing notices is possible there. `LIST-pay` has ended, all `exit 0`; of the others 61 checks had ended `exit 0` and none otherwise when I stopped.
+
+Left, in order:
+
+1. Read the four lists when they have ended. Run the three groups not started: `cd` to this folder, `L=~/projects/nanocrick-line ~/projects/light.sh bash checks45.sh acq`, then `later`, then `world` (same `LIST-` files). Mend what a list shows; after any change `joined/joined_rows.py` (125 examples, 0 differ, both models).
+2. The Rust doc tests, once, with the machine alone: `bash rust45.sh` (in this folder; it waits for `~/projects/turnstile.lock` and `~/projects/machine.lock`, which another lane held, and writes `~/projects/nanocrick-line/target/line-call-45.txt` with the clock log's line before and after). **Not run**: I ended my queued run before it got the lock. Expected from the last report: 234; 74 with 2 ignored; 114 with 3 ignored. Check `df -h /mnt/c` first (93 GB free at 08:36).
+3. `python3 -I ~/projects/nanocrick-notes/tools-main-pc/copyscan.py` over the four changed texts (`payments-specs.md`, `payments-design.md`, `versions-together-examples.md`, `BREAKS.md`) and this folder: 0 runs at 08:40, before `REPORT.md` and this section were written; run it again.
+4. Put the results of 1 to 3 in place of the word `CHECKS` at the end of `REPORT.md`, and hand the report back in under 60 lines (`REPORT.md` §1 first).
+5. Remove the scratch `~/projects/cy-scratch/call45.Tv4Z` (clone `build/` at the head, `frozen/` a tree at `5cd61a91`, `final/`, `out/`). Its outputs are copied to `out/` here except `out/checks/`; keep the `LIST-` files. The copies of `m45.py` need a tree at `5cd61a91` (§1).
+6. Points 4 and 5 of the call: §3 below.
+
 ## 1. Where
 
 - Line: `~/projects/nanocrick-line`, branch `cc/line`. Head before the call `5cd61a91`; the commits of the call are in `REPORT.md`.

@@ -91,4 +91,6 @@ A and B differ in no run. `out/drawsum.txt`; per seed `out/draw-*.txt`; scripts 
 - The branch of model A for an account without a dispute is not floored: without a dispute no `purchases(d)` falls below 0. Reasoned, not run.
 - The payments-only models and the Rust of the card year are untouched; no Rust test guards any of this.
 
-CHECKS
+## 10. Checks
+
+CHECKS: not finished when the call was stopped. `STATE.md` §0 says which lists were running, which were not started, and that the Rust doc tests and the plants of `joined_misread.py` have not been run.
