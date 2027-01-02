@@ -22,3 +22,40 @@ test judged::a_run_that_was_not_made_is_missed ... ok
 test judged::a_case_whose_records_are_left_out_is_missed ... ok
 test judged::a_limit_rule_that_is_wrong_in_every_run_is_found_by_the_oracle ... ok
 test judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant ... FAILED
+test judged::a_kill_is_what_its_evidence_shows ... ok
+test run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file ... ok
+test judged::the_throughout_run_is_judged_as_y17_states ... ok
+test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it ... ok
+test judged::the_two_forgeries_pass ... ok
+test comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 has been running for over 60 seconds
+test judged::a_change_that_loses_something_of_the_old_state_fails has been running for over 60 seconds
+test comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 ... ok
+test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year has been running for over 60 seconds
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year has been running for over 60 seconds
+test judged::a_change_that_loses_something_of_the_old_state_fails ... ok
+test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year ... ok
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year ... ok
+
+failures:
+
+---- comparison::every_life_is_a_process_of_the_program_with_the_same_arguments stdout ----
+
+thread 'comparison::every_life_is_a_process_of_the_program_with_the_same_arguments' (2963677) panicked at gym/card-year/tests/proof-change/comparison.rs:311:13:
+assertion `left == right` failed: T1-9
+  left: (false, true)
+ right: (true, true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant stdout ----
+
+thread 'judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant' (2963701) panicked at gym/card-year/tests/proof-change/judge.rs:243:5:
+[]
+
+
+failures:
+    comparison::every_life_is_a_process_of_the_program_with_the_same_arguments
+    judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant
+
+test result: FAILED. 28 passed; 2 failed; 0 ignored; 0 measured; 1 filtered out; finished in 127.53s
+
+exit 101

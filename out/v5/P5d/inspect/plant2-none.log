@@ -13,3 +13,42 @@ test a_life_writes_down_what_it_applied_where_it_began_and_what_it_read ... ok
 test comparison::a_planned_kill_that_does_not_land_where_it_was_planned_makes_the_comparison_failed ... ok
 test comparison::one_case_runs_alone_and_an_unknown_one_is_refused ... ok
 test a_life_with_a_record_is_not_held_to_the_numbers_of_the_whole_stream ... ok
+test comparison::every_life_is_a_process_of_the_program_with_the_same_arguments ... ok
+test judged::the_complete_comparison_over_z_passes ... ok
+test judged::who_ran_which_version_is_judged_as_y17_states ... ok
+test judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision ... ok
+test judged::a_run_that_was_not_made_is_missed ... ok
+test judged::a_case_whose_records_are_left_out_is_missed ... ok
+test judged::a_limit_rule_that_is_wrong_in_every_run_is_found_by_the_oracle ... ok
+test judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant ... ok
+test judged::a_kill_is_what_its_evidence_shows ... ok
+test run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file ... ok
+test judged::the_throughout_run_is_judged_as_y17_states ... ok
+test comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it ... ok
+test judged::the_two_forgeries_pass ... ok
+test comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 has been running for over 60 seconds
+test judged::a_change_that_loses_something_of_the_old_state_fails has been running for over 60 seconds
+test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year has been running for over 60 seconds
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year has been running for over 60 seconds
+test comparison::killed_changes_have_the_digests_of_the_page_and_the_runs_that_must_differ_those_of_y14 ... ok
+test judged::a_change_that_loses_something_of_the_old_state_fails ... ok
+test year::a_year_whose_first_request_follows_its_change_in_july_is_no_year ... ok
+test year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year ... ok
+
+failures:
+
+---- a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four stdout ----
+
+thread 'a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four' (2965402) panicked at gym/card-year/tests/proof-change.rs:351:5:
+assertion `left == right` failed
+  left: 3
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_life_of_the_version_before_has_three_operators_and_one_of_version_5_has_four
+
+test result: FAILED. 28 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 166.54s
+
+exit 101

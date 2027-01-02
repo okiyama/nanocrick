@@ -35,8 +35,13 @@ def rec(seq=0, ts=0, dom=0, cat=0, status=NORMAL, layout=1, prim=0, sec=0, flags
 def gen(rng, chain):
     """A stream and its slot count."""
     slots = rng.choice([1, 2, 63, 64, 65, 127, 128, 1023, 1024, 1025, 3000, 4097])
+    if os.environ.get("FZ_BIG"):
+        # more than 128 chunks: two Merkle trailer pages, and leaves hashed on several threads
+        slots = rng.choice([131072, 131073, 140000, 262145])
     layout = 1 if chain == "fraud" else 128
     n = rng.choice([0, 1, 2, 5, 20, 60, 150, 400])
+    if os.environ.get("FZ_BIG"):
+        n = rng.choice([60, 150, 400, 1500])
     out = []
     epoch = 0
     tick = 0
@@ -142,16 +147,25 @@ CHAINS = {
 }
 
 
-def run(d, chain, slots, part, batch=4096, ring=1024, impl="native", verify=False, stop=None):
+FAULT = os.environ.get("FZ_FAULT_BIN")  # nc-rust built with --features fault-inject
+POINTS = ["tmp_written", "tmp_synced", "renamed", "dir_synced", "payload_partial", "header_written", "synced"]
+
+
+def run(d, chain, slots, part, batch=4096, ring=1024, impl="native", verify=False, stop=None, kill=None):
     ops, prof, lay, _ = CHAINS[chain]
-    a = [NC, "run", "--in", f"{d}/../in.bin", "--out", f"{d}/out.bin", "--dlq", f"{d}/dlq.bin", "--savepoint", f"{d}/sp",
+    env = dict(os.environ)
+    env.pop("NC_FAULT_POINT", None)
+    env.pop("NC_FAULT_EPOCH", None)
+    if kill is not None:
+        env["NC_FAULT_POINT"], env["NC_FAULT_EPOCH"] = kill[0], str(kill[1])
+    a = [FAULT if kill is not None else NC, "run", "--in", f"{d}/../in.bin", "--out", f"{d}/out.bin", "--dlq", f"{d}/dlq.bin", "--savepoint", f"{d}/sp",
          "--profile", prof, "--layout", lay, "--slots", str(slots), "--operators", ops, "--partition", part,
          "--batch", str(batch), "--ring", str(ring), "--operator-impl", impl]
     if verify:
         a.append("--verify-ownership")
     if stop is not None:
         a += ["--stop-at-epoch", str(stop)]
-    p = subprocess.run(a, capture_output=True, timeout=120)
+    p = subprocess.run(a, capture_output=True, timeout=120, env=env)
     line = p.stderr.decode(errors="replace").strip().splitlines()[-1] if p.stderr.strip() else ""
     try:
         j = json.loads(line)
@@ -223,12 +237,32 @@ for case in range(FIRST, FIRST + CASES):
         restored = 0
         steps = []
         ok = True
+        killed = False
+        done = False
         for _ in range(rng.choice([1, 2, 3, 5])):
             if last <= restored:
                 break
             hi = min(last, restored + 12) if rng.random() < 0.8 else last
             stop = rng.randint(restored + 1, max(hi, restored + 1))
             cfg = rand_cfg(rng, chain)
+            if FAULT and rng.random() < 0.6:
+                kill = (rng.choice(POINTS), stop)
+                rc, j, cmd = run(d, chain, slots, kill=kill, **cfg)
+                runs += 1
+                steps.append((kill, cfg, rc, j))
+                if rc == -9:
+                    killed = True
+                    if rng.random() < 0.5:
+                        for name in ("out.bin", "dlq.bin"):
+                            if os.path.exists(f"{d}/{name}"):
+                                with open(f"{d}/{name}", "ab") as f:
+                                    f.write(os.urandom(rng.choice([1, 128, 300, 4096])))
+                    continue
+                if rc != rc0:
+                    problems.append(f"chain {c}: kill step {kill} {cfg} exit {rc} {j} vs reference {rc0}")
+                    ok = False
+                done = True
+                break
             rc, j, cmd = run(d, chain, slots, stop=stop, **cfg)
             runs += 1
             steps.append((stop, cfg, rc, j))
@@ -245,7 +279,7 @@ for case in range(FIRST, FIRST + CASES):
             restored = j.get("last_epoch", restored)
         else:
             pass
-        if ok and (not steps or steps[-1][3].get("stop") == "stop_at_epoch"):
+        if ok and not done and (not steps or steps[-1][0] is None or steps[-1][2] == -9 or steps[-1][3].get("stop") == "stop_at_epoch"):
             cfg = rand_cfg(rng, chain)
             rc, j, cmd = run(d, chain, slots, **cfg)
             runs += 1
@@ -260,7 +294,7 @@ for case in range(FIRST, FIRST + CASES):
             if fc != f0:
                 which = [n for n, a, b in zip(("egress", "dlq", "export"), fc, f0) if a != b]
                 problems.append(f"chain {c}: {which} differ from the reference; steps {steps}")
-            if rc0 == 0 and any(sums[k] != j0.get(k) for k in COUNTERS):
+            if rc0 == 0 and not killed and any(sums[k] != j0.get(k) for k in COUNTERS):
                 problems.append(f"chain {c}: counters add up to {sums}, reference {j0}; steps {steps}")
     if os.environ.get("FZ_VERBOSE"):
         print(f"case {case} {chain} slots {slots} bytes {len(data)} ref exit {rc0} {j0}")

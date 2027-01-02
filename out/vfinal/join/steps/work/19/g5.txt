@@ -1,0 +1,7 @@
+rows-raised joined/joined_rows.py raised
+old18 /home/julian/projects/nanocrick-notes/out/vfinal/join/steps/checks/old_lines_v18.py /home/julian/projects/cy-scratch/join-work/w3
+world joined/joined_world.py
+openings-examples openings/openings_check.py examples
+openings-attacks openings/openings_world.py attacks
+openings-planted openings/openings_check.py planted
+openings-compare openings/openings_check.py compare 200

@@ -1,0 +1,4 @@
+rate16-b joined/joined_rate.py runs 2000 3000 16
+rate19-b joined/joined_rate.py runs 1000 3000 19
+rate21-b joined/joined_rate.py runs 2000 3000 21
+payouts21-b joined/joined_payouts.py 400 3000 21

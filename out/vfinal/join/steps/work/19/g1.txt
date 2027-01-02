@@ -1,0 +1,18 @@
+cases joined/joined_check.py cases
+hand joined/joined_hand.py
+rows joined/joined_rows.py
+compare joined/joined_check.py compare
+acq-examples acquirers/acquirers_check.py examples
+acq-compare acquirers/acquirers_check.py compare 400
+acq-beside acquirers/acquirers_check.py beside 300
+acq-misreadings acquirers/acquirers_check.py misreadings
+acq-raised acquirers/acquirers_check.py raised
+acq-dropped acquirers/acquirers_check.py dropped
+acq-planted acquirers/acquirers_check.py planted
+acq-clauses acquirers/acquirers_check.py clauses
+acq-vectors acquirers/acquirers_check.py vectors
+acq-world acquirers/acquirers_world.py
+acq-world-judged acquirers/acquirers_world.py judged
+joined-acq joined/joined_acquirers.py 800
+joined-acq-below joined/joined_acquirers.py below 200
+vec-check joined/joined_vectors.py check

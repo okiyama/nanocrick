@@ -1,0 +1,31 @@
+Merge cc/acq-text into cc/line: version 19, the banks on the merchants' side
+
+Every shop belongs to one of Q banks (1 + merchant mod Q), and each record
+that names a shop says which bank it comes from (record bytes 100 to 101).
+A request through the wrong bank gets code 4, a charge is a dead letter, and
+a refund is credited and marked (REFUND byte 2). Settlement names the bank
+that is owed at the first posting (APPROVAL bytes 40 to 41) and keeps a
+position, the net of the day and that of the day before for each bank on
+both sides, in the PARTY slots, the last ones of the table.
+
+Joined with the versions below it: a refund that is taken back books both
+banks back by its whole amount, whatever stays with the cardholder
+(ACQUIRER-061 to -063). Payouts, payments that come back, offers, interest
+and the credits of disputes move no position. What the network approves for
+a silent issuer is owed like any other purchase. Versions 20 and 21 stand
+on 19 now, and both joined models have it. slot_count is another one from
+19 on, so PAY-008 and OFFER-008 end at 18 and no year changes into 19.
+
+BQ1 to BQ8 are the examples beside the other versions, and
+joined_acquirers.py draws them together and judges the positions from the
+records. The vectors of entry-limits and card-numbers are written again for
+the bank in their records, and so are the known bytes of NUMBER-026.
+
+B-117 to B-122 are errors of the texts found on the way; B-119 stands open.
+B-123 is one of joined model B, in the offers of versions 16 and higher, which
+these streams brought up.
+
+Documents, Python models and their checks; no Rust file changes.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01QPWJJsHTvkWi1WdYpUPC3d

@@ -1,0 +1,2458 @@
+ENGINE-OPS-001	ops=2 t:ops=2
+ENGINE-OPS-002	ops=3 t:ops=2
+ENGINE-OPS-003	ops=1 t:ops=2
+ENGINE-OPS-004	ops=1 t:ops=2
+ENGINE-OPS-005	ops=1 t:ops=2
+ENGINE-OPS-006	ops=1 t:ops=25
+ENGINE-OPS-007	ops=1 t:ops=6
+ENGINE-OPS-008	ops=1 t:ops=1
+ENGINE-OPS-009	ops=1 t:ops=3
+ENGINE-OPS-010	ops=1 t:ops=2
+ENGINE-OPS-011	ops=1 t:ops=2
+ENGINE-OPS-012	ops=1 t:ops=2
+ENGINE-OPS-013	ops=1 t:ops=3
+ENGINE-OPS-014	ops=1 t:ops=3
+ENGINE-OPS-015	ops=1 t:ops=1
+ENGINE-OPS-016	ops=1 t:ops=1
+ENGINE-OPS-017	ops=1 t:ops=1
+ENGINE-OPS-018	ops=1 t:ops=2
+ENGINE-OPS-019	ops=1 t:ops=1
+ENGINE-OPS-020	ops=1 t:ops=1
+ENGINE-OPS-021	ops=1 t:ops=1
+ENGINE-OPS-022	ops=1 t:ops=1
+ENGINE-OPS-023	ops=1 t:ops=1
+ENGINE-OPS-024	ops=1 t:ops=1
+ENGINE-OPS-025	ops=1 t:ops=1
+ENGINE-OPS-026	ops=1 t:ops=1
+ENGINE-OPS-027	ops=3 t:ops=3
+ENGINE-OPS-028	ops=3 t:ops=3
+ENGINE-OPS-029	ops=3 t:ops=2
+ENGINE-OPS-030	ops=2 t:ops=6
+ENGINE-OPS-031	ops=3 t:alloc=3 t:ops=2
+ENGINE-OPS-032	t:ops=5
+ENGINE-OPS-033	ops=3 t:ops=6
+ENGINE-OPS-034	ops=3 t:ops=3
+ENGINE-OPS-035	ops=1 t:ops=3
+ENGINE-OPS-036	ops=1 t:ops=4
+ENGINE-OPS-037	ops=4 t:ops=5
+ENGINE-OPS-038	ops=1 t:ops=3
+ENGINE-OPS-039	ops=1 t:ops=5
+ENGINE-OPS-040	ops=1 t:ops=1
+ENGINE-OPS-041	ops=1 t:ops=2
+ENGINE-OPS-042	ops=1 t:ops=3
+ENGINE-OPS-043	ops=1 t:ops=3
+ENGINE-OPS-044	ops=3 t:ops=2
+ENGINE-OPS-045	ops=1 t:ops=1
+ENGINE-OPS-046	ops=1 t:ops=1
+ENGINE-OPS-047	ops=1 t:ops=5
+ENGINE-OPS-048	t:run-assemble=1 t:settle=2
+ENGINE-OPS-049	ops=1 t:ops=1
+ENGINE-OPS-050	ops=1 t:ops=2
+ENGINE-OPS-051	ops=1 t:ops=3 t:settle=1
+ENGINE-OPS-052	ops=1 t:ops=1 t:settle=1
+ENGINE-OPS-053	ops=1 t:ops=2
+ENGINE-OPS-054	ops=1 t:ops=1
+ENGINE-OPS-055	ops=1 t:ops=3
+ENGINE-OPS-056	ops=1 t:ops=2 t:request-limit=1
+ENGINE-OPS-057	ops=1 t:ops=2
+ENGINE-OPS-058	ops=1 t:ops=4
+ENGINE-OPS-059	ops=1 t:ops=1
+ENGINE-OPS-060	ops=1 t:ops=1
+ENGINE-OPS-061	ops=1 t:ops=3
+ENGINE-OPS-062	ops=1 t:ops=2
+ENGINE-OPS-063	ops=1 t:ops=1
+ENGINE-OPS-064	ops=1 t:ops=2
+ENGINE-OPS-065	ops=1 t:ops=1
+ENGINE-OPS-066	ops=1 t:ops=1
+ENGINE-OPS-067	ops=1 t:alloc=1 t:ops=9
+ENGINE-OPS-068	ops=1 t:ops=2
+ENGINE-OPS-069	ops=1 t:ops=2
+ENGINE-OPS-070	ops=1 t:ops=1
+ENGINE-OPS-071	ops=1 t:ops=2
+ENGINE-OPS-072	ops=1 t:ops=1
+ENGINE-OPS-073	ops=1 t:ops=1
+ENGINE-OPS-074	t:request-limit=1 t:settle=1
+ENGINE-OPS-075	ops=1 t:ops=2 t:request-limit=1
+ENGINE-OPS-076	ops=1 t:ops=1
+ENGINE-OPS-077	ops=1 t:ops=1
+ENGINE-OPS-078	ops=1 t:alloc=1 t:ops=1
+ENGINE-RUN-001	run=3 t:run-assemble=1
+ENGINE-RUN-002	run=2 t:run-assemble=2
+ENGINE-RUN-003	run=2 t:run-assemble=3
+ENGINE-RUN-004	run=1 t:run-assemble=1
+ENGINE-RUN-005	run=2 t:run-assemble=1
+ENGINE-RUN-006	run=2
+ENGINE-RUN-007	run=2
+ENGINE-RUN-008	run=2
+ENGINE-RUN-009	run=3
+ENGINE-RUN-010	run=4
+ENGINE-RUN-011	run=2 t:run-assemble=2
+ENGINE-RUN-012	run=2
+ENGINE-RUN-013	run=2
+ENGINE-RUN-014	run=2
+ENGINE-RUN-016	run=2 t:run-assemble=4
+ENGINE-RUN-017	run=1 t:run-assemble=1
+ENGINE-RUN-018	run=2 t:run-assemble=1
+ENGINE-RUN-019	run=1 t:run-assemble=2
+ENGINE-RUN-020	run=1 t:run-start=1
+ENGINE-RUN-021	run=1 t:run-start=1
+ENGINE-RUN-022	run=1 t:run-start=1
+ENGINE-RUN-023	run=1 t:run-start=3
+ENGINE-RUN-024	run=1 t:run-start=1
+ENGINE-RUN-025	run=1 t:run-start=1
+ENGINE-RUN-026	run=2 t:run-start=4
+ENGINE-RUN-027	run=1 t:run-start=2
+ENGINE-RUN-028	run=1 t:run-start=1
+ENGINE-RUN-029	run=3 t:run-start=2
+ENGINE-RUN-030	run=1 t:run-start=1
+ENGINE-RUN-031	run=1 t:run-start=1
+ENGINE-RUN-032	run=1 t:run-start=1
+ENGINE-RUN-033	run=1 t:run-start=1
+ENGINE-RUN-034	run=1 t:run-start=1
+ENGINE-RUN-035	run=2 t:run-start=1
+ENGINE-RUN-036	run=4 t:run-start=2
+ENGINE-RUN-037	run=1 t:change=1 t:proof-core=1 t:run-assemble=1 t:run-start=3
+ENGINE-RUN-038	run=2 t:run-start=1
+ENGINE-RUN-039	run=2 t:run-start=1
+ENGINE-RUN-040	run=2 t:run-start=1
+ENGINE-RUN-041	run=2 t:run-start=1
+ENGINE-RUN-042	run=2 t:run-start=1
+ENGINE-RUN-043	run=3 t:run-start=1
+ENGINE-RUN-044	run=3 t:run-start=3
+ENGINE-RUN-045	run=5 t:change=1 t:limits=1 t:proof-core=1 t:run-start=15
+ENGINE-RUN-046	run=1 t:run-start=4
+ENGINE-RUN-047	run=1 t:run-start=3
+ENGINE-RUN-048	run=2 t:run-assemble=1
+ENGINE-RUN-049	run=2 t:run-assemble=1
+ENGINE-RUN-050	run=3 t:run-assemble=1
+ENGINE-RUN-051	run=3
+ENGINE-RUN-052	run=4 t:run-assemble=1
+ENGINE-RUN-053	run=3 t:run-assemble=1
+ENGINE-RUN-054	run=4 t:run-assemble=1
+ENGINE-RUN-055	run=3 t:run-assemble=1
+ENGINE-RUN-056	run=2 t:run-assemble=1
+ENGINE-RUN-057	run=2
+ENGINE-RUN-058	run=3
+ENGINE-RUN-059	run=2 t:run-assemble=1
+ENGINE-RUN-060	run=2
+ENGINE-RUN-061	run=3
+ENGINE-RUN-062	run=2
+ENGINE-RUN-063	run=1 t:run-assemble=1 t:run-start=2
+ENGINE-RUN-064	run=1 t:run-start=1
+ENGINE-RUN-065	run=1 t:run-start=1
+ENGINE-RUN-066	run=1 t:run-start=2
+ENGINE-RUN-067	run=1 t:run-start=1
+ENGINE-RUN-068	run=1 t:run-start=1
+ENGINE-RUN-069	run=1 t:run-start=1
+ENGINE-RUN-070	run=1 t:run-start=1
+ENGINE-RUN-071	run=1 t:run-start=1
+ENGINE-RUN-072	run=1 t:run-start=1
+ENGINE-RUN-073	run=2 t:run-start=2
+ENGINE-RUN-074	run=2 t:run-start=2
+ENGINE-RUN-075	run=3 t:run-start=2
+ENGINE-RUN-076	run=3 t:run-start=1
+ENGINE-RUN-077	run=3 t:run-start=1
+ENGINE-RUN-078	run=3 t:run-start=1
+ENGINE-RUN-079	run=1 t:run-start=1
+ENGINE-RUN-080	run=2
+ENGINE-RUN-081	run=2 t:run-start=1
+ENGINE-RUN-082	run=4 t:run-start=2
+ENGINE-RUN-083	run=3 t:proof-core=1 t:run-start=1
+ENGINE-RUN-084	run=2 t:run-start=1
+ENGINE-RUN-085	run=3 t:run-start=1
+ENGINE-RUN-086	run=3 t:run-start=2
+ENGINE-RUN-087	run=3 t:run-start=1
+ENGINE-RUN-088	run=3 t:run-start=1
+ENGINE-RUN-089	run=3
+ENGINE-RUN-090	run=2 t:run-start=1
+ENGINE-RUN-091	run=8
+ENGINE-RUN-092	run=1 t:run-start=3
+ENGINE-RUN-093	run=1 t:run-start=2
+ENGINE-RUN-096	run=1 t:run-start=4
+ENGINE-RUN-098	run=2 t:run-assemble=2
+ENGINE-RUN-099	run=1
+ENGINE-RUN-100	run=1 t:run-assemble=1
+ENGINE-RUN-101	run=1 t:run-start=1
+ENGINE-RUN-102	run=1 t:run-start=1
+ENGINE-RUN-103	run=1 t:run-start=3
+ENGINE-RUN-104	run=2 t:run-start=2
+ENGINE-RUN-105	run=1 t:run-start=3
+ENGINE-RUN-106	run=1 t:run-start=2
+ENGINE-RUN-107	run=2 t:run-start=1
+ENGINE-RUN-108	run=3 t:run-assemble=1
+ENGINE-RUN-109	run=3
+ENGINE-RUN-110	run=3
+ENGINE-RUN-111	run=2
+ENGINE-RUN-112	run=3 t:run-assemble=1 t:run-start=2
+ENGINE-RUN-113	run=1 t:run-start=3
+ENGINE-RUN-114	run=1 t:run-start=2
+ENGINE-RUN-115	run=1 t:run-start=1
+ENGINE-RUN-116	run=1 t:run-start=1
+ENGINE-RUN-117	run=1 t:run-start=2
+ENGINE-RUN-118	run=1 t:run-start=1
+ENGINE-RUN-119	run=1 t:run-start=1
+ENGINE-RUN-120	run=1 t:run-start=2
+ENGINE-RUN-121	run=1 t:run-start=1
+ENGINE-RUN-122	run=1 t:run-start=1
+ENGINE-RUN-123	run=1 t:run-start=1
+ENGINE-RUN-124	run=1 t:run-start=1
+ENGINE-RUN-125	run=1 t:run-start=1
+ENGINE-RUN-126	run=1 t:run-start=1
+ENGINE-RUN-127	run=2 t:change=1 t:run-start=2
+ENGINE-RUN-128	run=2
+ENGINE-RUN-129	run=4 t:run-start=2
+ENGINE-RUN-130	run=2 t:run-start=1
+ENGINE-RUN-131	run=2 t:run-start=2
+ENGINE-RUN-132	run=3 t:run-start=1
+ENGINE-RUN-133	run=2 t:run-start=1
+ENGINE-RUN-134	run=1 t:run-start=8
+ENGINE-RUN-135	run=1 t:run-start=1
+ENGINE-RUN-136	run=1 t:change=2 t:proof-core=1 t:run-start=15
+ENGINE-RUN-137	run=3 t:run-start=1
+ENGINE-RUN-138	run=1 t:run-start=1
+ENGINE-RUN-139	run=1 t:run-start=2
+ENGINE-RUN-140	run=1 t:run-start=2
+ENGINE-RUN-141	run=2
+ENGINE-RUN-142	run=2
+ENGINE-RUN-143	run=2 t:run-assemble=7
+ENGINE-RUN-144	run=2 t:change=1 t:proof-core=2 t:run-start=6
+ENGINE-RUN-145	run=1 t:run-assemble=1
+ENGINE-RUN-146	run=1 t:run-assemble=1
+ENGINE-RUN-147	run=1 t:run-assemble=1 t:run-start=1
+ENGINE-RUN-148	run=1 t:run-assemble=1
+ENGINE-RUN-149	run=1 t:run-assemble=2 t:settle=1
+ENGINE-RUN-150	run=1 t:run-start=1
+ENGINE-RUN-151	run=1 t:run-start=2
+ENGINE-RUN-152	run=1 t:run-start=1
+ENGINE-RUN-153	run=1 t:run-start=1
+ENGINE-RUN-154	run=1 t:run-start=2
+ENGINE-RUN-155	run=4 t:run-start=1
+ENGINE-RUN-156	run=2
+ENGINE-RUN-157	run=2 t:run-start=1
+ENGINE-RUN-158	run=1 t:run-start=1
+ENGINE-RUN-159	run=1 t:run-start=1
+ENGINE-RUN-160	run=2 t:run-start=1
+ENGINE-RUN-161	run=1 t:run-start=1
+ENGINE-RUN-162	run=1 t:run-start=1
+ENGINE-RUN-163	run=1 t:run-start=1
+ENGINE-RUN-164	run=1 t:run-start=1
+ENGINE-RUN-165	run=1 t:run-start=1
+ENGINE-RUN-166	run=1 t:run-start=1
+ENGINE-RUN-167	run=1 t:run-start=1
+ENGINE-RUN-168	run=1 t:run-start=1
+ENGINE-RUN-169	run=1 t:run-start=1
+ENGINE-RUN-170	run=1 t:run-start=1
+ENGINE-RUN-171	run=1 t:run-start=1
+ENGINE-RUN-172	run=3 t:run-start=3
+ENGINE-RUN-173	run=1 t:run-start=1
+ENGINE-RUN-174	run=1 t:run-start=1
+ENGINE-RUN-175	run=2 t:proof-core=1 t:run-start=3
+ENGINE-RUN-176	run=2 t:proof-core=1 t:run-start=1
+ENGINE-RUN-177	src/limits.rs=1 t:limits=1
+ENGINE-RUN-178	src/limits.rs=1 t:limits=2
+ENGINE-RUN-179	src/limits.rs=1 t:limits=1
+ENGINE-RUN-180	src/limits.rs=1 t:limits=1
+ENGINE-RUN-181	src/limits.rs=1 t:limits=1
+ENGINE-RUN-182	src/limits.rs=1 t:limits=1
+ENGINE-RUN-183	src/limits.rs=1 t:limits=2
+ENGINE-RUN-184	src/limits.rs=1 t:limits=1
+ENGINE-RUN-185	t:limits=3
+ENGINE-RUN-186	src/limits.rs=1 t:limits=1
+ENGINE-RUN-187	run=1 t:proof-core=2 t:run-start=1
+ENGINE-RUN-193	run=1 t:proof-errors=1 t:run-start=3
+ENGINE-RUN-194	run=1 t:proof-errors=4
+ENGINE-RUN-200	run=1 t:run-assemble=3 t:settle=2
+ENGINE-RUN-201	run=1 t:run-assemble=2 t:run-start=1
+ENGINE-RUN-202	t:wire=2 wire=1
+ENGINE-RUN-203	t:wire=1 wire=1
+ENGINE-RUN-204	t:wire=1 wire=1
+ENGINE-RUN-205	run=1 t:run-assemble=2 t:run-start=1 t:settle=1
+ENGINE-RUN-206	t:run-assemble=1 t:run-start=1
+ENGINE-RUN-207	t:wire=3 wire=1
+ENGINE-RUN-208	t:wire=2 wire=1
+ENGINE-RUN-209	t:wire=3 wire=1
+ENGINE-RUN-210	run=5 t:change=2 t:ops=2 t:request-limit=1
+ENGINE-RUN-211	run=1 t:change=2
+ENGINE-RUN-212	run=1 t:change=3
+ENGINE-RUN-213	run=1 t:change=2
+ENGINE-RUN-214	run=1 t:change=1
+ENGINE-RUN-215	run=1 t:change=1
+ENGINE-RUN-216	run=2 t:change=1 t:proof-core=1
+ENGINE-RUN-217	run=1 t:change=1
+ENGINE-RUN-218	run=1 t:change=3
+ENGINE-RUN-219	run=1 t:change=2
+ENGINE-RUN-220	run=2 t:change=1
+ENGINE-RUN-221	run=1 t:change=1
+ENGINE-RUN-222	run=1 t:change=1
+ENGINE-RUN-223	run=1 t:change=2
+ENGINE-RUN-224	run=1 t:change=2
+ENGINE-RUN-225	run=3 t:change=1 t:proof-core=1
+ENGINE-RUN-226	run=2 t:change=1
+ENGINE-RUN-227	run=2 t:change=1
+ENGINE-SETTLE-070	run=2 settle=1 t:settle=4
+ENGINE-SETTLE-071	settle=1 t:settle=5
+ENGINE-SETTLE-072	run=1 t:settle=5
+ENGINE-SETTLE-073	run=1 t:settle=1
+ENGINE-SETTLE-074	run=2 t:settle=2
+ENGINE-SETTLE-075	run=1 settle=1 t:settle=1
+ENGINE-SETTLE-076	run=1 settle=5 t:settle=2
+ENGINE-SETTLE-077	run=1 t:settle=3
+ENGINE-SETTLE-078	run=1 t:settle=1
+ENGINE-SETTLE-079	run=3 t:settle=1
+ENGINE-SETTLE-080	t:settle=1
+ENGINE-SETTLE-081	t:settle=1
+ENGINE-SETTLE-082	t:settle=1
+ENGINE-SETTLE-083	t:settle=1
+ENGINE-SETTLE-084	t:settle=1
+ENGINE-SETTLE-085	t:settle=1
+ENGINE-SETTLE-086	t:settle=1
+ENGINE-SETTLE-087	settle=1 t:settle=1
+ENGINE-SETTLE-088	settle=1 t:settle=4
+ENGINE-TICK-001	settle=2 t:settle=6
+ENGINE-TICK-002	settle=1 t:settle=1
+ENGINE-TICK-003	settle=1 t:settle=1
+ENGINE-TICK-004	settle=1 t:settle=1
+ENGINE-TICK-005	settle=1 t:settle=2
+ENGINE-TICK-006	settle=1 t:settle=3
+ENGINE-TICK-007	settle=1 t:settle=3
+ENGINE-TICK-008	settle=1 t:settle=1
+ENGINE-TICK-009	settle=1 t:settle=1
+ENGINE-TICK-010	settle=1 t:settle=3
+ENGINE-TICK-011	settle=1 t:settle=2
+ENGINE-TICK-012	settle=1 t:settle=3
+ENGINE-TICK-013	settle=1 t:alloc=3 t:settle=1
+ENGINE-TICK-014	settle=2 t:settle=5
+ENGINE-TICK-015	settle=1 t:settle=3
+ENGINE-TICK-016	settle=1 t:settle=3
+ENGINE-TICK-017	settle=1 t:settle=2
+ENGINE-TICK-018	settle=1 t:settle=2
+ENGINE-TICK-019	settle=1 t:settle=2
+ENGINE-TICK-020	settle=1 t:settle=1
+ENGINE-TICK-021	settle=1 t:settle=1
+ENGINE-TICK-022	settle=1 t:settle=1
+ENGINE-TICK-023	settle=1 t:settle=1
+ENGINE-TICK-024	t:settle=1
+ENGINE-TICK-025	t:settle=1
+ENGINE-TICK-026	t:settle=1
+ENGINE-TICK-027	t:settle=1
+ENGINE-TICK-028	t:settle=1
+ENGINE-TICK-029	t:settle=1
+ENGINE-TICK-030	t:settle=2
+ENGINE-TICK-031	settle=1 t:settle=5
+ENGINE-TICK-032	settle=1 t:settle=3
+ENGINE-TICK-033	settle=1 t:settle=1
+ENGINE-TICK-034	settle=1 t:settle=2
+ENGINE-TICK-035	settle=1 t:settle=5
+ENGINE-TICK-036	settle=1 t:settle=2
+ENGINE-TICK-037	settle=1 t:request-limit=1 t:settle=1
+ENGINE-TICK-038	settle=1 t:settle=1
+PROOF-001	p:cli=1 p:mod=1 t:proof-core=7
+PROOF-002	p:cli=1 p:generate_cmd=1 p:run_cmd=1 t:proof-core=1
+PROOF-003	p:generate_cmd=1 t:proof-core=2
+PROOF-004	p:generate_cmd=1 p:run_cmd=1 p:rundir=1 t:proof-core=8
+PROOF-005	p:generate_cmd=1 p:run_cmd=1 p:rundir=1 t:proof-core=5
+PROOF-006	p:generate_cmd=1 t:proof-core=1
+PROOF-007	p:generate_cmd=1 t:proof-core=2
+PROOF-008	p:generate_cmd=1 t:proof-core=2
+PROOF-009	p:export_cmd=1 t:proof-core=6
+PROOF-010	p:report_cmd=1 t:proof-core=1
+PROOF-011	p:report_cmd=1 t:proof-core=1
+PROOF-012	p:digest=1 p:report_cmd=1 t:proof-core=2
+PROOF-013	p:cli=1 t:proof-core=1
+PROOF-014	p:cli=1 p:common=1 t:proof-core=3
+PROOF-015	p:cli=1 p:common=1 p:run_cmd=1 t:proof-core=2
+PROOF-016	p:cli=2 t:limits=1 t:proof-core=4
+PROOF-017	p:compare_cmd=1 p:export_cmd=1 p:generate_cmd=2 p:run_cmd=1 p:rundir=1 t:proof-compare=1 t:proof-core=5
+PROOF-018	t:proof-core=1
+PROOF-019	p:run_cmd=2 t:proof-core=3
+PROOF-020	p:export_cmd=1 p:generate_cmd=2 p:run_cmd=1 p:rundir=1 t:proof-core=2
+PROOF-021	p:rundir=1 t:proof-core=1
+PROOF-022	p:epochs=1 t:proof-core=2
+PROOF-023	p:epochs=2 p:run_cmd=1 t:proof-core=4
+PROOF-024	p:epochs=1 p:probe=1 t:proof-core=4
+PROOF-025	p:epochs=1 p:probe=2 t:proof-core=4
+PROOF-026	p:epochs=1 p:probe=2 t:proof-core=2
+PROOF-027	p:epochs=1 t:proof-core=2
+PROOF-028	p:probe=1 t:proof-core=2
+PROOF-029	p:probe=2 t:proof-core=1
+PROOF-030	p:probe=1 p:run_cmd=1 t:proof-core=2
+PROOF-031	p:probe=1 p:run_cmd=1 t:proof-core=2
+PROOF-032	p:probe=2 t:proof-core=1
+PROOF-033	p:probe=2 t:proof-core=1
+PROOF-034	p:run_cmd=1 t:proof-core=3
+PROOF-035	p:run_cmd=1 t:proof-core=2 t:proof-matrix=1
+PROOF-036	p:digest=1 t:proof-core=1
+PROOF-037	p:digest=1 t:proof-core=2
+PROOF-038	p:digest=1 t:proof-core=2
+PROOF-039	p:digest=1 t:proof-core=2
+PROOF-040	p:digest=1 t:proof-core=2
+PROOF-041	p:digest=1 t:proof-core=4
+PROOF-042	p:digest=2 t:proof-core=4
+PROOF-043	p:digest=1 t:proof-core=2
+PROOF-044	p:digest=1 t:proof-core=3
+PROOF-045	t:proof-core=2
+PROOF-046	p:run_cmd=1 t:proof-core=3
+PROOF-047	p:run_cmd=2 t:proof-core=6
+PROOF-048	p:run_cmd=1 t:proof-core=11
+PROOF-049	p:run_cmd=1 t:proof-core=1
+PROOF-050	p:run_cmd=1 t:proof-core=1
+PROOF-051	p:run_cmd=1 t:proof-core=2
+PROOF-052	p:run_cmd=1 t:proof-core=3
+PROOF-053	p:run_cmd=1 t:proof-core=4
+PROOF-054	p:cli=1 p:run_cmd=2 t:proof-core=2
+PROOF-055	p:run_cmd=1 t:proof-core=2
+PROOF-056	p:run_cmd=1 t:proof-core=2
+PROOF-057	p:run_cmd=1 t:proof-core=2
+PROOF-058	p:run_cmd=1 p:rundir=1 t:proof-core=6
+PROOF-059	p:rundir=1 t:proof-core=4
+PROOF-060	p:rundir=1 t:proof-core=1
+PROOF-061	p:run_cmd=1 t:proof-core=2
+PROOF-062	p:run_cmd=1 t:proof-core=1
+PROOF-063	p:export_cmd=1 t:proof-core=3
+PROOF-064	p:cli=1 t:proof-core=2
+PROOF-065	p:run_cmd=1 t:proof-core=2
+PROOF-066	p:run_cmd=1 t:proof-core=2
+PROOF-067	p:run_cmd=1 t:proof-core=3
+PROOF-068	p:run_cmd=1 t:proof-core=1
+PROOF-069	p:run_cmd=1 t:proof-core=1
+PROOF-070	p:run_cmd=1 t:proof-core=2
+PROOF-071	p:probe=6
+PROOF-072	p:probe=3
+PROOF-073	p:life=2 p:probe=4
+PROOF-074	p:probe=5
+PROOF-075	p:probe=2
+PROOF-076	p:probe=3
+PROOF-077	p:probe=2
+PROOF-078	p:probe=2
+PROOF-079	p:probe=3
+PROOF-080	p:probe=2
+PROOF-081	p:probe=2
+PROOF-082	p:schedule=1 t:proof-schedule=2
+PROOF-083	p:schedule=1 t:proof-schedule=1
+PROOF-084	p:schedule=1 t:proof-schedule=2
+PROOF-087	p:schedule=1 t:proof-schedule=1
+PROOF-088	p:schedule=1 t:proof-schedule=1
+PROOF-089	p:probe=3 t:proof-schedule=1
+PROOF-090	p:probe=3 p:schedule=1 t:proof-schedule=2
+PROOF-091	p:probe=2 p:schedule=1 t:proof-schedule=2
+PROOF-092	p:probe=3 p:schedule=1 t:proof-schedule=2
+PROOF-093	p:schedule=1 t:proof-schedule=2
+PROOF-094	p:parent=2 p:probe=3 p:schedule=1 t:proof-kill=2 t:proof-schedule=1
+PROOF-095	p:schedule=1 t:proof-schedule=1
+PROOF-096	p:schedule=1 t:proof-schedule=1
+PROOF-097	p:schedule=1 t:proof-schedule=1
+PROOF-098	p:schedule=1 t:proof-schedule=1
+PROOF-099	p:schedule=1 t:proof-schedule=2
+PROOF-100	p:schedule=1 t:proof-schedule=1
+PROOF-1000	p:image=2 t:proof-check=1 t:proof-core=3
+PROOF-1001	p:export_cmd=1 t:proof-core=3
+PROOF-1002	p:image=1 t:proof-check=1 t:proof-core=2
+PROOF-1003	p:export_cmd=1 p:image=1 t:proof-core=3
+PROOF-1004	p:image=1 t:proof-check=1 t:proof-core=2
+PROOF-1005	p:image=1 t:proof-core=2
+PROOF-1006	p:export_cmd=1 t:proof-core=3
+PROOF-1007	p:export_cmd=1 t:proof-core=1
+PROOF-1008	p:export_cmd=1 t:proof-core=2
+PROOF-1009	p:export_cmd=1 t:proof-core=10
+PROOF-101	p:parent=5 p:schedule=2 t:proof-schedule=1
+PROOF-1010	p:export_cmd=1 t:proof-core=1
+PROOF-1011	p:check_cmd=1 p:report_cmd=1 t:proof-check=1 t:proof-core=2
+PROOF-1012	p:check_cmd=1 t:proof-check=2 t:proof-core=1
+PROOF-1013	p:check_cmd=1 t:proof-check=3
+PROOF-1014	p:check_cmd=1 t:proof-check=1 t:proof-core=2
+PROOF-1015	p:check_cmd=1 t:proof-check=1
+PROOF-1016	p:image=1 t:proof-core=4
+PROOF-1017	p:cli=1 t:proof-core=1
+PROOF-1018	p:image=1 t:proof-core=1
+PROOF-1019	p:image=1 t:proof-core=1
+PROOF-102	p:parent=1 t:proof-kill=1
+PROOF-1020	p:cli=1 t:proof-core=1
+PROOF-1021	p:image=1 t:proof-check=1 t:proof-core=1
+PROOF-1022	p:epochs=1 p:export_cmd=1 t:proof-check=1 t:proof-core=4
+PROOF-1023	p:export_cmd=1 t:proof-core=2 t:sync-calls=1
+PROOF-1024	p:image=1 t:proof-core=5
+PROOF-1025	src/limits.rs=1 t:limits=1
+PROOF-1026	t:limits=1
+PROOF-1027	p:cli=1 t:limits=1
+PROOF-1028	t:limits=1
+PROOF-1029	t:limits=1
+PROOF-103	p:parent=2 p:schedule=1 t:proof-kill=1
+PROOF-1030	p:cli=1 t:limits=3
+PROOF-1031	t:limits=1
+PROOF-1032	t:limits=2
+PROOF-1033	t:limits=1
+PROOF-104	p:parent=2
+PROOF-1040	t:alloc=2
+PROOF-1041	t:alloc=3
+PROOF-1042	t:alloc=3
+PROOF-1043	t:alloc=1
+PROOF-1044	t:alloc=2
+PROOF-1045	p:compare=3
+PROOF-1046	p:compare=2
+PROOF-1047	p:compare=2
+PROOF-1048	p:compare=3
+PROOF-105	p:parent=3 t:proof-kill=1
+PROOF-1050	p:cli=1 t:proof-core=4
+PROOF-1051	p:cli=1 t:proof-core=3
+PROOF-1052	p:report_cmd=1 t:proof-compare=1 t:proof-core=8
+PROOF-1053	p:report_cmd=1 t:proof-compare=1 t:proof-core=9
+PROOF-1054	p:digest=1 p:report_cmd=1 t:proof-core=1
+PROOF-1055	p:digest=2 t:proof-compare=2 t:proof-core=8
+PROOF-1056	p:check=2 t:proof-check=10
+PROOF-1057	p:check=1 t:proof-check=3
+PROOF-1058	t:proof-check=1
+PROOF-1059	t:proof-check=2
+PROOF-106	p:parent=2 p:rundir=6 t:proof-kill=2
+PROOF-1060	p:check=1 t:proof-check=6
+PROOF-1061	t:proof-check=2
+PROOF-1062	t:proof-check=1
+PROOF-1063	p:check=2 t:proof-check=2
+PROOF-1064	t:proof-check=1 t:proof-compare=1
+PROOF-1065	oracle=4
+PROOF-1066	oracle=1
+PROOF-1067	oracle=3
+PROOF-1068	p:compare=1 p:predict=1 t:proof-compare=3
+PROOF-1069	p:compare=7 t:proof-compare=1
+PROOF-107	p:parent=2 t:proof-core=1 t:proof-kill=1
+PROOF-1070	p:compare=10 t:proof-compare=1
+PROOF-1071	p:compare=1
+PROOF-1072	p:compare=3
+PROOF-1073	p:compare=5 t:proof-compare=2
+PROOF-1074	p:compare=5 t:proof-compare=1
+PROOF-1075	p:compare=2
+PROOF-1076	t:proof-compare=1
+PROOF-1077	p:compare=2 t:proof-compare=1
+PROOF-1078	p:compare=5 t:proof-compare=1
+PROOF-1079	p:compare=5 t:proof-compare=1
+PROOF-108	p:parent=4 t:proof-kill=2
+PROOF-1080	p:compare=2
+PROOF-1081	p:compare=4 t:proof-compare=1
+PROOF-1082	p:compare=2 t:proof-compare=1
+PROOF-1083	p:compare=2 t:proof-compare=1
+PROOF-1084	p:fixtures=1 t:proof-matrix=2
+PROOF-1085	p:fixtures=1 t:proof-matrix=2
+PROOF-1086	p:kills=4 t:proof-kill=1
+PROOF-1087	p:kills=4 t:proof-kill=1
+PROOF-1088	p:kills=3 t:proof-kill=1
+PROOF-1089	p:kills=1
+PROOF-109	p:parent=3
+PROOF-1090	p:matrix=1 t:proof-matrix=2
+PROOF-1091	p:matrix=1
+PROOF-1092	p:determinism=1 t:proof-matrix=2
+PROOF-1093	t:proof-matrix=1
+PROOF-1094	t:proof-evidence=3
+PROOF-1095	t:proof-evidence=2 t:proof-kill=1
+PROOF-1096	t:proof-evidence=2
+PROOF-1097	t:proof-matrix=1
+PROOF-1098	t:proof-matrix=1
+PROOF-1099	p:kills=2 t:proof-kill=1
+PROOF-110	p:parent=3 t:proof-kill=2
+PROOF-111	p:parent=4 t:proof-kill=2
+PROOF-1110	t:proof-errors=29
+PROOF-1111	p:errors=2 t:proof-errors=3
+PROOF-1112	p:errors=3 t:proof-errors=3
+PROOF-1113	p:errors=2 t:proof-errors=2
+PROOF-1114	p:errors=3 t:proof-errors=1
+PROOF-1115	p:errors=2 t:proof-errors=4
+PROOF-1116	p:errors=1 t:proof-errors=3
+PROOF-1117	p:errors=1 t:proof-errors=1
+PROOF-1118	p:errors=1 t:proof-errors=7
+PROOF-1119	p:errors=1 t:proof-errors=10
+PROOF-112	p:parent=2 t:proof-kill=1
+PROOF-113	p:parent=2 t:proof-kill=1
+PROOF-114	p:parent=4 t:proof-kill=1
+PROOF-1140	p:export_cmd=1 t:proof-core=1
+PROOF-1141	p:export_cmd=1 t:proof-core=3
+PROOF-1142	p:export_cmd=1 t:proof-core=1
+PROOF-115	p:parent=2 p:rundir=4
+PROOF-1150	p:mutants=1 t:proof-evidence=2
+PROOF-1151	p:mutants=1 t:proof-evidence=2
+PROOF-1152	p:mutants=1 t:proof-evidence=1
+PROOF-1153	t:proof-evidence=2
+PROOF-1154	p:check_cmd=1 p:image=1 t:proof-core=5
+PROOF-1155	p:epochs=1 t:proof-core=2
+PROOF-1156	p:check_cmd=1 p:image=1 t:proof-core=1
+PROOF-1157	p:check_cmd=1 t:proof-core=1
+PROOF-116	p:parent=3 p:rundir=1
+PROOF-1160	p:errors=1 t:proof-errors=9
+PROOF-1161	p:errors=1 t:proof-errors=2
+PROOF-117	p:parent=2 p:rundir=1
+PROOF-1170	p:report_cmd=1 t:proof-core=7
+PROOF-1171	p:check=2 t:proof-check=8
+PROOF-1172	p:check=2 t:proof-check=1
+PROOF-1173	p:check=1 t:proof-check=4
+PROOF-1174	t:proof-check=1
+PROOF-1175	t:proof-check=1
+PROOF-1176	t:proof-check=1
+PROOF-1177	p:compare=4 t:proof-compare=3
+PROOF-1178	t:proof-compare=1
+PROOF-1179	p:compare=5 t:proof-compare=1
+PROOF-118	p:schedule=1 t:proof-schedule=1
+PROOF-1180	p:compare=6 t:proof-compare=1
+PROOF-1181	p:compare=8 t:proof-compare=1
+PROOF-1182	p:compare=4
+PROOF-1183	p:compare=5 t:proof-compare=1
+PROOF-1184	p:compare=5 t:proof-compare=2
+PROOF-1185	p:compare=4 t:proof-compare=1
+PROOF-1186	t:proof-matrix=3
+PROOF-1187	t:proof-matrix=1
+PROOF-1188	t:proof-matrix=1
+PROOF-1189	t:proof-evidence=3
+PROOF-119	p:plan=1 t:proof-schedule=4
+PROOF-1190	t:proof-compare=1 t:proof-evidence=2
+PROOF-1191	p:cli=1 t:proof-core=5
+PROOF-1192	p:cli=1 t:proof-core=4
+PROOF-1193	p:cli=1 t:proof-core=3
+PROOF-1194	p:digest=2 t:proof-core=5
+PROOF-1195	p:digest=2 t:proof-core=2
+PROOF-1196	p:report_cmd=1 t:proof-core=1
+PROOF-1197	p:check=2 t:proof-check=12
+PROOF-1198	p:check=2 t:proof-check=11
+PROOF-1199	p:check=1 t:proof-check=1
+PROOF-120	p:schedule=1 t:proof-schedule=2
+PROOF-1200	p:check=1 t:proof-check=4
+PROOF-1201	p:check=2 t:proof-check=7
+PROOF-1202	t:proof-check=1
+PROOF-1203	p:check=3 t:proof-check=2
+PROOF-1204	p:compare=3 t:proof-compare=1
+PROOF-1205	oracle=3
+PROOF-1206	oracle=2
+PROOF-1207	p:compare=6 t:proof-compare=1
+PROOF-1208	p:compare=10 t:proof-compare=2
+PROOF-1209	p:compare=7 t:proof-compare=1
+PROOF-121	p:schedule=1 t:proof-schedule=2
+PROOF-1210	p:compare=5 t:proof-compare=1
+PROOF-1211	p:compare=2
+PROOF-1212	p:compare=1
+PROOF-1213	p:compare=6 t:proof-compare=1
+PROOF-1214	p:compare=4 t:proof-compare=1
+PROOF-1215	p:compare=2 t:proof-compare=1
+PROOF-1216	p:fixtures=1 t:proof-matrix=2
+PROOF-1217	p:fixtures=1 t:proof-matrix=2
+PROOF-1218	p:fixtures=1 t:proof-matrix=2
+PROOF-1219	t:proof-matrix=1
+PROOF-122	p:schedule=1 t:proof-schedule=1
+PROOF-1220	t:proof-matrix=1
+PROOF-1221	p:compare=2 t:proof-compare=1
+PROOF-1222	p:compare=2 t:proof-compare=1
+PROOF-1223	p:kills=4 t:proof-kill=1
+PROOF-1224	p:kills=3 t:proof-kill=1
+PROOF-1225	p:kills=2 t:proof-kill=1
+PROOF-1226	p:kills=1
+PROOF-1227	p:kills=2 t:proof-kill=1
+PROOF-1228	p:matrix=1 t:proof-matrix=1
+PROOF-1229	p:determinism=1 t:proof-matrix=2
+PROOF-123	p:schedule=1 t:proof-schedule=2
+PROOF-1230	p:matrix=1 t:proof-matrix=1
+PROOF-1231	t:proof-evidence=4
+PROOF-1232	t:proof-compare=1 t:proof-evidence=2
+PROOF-1233	t:proof-check=2
+PROOF-1234	p:predict=2 t:proof-compare=2
+PROOF-1235	p:kills=4 t:proof-kill=1
+PROOF-1236	p:compare=2 t:proof-compare=1
+PROOF-1237	p:cli=1 t:proof-core=2
+PROOF-1238	p:cli=1 t:proof-core=1
+PROOF-1239	p:cli=1 t:proof-core=1
+PROOF-124	p:schedule=1 t:proof-schedule=1
+PROOF-1240	p:digest=1 t:proof-core=2
+PROOF-1241	p:digest=1 t:proof-core=1
+PROOF-1242	t:proof-core=2
+PROOF-1243	p:report_cmd=1 t:proof-core=1
+PROOF-1245	p:args=1 t:proof-core=2
+PROOF-1246	p:run_cmd=1 t:proof-core=1
+PROOF-1247	p:life=1 p:run_cmd=1 t:proof-core=1
+PROOF-1248	p:life=1 p:run_cmd=1 t:proof-core=1
+PROOF-1249	p:digest=1 p:run_cmd=1 t:proof-core=2
+PROOF-125	p:parent=2 t:proof-kill=1 t:proof-schedule=1
+PROOF-1250	p:args=1 t:proof-core=2
+PROOF-1251	p:epochs=1 p:probe=1 t:proof-core=2
+PROOF-1252	p:epochs=1 t:proof-core=2
+PROOF-1253	p:schedule=1 t:proof-schedule=1
+PROOF-1259	p:fixtures=1 t:proof-matrix=2
+PROOF-126	p:schedule=1 t:proof-schedule=3
+PROOF-1260	p:fixtures=1 t:proof-matrix=2
+PROOF-1261	p:fixtures=2 t:proof-matrix=3
+PROOF-1262	t:proof-matrix=1
+PROOF-1263	t:proof-matrix=1
+PROOF-1264	p:compare=2 t:proof-compare=1
+PROOF-1265	p:compare=2 t:proof-compare=1
+PROOF-1266	p:check=3 t:proof-check=3
+PROOF-127	p:parent=3
+PROOF-1270	p:check=2 t:proof-check=11
+PROOF-1271	p:check=2 t:proof-check=9
+PROOF-1272	p:check=4 t:proof-check=10
+PROOF-1273	p:check=3 t:proof-check=6
+PROOF-1274	p:check=1 t:proof-check=2
+PROOF-1275	p:check=1 t:proof-check=4
+PROOF-1276	t:proof-check=1
+PROOF-1277	p:check_cmd=1 p:epochs=1 p:probe=1 t:proof-check=4
+PROOF-1278	p:check=1 t:proof-check=2
+PROOF-1279	t:proof-check=2
+PROOF-128	p:parent=4
+PROOF-1280	oracle=5
+PROOF-1281	p:compare=10 t:proof-compare=1
+PROOF-1282	p:compare=2 t:proof-compare=2
+PROOF-1283	p:compare=3 t:proof-compare=1
+PROOF-1284	p:compare=8 t:proof-compare=1
+PROOF-1285	p:compare=8 t:proof-compare=1
+PROOF-1286	p:compare=6 t:proof-compare=1
+PROOF-1287	p:compare=2
+PROOF-1288	p:compare=2
+PROOF-1289	p:compare=4 t:proof-compare=1
+PROOF-129	p:parent=2 t:proof-kill=1
+PROOF-1290	p:compare=2 t:proof-compare=1
+PROOF-1294	p:compare=1
+PROOF-1296	t:proof-check=1
+PROOF-130	p:parent=5
+PROOF-131	p:parent=3
+PROOF-1314	t:alloc=1
+PROOF-132	p:parent=4
+PROOF-133	p:parent=4
+PROOF-134	p:parent=4
+PROOF-135	p:parent=5
+PROOF-136	p:parent=5
+PROOF-137	p:parent=3
+PROOF-138	p:kills=2 p:suite=3
+PROOF-139	p:kills=2 p:suite=2
+PROOF-140	p:barriers=2 p:suite=4
+PROOF-141	p:parent=3 p:suite=1
+PROOF-142	p:kills=2 p:suite=3
+PROOF-143	p:suite=1
+PROOF-144	p:kills=2 p:suite=2
+PROOF-145	p:kills=2 t:proof-kill=1
+PROOF-146	p:kills=2 t:proof-kill=1
+PROOF-147	p:kills=2 t:proof-kill=1
+PROOF-148	p:kills=2 t:proof-kill=1
+PROOF-149	p:kills=2 t:proof-kill=1
+PROOF-150	p:kills=3 t:proof-kill=1
+PROOF-151	p:kills=3
+PROOF-152	p:kills=3
+PROOF-153	p:barriers=4 t:proof-barriers=1
+PROOF-154	p:barriers=6 t:proof-barriers=1
+PROOF-155	p:barriers=3
+PROOF-156	p:barriers=3 t:proof-barriers=1
+PROOF-157	p:barriers=4 t:proof-barriers=1
+PROOF-158	p:barriers=5 t:proof-barriers=1
+PROOF-159	p:barriers=7 t:proof-barriers=1
+PROOF-160	p:barriers=4 t:proof-barriers=2
+PROOF-161	p:barriers=4
+PROOF-162	p:barriers=4
+PROOF-163	p:barriers=2
+PROOF-164	p:barriers=3 t:proof-barriers=2
+PROOF-165	p:matrix=5 t:proof-matrix=2
+PROOF-166	p:matrix=4 t:proof-matrix=2
+PROOF-167	p:matrix=2 t:proof-matrix=2
+PROOF-168	p:matrix=5 t:proof-matrix=4
+PROOF-169	p:matrix=4 p:memory=2 t:proof-matrix=3
+PROOF-170	p:matrix=2 t:proof-matrix=3
+PROOF-171	p:matrix=2 t:proof-matrix=2
+PROOF-172	p:matrix=2 t:proof-matrix=2
+PROOF-173	p:matrix=2 t:proof-matrix=2
+PROOF-174	p:check=7 t:proof-check=12
+PROOF-175	p:check=4 p:check_cmd=1 t:proof-check=5
+PROOF-176	p:check=2 p:check_cmd=1
+PROOF-177	p:check=5
+PROOF-178	p:check=2
+PROOF-179	p:check=2
+PROOF-180	p:check=1 p:check_cmd=2 t:proof-check=1
+PROOF-181	p:check_cmd=2
+PROOF-182	p:check_cmd=2 t:proof-check=1
+PROOF-183	p:check_cmd=5 t:proof-check=3
+PROOF-184	p:check=4 p:check_cmd=1 t:proof-check=5
+PROOF-185	p:check_cmd=4 p:probe=2 t:proof-check=4 t:proof-kill=2
+PROOF-186	p:check=2 t:proof-check=2
+PROOF-187	p:check=6 p:check_cmd=1
+PROOF-188	p:check=3 p:check_cmd=3 p:probe=1 t:proof-check=6 t:proof-kill=1
+PROOF-189	p:check_cmd=4 t:proof-check=6
+PROOF-190	p:probe=4 t:proof-check=5 t:proof-kill=1
+PROOF-191	p:probe=2 t:proof-check=5 t:proof-kill=1
+PROOF-192	p:probe=2 t:proof-check=3
+PROOF-193	p:run_cmd=1 t:proof-check=5
+PROOF-194	p:digest=1 p:run_cmd=1 t:proof-check=4 t:proof-kill=1
+PROOF-195	p:parent=2 p:run_cmd=1 t:proof-check=1 t:proof-core=1
+PROOF-196	p:parent=5 t:proof-check=4 t:proof-kill=1
+PROOF-197	p:check=3 t:proof-check=1
+PROOF-198	p:check=3
+PROOF-199	p:check=2
+PROOF-200	p:check=3 t:proof-check=1
+PROOF-201	p:check=28 t:proof-check=16
+PROOF-202	p:check=1
+PROOF-203	t:proof-check=2
+PROOF-204	oracle=2
+PROOF-205	oracle=1
+PROOF-206	oracle=7 p:predict=3
+PROOF-207	oracle=8
+PROOF-208	oracle=2
+PROOF-209	oracle=7
+PROOF-210	oracle=3
+PROOF-211	oracle=7 p:predict=1
+PROOF-212	oracle=5
+PROOF-213	oracle=2
+PROOF-214	oracle=2
+PROOF-215	oracle=4
+PROOF-216	p:compare_cmd=2 p:predict=6 t:proof-compare=1
+PROOF-217	p:compare=2 p:predict=3 t:proof-compare=1
+PROOF-218	p:compare=5
+PROOF-219	p:compare=10 t:proof-compare=1
+PROOF-220	p:compare=2 t:proof-compare=1
+PROOF-221	p:compare=2 t:proof-compare=1
+PROOF-222	p:compare_cmd=3 t:proof-compare=1
+PROOF-223	p:compare=4 p:compare_cmd=1
+PROOF-224	p:compare=3 p:compare_cmd=4 t:proof-compare=1
+PROOF-225	p:compare=2
+PROOF-226	p:compare=12 t:proof-compare=1
+PROOF-227	p:compare=3
+PROOF-228	p:compare=9
+PROOF-229	p:compare=6 t:proof-compare=1
+PROOF-230	p:compare=1 t:proof-compare=1
+PROOF-231	p:compare=4 t:proof-compare=1
+PROOF-232	p:compare=2
+PROOF-233	p:compare=2
+PROOF-234	p:compare=2
+PROOF-235	p:compare=3
+PROOF-236	p:compare=3
+PROOF-237	p:determinism=2 t:proof-matrix=3
+PROOF-238	p:determinism=2 t:proof-matrix=3
+PROOF-239	p:determinism=4 t:proof-matrix=5
+PROOF-240	p:determinism=2 t:proof-matrix=4
+PROOF-241	p:determinism=2 t:proof-matrix=3
+PROOF-242	p:scan=13
+PROOF-243	p:scan=4
+PROOF-244	p:scan=2
+PROOF-245	p:scan=8
+PROOF-246	p:scan=4
+PROOF-247	p:fixtures=1 t:proof-matrix=2
+PROOF-248	p:fixtures=1 t:proof-matrix=2
+PROOF-249	p:fixtures=1 t:proof-matrix=2
+PROOF-250	p:fixtures=1 t:proof-matrix=1
+PROOF-251	p:fixtures=1 t:proof-matrix=1
+PROOF-252	p:fixtures=2 t:proof-matrix=2
+PROOF-253	p:fixtures=1 t:proof-matrix=1
+PROOF-254	t:proof-matrix=1
+PROOF-255	t:proof-matrix=1
+PROOF-256	p:memory=1 t:proof-matrix=1
+PROOF-257	t:proof-matrix=1
+PROOF-258	t:proof-matrix=1
+PROOF-259	t:proof-matrix=1
+PROOF-260	t:proof-matrix=1
+PROOF-261	t:proof-matrix=1
+PROOF-262	t:proof-matrix=1
+PROOF-263	t:proof-matrix=1
+PROOF-264	t:proof-matrix=1
+PROOF-265	p:fixtures=4 t:proof-matrix=3
+PROOF-266	p:matrix=1 t:proof-matrix=2
+PROOF-267	p:matrix=3 t:proof-matrix=3
+PROOF-268	p:matrix=1 t:proof-matrix=3
+PROOF-269	p:sim=1 t:proof-sim=2
+PROOF-270	p:power=1 p:sim=2 t:proof-sim=4
+PROOF-271	p:power=1 p:sim=1 t:proof-sim=6
+PROOF-272	p:sim=1 t:proof-sim=6
+PROOF-273	p:sim=1 t:proof-sim=3
+PROOF-274	p:power=1 p:sim=1 t:proof-sim=6
+PROOF-275	p:sim=4 t:proof-sim=2
+PROOF-276	p:sim=1 t:proof-sim=2
+PROOF-277	p:sim=1 t:proof-sim=3
+PROOF-278	p:sim=1 t:proof-sim=2
+PROOF-279	p:sim=1 t:proof-sim=2
+PROOF-280	p:sim=2 t:proof-sim=3
+PROOF-281	p:sim=1 t:proof-sim=2
+PROOF-282	p:sim=2 t:proof-sim=2
+PROOF-283	p:sim=2 t:proof-sim=2
+PROOF-284	p:sim=2 t:proof-sim=3
+PROOF-285	p:sim=1 t:proof-sim=2
+PROOF-286	p:sim=1 t:proof-sim=1
+PROOF-287	p:sim=1 t:proof-sim=2
+PROOF-288	p:sim=1 t:proof-sim=2
+PROOF-289	p:sim=1 t:proof-sim=2
+PROOF-290	p:sim=2 t:proof-sim=2
+PROOF-291	p:sim=3 t:proof-sim=4
+PROOF-292	p:sim=2 t:proof-sim=2
+PROOF-293	p:sim=2 t:proof-sim=2
+PROOF-294	p:sim=1 t:proof-sim=3
+PROOF-295	p:sim=2 t:proof-sim=2
+PROOF-296	p:sim=1 t:proof-sim=3
+PROOF-297	p:sim=1 t:proof-sim=4
+PROOF-298	p:sim=2 t:proof-sim=4
+PROOF-299	p:sim=3 t:proof-sim=11
+PROOF-300	p:sim=1 t:proof-sim=2
+PROOF-301	p:engine_attacks=4 t:proof-attacks=7
+PROOF-302	p:engine_attacks=3 t:proof-attacks=4
+PROOF-303	p:engine_attacks=2 t:proof-attacks=5
+PROOF-304	p:engine_attacks=1 t:proof-attacks=10
+PROOF-305	p:engine_attacks=1 t:proof-attacks=8
+PROOF-306	p:engine_attacks=1 t:proof-attacks=4
+PROOF-307	p:engine_attacks=1 t:proof-attacks=4
+PROOF-308	p:engine_attacks=1 t:proof-attacks=3
+PROOF-309	p:engine_attacks=1 t:proof-attacks=5
+PROOF-310	p:engine_attacks=1 t:proof-attacks=5
+PROOF-311	p:engine_attacks=1 t:proof-attacks=4
+PROOF-312	p:engine_attacks=1 t:proof-attacks=6
+PROOF-313	p:engine_attacks=1 t:proof-attacks=5
+PROOF-314	p:engine_attacks=1 t:proof-attacks=5
+PROOF-315	p:engine_attacks=1 t:proof-attacks=4
+PROOF-316	p:engine_attacks=1 t:proof-attacks=6
+PROOF-317	p:engine_attacks=1 t:proof-attacks=4
+PROOF-318	p:engine_attacks=1 t:proof-attacks=5
+PROOF-319	p:engine_attacks=1 t:proof-attacks=6
+PROOF-320	p:engine_attacks=1 t:proof-attacks=3
+PROOF-321	p:engine_attacks=1 t:proof-attacks=3
+PROOF-322	p:engine_attacks=1 t:proof-attacks=5
+PROOF-323	p:engine_attacks=1 t:proof-attacks=4
+PROOF-324	p:engine_attacks=1 t:proof-attacks=5
+PROOF-325	p:engine_attacks=1 t:proof-attacks=4
+PROOF-326	p:engine_attacks=1 t:proof-attacks=5
+PROOF-327	p:engine_attacks=1 t:proof-attacks=5
+PROOF-328	p:engine_attacks=1 t:proof-attacks=5
+PROOF-329	p:engine_attacks=1 t:proof-attacks=5
+PROOF-330	p:engine_attacks=5 t:proof-attacks=14
+PROOF-331	p:engine_attacks=2 t:proof-attacks=5
+PROOF-332	p:engine_attacks=2 t:proof-attacks=3
+PROOF-333	p:engine_attacks=2 t:proof-attacks=2
+PROOF-334	p:engine_attacks=2 t:proof-attacks=3
+PROOF-335	p:engine_attacks=1 t:proof-attacks=2
+PROOF-336	p:engine_attacks=1 t:proof-attacks=3
+PROOF-337	p:engine_attacks=1 t:proof-attacks=2
+PROOF-338	p:engine_attacks=2 t:proof-attacks=3
+PROOF-339	p:engine_attacks=1 t:proof-attacks=5
+PROOF-340	p:engine_attacks=1 t:proof-attacks=7
+PROOF-341	p:engine_attacks=1 t:proof-attacks=5
+PROOF-342	p:power=1 t:proof-sim=2
+PROOF-343	p:power=1 t:proof-sim=3
+PROOF-344	p:power=2 t:proof-sim=3
+PROOF-345	p:power=1 t:proof-sim=4
+PROOF-346	p:power=1 t:proof-sim=1
+PROOF-347	p:power=1 t:proof-sim=1
+PROOF-348	p:power=1 t:proof-sim=1
+PROOF-349	p:power=3 t:proof-sim=6
+PROOF-350	p:power=1 t:proof-sim=3
+PROOF-351	p:power=2 t:proof-sim=5
+PROOF-352	p:power=2 t:proof-sim=5
+PROOF-353	p:power=1 p:sim=1 t:proof-sim=3
+PROOF-354	p:power=1 t:proof-sim=1
+PROOF-355	p:power=3 t:proof-sim=6
+PROOF-356	p:power=1 t:proof-sim=2
+PROOF-357	p:power=2 t:proof-sim=5
+PROOF-358	p:power=1 p:sim=1 t:proof-sim=5
+PROOF-359	p:external=3 t:proof-evidence=3
+PROOF-360	p:external=2 t:proof-evidence=3
+PROOF-361	p:external=3 t:proof-evidence=6
+PROOF-362	p:external=1 t:proof-evidence=3
+PROOF-363	p:external=1 t:proof-evidence=10
+PROOF-364	p:external=1 t:proof-evidence=6
+PROOF-365	p:external=1 t:proof-evidence=5
+PROOF-366	p:external=1 t:proof-evidence=4
+PROOF-367	p:external=1 t:proof-evidence=6
+PROOF-368	p:external=1 t:proof-evidence=1
+PROOF-369	p:external=1 t:proof-evidence=4
+PROOF-370	p:mutants=3 t:proof-evidence=4
+PROOF-371	p:mutants=3 t:proof-evidence=4
+PROOF-372	p:mutants=3 t:proof-evidence=6
+PROOF-373	p:mutants=2 t:proof-evidence=3
+PROOF-374	p:mutants=3 t:proof-evidence=5
+PROOF-375	p:mutants=2 t:proof-evidence=4
+PROOF-376	p:mutants=3 t:proof-evidence=8
+PROOF-377	p:mutants=3 t:proof-evidence=3
+PROOF-378	p:mutants=1 t:proof-evidence=5
+PROOF-379	p:mutants=1 t:proof-evidence=3
+PROOF-380	p:mutants=1 t:proof-evidence=1
+PROOF-381	p:mutants=1 t:proof-evidence=1
+PROOF-382	p:mutants=1 t:proof-evidence=4
+PROOF-383	p:measure=2 t:proof-measure=1
+PROOF-384	p:measure=3 t:proof-measure=1
+PROOF-385	p:measure=10 t:proof-measure=1
+PROOF-386	p:measure=7
+PROOF-387	p:measure=6
+PROOF-388	p:measure=4
+PROOF-389	p:measure=9 t:proof-measure=1
+PROOF-390	p:measure=10 t:proof-measure=1
+PROOF-391	p:measure=10 t:proof-measure=1
+PROOF-392	p:measure=6 t:proof-measure=1
+PROOF-393	p:measure=7 t:proof-measure=1
+PROOF-394	p:measure=7 t:proof-measure=1
+PROOF-395	p:measure=11 t:proof-measure=2
+PROOF-396	p:measure=8 t:proof-measure=1
+PROOF-397	p:measure=1
+PROOF-398	p:measure=11 t:proof-measure=1
+PROOF-399	p:measure=5 t:proof-measure=1
+PROOF-400	p:evidence=1 t:proof-evidence=5 t:proof-measure=1
+PROOF-401	p:evidence=4 p:measure=2 t:proof-evidence=6
+PROOF-402	t:proof-evidence=1
+PROOF-403	p:evidence=2 t:proof-evidence=3
+PROOF-404	p:evidence=1 t:proof-evidence=2
+PROOF-405	p:evidence=1 t:proof-evidence=2
+PROOF-406	p:evidence=1 t:proof-evidence=2
+PROOF-407	p:evidence=1 t:proof-attacks=1 t:proof-core=1 t:proof-errors=1 t:proof-evidence=2
+PROOF-408	p:evidence=1 t:proof-evidence=2
+PROOF-409	p:evidence=1 p:mutants=2 t:proof-evidence=4
+PROOF-410	p:attack_cmd=1 t:proof-core=2 t:proof-errors=1 t:proof-evidence=2
+PROOF-411	t:proof-evidence=1
+PROOF-412	t:proof-evidence=3
+PROOF-413	p:compare=3 p:determinism=1 t:proof-evidence=3
+PROOF-414	p:external=1 t:proof-evidence=1
+PROOF-415	p:attack_cmd=1 p:compare=1 t:proof-check=1 t:proof-evidence=5 t:proof-matrix=2
+PROOF-416	p:attack_cmd=1 p:compare=2 t:proof-check=1 t:proof-evidence=1 t:proof-matrix=2
+PROOF-417	p:image=1 t:proof-core=4
+PROOF-418	p:image=1 t:proof-core=4
+PROOF-419	p:cli=1 p:common=2 t:proof-core=5
+PROOF-420	p:cli=1 t:proof-core=2
+PROOF-421	p:cli=1 t:proof-core=2
+PROOF-422	p:run_cmd=2 t:proof-core=3
+PROOF-423	p:probe=2 t:proof-core=1
+PROOF-424	p:run_cmd=1 t:proof-core=3
+PROOF-425	p:run_cmd=1 t:proof-core=1
+PROOF-426	p:run_cmd=2 t:proof-core=2 t:proof-evidence=2
+PROOF-427	p:digest=1 t:proof-core=2 t:proof-evidence=1
+PROOF-428	p:digest=1 t:proof-core=2
+PROOF-429	p:run_cmd=1 t:limits=1 t:proof-core=3
+PROOF-430	p:run_cmd=1 p:rundir=1 t:proof-core=1 t:proof-errors=1
+PROOF-431	p:run_cmd=1 t:proof-core=1
+PROOF-432	t:proof-core=1
+PROOF-433	p:probe=3
+PROOF-434	p:probe=1
+PROOF-435	p:probe=1
+PROOF-436	p:probe=2 t:proof-schedule=1
+PROOF-437	p:probe=3 t:proof-schedule=1
+PROOF-438	p:schedule=1 t:proof-schedule=1
+PROOF-439	p:schedule=1 t:proof-schedule=1
+PROOF-440	p:schedule=1 t:proof-schedule=2
+PROOF-441	p:schedule=1 t:proof-schedule=1
+PROOF-442	p:schedule=1 t:proof-schedule=1
+PROOF-443	p:schedule=1 t:proof-schedule=1
+PROOF-444	p:schedule=1 t:proof-schedule=2
+PROOF-445	p:schedule=1 t:proof-schedule=1
+PROOF-446	p:parent=1 p:schedule=1 t:proof-schedule=1
+PROOF-447	t:proof-kill=1
+PROOF-448	p:parent=2 t:proof-kill=1
+PROOF-449	p:parent=2 t:proof-kill=1
+PROOF-450	p:parent=2 t:proof-kill=1
+PROOF-451	p:parent=2 t:proof-kill=1
+PROOF-452	p:parent=4 t:proof-kill=1
+PROOF-453	p:schedule=1 t:proof-schedule=2
+PROOF-454	p:parent=2 t:proof-schedule=1
+PROOF-455	p:parent=2 p:probe=2 t:proof-schedule=1
+PROOF-456	p:kills=2 p:suite=3
+PROOF-457	p:kills=2 t:proof-sim=2
+PROOF-458	p:barriers=2 p:compare=5 p:kills=2 p:sim=1 p:suite=3 t:proof-sim=3
+PROOF-459	p:kills=2 t:proof-kill=1
+PROOF-460	p:kills=2 t:proof-kill=1
+PROOF-461	p:kills=3
+PROOF-462	p:barriers=13 t:proof-barriers=3
+PROOF-463	p:barriers=8 t:proof-barriers=1
+PROOF-464	p:barriers=6 t:proof-barriers=1
+PROOF-465	p:check_cmd=2 t:proof-check=1 t:proof-core=1
+PROOF-466	p:check_cmd=3 t:proof-check=3
+PROOF-467	oracle=5
+PROOF-468	oracle=2
+PROOF-469	p:compare=2 p:predict=1
+PROOF-470	p:compare=2
+PROOF-471	p:compare=6 p:compare_cmd=2 t:proof-compare=1
+PROOF-472	p:compare=2 t:proof-compare=1
+PROOF-473	p:compare=2 t:proof-compare=1
+PROOF-474	p:compare=9 t:proof-compare=1
+PROOF-475	p:compare_cmd=1 t:proof-compare=1
+PROOF-476	p:compare=3 p:compare_cmd=2 t:proof-compare=1
+PROOF-477	p:compare=1 t:proof-compare=1
+PROOF-478	p:determinism=2 t:proof-matrix=2
+PROOF-479	p:scan=7
+PROOF-480	p:matrix=3 t:proof-matrix=3
+PROOF-481	p:matrix=2 t:proof-matrix=1
+PROOF-482	p:schedule=1 t:proof-schedule=1
+PROOF-483	p:schedule=1 t:proof-schedule=1
+PROOF-484	p:run_cmd=1 t:proof-core=2
+PROOF-485	p:cli=2 p:common=1 t:proof-core=6
+PROOF-486	p:sim=1 t:proof-sim=4
+PROOF-487	p:sim=1 t:proof-sim=2
+PROOF-488	p:sim=1 t:proof-sim=1
+PROOF-489	p:sim=3 t:proof-sim=3
+PROOF-490	p:sim=1 t:proof-sim=1
+PROOF-491	p:sim=3 t:proof-sim=1
+PROOF-492	p:sim=2 t:proof-sim=2
+PROOF-493	p:sim=1 t:proof-sim=3
+PROOF-494	p:sim=1 t:proof-sim=3
+PROOF-495	p:engine_attacks=1 t:proof-attacks=2
+PROOF-496	p:engine_attacks=1 t:proof-attacks=1
+PROOF-497	p:engine_attacks=1 t:proof-attacks=4
+PROOF-498	p:engine_attacks=1 t:proof-attacks=5
+PROOF-499	p:engine_attacks=1 t:proof-attacks=4
+PROOF-500	p:engine_attacks=1 t:proof-attacks=4
+PROOF-501	p:engine_attacks=1 t:proof-attacks=5
+PROOF-502	p:engine_attacks=1 t:proof-attacks=5
+PROOF-503	p:engine_attacks=1 t:proof-attacks=4
+PROOF-504	p:engine_attacks=1 t:proof-attacks=4
+PROOF-505	p:engine_attacks=2 t:proof-attacks=2
+PROOF-506	p:engine_attacks=4 t:proof-attacks=5
+PROOF-507	p:engine_attacks=3 t:proof-attacks=3
+PROOF-508	p:engine_attacks=2 t:proof-attacks=2
+PROOF-509	p:power=1 t:proof-sim=1
+PROOF-510	p:power=1 t:proof-sim=1
+PROOF-511	p:power=1 t:proof-sim=1
+PROOF-512	p:power=1 t:proof-sim=1
+PROOF-513	p:power=2 t:proof-sim=2
+PROOF-514	t:proof-sim=4
+PROOF-515	p:mutants=3 t:proof-evidence=3
+PROOF-516	p:mutants=1 t:proof-evidence=3
+PROOF-517	p:measure=3
+PROOF-518	p:measure=3
+PROOF-519	p:measure=6
+PROOF-520	p:measure=8 t:proof-measure=1
+PROOF-521	p:evidence=4 t:proof-evidence=4
+PROOF-522	p:evidence=1 t:proof-evidence=2
+PROOF-523	p:evidence=2 t:proof-evidence=2
+PROOF-524	p:check=1 p:compare=5 p:determinism=1 p:engine_attacks=1 p:external=1 p:kills=1 p:matrix=1 p:mutants=1 p:suite=1 t:proof-check=1 t:proof-compare=1 t:proof-evidence=3 t:proof-matrix=2
+PROOF-525	t:proof-evidence=1
+PROOF-526	p:generate_cmd=1 t:proof-core=1
+PROOF-527	p:generate_cmd=1 t:proof-core=1
+PROOF-528	p:generate_cmd=1 t:proof-core=1
+PROOF-529	p:generate_cmd=2 p:run_cmd=1 t:proof-core=2
+PROOF-530	p:run_cmd=2 t:proof-core=4
+PROOF-531	p:fixtures=1 p:generate_cmd=1 t:proof-core=3 t:proof-matrix=3
+PROOF-532	p:fixtures=1 p:generate_cmd=1 t:proof-core=2 t:proof-matrix=2
+PROOF-533	p:check_cmd=1 p:compare_cmd=1 p:report_cmd=1 t:proof-check=1 t:proof-compare=1 t:proof-core=2
+PROOF-534	p:check_cmd=1 p:compare_cmd=1 p:report_cmd=1 t:proof-check=1 t:proof-compare=1 t:proof-core=1
+PROOF-535	p:image=1 t:proof-core=1
+PROOF-536	p:check_cmd=1 p:compare=1 p:image=1 p:report_cmd=1 t:proof-check=1 t:proof-compare=1 t:proof-core=7
+PROOF-537	p:check_cmd=1 p:image=1 p:report_cmd=1 t:proof-check=1 t:proof-compare=1 t:proof-core=5
+PROOF-538	p:check_cmd=1 p:image=1 p:report_cmd=1 t:proof-check=1 t:proof-compare=1 t:proof-core=2
+PROOF-539	p:generate_cmd=1 t:proof-core=1
+PROOF-540	p:run_cmd=1 t:proof-core=3
+PROOF-541	p:run_cmd=1 t:proof-core=1
+PROOF-542	p:probe=3
+PROOF-543	p:life=4 t:proof-kill=1
+PROOF-544	p:life=2 t:proof-kill=1
+PROOF-545	p:check=3 t:proof-check=5
+PROOF-546	p:probe=2
+PROOF-547	p:plan=1 t:proof-schedule=2
+PROOF-548	p:schedule=1 t:proof-schedule=2
+PROOF-549	p:parent=2 p:probe=3
+PROOF-550	p:parent=3
+PROOF-551	p:barriers=1 p:parent=2
+PROOF-552	p:barriers=1 p:kills=2 p:parent=2
+PROOF-553	p:parent=1 p:probe=1
+PROOF-554	p:parent=5 p:probe=1 t:proof-kill=1
+PROOF-555	p:parent=2
+PROOF-556	p:scan=1
+PROOF-557	p:scan=1
+PROOF-558	p:check_cmd=1 p:probe=1 t:proof-kill=1
+PROOF-559	p:check=1
+PROOF-560	p:compare=2 p:compare_cmd=1
+PROOF-561	p:compare=3
+PROOF-562	p:compare=2
+PROOF-563	p:compare=1
+PROOF-564	p:compare=2 p:compare_cmd=1
+PROOF-565	p:compare=1
+PROOF-566	p:compare=4
+PROOF-567	p:cli=1 t:proof-core=2
+PROOF-568	p:cli=1 t:proof-core=1
+PROOF-569	p:cli=1 t:proof-core=1
+PROOF-570	p:cli=1 t:proof-core=2
+PROOF-571	p:cli=1 t:proof-core=2
+PROOF-572	p:run_cmd=1 t:proof-core=1
+PROOF-573	p:export_cmd=1 t:proof-core=9
+PROOF-574	p:generate_cmd=1 t:proof-core=1
+PROOF-575	p:cli=1 t:proof-core=11
+PROOF-576	p:cli=1 t:proof-core=8
+PROOF-577	p:cli=1 t:proof-core=2
+PROOF-578	p:report_cmd=1 t:proof-core=1
+PROOF-579	p:report_cmd=1 t:proof-core=7
+PROOF-580	p:report_cmd=1 t:proof-core=8
+PROOF-581	p:digest=2 t:proof-core=2
+PROOF-582	p:digest=1 t:proof-core=8
+PROOF-583	p:digest=1 t:proof-compare=2 t:proof-core=10
+PROOF-584	p:digest=1 t:proof-compare=2 t:proof-core=10
+PROOF-585	t:proof-core=4 t:proof-matrix=1
+PROOF-586	p:check=6 p:check_cmd=1 t:proof-check=10
+PROOF-587	p:check=3 p:check_cmd=1 t:proof-check=11
+PROOF-588	p:check=4 p:check_cmd=1 t:proof-check=3
+PROOF-589	p:check=4 p:check_cmd=1 t:proof-check=15
+PROOF-590	p:check=4 t:proof-check=2
+PROOF-591	p:check=1 p:check_cmd=1 t:proof-check=6
+PROOF-592	p:check=2 p:check_cmd=1 t:proof-check=1
+PROOF-593	p:check=1
+PROOF-594	p:check=1
+PROOF-595	p:check=2 t:proof-check=1
+PROOF-596	p:check=2
+PROOF-597	oracle=3
+PROOF-598	oracle=10
+PROOF-599	oracle=5
+PROOF-600	oracle=4
+PROOF-601	oracle=3
+PROOF-602	p:compare=1
+PROOF-603	p:compare=2 t:proof-compare=1
+PROOF-604	p:compare=1 t:proof-compare=1
+PROOF-606	p:compare=2
+PROOF-607	p:compare=17 t:proof-compare=5
+PROOF-608	p:compare=29 t:proof-compare=2
+PROOF-609	p:compare=7 t:proof-compare=1
+PROOF-610	p:compare=10 t:proof-compare=1
+PROOF-611	p:compare=4 t:proof-compare=4
+PROOF-612	p:compare=5 t:proof-compare=1
+PROOF-613	p:compare=5 t:proof-compare=1
+PROOF-614	p:compare=5 t:proof-compare=1
+PROOF-615	p:compare=4
+PROOF-616	p:compare=6 t:proof-compare=2
+PROOF-617	p:determinism=1 t:proof-matrix=4
+PROOF-618	p:matrix=1 t:proof-matrix=3
+PROOF-619	p:matrix=1 t:proof-matrix=3
+PROOF-620	p:kills=2 t:proof-kill=1
+PROOF-621	p:kills=2 t:proof-kill=1
+PROOF-622	p:kills=5
+PROOF-623	p:kills=7 p:parent=3
+PROOF-624	p:fixtures=1 t:proof-matrix=3
+PROOF-625	p:fixtures=1 p:kills=1 t:proof-matrix=3
+PROOF-626	p:fixtures=2 t:proof-matrix=3
+PROOF-627	t:proof-matrix=1
+PROOF-628	t:proof-matrix=1
+PROOF-629	t:proof-matrix=2
+PROOF-630	t:proof-matrix=3
+PROOF-631	t:proof-matrix=2
+PROOF-632	t:proof-matrix=2
+PROOF-633	t:proof-matrix=2
+PROOF-634	t:proof-matrix=2
+PROOF-635	t:proof-matrix=1
+PROOF-636	t:proof-matrix=3
+PROOF-637	t:proof-matrix=2
+PROOF-638	t:proof-matrix=2
+PROOF-639	t:proof-matrix=4
+PROOF-640	t:proof-evidence=5
+PROOF-641	p:mutants=1 t:proof-evidence=6
+PROOF-642	p:measure=3 t:proof-measure=1
+PROOF-643	p:check=1
+PROOF-644	p:check=3 p:check_cmd=2 t:proof-check=12
+PROOF-645	p:check=1
+PROOF-646	p:run_cmd=1 t:proof-core=8
+PROOF-647	p:cli=1 t:proof-core=1
+PROOF-648	p:cli=1 t:proof-core=3
+PROOF-649	p:compare=6 t:proof-compare=1
+PROOF-650	p:compare=7 t:proof-compare=2
+PROOF-651	p:engine_attacks=1 t:proof-attacks=6
+PROOF-652	p:engine_attacks=1 t:proof-attacks=7
+PROOF-653	p:engine_attacks=1 t:proof-attacks=7
+PROOF-654	p:cli=1 t:proof-core=2
+PROOF-655	t:proof-core=2
+PROOF-656	t:proof-matrix=2
+PROOF-657	p:check=1 p:compare=2 t:proof-check=2
+PROOF-658	t:proof-check=1
+PROOF-659	t:proof-check=1
+PROOF-660	p:check=1
+PROOF-661	p:check=1
+PROOF-662	p:compare=6 t:proof-compare=4
+PROOF-663	t:proof-matrix=2
+PROOF-664	p:kills=2
+PROOF-665	p:kills=2 p:parent=2
+PROOF-666	p:report_cmd=2 run=1 t:proof-check=1 t:proof-core=7
+PROOF-667	t:proof-core=1
+PROOF-670	p:measure=4
+PROOF-671	p:measure=4 t:proof-measure=1
+PROOF-672	p:measure=4 t:proof-measure=1
+PROOF-673	p:evidence=1 t:proof-evidence=1 t:proof-measure=1
+PROOF-674	t:proof-evidence=2
+PROOF-675	p:measure=4
+PROOF-676	p:check=2 t:proof-check=2
+PROOF-677	p:run_cmd=1 t:proof-core=1
+PROOF-678	t:proof-matrix=1
+PROOF-679	t:proof-matrix=1
+PROOF-684	p:run_cmd=1 t:proof-core=1
+PROOF-685	p:check_cmd=1 p:epochs=1 t:proof-check=1
+PROOF-686	p:compare=2
+PROOF-687	p:epochs=1 t:proof-check=1
+PROOF-700	p:kills=3 p:parent=2 t:proof-kill=1
+PROOF-701	p:kills=3
+PROOF-702	p:digest=1 p:probe=2 t:proof-core=1 t:proof-kill=1
+PROOF-703	p:parent=2
+PROOF-710	p:plan=1 t:proof-schedule=2
+PROOF-711	p:plan=1 p:run_cmd=1 t:proof-core=2 t:proof-schedule=2
+PROOF-712	p:schedule=1 t:proof-schedule=2
+PROOF-713	p:schedule=1 t:proof-schedule=2
+PROOF-714	p:schedule=1 t:proof-schedule=2
+PROOF-720	p:check_cmd=1 t:proof-check=3
+PROOF-721	p:check_cmd=1 t:proof-check=1 t:proof-core=2
+PROOF-722	p:check_cmd=1 t:proof-check=2
+PROOF-723	p:check_cmd=2 t:proof-check=1
+PROOF-724	p:kills=2
+PROOF-725	p:kills=6 t:proof-kill=1
+PROOF-730	p:compare_cmd=2 t:proof-compare=1
+PROOF-731	p:compare_cmd=2 t:proof-compare=1
+PROOF-732	p:compare=1 p:compare_cmd=3 t:proof-compare=2
+PROOF-733	p:compare_cmd=1 t:proof-compare=1 t:proof-core=1
+PROOF-734	p:compare_cmd=2 t:proof-compare=1
+PROOF-735	p:compare=2 t:proof-compare=1
+PROOF-736	p:compare=2
+PROOF-737	p:compare=2
+PROOF-738	p:compare=5
+PROOF-739	p:compare=2
+PROOF-740	p:run_cmd=1 t:proof-core=2
+PROOF-741	p:attack_cmd=1 p:external=3 p:mutants=1 p:power=1 p:sim=2 t:proof-check=1 t:proof-evidence=4 t:proof-matrix=2 t:proof-sim=1
+PROOF-742	p:report_cmd=1 t:proof-core=3
+PROOF-743	p:report_cmd=1 t:proof-core=3
+PROOF-744	p:report_cmd=1 t:proof-core=2
+PROOF-745	p:report_cmd=1 t:proof-core=2
+PROOF-746	p:report_cmd=1 t:proof-core=2
+PROOF-747	p:rundir=1 t:proof-core=2
+PROOF-748	p:attack_cmd=1 t:proof-core=1
+PROOF-749	p:attack_cmd=1 t:proof-core=2 t:proof-sim=1
+PROOF-750	p:engine_attacks=2 t:proof-attacks=1
+PROOF-751	p:engine_attacks=1 t:proof-attacks=2
+PROOF-752	p:engine_attacks=1 t:proof-attacks=1
+PROOF-753	p:engine_attacks=2 t:proof-attacks=1
+PROOF-754	p:probe=1 t:proof-check=1
+PROOF-755	p:measure=6
+PROOF-756	t:proof-matrix=2
+PROOF-757	t:proof-matrix=1
+PROOF-770	p:power=2 t:proof-sim=3
+PROOF-771	p:sim=4 t:proof-sim=2
+PROOF-772	p:power=2 p:sim=1 t:proof-sim=1
+PROOF-773	p:sim=4 t:proof-sim=2
+PROOF-774	p:sim=3 t:proof-sim=2
+PROOF-775	p:power=1 t:proof-sim=1
+PROOF-776	p:power=3 t:proof-sim=3
+PROOF-777	p:sim=1 t:proof-sim=1
+PROOF-780	p:barriers=3 t:proof-barriers=1
+PROOF-781	p:barriers=2 t:proof-barriers=1
+PROOF-782	p:barriers=2 t:proof-barriers=1
+PROOF-783	p:barriers=2 t:proof-barriers=1
+PROOF-784	p:barriers=3 t:proof-barriers=2
+PROOF-785	p:barriers=2 t:proof-barriers=1
+PROOF-786	p:barriers=2 t:proof-barriers=1
+PROOF-787	p:barriers=2
+PROOF-790	p:measure=2
+PROOF-791	t:proof-evidence=1
+PROOF-792	p:measure=2
+PROOF-793	p:measure=3
+PROOF-794	p:measure=8
+PROOF-795	p:measure=1
+PROOF-796	p:measure=5
+PROOF-797	p:measure=3
+PROOF-798	p:measure=2
+PROOF-799	p:measure=2
+PROOF-810	run=2 t:proof-matrix=1
+PROOF-811	p:run_cmd=1 t:proof-matrix=1
+PROOF-812	p:matrix=4 t:proof-matrix=1
+PROOF-813	p:determinism=1 p:matrix=3 t:proof-matrix=1
+PROOF-814	p:fixtures=2 p:matrix=1 t:proof-matrix=1
+PROOF-815	p:matrix=1 t:proof-matrix=1
+PROOF-820	p:cli=1 t:proof-core=1
+PROOF-821	p:barriers=1 p:compare=3 p:kills=1 p:matrix=1 p:mutants=1 p:pool=1 t:proof-core=1 t:proof-evidence=2
+PROOF-825	p:engine_attacks=1 t:proof-attacks=1
+PROOF-826	p:engine_attacks=1 t:proof-attacks=1
+PROOF-827	p:engine_attacks=1 t:proof-attacks=1
+PROOF-830	p:barriers=2
+PROOF-831	t:sync-calls=1
+PROOF-832	t:sync-calls=1
+PROOF-833	t:sync-calls=1
+PROOF-835	p:mutants=1 t:proof-evidence=1
+PROOF-836	p:mutants=1 t:proof-evidence=2
+PROOF-837	p:mutants=1 t:proof-evidence=2
+PROOF-838	p:evidence=1 t:proof-evidence=1
+PROOF-839	p:mutants=1 t:proof-evidence=1
+PROOF-840	p:mutants=2 t:proof-evidence=1
+PROOF-841	p:mutants=1 t:proof-evidence=2
+PROOF-845	p:power=1 t:proof-sim=1
+PROOF-846	p:power=1 t:proof-sim=1
+PROOF-847	p:sim=1 t:proof-sim=2
+PROOF-848	p:sim=2 t:proof-sim=1
+PROOF-849	p:power=1 t:proof-sim=1
+PROOF-850	p:power=1 t:proof-sim=1
+PROOF-851	p:sim=2 t:proof-sim=1
+PROOF-860	p:matrix=1 t:proof-matrix=2
+PROOF-861	p:determinism=1 t:proof-matrix=2
+PROOF-925	p:compare=4 t:proof-compare=1
+PROOF-926	p:compare=6
+PROOF-927	p:compare=3 t:proof-compare=1
+PROOF-928	p:compare=2
+PROOF-929	p:compare=5
+PROOF-930	p:compare=5 t:proof-compare=1
+PROOF-931	p:compare=5
+PROOF-932	p:compare=6 t:proof-compare=2
+PROOF-933	p:compare=4 t:proof-compare=2
+PROOF-934	p:compare=10
+PROOF-935	p:errors=3 t:proof-errors=4
+PROOF-936	p:errors=3 t:proof-errors=4
+PROOF-937	p:errors=2 t:proof-errors=5
+PROOF-938	p:errors=3 t:proof-errors=4
+PROOF-939	p:errors=1 t:proof-errors=1
+PROOF-940	p:errors=3 t:proof-errors=4
+PROOF-941	p:errors=1 t:proof-errors=2
+PROOF-942	p:errors=2 t:proof-errors=5
+PROOF-943	p:errors=2 t:proof-errors=3
+PROOF-944	p:errors=2 t:proof-errors=3
+PROOF-945	p:errors=2 t:proof-errors=4
+PROOF-946	p:errors=2 t:proof-errors=3
+PROOF-947	p:errors=2 t:proof-errors=6
+PROOF-948	p:errors=1 t:proof-errors=2
+PROOF-949	p:errors=3 t:proof-errors=3
+PROOF-950	p:errors=2 t:proof-errors=1
+PROOF-951	p:errors=3 t:proof-errors=3
+PROOF-952	p:errors=2 t:proof-errors=2
+PROOF-953	p:errors=3 t:proof-errors=2
+PROOF-954	p:errors=2 t:proof-errors=4
+PROOF-955	t:alloc=3 t:ops=1
+PROOF-956	t:alloc=3
+PROOF-957	t:alloc=4
+PROOF-958	t:alloc=2
+PROOF-959	t:alloc=3
+PROOF-960	t:alloc=3
+PROOF-961	t:alloc=3
+PROOF-962	t:alloc=3
+PROOF-963	t:alloc=4
+PROOF-964	t:alloc=3
+PROOF-965	p:parent=1 p:rundir=3 t:proof-kill=1
+PROOF-966	p:rundir=6 t:proof-kill=1
+PROOF-967	p:rundir=2 t:proof-kill=2
+PROOF-968	p:rundir=1 t:proof-kill=1
+PROOF-969	p:parent=1 t:proof-kill=1
+PROOF-970	p:rundir=3
+PROOF-971	p:rundir=2
+PROOF-972	p:evidence=1 t:proof-core=1 t:proof-evidence=1
+PROOF-973	p:evidence=1 p:measure=1 t:proof-core=1
+PROOF-974	p:evidence=1 t:proof-evidence=1
+PROOF-975	p:attack_cmd=1 p:rundir=1 t:proof-core=2
+PROOF-976	p:attack_cmd=3 t:proof-core=3 t:proof-sim=1
+PROOF-977	p:attack_cmd=2 t:proof-core=1
+PROOF-978	p:rundir=4
+PROOF-979	p:attack_cmd=1 p:rundir=4 t:proof-core=1
+PROOF-980	p:generate_cmd=1 p:run_cmd=1 t:proof-core=2
+PROOF-981	p:run_cmd=2 t:proof-core=1
+PROOF-982	p:run_cmd=1 t:proof-core=1
+PROOF-983	p:run_cmd=2 p:rundir=1 t:proof-core=2
+PROOF-984	p:run_cmd=1 t:proof-core=2
+PROOF-985	p:run_cmd=2 t:proof-core=2
+PROOF-986	p:run_cmd=1 t:proof-core=1
+PROOF-987	p:run_cmd=2 t:proof-core=1
+PROOF-988	p:run_cmd=2 t:proof-core=4
+PROOF-989	p:run_cmd=2 t:proof-core=2
+PROOF-990	p:run_cmd=1 t:proof-core=1
+PROOF-991	p:run_cmd=1 t:proof-core=1
+PROOF-992	p:run_cmd=2 t:proof-core=1
+PROOF-993	p:epochs=1 p:run_cmd=2 t:proof-core=9
+PROOF-994	p:epochs=1 t:proof-core=5
+PROOF-995	p:rundir=1 t:proof-core=2
+PROOF-996	p:rundir=1 t:proof-core=1
+PROOF-997	p:compare_cmd=1 p:run_cmd=1 t:proof-core=1
+PROOF-998	p:parent=1 p:run_cmd=1 p:rundir=2 t:proof-core=2
+RULES-AUTH-001	ops=1 oracle=3 t:ops=1
+RULES-AUTH-002	ops=1 oracle=3 t:ops=1
+RULES-AUTH-003	ops=1 oracle=3 t:ops=1
+RULES-AUTH-004	ops=1 oracle=4 t:ops=1
+RULES-AUTH-005	ops=1 oracle=3 t:ops=1
+RULES-AUTH-006	ops=1 oracle=3 t:ops=1
+RULES-AUTH-007	ops=1 oracle=3 t:ops=2
+RULES-AUTH-008	ops=1 oracle=3 t:ops=1
+RULES-AUTH-009	ops=1 oracle=3 t:ops=1
+RULES-AUTH-010	ops=1 oracle=4 t:ops=1
+RULES-AUTH-011	ops=1 oracle=3 t:ops=1
+RULES-AUTH-012	ops=1 oracle=3 t:ops=1
+RULES-AUTH-013	ops=1 oracle=4 t:ops=1
+RULES-AUTH-014	ops=1 oracle=3 t:ops=1
+RULES-AUTH-015	ops=1 oracle=4 t:ops=1
+RULES-AUTH-016	ops=1 oracle=3 t:ops=1
+RULES-AUTH-017	ops=1 oracle=5 t:ops=1
+RULES-AUTH-018	ops=1 oracle=4 t:ops=1
+RULES-AUTH-019	ops=1 oracle=3 t:ops=1
+RULES-AUTH-020	ops=1 oracle=3 t:ops=1
+RULES-AUTH-021	ops=1 oracle=4 t:ops=1
+RULES-AUTH-022	ops=1 oracle=3 t:ops=1
+RULES-AUTH-023	ops=1 oracle=4 t:ops=1
+RULES-AUTH-024	ops=1 oracle=3 t:ops=2
+RULES-AUTH-025	ops=2 oracle=4 t:ops=1
+RULES-AUTH-026	ops=1 oracle=4 t:ops=1
+RULES-AUTH-027	ops=1 oracle=4 t:ops=1
+RULES-AUTH-028	ops=1 oracle=6 t:ops=1
+RULES-AUTH-029	ops=1 oracle=3 t:ops=3
+RULES-AUTH-030	ops=1 oracle=3 t:ops=1
+RULES-AUTH-031	ops=1 oracle=3 t:ops=1
+RULES-AUTH-032	ops=1 oracle=2 t:ops=1
+RULES-AUTH-033	ops=1 oracle=3 t:ops=1
+RULES-AUTH-034	ops=1 oracle=4 t:ops=1
+RULES-AUTH-035	ops=1 oracle=3 t:ops=1
+RULES-AUTH-036	ops=1 oracle=4 t:ops=1
+RULES-AUTH-037	ops=1 oracle=4 t:ops=1
+RULES-AUTH-038	ops=1 oracle=3 t:ops=1
+RULES-AUTH-039	ops=1 oracle=3 t:ops=1
+RULES-AUTH-040	ops=1 oracle=3 t:ops=2
+RULES-AUTH-041	ops=1 oracle=3 t:ops=1
+RULES-AUTH-042	ops=1 oracle=3 t:ops=1
+RULES-AUTH-043	ops=1 oracle=3 t:ops=1
+RULES-AUTH-044	ops=1 oracle=4 t:ops=1
+RULES-AUTH-045	ops=1 oracle=4 t:ops=1
+RULES-AUTH-046	ops=1 oracle=3 t:ops=1
+RULES-AUTH-047	ops=1 oracle=3 t:ops=2
+RULES-AUTH-048	ops=2 oracle=5 t:ops=4
+RULES-AUTH-049	ops=1 oracle=7 t:ops=4
+RULES-AUTH-050	ops=1 oracle=7 t:ops=4
+RULES-AUTH-051	ops=1 oracle=6 t:ops=3 t:settle=1
+RULES-AUTH-052	ops=1 oracle=5 t:ops=4
+RULES-AUTH-053	ops=1 oracle=5 t:ops=3 t:settle=1
+RULES-AUTH-054	ops=1 oracle=5 t:ops=1
+RULES-AUTH-055	ops=1 oracle=7 t:ops=3
+RULES-AUTH-056	ops=1 oracle=7 t:ops=5
+RULES-AUTH-057	ops=1 oracle=6 t:ops=3
+RULES-AUTH-058	oracle=2 t:settle=1
+RULES-AUTH-059	oracle=2 t:settle=1
+RULES-AUTH-060	oracle=2 t:settle=1
+RULES-AUTH-061	oracle=2 t:settle=1
+RULES-AUTH-062	oracle=2 t:settle=1
+RULES-AUTH-063	oracle=2 t:settle=1
+RULES-AUTH-064	oracle=2 t:settle=1
+RULES-AUTH-065	oracle=2 t:settle=1
+RULES-AUTH-066	oracle=2 t:settle=2
+RULES-AUTH-067	oracle=3 t:settle=3
+RULES-AUTH-068	oracle=3 t:settle=1
+RULES-AUTH-069	oracle=3 t:settle=1
+RULES-AUTH-070	oracle=2 t:settle=1
+RULES-AUTH-071	oracle=2 t:settle=1
+RULES-AUTH-072	oracle=2 t:settle=1
+RULES-AUTH-073	ops=1 oracle=6 t:ops=2 t:settle=1
+RULES-AUTH-074	ops=1 oracle=5 t:ops=3 t:settle=2
+RULES-INV-001	p:check=2 t:proof-check=1
+RULES-INV-002	oracle=1 p:check=5 t:proof-check=3
+RULES-INV-003	oracle=1 p:check=6 t:proof-check=3
+RULES-INV-004	oracle=1 p:check=6 t:proof-check=3
+RULES-INV-005	p:check=4 t:proof-check=2
+RULES-INV-006	p:check=4 t:proof-check=1
+RULES-INV-007	p:check=2 t:proof-check=1
+RULES-INV-008	p:check=2 t:proof-check=1
+RULES-INV-009	p:check=3 t:proof-check=1
+RULES-INV-010	p:check=2 t:proof-check=1
+RULES-INV-011	p:check=2 t:proof-check=1
+RULES-INV-012	p:check=3 t:proof-check=1
+RULES-INV-013	p:check=3 t:proof-check=4 t:wire=1 wire=2
+RULES-INV-014	p:check=3 t:proof-check=1
+RULES-INV-015	p:check=2 t:proof-check=1
+RULES-INV-016	p:check=2 t:proof-check=1
+RULES-INV-017	p:check=6 t:proof-check=1
+RULES-INV-018	p:check=4 t:proof-check=2
+RULES-INV-019	p:check=4 t:proof-check=3
+RULES-INV-020	p:check=3 t:proof-check=2
+RULES-INV-021	p:check=3 t:proof-check=2
+RULES-INV-022	p:check=2
+RULES-INV-023	p:check=2
+RULES-INV-024	p:check=2
+RULES-INV-025	t:proof-matrix=1
+RULES-INV-026	t:run-start=1
+RULES-INV-027	t:proof-matrix=1
+RULES-INV-028	t:proof-kill=1
+RULES-INV-029	p:check=2 t:proof-check=1
+RULES-INV-030	oracle=3 p:check=3 t:proof-check=3
+RULES-INV-031	oracle=3 p:check=7 t:proof-check=2
+RULES-INV-032	oracle=3 p:check=2 t:proof-check=4
+RULES-INV-033	oracle=3 p:check=5 t:proof-check=8
+RULES-INV-034	oracle=3 p:check=3 t:proof-check=2
+RULES-INV-035	p:check=3 p:check_cmd=1
+RULES-INV-036	oracle=2 p:check=1 t:proof-check=6
+RULES-INV-037	oracle=2 p:check=1 t:proof-check=7
+RULES-INV-038	p:check=1 t:proof-check=2
+RULES-LIFE-001	oracle=3 t:run-start=1 t:wire=2 wire=1
+RULES-LIFE-002	oracle=7 t:settle=3 t:wire=2 wire=1
+RULES-LIFE-003	t:proof-core=3 t:run-start=1
+RULES-LIFE-004	run=1 t:run-start=1
+RULES-LIFE-005	oracle=5 t:settle=2 t:wire=2 wire=1
+RULES-LIFE-006	oracle=2 t:ops=1 t:settle=4
+RULES-LIFE-007	oracle=2 t:settle=1 t:wire=1 wire=1
+RULES-LIFE-008	oracle=3 t:settle=3 t:wire=1 wire=1
+RULES-LIFE-009	oracle=8 settle=1 t:settle=8
+RULES-LIFE-010	oracle=5 settle=1 t:settle=6
+RULES-LIFE-011	oracle=17 settle=1 t:settle=11
+RULES-LIFE-012	oracle=7 settle=1 t:settle=6
+RULES-LIFE-013	oracle=6 settle=1 t:settle=2
+RULES-LIFE-014	oracle=9 settle=1 t:settle=14
+RULES-LIFE-015	oracle=6 settle=1 t:settle=4
+RULES-LIFE-016	oracle=5 settle=1 t:settle=3
+RULES-LIFE-017	oracle=16 settle=1 t:settle=13
+RULES-LIFE-018	oracle=5 settle=1 t:settle=2
+RULES-LIFE-019	oracle=9 settle=1 t:settle=6
+RULES-LIFE-020	oracle=8 settle=1 t:settle=6
+RULES-LIFE-021	oracle=9 settle=1 t:run-start=1 t:settle=9
+RULES-LIFE-022	oracle=5 settle=1 t:settle=3
+RULES-LIFE-023	oracle=8 settle=1 t:run-start=1 t:settle=6
+RULES-LIFE-024	oracle=5 settle=1 t:settle=3
+RULES-LIFE-025	oracle=4 t:settle=9
+RULES-LIFE-026	oracle=2 t:settle=4
+RULES-LIFE-027	oracle=1 p:check=1 t:proof-check=2 t:settle=1
+RULES-LIFE-028	oracle=1 p:check=1 t:proof-check=4 t:settle=1
+RULES-LIFE-029	oracle=1 p:check=1 t:proof-check=4 t:settle=1
+RULES-LIFE-030	oracle=1 p:check=1 t:proof-check=2 t:settle=1
+RULES-LIFE-031	oracle=1 p:check=1 t:proof-check=2 t:settle=1
+RULES-LIFE-032	oracle=1 p:check=1 t:proof-check=2 t:settle=1
+RULES-LIFE-033	oracle=1 p:check=1 t:proof-check=2 t:settle=1
+RULES-LIFE-034	p:check=1 t:proof-check=2
+RULES-LIFE-035	p:check=1 t:proof-check=1
+RULES-LIFE-036	p:check=1 t:proof-check=2
+RULES-LIFE-037	oracle=1 t:settle=1
+RULES-LIMIT-001	oracle=2 t:request-limit=1 t:wire=2 wire=1
+RULES-LIMIT-002	oracle=5 t:ops=1 t:request-limit=2
+RULES-LIMIT-003	oracle=1 t:request-limit=1
+RULES-LIMIT-004	ops=2 oracle=1 t:request-limit=1 t:wire=5 wire=2
+RULES-LIMIT-005	ops=1 oracle=3 t:ops=1 t:wire=1 wire=1
+RULES-LIMIT-006	ops=1 oracle=4 t:ops=2 t:wire=1
+RULES-LIMIT-007	ops=1 oracle=4 t:ops=2 t:request-limit=1
+RULES-LIMIT-008	ops=1 oracle=5 t:ops=3 t:request-limit=1
+RULES-LIMIT-009	ops=1 oracle=4 t:ops=2 t:request-limit=1
+RULES-LIMIT-010	ops=1 oracle=9 t:ops=4 t:request-limit=4
+RULES-LIMIT-011	t:ops=1 t:wire=1 wire=1
+RULES-LIMIT-012	oracle=2 t:request-limit=1 t:wire=2 wire=1
+RULES-LIMIT-013	oracle=3 t:request-limit=2 t:settle=1 t:wire=1 wire=1
+RULES-LIMIT-014	ops=1 oracle=4 t:ops=1
+RULES-LIMIT-015	ops=1 oracle=5 t:ops=2
+RULES-LIMIT-016	ops=1 oracle=9 t:ops=1 t:request-limit=1
+RULES-LIMIT-017	ops=1 oracle=3 t:ops=2 t:request-limit=1
+RULES-LIMIT-018	ops=1 oracle=6 t:ops=2 t:request-limit=1
+RULES-LIMIT-019	ops=1 oracle=4 t:ops=2 t:request-limit=1
+RULES-LIMIT-020	ops=1 oracle=9 t:ops=2 t:request-limit=3
+RULES-LIMIT-021	ops=1 oracle=5 t:ops=1 t:request-limit=1
+RULES-LIMIT-022	ops=1 oracle=12 t:ops=2 t:request-limit=6
+RULES-LIMIT-023	ops=1 oracle=10 t:ops=1 t:request-limit=4
+RULES-LIMIT-024	ops=1 oracle=9 t:ops=1 t:request-limit=4
+RULES-LIMIT-025	ops=1 oracle=4 t:ops=1
+RULES-LIMIT-026	ops=1 oracle=5 t:ops=1 t:request-limit=1
+RULES-LIMIT-027	ops=1 oracle=8 t:ops=1 t:request-limit=4
+RULES-LIMIT-028	ops=1 oracle=6 t:ops=2 t:request-limit=3
+RULES-LIMIT-029	ops=1 oracle=4 t:ops=2 t:request-limit=2
+RULES-LIMIT-030	ops=1 oracle=3 t:ops=2
+RULES-LIMIT-031	ops=1 oracle=2 t:ops=2 t:request-limit=1
+RULES-LIMIT-032	ops=1 oracle=3 t:ops=2 t:request-limit=1
+RULES-LIMIT-033	ops=1 oracle=3 t:ops=2
+RULES-LIMIT-034	ops=1 oracle=3 t:ops=3 t:request-limit=1
+RULES-LIMIT-035	ops=1 oracle=5 t:ops=2 t:request-limit=4
+RULES-LIMIT-036	ops=1 oracle=4 t:ops=1 t:request-limit=3
+RULES-LIMIT-037	ops=1 oracle=6 t:ops=1
+RULES-LIMIT-038	oracle=3 settle=1 t:request-limit=3 t:settle=1
+RULES-LIMIT-039	oracle=12 settle=1 t:request-limit=7 t:settle=3
+RULES-LIMIT-040	oracle=6 settle=1 t:request-limit=3 t:settle=2
+RULES-LIMIT-041	oracle=5 settle=1 t:request-limit=4
+RULES-LIMIT-042	oracle=11 t:request-limit=2
+RULES-LIMIT-043	oracle=2 p:check=1 t:request-limit=2
+RULES-LIMIT-044	oracle=2 p:check=1 t:request-limit=2
+RULES-LIMIT-045	oracle=2 p:check=1 t:request-limit=2
+RULES-LIMIT-046	oracle=2 p:check=1 t:request-limit=2
+RULES-LIMIT-047	oracle=1 p:check=1 t:request-limit=2
+RULES-LIMIT-048	p:check=1 t:proof-check=4
+RULES-LIMIT-049	p:check=1 t:proof-check=4
+RULES-LIMIT-050	p:epochs=1 t:proof-check=2
+RULES-LIMIT-051	p:check=1 t:proof-check=2
+RULES-SETTLE-001	oracle=4 settle=1 t:settle=1
+RULES-SETTLE-002	oracle=3 settle=1 t:settle=2 wire=1
+RULES-SETTLE-003	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-004	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-005	oracle=4 settle=1 t:settle=1
+RULES-SETTLE-006	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-007	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-008	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-009	oracle=9 settle=1 t:settle=3
+RULES-SETTLE-010	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-011	oracle=4 settle=1 t:settle=1
+RULES-SETTLE-012	oracle=4 settle=1 t:settle=1
+RULES-SETTLE-013	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-014	oracle=4 settle=1 t:settle=1
+RULES-SETTLE-015	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-016	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-017	oracle=4 settle=1 t:settle=3
+RULES-SETTLE-018	oracle=3 settle=1 t:settle=2
+RULES-SETTLE-019	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-020	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-021	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-022	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-023	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-024	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-025	oracle=4 settle=1 t:settle=2
+RULES-SETTLE-026	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-027	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-028	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-029	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-030	oracle=4 settle=1 t:settle=2
+RULES-SETTLE-031	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-032	oracle=4 settle=1 t:settle=3
+RULES-SETTLE-033	oracle=5 settle=1 t:settle=3
+RULES-SETTLE-034	oracle=4 settle=1 t:settle=2
+RULES-SETTLE-035	oracle=5 settle=1 t:settle=2
+RULES-SETTLE-036	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-037	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-038	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-039	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-040	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-041	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-042	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-043	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-044	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-045	oracle=3 settle=1 t:settle=2
+RULES-SETTLE-046	oracle=3 settle=1 t:settle=2
+RULES-SETTLE-047	oracle=5 settle=1 t:settle=4
+RULES-SETTLE-048	oracle=4 settle=1 t:settle=3
+RULES-SETTLE-049	oracle=2 settle=1 t:settle=1
+RULES-SETTLE-050	oracle=2 settle=1 t:settle=2
+RULES-SETTLE-051	oracle=3 t:settle=2
+RULES-SETTLE-052	oracle=2 t:settle=1
+RULES-SETTLE-053	oracle=3 t:settle=2
+RULES-SETTLE-054	oracle=2 t:settle=1
+RULES-SETTLE-055	oracle=3 t:settle=2
+RULES-SETTLE-056	oracle=5 settle=1 t:settle=3
+RULES-SETTLE-057	oracle=6 settle=1 t:settle=5
+RULES-SETTLE-058	oracle=11 settle=1 t:settle=4
+RULES-SETTLE-059	oracle=1 t:settle=1
+RULES-SETTLE-060	oracle=5 settle=1 t:settle=2
+RULES-SETTLE-061	oracle=7 settle=1 t:settle=3
+RULES-SETTLE-062	oracle=6 settle=1 t:settle=2
+RULES-SETTLE-063	oracle=9 settle=1 t:settle=1
+RULES-SETTLE-064	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-065	ops=1 oracle=4 t:settle=1
+RULES-SETTLE-066	oracle=3 settle=1 t:settle=1
+RULES-SETTLE-067	oracle=2 t:settle=2
+RULES-SETTLE-068	oracle=2 t:settle=2
+RULES-SETTLE-069	oracle=6 settle=1 t:settle=2 t:wire=1
+RULES-SETTLE-070	oracle=7 settle=1 t:settle=2
+RULES-SETTLE-071	oracle=4 settle=1 t:settle=2
+RULES-SETTLE-072	oracle=3 t:settle=2
+RULES-SETTLE-073	oracle=6 t:settle=3
+RULES-SETTLE-074	oracle=3 t:settle=1
+RULES-SETTLE-075	oracle=4 t:settle=3
+RULES-SETTLE-076	oracle=3 t:settle=2
+RULES-SETTLE-077	oracle=1 t:settle=1
+RULES-SETTLE-078	oracle=1 t:settle=1
+RULES-SETTLE-079	oracle=1 t:settle=1
+RULES-SETTLE-080	oracle=1 t:settle=1
+RULES-SETTLE-081	oracle=1 t:settle=1
+RULES-SETTLE-082	oracle=1 t:settle=1
+RULES-SETTLE-083	oracle=1 t:settle=1
+RULES-SETTLE-084	oracle=1 t:settle=1
+RULES-SETTLE-085	oracle=1 t:settle=1
+RULES-SETTLE-086	oracle=1 t:settle=1
+RULES-SETTLE-087	oracle=1 t:settle=1
+RULES-SETTLE-088	oracle=1 t:settle=1
+RULES-SETTLE-089	oracle=1 t:settle=1
+RULES-SETTLE-090	oracle=1 t:settle=1
+RULES-SETTLE-091	oracle=6 t:settle=3
+RULES-SETTLE-092	oracle=5 t:settle=3
+RULES-SETTLE-093	oracle=3 t:settle=1
+RULES-STMT-001	oracle=2 settle=1 t:settle=1
+RULES-STMT-002	oracle=2 settle=1 t:settle=1
+RULES-STMT-003	oracle=2 settle=1 t:settle=1
+RULES-STMT-004	oracle=3 settle=1 t:settle=1
+RULES-STMT-005	oracle=5 settle=1 t:settle=2
+RULES-STMT-006	oracle=3 settle=1 t:settle=1
+RULES-STMT-007	oracle=3 settle=1 t:settle=2
+RULES-STMT-008	oracle=4 settle=1 t:settle=1
+RULES-STMT-009	oracle=2 settle=1 t:settle=3
+RULES-STMT-010	oracle=5 settle=1 t:settle=1
+RULES-STMT-011	oracle=3 settle=1 t:settle=1
+RULES-STMT-012	oracle=3 settle=1 t:settle=1
+RULES-STMT-013	oracle=3 settle=1 t:settle=1
+RULES-STMT-014	oracle=2 settle=1 t:settle=2
+RULES-STMT-015	oracle=2 settle=1 t:settle=1
+RULES-STMT-016	oracle=2 settle=1 t:settle=1
+RULES-STMT-017	oracle=3 settle=1 t:settle=1
+RULES-STMT-018	oracle=2 settle=1 t:settle=1
+RULES-STMT-019	oracle=2 settle=1 t:settle=1
+RULES-STMT-020	oracle=2 settle=1 t:settle=1
+RULES-STMT-021	oracle=3 settle=1 t:settle=1
+RULES-STMT-022	oracle=3 settle=1 t:settle=2
+RULES-STMT-023	oracle=2 settle=1 t:settle=2
+RULES-STMT-024	oracle=2 settle=1 t:settle=1
+RULES-STMT-025	oracle=4 settle=1 t:settle=1
+RULES-STMT-026	oracle=2 settle=1 t:settle=1
+RULES-STMT-027	oracle=2 settle=1 t:settle=1
+RULES-STMT-028	oracle=2 settle=1 t:settle=1
+RULES-STMT-031	oracle=4 settle=1 t:settle=2
+RULES-STMT-032	oracle=3 settle=1 t:settle=1
+RULES-STMT-033	oracle=3 t:settle=2
+RULES-STMT-034	oracle=3 t:settle=2
+RULES-STMT-035	oracle=4 settle=1 t:settle=1
+RULES-STMT-036	oracle=4 settle=1 t:settle=2
+RULES-STMT-037	oracle=4 settle=1 t:settle=1
+RULES-STMT-038	oracle=6 settle=1 t:settle=2 t:wire=1
+RULES-STMT-039	oracle=2 settle=1 t:settle=1
+RULES-STMT-040	oracle=9 settle=1 t:settle=3
+RULES-STMT-041	oracle=7 settle=1 t:settle=4
+RULES-STMT-042	oracle=5 settle=1 t:settle=1
+RULES-STMT-043	oracle=4 settle=1 t:settle=2
+RULES-STMT-044	oracle=3 settle=1 t:settle=1
+RULES-STMT-045	oracle=9 settle=1 t:settle=3
+RULES-STMT-046	oracle=5 settle=1 t:settle=1
+RULES-STMT-047	oracle=5 settle=1 t:settle=2
+RULES-STMT-048	oracle=5 settle=1 t:settle=3
+RULES-STMT-049	oracle=5 settle=1 t:settle=2
+RULES-STMT-050	oracle=6 settle=1 t:settle=1
+RULES-STMT-051	oracle=3 settle=1 t:settle=2
+RULES-STMT-052	oracle=3 settle=1 t:settle=1
+RULES-STMT-053	oracle=2 t:settle=2
+RULES-STMT-054	oracle=2 t:settle=2
+RULES-STMT-055	oracle=2 t:settle=2
+RULES-STMT-056	oracle=2 t:settle=2
+RULES-STMT-057	oracle=6 settle=1 t:settle=1
+RULES-STMT-058	oracle=5 settle=1 t:settle=2
+RULES-STMT-059	oracle=3 settle=1 t:settle=1
+RULES-STMT-060	oracle=2 settle=1 t:settle=1
+RULES-STMT-061	oracle=4 settle=1 t:settle=2
+RULES-STMT-062	oracle=3 settle=1 t:settle=1
+RULES-STMT-063	p:report_cmd=1 t:proof-core=4
+RULES-STMT-064	oracle=1 p:report_cmd=1 t:proof-core=6
+RULES-STMT-065	oracle=1 t:settle=1
+RULES-STMT-066	oracle=1 t:settle=1
+RULES-STMT-067	oracle=1 t:settle=1
+RULES-STMT-068	oracle=1 t:settle=1
+RULES-STMT-069	oracle=1 t:settle=1
+RULES-STMT-070	oracle=1 t:settle=1
+RULES-STMT-071	oracle=1 t:settle=1
+RULES-STMT-072	oracle=1 t:settle=1
+RULES-STMT-073	oracle=1 t:settle=1
+RULES-STMT-074	oracle=1 t:settle=1
+RULES-STMT-075	t:proof-core=1
+RULES-STMT-076	oracle=1 t:settle=1
+RULES-STMT-077	oracle=1 t:settle=1
+RULES-STMT-078	oracle=1 t:settle=1
+RULES-STMT-079	oracle=1 t:settle=1
+RULES-STMT-080	oracle=1 t:settle=1
+RULES-STMT-081	oracle=1 t:settle=1
+RULES-STMT-082	oracle=1 t:settle=1
+RULES-STMT-083	oracle=1 t:settle=1
+RULES-STMT-084	oracle=1 t:settle=1
+RULES-STMT-085	oracle=1 t:settle=1
+RULES-STMT-086	oracle=1 t:settle=1
+RULES-STMT-087	oracle=1 t:settle=1
+RULES-STMT-088	oracle=1 t:settle=1
+RULES-STMT-089	oracle=1 t:settle=1
+RULES-STMT-090	oracle=1 t:settle=1
+RULES-STMT-091	oracle=1 t:settle=1
+RULES-STMT-092	oracle=1 t:settle=1
+RULES-STMT-093	oracle=1 t:settle=1
+RULES-STMT-094	oracle=1 t:settle=1
+RULES-STMT-095	oracle=1 t:settle=1
+RULES-STMT-096	oracle=1 t:settle=1
+RULES-STMT-097	oracle=1 t:settle=1
+RULES-STMT-098	oracle=1 t:settle=1
+RULES-STMT-099	oracle=1 t:settle=1
+RULES-STMT-100	oracle=1 t:settle=1
+RULES-STMT-101	t:proof-core=1
+RULES-STMT-102	oracle=1 t:settle=1
+RULES-STMT-103	p:report_cmd=1 t:proof-core=4
+RULES-STMT-104	oracle=1 t:settle=1
+RULES-STMT-105	oracle=1 t:settle=1
+RULES-STMT-106	t:proof-core=1
+RULES-STMT-107	t:proof-core=1
+RULES-STMT-108	t:proof-core=1
+RULES-SWITCH-001	oracle=1 t:change=2
+RULES-SWITCH-002	oracle=1 t:change=1
+RULES-SWITCH-003	oracle=3 t:change=2 t:proof-core=1
+RULES-SWITCH-004	oracle=3 t:change=2 t:proof-core=1
+RULES-SWITCH-005	oracle=1 t:change=1
+RULES-SWITCH-006	oracle=1 t:change=1
+RULES-SWITCH-007	oracle=2
+RULES-SWITCH-008	t:change=1
+RULES-SWITCH-009	run=1 t:change=1
+RULES-SWITCH-010	run=1 t:change=3
+RULES-SWITCH-011	run=1 t:change=2
+RULES-SWITCH-030	oracle=1
+RULES-SWITCH-031	oracle=1
+RULES-SWITCH-032	oracle=1
+RULES-SWITCH-033	oracle=1
+RULES-SWITCH-034	oracle=1
+RULES-SWITCH-037	run=1 t:change=1
+RULES-SWITCH-038	t:change=1
+RULES-SWITCH-039	run=1 t:change=1 t:proof-core=1
+RULES-SWITCH-043	run=1 t:change=1 t:proof-core=1
+RULES-SWITCH-053	p:run_cmd=1 t:proof-core=1
+RULES-WIRE-001	oracle=2 t:wire=1 wire=1
+RULES-WIRE-002	oracle=2 t:wire=2 wire=1
+RULES-WIRE-003	oracle=2 t:wire=2 wire=1
+RULES-WIRE-004	oracle=2 t:wire=2 wire=1
+RULES-WIRE-005	oracle=2 t:wire=2 wire=1
+RULES-WIRE-006	oracle=2 t:wire=1 wire=1
+RULES-WIRE-007	oracle=3 t:wire=4 wire=2
+RULES-WIRE-008	oracle=6 t:wire=4 wire=1
+RULES-WIRE-009	oracle=8 t:run-start=1
+RULES-WIRE-010	oracle=4 t:wire=2 wire=2
+RULES-WIRE-011	t:wire=1 wire=1
+RULES-WIRE-012	oracle=5 t:wire=2
+RULES-WIRE-013	t:proof-core=2 t:wire=1 wire=1
+RULES-WIRE-014	oracle=5 t:wire=2 wire=1
+RULES-WIRE-015	oracle=4 t:wire=4 wire=3
+RULES-WIRE-016	oracle=5 t:ops=1 t:wire=3 wire=1
+RULES-WIRE-017	oracle=5 t:ops=1
+RULES-WIRE-018	oracle=3 t:ops=1
+RULES-WIRE-019	oracle=3
+RULES-WIRE-020	oracle=4 t:wire=1 wire=1
+RULES-WIRE-021	oracle=9 t:ops=1
+RULES-WIRE-022	oracle=4 t:wire=2 wire=2
+RULES-WIRE-023	oracle=7 settle=1 t:settle=2 t:wire=1
+RULES-WIRE-024	oracle=5
+RULES-WIRE-025	oracle=4 t:wire=2 wire=3
+RULES-WIRE-026	oracle=5 t:wire=3 wire=3
+RULES-WIRE-027	oracle=5 t:wire=2 wire=2
+RULES-WIRE-028	oracle=5 t:wire=2 wire=2
+RULES-WIRE-029	oracle=6 t:wire=3 wire=2
+RULES-WIRE-030	oracle=6 t:wire=3 wire=3
+RULES-WIRE-031	oracle=4 t:wire=4 wire=2
+RULES-WIRE-032	oracle=2 t:ops=1 t:wire=1 wire=1
+RULES-WIRE-033	oracle=2 t:wire=4 wire=2
+RULES-WIRE-034	oracle=3 t:wire=2 wire=3
+RULES-WIRE-035	oracle=3 t:wire=3 wire=2
+RULES-WIRE-036	oracle=3 t:wire=4 wire=2
+RULES-WIRE-037	oracle=3 t:wire=3 wire=2
+RULES-WIRE-038	oracle=3 t:wire=3 wire=2
+RULES-WIRE-039	oracle=3 t:wire=2 wire=2
+RULES-WIRE-040	oracle=3 t:wire=4 wire=5
+RULES-WIRE-041	oracle=4
+RULES-WIRE-042	oracle=2
+RULES-WIRE-043	oracle=2
+RULES-WIRE-044	oracle=2
+RULES-WIRE-045	oracle=2
+RULES-WIRE-046	oracle=2
+RULES-WIRE-047	oracle=2
+RULES-WIRE-048	oracle=3
+RULES-WIRE-049	oracle=2
+RULES-WIRE-050	oracle=2
+RULES-WIRE-051	oracle=2
+RULES-WIRE-052	oracle=4
+RULES-WIRE-053	oracle=4
+RULES-WIRE-054	oracle=4
+RULES-WIRE-055	oracle=2
+RULES-WIRE-056	oracle=8
+RULES-WIRE-057	oracle=7
+RULES-WIRE-058	oracle=2
+RULES-WIRE-059	t:proof-compare=1 t:run-start=1
+RULES-WIRE-060	oracle=3
+RULES-WIRE-061	oracle=2
+RULES-WIRE-062	oracle=4
+RULES-WIRE-063	oracle=2
+RULES-WIRE-064	oracle=2
+RULES-WIRE-065	t:run-start=1
+RULES-WIRE-066	t:run-start=1
+RULES-WIRE-067	t:run-start=2
+RULES-WIRE-068	ops=2 oracle=3 t:ops=3
+RULES-WIRE-069	ops=1 oracle=4 t:ops=4
+RULES-WIRE-070	ops=1 oracle=8 t:ops=3 t:request-limit=1 t:settle=1 t:wire=1
+RULES-WIRE-071	ops=1 oracle=2 t:ops=2
+RULES-WIRE-072	ops=1 oracle=2 t:ops=2
+RULES-WIRE-073	ops=1 oracle=3 t:ops=2
+RULES-WIRE-074	ops=1 oracle=3 t:ops=3
+RULES-WIRE-075	ops=1 oracle=2 t:ops=1
+RULES-WIRE-076	ops=1 oracle=2 t:ops=1
+RULES-WIRE-077	ops=1 oracle=2 t:ops=2
+RULES-WIRE-078	ops=1 oracle=2 t:ops=3
+RULES-WIRE-079	ops=1 oracle=2 t:ops=4
+RULES-WIRE-080	ops=1 oracle=2 t:ops=1
+RULES-WIRE-081	ops=1 oracle=2 t:ops=1
+RULES-WIRE-082	ops=1 oracle=3 t:ops=1 t:settle=1
+RULES-WIRE-083	ops=1 oracle=3 t:ops=6
+RULES-WIRE-084	ops=1 oracle=3 t:ops=1
+RULES-WIRE-085	ops=1 oracle=3 t:ops=1
+RULES-WIRE-086	ops=1 oracle=6 t:ops=2
+RULES-WIRE-087	ops=1 oracle=3 t:ops=1
+RULES-WIRE-088	oracle=2 t:ops=1 t:wire=1
+RULES-WIRE-089	oracle=2 t:ops=1 t:wire=1
+RULES-WIRE-090	oracle=2 t:ops=1 t:wire=1
+RULES-WIRE-091	oracle=2 t:ops=1
+RULES-WIRE-092	oracle=1 t:ops=2 t:wire=1
+RULES-WIRE-093	oracle=1 t:ops=1 t:wire=1
+RULES-WIRE-094	oracle=3 t:ops=2 t:wire=1
+RULES-WIRE-095	oracle=2 t:ops=1
+RULES-WIRE-096	oracle=3 t:ops=2
+RULES-WIRE-097	oracle=5 t:ops=1
+RULES-WIRE-098	t:wire=1 wire=1
+RULES-WIRE-099	oracle=2 t:wire=1 wire=1
+RULES-WIRE-100	oracle=4 t:ops=1 t:wire=1
+RULES-WIRE-101	oracle=2
+RULES-WIRE-102	oracle=5 t:wire=3 wire=1
+RULES-WIRE-103	oracle=5 t:wire=3 wire=1
+RULES-WIRE-104	oracle=13 t:wire=6 wire=1
+RULES-WIRE-105	oracle=11 t:wire=6 wire=1
+RULES-WIRE-106	oracle=7 t:wire=3 wire=1
+RULES-WIRE-107	oracle=6 t:ops=1 t:wire=1 wire=2
+RULES-WIRE-108	oracle=4 t:wire=1 wire=1
+RULES-WIRE-109	oracle=8 t:ops=1 t:wire=2 wire=3
+RULES-WIRE-110	oracle=6 t:wire=1 wire=1
+RULES-WIRE-111	oracle=3 t:wire=1 wire=1
+RULES-WIRE-112	oracle=5 t:ops=2
+RULES-WIRE-113	oracle=5 t:ops=3
+RULES-WIRE-114	ops=2 oracle=7 t:ops=3
+RULES-WIRE-115	oracle=2 t:ops=1 t:wire=1 wire=2
+RULES-WIRE-116	t:run-start=1 t:wire=1 wire=1
+RULES-WIRE-117	oracle=4 t:ops=1 t:wire=1 wire=1
+RULES-WIRE-118	oracle=2 t:wire=2 wire=2
+RULES-WIRE-119	t:run-start=2
+RULES-WIRE-120	t:run-start=1
+RULES-WIRE-121	t:run-start=1
+RULES-WIRE-122	t:proof-compare=1
+RULES-WIRE-123	oracle=4
+RULES-WIRE-124	oracle=7 t:wire=2 wire=1
+RULES-WIRE-125	oracle=4 p:compare=1
+RULES-WIRE-126	ops=1 oracle=7 settle=1 t:ops=1 t:settle=1 t:wire=1
+RULES-WIRE-127	oracle=7 t:wire=6 wire=2
+RULES-WIRE-128	oracle=4 t:wire=3 wire=2
+RULES-WIRE-129	ops=1 oracle=4 t:ops=4 t:wire=3
+RULES-WIRE-130	ops=1 oracle=3 t:ops=4
+RULES-WIRE-131	ops=1 oracle=4 t:ops=4
+RULES-WIRE-132	ops=1 oracle=3 t:ops=3 t:wire=1
+RULES-WIRE-133	ops=1 oracle=3 t:ops=3
+RULES-WIRE-134	ops=1 oracle=7 t:ops=6
+RULES-WIRE-135	t:wire=1 wire=1
+RULES-WIRE-136	oracle=1 t:wire=2
+RULES-WIRE-137	oracle=5 t:wire=1 wire=2
+RULES-WIRE-138	oracle=7 t:wire=3 wire=1
+RULES-WIRE-139	oracle=5 t:wire=1 wire=1
+RULES-WIRE-140	oracle=5 t:wire=1 wire=1
+RULES-WIRE-141	oracle=4 t:wire=1 wire=1
+RULES-WIRE-142	oracle=4 t:wire=1 wire=1
+RULES-WIRE-143	t:proof-core=5
+RULES-WIRE-144	oracle=2 t:settle=1 t:wire=1 wire=1
+RULES-WIRE-145	oracle=4 t:settle=1
+RULES-WIRE-146	oracle=4 t:settle=1
+RULES-WIRE-147	oracle=3 t:settle=1
+RULES-WIRE-148	oracle=7 t:ops=1 t:settle=1 wire=1
+RULES-WIRE-149	ops=1 oracle=4 t:ops=3
+WORLD-001	t:world-params=1 world=2
+WORLD-002	t:world-params=1 world=1
+WORLD-003	t:world-gen=1 t:world-params=1 world=1
+WORLD-004	t:world-params=7 world=1
+WORLD-005	t:world-params=6 world=1
+WORLD-006	t:world-params=1
+WORLD-007	t:world-params=2 world=1
+WORLD-008	t:world-params=1 wire=1 world=1
+WORLD-009	t:world-params=2 world=5
+WORLD-010	t:world-params=1 world=3
+WORLD-011	t:world-params=1 world=3
+WORLD-012	t:wire=1 t:world-params=1 wire=3 world=1
+WORLD-013	world=2
+WORLD-014	world=2
+WORLD-015	world=2
+WORLD-016	world=2
+WORLD-017	t:world-gen=1 world=3
+WORLD-018	world=2
+WORLD-019	world=1
+WORLD-020	world=1
+WORLD-021	world=1
+WORLD-022	world=1
+WORLD-023	t:world-gen=1
+WORLD-024	world=3
+WORLD-025	world=3
+WORLD-026	world=3
+WORLD-027	t:world-gen=1 world=2
+WORLD-028	t:world-gen=1 world=2
+WORLD-029	t:world-gen=1 world=2
+WORLD-030	world=2
+WORLD-031	world=2
+WORLD-032	world=3
+WORLD-033	world=2
+WORLD-034	world=2
+WORLD-035	world=2
+WORLD-036	world=2
+WORLD-037	world=2
+WORLD-038	world=2
+WORLD-039	world=2
+WORLD-040	world=3
+WORLD-041	world=2
+WORLD-042	world=2
+WORLD-043	world=3
+WORLD-044	t:world-gen=1 world=2
+WORLD-045	t:world-gen=1 world=1
+WORLD-046	t:world-gen=1 world=1
+WORLD-047	t:world-gen=1 world=1
+WORLD-048	t:world-gen=1 world=1
+WORLD-049	t:world-gen=1 world=1
+WORLD-050	t:world-gen=1 world=1
+WORLD-051	t:world-gen=1 world=1
+WORLD-052	t:world-gen=1 world=7
+WORLD-053	t:world-gen=1 world=2
+WORLD-054	t:world-gen=1 world=1
+WORLD-055	t:world-gen=1 world=1
+WORLD-056	t:world-gen=1 world=2
+WORLD-057	t:world-gen=1 world=3
+WORLD-058	t:world-gen=1 world=2
+WORLD-059	t:world-gen=1 world=2
+WORLD-060	world=3
+WORLD-061	world=3
+WORLD-062	t:world-gen=1 world=3
+WORLD-063	t:world-gen=1 world=4
+WORLD-064	t:world-gen=1 world=2
+WORLD-065	t:world-gen=1 world=6
+WORLD-066	t:world-gen=1 world=2
+WORLD-067	t:world-gen=1 world=2
+WORLD-068	t:world-gen=1 world=5
+WORLD-069	t:world-gen=1 world=2
+WORLD-070	t:world-gen=1 world=2
+WORLD-071	t:world-gen=1 world=2
+WORLD-072	t:world-gen=1 world=2
+WORLD-073	t:world-gen=1 world=2
+WORLD-074	t:world-gen=1 world=1
+WORLD-075	t:world-gen=1 world=1
+WORLD-076	t:world-params=1 world=2
+WORLD-077	t:world-params=1 world=2
+WORLD-078	t:world-params=2 world=4
+WORLD-079	world=4
+WORLD-080	t:world-params=1 world=5
+WORLD-081	world=4
+WORLD-082	t:world-params=3 world=6
+WORLD-083	t:world-params=2 world=5
+WORLD-084	t:world-params=2 world=2
+WORLD-085	t:world-params=2 world=2
+WORLD-086	t:world-params=3 world=3
+WORLD-087	t:world-params=1 world=2
+WORLD-088	t:world-params=2 world=2
+WORLD-089	t:world-params=2 world=2
+WORLD-090	t:world-params=2 world=1
+WORLD-091	t:world-params=7 world=1
+WORLD-092	t:world-params=1 world=2
+WORLD-093	t:world-params=2 world=1
+WORLD-094	t:world-params=1 world=1
+WORLD-095	t:wire=1 t:world-params=1 wire=3 world=1
+WORLD-096	t:world-params=2 world=2
+WORLD-097	t:world-params=10 world=1
+WORLD-098	t:world-params=1
+WORLD-099	t:world-params=2 wire=1 world=1
+WORLD-100	t:world-params=2 world=1
+WORLD-101	t:world-gen=1 t:world-params=3 world=1
+WORLD-102	t:world-gen=1 t:world-params=1
+WORLD-103	t:world-gen=1 t:world-params=1
+WORLD-104	t:world-params=1 world=4
+WORLD-105	t:world-params=1 world=1
+WORLD-106	t:world-check=6 t:world-gen=4 world=1
+WORLD-107	t:world-check=1 world=1
+WORLD-108	t:world-check=7 world=1
+WORLD-109	t:world-check=2 world=1
+WORLD-110	t:world-check=5 world=1
+WORLD-111	t:world-check=4 world=1
+WORLD-112	t:world-check=2 world=1
+WORLD-113	t:world-check=5 world=1
+WORLD-114	t:world-check=2 world=1
+WORLD-115	t:world-check=3 world=1
+WORLD-116	t:world-check=2 world=1
+WORLD-117	t:world-check=3 world=1
+WORLD-118	t:world-check=3 world=1
+WORLD-119	t:world-check=3 world=1
+WORLD-120	t:world-check=2 world=1
+WORLD-121	t:world-check=6 world=1
+WORLD-122	t:world-check=7 world=1
+WORLD-123	t:world-check=4 world=1
+WORLD-124	t:world-check=4 world=1
+WORLD-125	t:world-check=1 world=1
+WORLD-126	t:world-check=2 world=1
+WORLD-127	t:world-check=4 world=1
+WORLD-128	t:world-check=5 world=1
+WORLD-129	t:world-check=1 world=1
+WORLD-130	world=4
+WORLD-131	world=6
+WORLD-132	world=5
+WORLD-133	world=4
+WORLD-134	world=11
+WORLD-135	world=3
+WORLD-136	world=4
+WORLD-137	world=5
+WORLD-138	world=6
+WORLD-139	world=3
+WORLD-140	world=6
+WORLD-141	world=2
+WORLD-142	world=4
+WORLD-143	wire=1 world=3
+WORLD-144	world=4
+WORLD-145	world=3
+WORLD-146	world=4
+WORLD-147	world=3
+WORLD-148	world=2
+WORLD-149	world=3
+WORLD-150	world=4
+WORLD-151	t:world-mutate=8 world=5
+WORLD-152	world=2
+WORLD-153	world=4
+WORLD-154	world=3
+WORLD-155	world=3
+WORLD-156	world=4
+WORLD-157	world=4
+WORLD-158	world=3
+WORLD-159	world=3
+WORLD-160	world=4
+WORLD-161	world=4
+WORLD-162	world=2
+WORLD-163	world=4
+WORLD-164	t:world-mutate=1 world=4
+WORLD-165	world=4
+WORLD-166	world=2
+WORLD-167	world=3
+WORLD-168	world=3
+WORLD-169	world=3
+WORLD-170	world=3
+WORLD-171	world=4
+WORLD-172	world=3
+WORLD-173	world=4
+WORLD-174	world=2
+WORLD-175	world=2
+WORLD-176	world=2
+WORLD-177	world=2
+WORLD-1779	third=1
+WORLD-178	world=2
+WORLD-179	world=2
+WORLD-180	world=3
+WORLD-181	world=3
+WORLD-182	world=4
+WORLD-183	world=3
+WORLD-184	world=3
+WORLD-185	world=2
+WORLD-186	world=4
+WORLD-187	world=3
+WORLD-188	world=2
+WORLD-189	world=2
+WORLD-190	world=3
+WORLD-191	t:wire=3 wire=2 world=5
+WORLD-192	world=5
+WORLD-193	world=3
+WORLD-194	world=6
+WORLD-195	world=2
+WORLD-196	world=2
+WORLD-197	world=2
+WORLD-198	t:world-params=2 world=1
+WORLD-199	t:world-params=4
+WORLD-200	t:world-params=1
+WORLD-201	t:world-params=13 world=1
+WORLD-202	world=3
+WORLD-203	world=1
+WORLD-204	world=1
+WORLD-205	t:world-gen=1 world=2
+WORLD-206	t:world-gen=1 t:world-mutate=1
+WORLD-207	world=4
+WORLD-208	t:world-params=3 world=8
+WORLD-209	t:world-params=2
+WORLD-210	t:world-check=1 t:world-params=5 world=7
+WORLD-211	t:world-check=1 t:world-params=4 world=5
+WORLD-212	t:world-params=3 world=2
+WORLD-213	t:world-gen=1 t:world-params=1
+WORLD-214	t:world-params=2 world=2
+WORLD-215	t:world-params=3 world=1
+WORLD-216	t:world-params=6 world=1
+WORLD-217	t:world-params=4 world=1
+WORLD-218	t:world-params=1 world=1
+WORLD-219	t:world-params=6 world=1
+WORLD-220	t:world-params=1 world=2
+WORLD-221	t:world-params=6 world=1
+WORLD-222	t:world-params=1
+WORLD-223	t:wire=1 t:world-check=2 wire=2 world=1
+WORLD-224	t:world-check=1 world=2
+WORLD-225	t:world-check=2 world=4
+WORLD-226	world=2
+WORLD-227	world=2
+WORLD-228	world=2
+WORLD-229	world=3
+WORLD-230	world=3
+WORLD-231	world=4
+WORLD-232	t:world-mutate=4 world=3
+WORLD-233	world=3
+WORLD-234	world=5
+WORLD-235	t:proof-evidence=1 t:world-params=5 world=1
+WORLD-236	world=3
+WORLD-237	t:world-gen=1 world=1
+WORLD-238	t:world-params=1 world=1
+WORLD-239	t:world-params=1 world=4
+WORLD-240	t:world-params=1 world=1
+WORLD-241	t:world-params=1 world=1
+WORLD-242	t:world-params=1 world=1
+WORLD-243	t:world-params=1 world=1
+WORLD-244	t:world-params=4 world=1
+WORLD-245	world=1
+WORLD-246	world=1
+WORLD-247	t:world-gen=1
+WORLD-248	t:world-mutate=2 world=1
+WORLD-249	t:world-gen=1 world=2
+WORLD-250	t:world-gen=1 world=2
+WORLD-251	world=3
+WORLD-252	world=3
+WORLD-253	t:world-gen=1 world=2
+WORLD-254	t:world-gen=1 world=2
+WORLD-255	t:world-gen=1 world=1
+WORLD-256	world=2
+WORLD-257	world=2
+WORLD-258	world=2
+WORLD-259	world=2
+WORLD-260	world=2
+WORLD-261	world=2
+WORLD-262	world=2
+WORLD-263	world=2
+WORLD-264	world=2
+WORLD-265	world=2
+WORLD-266	world=3
+WORLD-267	world=3
+WORLD-268	world=2
+WORLD-269	world=2
+WORLD-270	t:world-gen=1 world=2
+WORLD-271	t:world-gen=1 world=3
+WORLD-272	world=4
+WORLD-273	t:world-params=7 world=1
+WORLD-274	t:world-params=2 world=2
+WORLD-275	t:world-params=2 world=1
+WORLD-276	t:world-params=6 world=1
+WORLD-277	t:world-gen=1 t:world-params=1 world=3
+WORLD-278	t:world-params=1 world=1
+WORLD-279	t:world-params=7 world=1
+WORLD-280	t:world-params=1 world=1
+WORLD-281	t:world-check=1 world=1
+WORLD-282	t:world-check=1 world=1
+WORLD-283	t:world-check=3 world=1
+WORLD-284	t:world-check=3 world=1
+WORLD-285	t:world-check=6 world=1
+WORLD-286	t:world-check=1 world=1
+WORLD-287	world=2
+WORLD-288	world=2
+WORLD-289	t:world-mutate=3 world=4
+WORLD-290	world=2
+WORLD-291	world=2
+WORLD-292	world=2
+WORLD-293	world=2
+WORLD-294	world=2
+WORLD-295	world=2
+WORLD-296	world=2
+WORLD-297	world=2
+WORLD-298	world=3
+WORLD-299	world=3
+WORLD-300	world=2
+WORLD-301	world=2
+WORLD-302	world=2
+WORLD-303	t:world-params=2 world=1
+WORLD-304	t:world-params=1 world=1
+WORLD-305	t:world-params=1 world=1
+WORLD-306	t:world-params=1 world=1
+WORLD-307	t:world-params=1
+WORLD-308	t:world-params=1
+WORLD-309	t:world-params=1
+WORLD-310	t:world-gen=1 world=1
+WORLD-311	world=1
+WORLD-312	t:world-check=3 world=1
+WORLD-313	t:world-params=4 world=1
+WORLD-320	t:world-mutate=2 world=3
+WORLD-321	t:world-params=1 world=1
+WORLD-322	t:world-params=1 world=1
+WORLD-323	t:world-params=1 world=1
+WORLD-324	t:world-params=1 world=1
+WORLD-325	t:world-params=1 world=1
+WORLD-326	t:world-params=1 world=1
+WORLD-327	p:generate_cmd=1 t:proof-core=1
+WORLD-328	p:generate_cmd=1 t:proof-core=3
+WORLD-329	p:generate_cmd=1 t:proof-core=2
+WORLD-330	p:generate_cmd=2 t:proof-core=2
+WORLD-331	p:generate_cmd=1 t:proof-core=1
+WORLD-332	p:generate_cmd=1 t:proof-core=1
+WORLD-333	p:generate_cmd=1 t:proof-core=1
+WORLD-334	p:generate_cmd=1 t:proof-core=1
+WORLD-335	p:fixtures=1 t:proof-core=1
+WORLD-336	p:report_cmd=1 t:proof-core=1
+WORLD-337	p:generate_cmd=1 t:proof-core=1
+WORLD-338	t:world-params=1 world=1
+WORLD-339	t:world-params=12 world=1
+WORLD-340	t:world-params=1 world=1
+WORLD-341	t:world-params=1 world=1
+WORLD-342	t:world-params=1 world=1
+WORLD-343	t:world-params=3 world=1
+WORLD-344	t:world-params=3 world=1
+WORLD-345	t:world-params=1 world=1
+WORLD-346	t:world-params=1 world=1
+WORLD-347	t:world-gen=1
+WORLD-348	t:world-gen=1
+WORLD-349	t:world-gen=2 world=2
+WORLD-350	t:world-gen=1
+WORLD-351	t:world-gen=1
+WORLD-352	t:world-gen=1
+WORLD-353	t:world-gen=1
+WORLD-354	t:world-gen=1
+WORLD-355	t:world-gen=1
+WORLD-356	t:world-gen=1
+WORLD-357	t:world-gen=1
+WORLD-358	t:world-params=3 world=2
+WORLD-359	t:world-params=1 world=1
+WORLD-360	t:world-params=6 world=1
+WORLD-361	t:world-params=3 world=1
+WORLD-362	t:world-check=1 world=1
+WORLD-363	t:world-mutate=1 world=1
+WORLD-364	t:world-mutate=1 world=3
+WORLD-365	t:world-gen=1
+WORLD-366	t:world-gen=1
+WORLD-367	t:world-mutate=1
+WORLD-368	t:world-params=2
+WORLD-369	t:world-params=1 world=1
+WORLD-370	t:world-params=1 world=1
+WORLD-371	t:world-params=1 world=1
+WORLD-372	t:world-params=2 world=1
+WORLD-373	t:world-params=2 world=1
+WORLD-374	t:world-params=2 world=1
+WORLD-375	t:world-params=1 world=1
+WORLD-376	t:world-params=1 world=1
+WORLD-377	t:world-params=1 world=2
+WORLD-378	world=4
+WORLD-379	t:world-params=1 world=3
+WORLD-380	t:world-gen=1 world=1
+WORLD-381	t:world-params=3 world=2
+WORLD-382	t:world-params=4 world=1
+WORLD-383	t:world-params=2 world=1
+WORLD-384	t:world-params=6 world=1
+WORLD-385	t:world-check=1 t:world-params=2 world=1
+WORLD-386	t:world-gen=1 t:world-params=2 world=2
+WORLD-387	t:world-gen=2 world=2
+WORLD-388	t:world-check=7 world=2
+WORLD-389	t:world-check=3 world=2
+WORLD-390	t:world-mutate=1 world=3
+WORLD-391	world=4
+WORLD-392	world=2
+WORLD-393	t:world-mutate=1 world=2
+WORLD-394	t:world-mutate=1 world=6
+WORLD-395	t:world-gen=1
+WORLD-396	t:world-mutate=1
+WORLD-397	t:world-gen=1
+WORLD-398	t:world-gen=1
+WORLD-399	t:world-gen=1
+WORLD-400	t:world-gen=1
+WORLD-401	t:world-gen=1
+WORLD-402	t:world-gen=1
+WORLD-403	t:world-gen=1
+WORLD-404	t:world-mutate=1
+WORLD-405	t:world-params=1 world=1
+WORLD-406	t:world-params=1 world=1
+WORLD-407	t:world-params=1 world=1
+WORLD-408	t:world-params=1 world=1
+WORLD-409	t:world-params=1 world=1
+WORLD-410	t:world-params=1 world=1
+WORLD-411	t:world-params=2 world=1
+WORLD-412	t:world-params=1 world=1
+WORLD-413	t:world-params=1 world=1
+WORLD-414	world=6
+WORLD-415	world=4
+WORLD-416	t:world-gen=1 world=4
+WORLD-417	t:world-gen=1 t:world-params=1 world=4
+WORLD-418	world=3
+WORLD-419	t:world-gen=1 world=1
+WORLD-420	t:world-gen=1
+WORLD-421	t:world-gen=1
+WORLD-423	t:world-params=1 world=1
+WORLD-424	t:world-params=2 world=1
+WORLD-425	t:world-params=2 world=1
+WORLD-426	t:world-params=4 world=1
+WORLD-427	t:world-params=2 world=1
+WORLD-428	t:world-params=1 world=1
+WORLD-429	t:world-params=1 world=1
+WORLD-430	t:world-params=1
+WORLD-431	t:world-params=4 world=1
+WORLD-432	t:world-check=2 world=1
+WORLD-433	t:world-check=2 world=1
+WORLD-434	t:world-check=2 world=1
+WORLD-435	t:world-check=1 t:world-params=1 world=3
+WORLD-436	t:world-check=1 world=1
+WORLD-437	t:world-check=1 world=2
+WORLD-438	t:world-check=4 world=1
+WORLD-439	t:world-check=2 world=1
+WORLD-440	world=2
+WORLD-441	t:world-gen=1
+WORLD-442	t:world-mutate=1
+WORLD-443	t:world-params=1 world=2
+WORLD-444	world=2
+WORLD-445	t:world-mutate=1 world=3
+WORLD-446	t:world-mutate=1 world=1
+WORLD-447	t:world-mutate=1 world=5
+WORLD-448	world=2
+WORLD-449	world=3
+WORLD-450	world=2
+WORLD-451	world=2
+WORLD-452	world=2
+WORLD-453	world=2
+WORLD-454	t:world-mutate=1 world=3
+WORLD-455	world=9
+WORLD-456	t:world-gen=1
+WORLD-457	t:world-gen=1
+WORLD-458	t:world-gen=1
+WORLD-459	t:world-gen=1
+WORLD-460	t:world-gen=1
+WORLD-461	t:world-gen=1
+WORLD-462	t:world-gen=1
+WORLD-463	t:world-mutate=1
+WORLD-464	t:world-mutate=1

@@ -7,7 +7,7 @@ run() {
   echo "binary sha256 $(sha256sum $S/repo/target/release/card-year | cut -c1-64)"
   echo "clock before: $(tail -n 1 ~/projects/clock.log)"
   echo "uptime before $(cut -d' ' -f1 /proc/uptime)"
-  timeout 900 $S/repo/target/release/card-year attack change --scale $scale
+  timeout ${LIMIT:-900} $S/repo/target/release/card-year attack change --scale $scale
   echo "exit $?"
   echo "uptime after $(cut -d' ' -f1 /proc/uptime)"
   echo "clock after: $(tail -n 1 ~/projects/clock.log)"

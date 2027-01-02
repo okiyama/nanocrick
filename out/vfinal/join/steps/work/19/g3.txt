@@ -1,0 +1,13 @@
+openings joined/joined_openings.py 200
+openings-below joined/joined_openings.py below 200
+payouts14 joined/joined_payouts.py 200 0 14
+payouts15 joined/joined_payouts.py 200 0 15
+payouts17 joined/joined_payouts.py 200 0 17
+payouts19 joined/joined_payouts.py 200 0 19
+payouts20 joined/joined_payouts.py 200 0 20
+payouts21 joined/joined_payouts.py 200 0 21
+rate16 joined/joined_rate.py runs 200 0 16
+rate21 joined/joined_rate.py runs 200 0 21
+rate-lane joined/joined_rate.py lane
+without joined/joined_payouts.py without 1000 0 15
+least joined/joined_least.py

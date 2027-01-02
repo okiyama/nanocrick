@@ -1,0 +1,27 @@
+misread-A joined/joined_misread.py A 138 147
+misread-B joined/joined_misread.py B
+kinds-lines approval-kinds/kinds_lines.py
+p-acquirers acquirers/acquirers_prose.py
+p-kinds approval-kinds/kinds_prose.py
+p-parts approval-parts/parts_prose.py
+p-credit credit-balance/credit_prose.py
+p-disputes disputes/disputes_prose.py
+p-interest interest/interest_prose.py
+p-openings openings/openings_prose.py
+p-pay payments/pay_prose.py
+p-refunds refunds/refunds_prose.py
+p-rate second-rate/rate_prose.py
+d-numbers-lines card-numbers/numbers_docs.py lines
+d-numbers-facts card-numbers/numbers_docs.py facts
+d-entry-lines entry-limits/entry_docs.py lines
+d-entry-facts entry-limits/entry_docs.py facts
+d-front-lines front-of-path/front_docs.py lines
+d-front-facts front-of-path/front_docs.py facts
+d-complete-lines stand-in-complete/complete_docs.py lines
+d-complete-facts stand-in-complete/complete_docs.py facts
+d-standin-lines stand-in/standin_docs.py lines
+d-standin-facts stand-in/standin_docs.py facts
+d-tokens-lines tokens/tokens_docs.py lines
+d-tokens-facts tokens/tokens_docs.py facts
+d-change-lines year-change/change_docs.py lines
+d-change-facts year-change/change_docs.py facts

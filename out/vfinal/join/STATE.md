@@ -8,28 +8,26 @@ Short ids stand for `NC-GYM-CARD-…` (`PAY-213` is `NC-GYM-CARD-RULES-PAY-213`)
 
 ## 1. What is on the line
 
-Head of `cc/line`: **`6a00c67e`**. On it: versions 1 to 18, 20 and 21, and the year change.
+Head of `cc/line`: **`495191fe`**. On it: versions 1 to 21, and the year change. **Next: step 22.**
 
 | Commit | What | Page | Read by a fresh reader |
 |---|---|---|---|
 | up to `442f1bf1` | steps to 15, without 16, 18, 19 | `steps/7.md` … `15.md`, `17.md`, `20.md`, `21.md` | yes (`*-READER.md`); the answers are in `*-FIXES.md` |
-| `fdccdfd1` | step 16, the second rate | `steps/16.md` | yes, corrections open |
-| `19f04640` | corrections to 11, 14 and 15 | `steps/14-15-FIXES.md` | yes, corrections open |
-| `edda259c` | step 18, accounts that open in the year | `steps/18.md` | yes, corrections open |
-| `215c190d` | `PAY-219`, `PAY-201` corrected, example PB14 | `steps/14-15-FIXES.md`, first section | yes, corrections open |
-| `6a00c67e` | the exception for `IN_OFFER` on the right proof lines; two tables | `steps/18.md`, "Found after the step" | **no** |
+| `fdccdfd1`, `19f04640`, `edda259c`, `215c190d` | step 16; corrections to 11, 14, 15; step 18; `PAY-219` | `steps/16.md`, `14-15-FIXES.md`, `18.md` | yes, `steps/16-18-READER.md`; corrected in `7d935085` |
+| `6a00c67e`, `7d935085` | the exception for `IN_OFFER`; the corrections of call 42 (take-backs, a fee charged again) | `steps/18.md`, `steps/call-42/REPORT.md` | `steps/call-42-READER.md`: `6a00c67e` holds, `7d935085` holds with corrections. **They are not on the line yet** and come as a commit of their own |
+| `e2607b14` | `SWITCH-032`; B-106 to B-116 in `BREAKS.md` | `steps/19.md` | no |
+| `495191fe` | step 19, the banks on the merchants' side; B-117 to B-123 | `steps/19.md` | **no** |
 
-**The reader's page is there: `steps/16-18-READER.md`** (read at `215c190d`; its list of checks was not filled in at 08:10). The four commits before `6a00c67e` "hold with corrections", and the exception of `215c190d` (`PAY-219`) "does not hold as worded". Findings 1 to 3 are errors of mine in returned payments on disputed accounts, in the text or in both models: up to 2,021 cents in one built case. **Nothing of it is corrected on the line. Those corrections are the next turn, before step 19.** I saw the page only at the end and have not checked its findings. `6a00c67e` has no reader yet.
+What was checked at the head, and what not: `steps/19.md`, "Checks" and "Not verified".
 
-**Checked at the head, `6a00c67e`:** the document checks of every folder that has them, and the examples and streams of the folders of 11, 14, 15, 16 and 18. **At `215c190d`:** every example at every version, all streams, vectors, old lines, kills, hand cases, and the Rust document tests (`proof-core` 234, `proof-errors` 74 passed). `6a00c67e` changes three lines of the proof leaf, three rows of tables and one check script. **Not run there:** Rust, and the list under "Not verified" in `steps/18.md`.
+**Errors go into `gym/card-year/BREAKS.md`** from step 19 on: one entry for each error found in a text or a model, in the form of proof-design §12.1. The next free number is **B-124**. The lane that joins the line with the build renumbers them.
 
 ## 2. What is left
 
-In this order. All four texts are final (`../FOR-FIX-ROUNDS.md`, last table); each head is on `origin`.
+In this order. All three texts are final (`../FOR-FIX-ROUNDS.md`, last table); each head is on `origin`.
 
 | Step | Branch | Head | Written on | Page of the author |
 |---|---|---|---|---|
-| 19 acquirers | `cc/acq-text` | `aabfb6c0` | version 9 | `out/acquirers/text/FOR-INSPECTOR.md` |
 | 22 the statement | `cc/statement-text` | `eeabad44` | version 8 | `out/statement/text/FOR-INSPECTOR.md` |
 | 23 chargebacks | `cc/cb-text` | `89e4048e` | version 11 | `out/chargebacks/text/FOR-INSPECTOR.md`, `NEED-OF-DISPUTES.md` |
 | 24 account changes | `cc/changes-text` | `495d6b45` | version 7 | `out/account-changes/text/FOR-INSPECTOR.md` |
@@ -37,7 +35,7 @@ In this order. All four texts are final (`../FOR-FIX-ROUNDS.md`, last table); ea
 
 **Done ahead, 1 January.** `id-plan.json` and `ID-PLAN.md` hold the numbers of these four, made from the heads above. Three blocks were too small and are larger now. Each branch was renumbered and verified in a clone: no id twice, every citation as before. Not one of the renumbered branches (`join/…`) has to travel: `renumber.py` gives the same commit again from the same plan and head (`9c187223`, `d179143c`, `c6e74851`, `dc22963b`).
 
-**What to expect at 19.** Merged for a count and thrown away: 15 files in conflict, 194 conflicts. `merge_help.py` settles all but 82 pieces (26 bounds, 56 others) and leaves 177 to be read. 20 and 21 already stand on 18, so 19 has to go in *below* two landed versions, as 18 did.
+**What to expect at 22.** Merged on the head with step 19 for a count and thrown away: 11 files in conflict, 68 conflicts (`rules-design.md` 19, `interest-specs.md` 11, `world-design.md` 8, `rules-specs.md` 8, `proof-specs.md` 6, `engine-design.md` 4, `card-year-design.md` 4, `world-specs.md` 3, `proof-design.md` 3, `engine-specs.md` 1, `regulation-z-gaps.md` 1). `renumber.py` changes 1,116 places and leaves 13 to read. The text was written on version 8, so every line of 9 to 21 that bounds a line of 8 has to be read against it; 22 is the top version, and nothing landed stands on it.
 
 **Before each step, read:** the row of the version in `MERGE-ORDER.md` ("The steps"); every paragraph that names it in `../FOR-FIX-ROUNDS.md` and `../CALLS-IN-MESSAGES.md`; `../ALLOCATION.md` for its bytes; and the questions in section 7 that wait for it.
 
@@ -57,6 +55,8 @@ On WSL `REPO`, `LINE`, `WORK` and the lock belong on the Linux disk and not unde
 
 `renumber.py` refuses a repository with linked worktrees. Give it a clone. The laptop has the git identity (`user.name`, `user.email`) in the repository's own configuration, not globally; a new clone needs it set. `start.sh` was tried on a repository that holds `origin` branches only, as a fresh clone from GitHub does.
 
+**On the main PC (WSL2)**, where step 19 was made: `REPO=~/projects/nanocrick`, `LINE=~/projects/nanocrick-line`, `NOTES=~/projects/nanocrick-notes`, `WORK` a folder of your own under `~/projects/cy-scratch/`; the remote is `github`, so `export REMOTE=github` before `start.sh`. Python runs of models and checks go through `~/projects/light.sh CMD` (four at once; ask once for a whole list), never `slot.sh`; cargo and `card-year` through `~/projects/slot.sh` (ten minutes at most), or, for a run that counts, alone under `flock ~/projects/turnstile.lock flock ~/projects/machine.lock`. `REMOTE` in `tools/start.sh` is new with step 19. Give `LOCK` a file of your own.
+
 ## 4. What is in this folder
 
 | Path | What |
@@ -65,8 +65,8 @@ On WSL `REPO`, `LINE`, `WORK` and the lock belong on the Linux disk and not unde
 | `merge_help.py`, `joined_check.py` | sorts the conflicts of a merge; looks for what a merge leaves behind |
 | `MERGE-ORDER.md`, `NAMESPACES.md` | the order, the kinds of conflict, where two texts can take one number |
 | `tools/` | the scripts of a step that hold for every version: `paths.sh`, `start.sh`, `run.sh`, `rust.sh`, `lines_check.py`, `sections_check.py`, `annex.py`, `play.py` |
-| `steps/checks/old_lines_vN.py` | the old lines against version N. `v18` is the best pattern for 19 |
-| `steps/work/18/` | the scripts that made step 18, as they ran. **The pattern for 19** |
+| `steps/checks/old_lines_vN.py` | the old lines against version N. `v19` is the best pattern for 22 |
+| `steps/work/19/`, `18/` | the scripts that made these steps, as they ran. **19 is the pattern for 22**: `mk19.sh` makes the clone, `pool.sh` with `g1.txt` to `g5.txt` runs the checks |
 | `steps/work/16/`, `fixes/`, `older/` | the same for 16, for the corrections, and for the earlier steps. A record; they fit their own commit only |
 | `steps/work/results/` | the one-line results of the checks of 16, the corrections and 18, and the lists of wrong readings |
 | `steps/N.md` | the page of each step |
@@ -104,7 +104,7 @@ python3 $J/merge_help.py $WORK/c19 --report $WORK/19.merge.md    # counts only; 
 
 When something is wrong, correct the script and make the clone again (one minute). A clone that checks are running on is never touched; make a second one.
 
-**4. Each old line that the version makes false** gets a bound ("is 9 to 18, 20 or 21") and a counterpart. Two checks look for them. Write `steps/checks/old_lines_v19.py` from `old_lines_v18.py`: it evaluates old lines on the tables of the version's examples, and plants a wrong table for each predicate to show that the predicate can fail.
+**4. Each old line that the version makes false** gets a bound ("is 9 to 18, 20 or 21") and a counterpart. Two checks look for them. Write `steps/checks/old_lines_v22.py` from `old_lines_v19.py`: it evaluates old lines on the tables of the version's examples, and plants a wrong table for each predicate to show that the predicate can fail.
 
 **5. Examples where versions meet** go into `versions-together-examples.md` with a prefix of their own (OA for 18), worked from the lines before the models run. `joined_rows.py` counts the examples: change the number there.
 
@@ -151,7 +151,9 @@ Names are free. Paths start at `gym/card-year/third-model/`. Seconds are from th
 | `joined/joined_kills.py lives 6`, `joined/joined_world.py` | 75, 1218 | kills; worlds with silent issuers |
 | `joined/joined_vectors.py check` (`write FOLDER`, `against REV`) | 105–310 | the vector files, made again and compared |
 | `joined/joined_misread.py A [FIRST LAST]`, `B` | 4,800; 640 | wrong readings. At a step, only the new ones of A (20–60 each) and all of B |
-| `steps/checks/old_lines_v18.py <absolute clone>` | 600 | old lines against version 18 |
+| `steps/checks/old_lines_v18.py <absolute clone>`, `old_lines_v19.py` | 600 | old lines against versions 18 and 19 |
+| `joined/joined_acquirers.py 800`, `below 200` | see `19.md` | wrong banks, take-backs, disputes, silent issuers together; the positions judged from the records; 18 against 19 where every bank is right |
+| `acquirers/acquirers_check.py` `examples`, `compare`, `beside`, `misreadings`, `raised`, `dropped`, `planted`, `clauses`, `vectors`; `acquirers_world.py`, `judged`; `acquirers_prose.py` | see `19.md` | version 19 alone |
 | The folder's own: `openings/openings_check.py examples`, `planted`, `compare 200`; `openings_world.py attacks`; `openings_prose.py` | 27, 1, 209, 156, 3 | the version alone |
 | `*_prose.py` of every folder | 0–7 | numbers in the prose, each raised by one |
 | `*_docs.py lines` and `facts` of `tokens`, `entry-limits`, `card-numbers`, `stand-in-complete`, `stand-in`, `front-of-path`, `year-change`; `approval-kinds/kinds_lines.py` | lines 1, kinds 30; facts 9–47 | lists and counts of the **whole** line. They fail at nearly every step: the document is wrong, or the script's number is old. **Run all of them;** two that I left out had an error of step 16 |
@@ -162,16 +164,18 @@ Names are free. Paths start at `gym/card-year/third-model/`. Seconds are from th
 
 None of these is ruled, unless the row says so. "Owner" means that Julian has not seen it.
 
-### For step 19
-
-- Lines of the line that version 19 makes false or that the acquirers text repairs: `SETTLE-051` to `-054` never say which bank a request uses. `WORLD-007`, `WORLD-100` and `TICK-031` were repaired on the line already; `WORLD-287` was not false here (`steps/LINE-REPAIRS.md`). The text has its own repairs of these lines: take one, not both.
-
 ### For step 22
+
+- From 19 on a correction that moves an amount between accounts or cardholders moves positions of banks too; a cut statement moves none (`ACQUIRER-039`).
+- Examples and streams of every later version name a bank in record bytes 100 and 101. In `versions-together-examples.md` the row says "bank 2" only where it is not the merchant's.
 
 - `steps/11.md`, "Open, for step 22", 1 to 4: a moved payment (`DISP-145`, case J1: right 50,000; −50,000 or 54,942 as worded); a late payment on a corrected statement; `late_sum` against `DISP-079`, one has to go; the order between disputes and "places".
 - `steps/15.md` item 3: a corrected payment that comes back; HISTORY too short for a payment moved three days or more.
 
 ### For step 23
+
+- **Dispute credits, and what stays after a take-back, move no position** (`19.md`, rows 1 and 2, and "For the owner"). Chargebacks are what moves them.
+- PARTY is the last kind of slot, from `PARTIES` on. A CHARGEBACK slot goes before it or behind it; `ACQUIRER-008` and `-014` say "last".
 
 - **Charges that no hold covers** (`steps/14.md` item 1, call 38): 5,000,000 owed on a limit of 100,000. Nothing is designed until the owner has seen it.
 - `CHARGEBACK-129` needs a form of `DISP-066` and `-130` at 23. Its readers of the old DISPUTE slot are listed in `NEED-OF-DISPUTES.md`. **DISPUTE `36..40`, which the text calls not granted, was given to disputes** (`refunded`, call 39).
@@ -223,6 +227,9 @@ The remaining items of `11.md`, `13.md`, `14.md`, `17.md`, `20.md` and `21.md` a
 13. **No `.pyc` in a commit.** `paths.sh` sets `PYTHONDONTWRITEBYTECODE`.
 14. **A clause on the wrong counterpart.** A text adds an exception to an old line; on the line that old line has ended, and its counterpart needs the exception (`PROOF-186`, `-1507`, `-2222`). For each `[x]` line that a text changes, look at which version it ends and where the clause has to go.
 15. **Both joined models are by one author, me.** Their agreement guards against slips, not against a misreading. Only hand cases and a fresh reader do.
+
+17. **Two lists look alike.** A list of record kinds has no 18 and 19; a list of versions has (B-117).
+18. **Known bytes and "first address that does not exist"** change with each kind of slot: `card-numbers-examples.md` N18 (`domain_id` 227) and N22.
 
 16. **All checks at exit 0 and the lines still wrong.** The three errors the reader found passed every script: `joined_payouts.py without` sets runs with another late fee aside, both models had the same mistake, and 1,000 runs were too few again (the reader names run 2924).
 

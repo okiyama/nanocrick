@@ -1,0 +1,3 @@
+misread-B joined/joined_misread.py B
+misread-A joined/joined_misread.py A 138 147
+compare joined/joined_check.py compare

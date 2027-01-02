@@ -1,0 +1,8 @@
+vec-check joined/joined_vectors.py check
+compare joined/joined_check.py compare
+examples joined/joined_check.py examples
+beside joined/joined_check.py beside 60 0 19
+rate21 joined/joined_rate.py runs 200 0 21
+cases joined/joined_check.py cases
+raised joined/joined_check.py raised
+joined-acq joined/joined_acquirers.py 800

@@ -208,10 +208,14 @@ Taken by the joining agent for the rulings of call 40. By search over `cc/line` 
 |---|---|---|---|
 | REFUND `32..36` | `posted_then` (`u32`) | 14 | what was posted to the purchase when the refund was credited (call 42, `PAYOUT-142`; it was `raised`) |
 | REFUND `36..40` | `stays` (`i32`) | 14 | what stays of a refund that was taken back, since a dispute was won; below 0 when its `debit` outlives it (ruling 14-3, call 42, `PAYOUT-143`) |
+| REFUND `2` | `wrong_bank` (`u8`) | 19 | 1 when the refund came through another bank than that of its merchant (`ACQUIRER-028`) |
+| APPROVAL `40..42` | `acquirer` (`u16`) | 19 | the bank that is owed, set at the first posting by settlement (`ACQUIRER-030`, `-031`). `42` stays free: no mark for a charge of another merchant |
+| PARTY `0..28` | `position`, `day_net`, `last_net` (`i64`), `last_day` (`u32`) | 19 | `I + Q + 1` slots, the last ones of the table |
+| record `100..102` | `acquirer` (`u16`) | 19 | on the kinds 2, 3, 4, 8 and 11 |
 | PAYMENT `12..16`, `36..40`, `60..64` | `sum0`, `sum1`, `sum2` (`u32` each) | 15 | the cent-days of the cycle of a returned payment and of the two after it, without the payments that came back (ruling 15-2, `PAY-195`) |
 | PAYMENT `49`, bit 2 | `FEE_AGAIN` | 15 | `fee_charged` is a fee that a dispute had given back (ruling 15-1, `PAY-203`) |
 
-Still free and held: REFUND `2..4` (byte 2, bit 0 is the wrong-bank mark of version 19) and `40..48`; of PAYMENT byte 1 alone.
+Still free and held: REFUND `3` and `40..48`; of PAYMENT byte 1 alone.
 
 **For the last join: a payment that comes back beside an offer has no place yet.** The page of step 16 (`join/steps/16.md`, question 1) had counted on PAYMENT `12..16`, `36..40` and `60..64` for two fields of it. They are taken by the rows above. What it needs (what a payment took from which balance) has to be given other bytes, and byte 1 alone is free in the PAYMENT slot.
 

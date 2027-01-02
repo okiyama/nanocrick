@@ -1,0 +1,5 @@
+examples joined/joined_check.py examples
+later joined/joined_check.py later
+raised joined/joined_check.py raised
+beside joined/joined_check.py beside 60 0 19
+kills joined/joined_kills.py lives 6
