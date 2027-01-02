@@ -1,0 +1,4 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/alloc.rs (target/debug/deps/alloc-dfa0b375cfb9d6ff)
+
+running 1 test

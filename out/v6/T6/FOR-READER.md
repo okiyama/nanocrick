@@ -1,6 +1,6 @@
 # For the reader of T6
 
-To read: `git -C /home/julian/projects/nanocrick-v6 log e09a6038..cebabd99`. The merge is `8a3ec1bd`, the markers are `cebabd99`. Work in a clone or read only; the worktree is the lane's.
+To read: `git -C /home/julian/projects/nanocrick-v6 log e09a6038..2af7f04b`. The merge is `8a3ec1bd`, the markers are `cebabd99`, and `2af7f04b` changes one literal of a test. Work in a clone or read only; the worktree is the lane's.
 
 Three questions.
 
@@ -10,7 +10,7 @@ Three questions.
 
 ## Not verified
 
-- No run of the whole `nc-gym-card` leg, nor of `cargo test --workspace`. No Rust file differs from `e09a6038`, so only tests that read documents could change; I searched for them by the paths in the sources (`named.sh` lists them).
+- No run of the whole `nc-gym-card` leg, nor of `cargo test --workspace`. One Rust file differs from `e09a6038`, by one literal of a test, so only tests that read documents could change; I searched for them by the paths in the sources (`named.sh` lists them).
 - 74 marked lines defer to a section that the merge lengthened (`cites.txt`). I read about 60 of the lines, not the sections. `ENGINE-RUN-002`, `-038`, `-050` and `-098` are the doubtful ones: the section they derive from was extended for later versions, and they name none.
 - Where git joined two paragraphs without a conflict I checked that no line is missing, not that both sides' statements agree. `PROOF-685` against `-1405` is one such pair, found by chance of the hunk beside it.
 - The line's own facts about versions 6 to 21 were not examined here, only carried over.

@@ -73,6 +73,8 @@ def predicates(version, low):
     old = "say('OPS-041 SETTLE-065', same(b, c, (0, 32), (40, 64)))"   # one predicate for two lines, of which one ends at 14
     assert text.count(old) == 1
     text = text.replace(old, "say('OPS-041', same(b, c, (0, 32), (40, 64))), say('SETTLE-065', m.kind(dom) == 'PAYMENT' or same(b, c, (0, 32), (40, 64)))")
+    if low >= 19 and '(8, 32), (36, 46)' in text:                        # LIFE-190 names APPROVAL.acquirer from version 19 on
+        text = text.replace('(8, 32), (36, 46)', '(8, 32), (36, 40), (42, 46)')
     text = text.replace('if h >= m.P0', 'if m.P0 <= h < m.P0 + m.A * m.N')     # behind the APPROVAL slots stand those of refunds and payouts
     space = dict(NAMES, collections=collections, Base=Base, u=u, F=F, crc=J.crc, result=getattr(J, 'result', None), T=type('T', (), NAMES),
                  parts=lambda word: (word & 7, word >> 3 & 3, word >> 5 & 0, word >> 32))

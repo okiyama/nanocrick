@@ -1311,3 +1311,16 @@ test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_diges
 test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried has been running for over 60 seconds
 test the_ingress_of_the_fixtures_of_one_mutation_kind_has_the_one_hash_held_here ... ok
 test fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release has been running for over 60 seconds
+test limits::a_cell_and_a_process_and_two_processes_over_limits_pass has been running for over 60 seconds
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary has been running for over 60 seconds
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone has been running for over 60 seconds
+test a_stream_of_the_matrix_that_ends_with_an_error_fails_its_cases_and_the_others_are_tried ... ok
+test a_missing_golden_fails_every_case_of_its_stream_and_no_other ... ok
+test the_matrix_passes_at_the_fast_scale_in_memory_and_through_the_binary ... ok
+test the_matrix_without_write_golden_leaves_the_committed_goldens_alone ... ok
+test fees::a_cell_and_a_process_over_fees_and_the_two_runs_of_each_added_stream_pass_at_the_scale_release ... ok
+test a_run_of_slice_of_payments_of_fees_of_expiry_and_of_limits_prints_the_digests_the_readme_shows ... ok
+test limits::a_cell_and_a_process_and_two_processes_over_limits_pass ... ok
+
+test result: ok. 127 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 207.99s
+

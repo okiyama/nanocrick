@@ -1,0 +1,31 @@
+## M-LIMIT-ISSUER-AT-VERSION-4 ['proof-compare', 'limit_case_k29_holds_of_the_program_a_user_runs'] | clean: ok
+   mutated: FAILED panicked at gym/card-year/tests/proof-compare.rs:531:5:
+suite oracle, scale fast: FAILED
+  FAILED case K29: the oracle gives the values and the numbers of records stated, so the run is wrong: card-year run of /home/julian/projects/cy-scratch/insp-suites.PurY/repo/target/tmp/proof-compare-edge-K29/edge-K29 ended with Some(1): failed: EgressRecords: required 3, found 0; again: card-year attack oracle --scale fast --case K29
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 227 filtered out; finished in 4.54s
+## M-LIMIT-CHAIN-OF-THE-MANIFEST ['change', 'the_assembled_chain_has_three_operators_for_version_4_and_four_for_version_5'] | clean: ok
+   mutated: FAILED panicked at gym/card-year/tests/change.rs:240:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.31s
+## M-LIMIT-SET-AGAIN-REJECTED ['proof-compare', 'limit_case_k19_holds_of_the_program_a_user_runs'] | clean: ok
+   mutated: FAILED panicked at gym/card-year/tests/proof-compare.rs:531:5:
+suite oracle, scale fast: FAILED
+  FAILED case K19: the oracle gives the values and the numbers of records stated, so the run is wrong: card-year run of /home/julian/projects/cy-scratch/insp-suites.PurY/repo/target/tmp/proof-compare-edge-K19/edge-K19 ended with Some(70): card-year: NC-E-OPERATOR-PROTOCOL: operator 2: misplaced_reject on sequence_id 0; again: card-year attack oracle --scale fast --case K19
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 227 filtered out; finished in 1.20s
+## M-LIMIT-LEDGER-TOO ['lib', 'proof::compare::payments::tests::limit::card_limit_alone_changes_the_bytes_40_to_45_of_the_auth_slot_it_is_given_and_no_other'] | clean: ok
+   mutated: FAILED panicked at gym/card-year/src/proof/compare/payments/tests/limit.rs:924:9:
+assertion `left == right` failed: K1
+  left: Some("record 289: slot 3, byte 40")
+ right: None
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 966 filtered out; finished in 0.69s
+## M-LIMIT-TAKEN-ENTRY ['proof-compare', 'limit_case_k10_holds_of_the_program_a_user_runs'] | clean: ok
+   mutated: FAILED panicked at gym/card-year/tests/proof-compare.rs:531:5:
+suite oracle, scale fast: FAILED
+  FAILED case K10: the oracle gives the values and the numbers of records stated, so the run is wrong: card-year run of /home/julian/projects/cy-scratch/insp-suites.PurY/repo/target/tmp/proof-compare-edge-K10/edge-K10 ended with Some(1): failed: EgressRecords: required 1, found 2; again: card-year attack oracle --scale fast --case K10
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 227 filtered out; finished in 6.83s
+## M-LIMIT-MEMORY ['proof-kill', 'a_run_killed_around_a_count_and_its_reset_refuses_and_approves_as_without_a_kill_and_equals_the_oracle'] | clean: ok
+   mutated: FAILED panicked at gym/card-year/tests/proof-kill.rs:221:5:
+suite kills, scale fast: FAILED
+  assertion epochs equal the reference: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion first epoch after the survivor: evaluated in 2 cases, no floor for a single case, failed in 0
+  FAILED Y1-aimed: life 2, survivor's header equals the reference: the header of epoch 41 must have the reference's sink offsets and root Some((05, 00, [7c, aa, c1, 28, 83, e8, 6d, cf, ed, 54, 92, fa, 9b, e3, 0c, c3, cf, 53, b3, f8, ca, d0, a0, f0, 22, 6b, 8d, 8e, 2a, 9f, 27, 5e])), found (06, 00, [d6, 6f, 5f, 65, bd, c8, 71, a3, cc, e2, fa, 55, 8a, ef, ba, e4, f1, a3, 3d, 21, fa, 60, 25, 87, a5, 8e, 75, 4c, 78, ff, 
+   silent: ['proof-compare', 'the_limit_case_y1_without_a_stop_holds_of_the_program_a_user_runs'] ok

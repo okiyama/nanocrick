@@ -1,0 +1,46 @@
+
+running 41 tests
+test an_unknown_rules_version_is_named_before_a_bad_amount_and_a_bad_term ... ok
+test at_version_4_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad ... ok
+test at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name ... ok
+test at_version_4_every_other_parameter_is_judged_as_at_version_3 ... ok
+test l13_a_record_leg_a_window_late_starts_the_term_late ... ok
+test l11_a_request_that_needs_the_held_credit_is_declined_before_and_approved_after ... ok
+test l14_a_declined_request_does_not_expire ... ok
+test l12_a_late_clearing_after_the_credit_was_spent_takes_open_to_buy_below_0 ... ok
+test l16_an_expiry_leaves_no_trace_on_the_statement_cut_by_its_step ... ok
+test l10_an_expiry_after_missing_ticks_carries_the_second_of_its_step ... ok
+test l15_a_decision_without_its_record_leg_does_not_expire ... ok
+test l17_a_late_clearing_is_a_purchase_of_the_cycle_that_posts_it ... ok
+test l1_without_a_clearing_the_hold_ends_on_the_first_day_boundary_after_its_term ... ok
+test l20_the_shortest_term_is_one_day ... ok
+test l22_the_term_is_counted_on_truncated_seconds ... ok
+test l23_the_term_runs_from_a_late_confirming_step ... ok
+test l21_at_version_3_the_hold_stays ... ok
+test l25_a_term_that_is_over_waits_for_a_step_that_closes_a_day ... ok
+test l24_the_tick_at_the_end_of_the_range_expires ... ok
+test l18_a_term_spans_the_29th_of_february ... ok
+test l19_a_term_spans_the_end_of_the_year ... ok
+test l30_the_longest_term_ends_with_the_longest_range ... ok
+test l29_the_longest_term_outlasts_a_short_run ... ok
+test l26_two_terms_of_one_account_end_on_their_own_days ... ok
+test l2_confirmed_at_midnight_it_ends_exactly_seven_days_later ... ok
+test l27_a_late_clearing_above_the_limit_is_posted_in_full ... ok
+test l31_a_step_at_noon_ends_every_term_that_is_over_at_its_own_second ... ok
+test l32_the_later_request_number_ends_first ... ok
+test l28_an_expiry_and_a_late_fee_come_in_one_step ... ok
+test l4_a_clearing_in_the_window_that_ends_with_the_expiring_step_is_in_time ... ok
+test l29_ends_after_every_record_with_the_table_of_l21 ... ok
+test l3_confirmed_an_hour_after_midnight_it_lasts_a_day_longer ... ok
+test l5_a_clearing_in_the_first_window_after_the_expiry_is_posted_and_marked ... ok
+test l7_a_late_clearing_above_the_approved_amount_has_both_flags ... ok
+test l6_a_second_clearing_after_the_day_boundary_does_nothing ... ok
+test x2_run_parameters_at_their_bounds ... ok
+test l9_a_step_after_missing_ticks_posts_the_clearing_first ... ok
+test x1_version_4_knows_no_new_record ... ok
+test l8_a_late_clearing_below_the_approved_amount_is_posted_as_it_is ... ok
+test version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table ... ok
+test at_versions_1_to_3_the_term_changes_nothing_whatever_it_holds ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.64s
+

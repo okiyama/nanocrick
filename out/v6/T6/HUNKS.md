@@ -29,6 +29,6 @@ All paths under `docs/intent/gym/card-year/`. "v5" and "line" are the two sides.
 - **7.** v5: an image is judged by the version of the manifest. Line (`PROOF-1405`): in a changed year the image of `change_epoch` was written under the older version and is judged by it. Both hold only with the new sentence, which gives the line's rule precedence under a successor manifest. `PROOF-685` and `-687` still say v5's rule without that bound; I did not reword them (fork 4 in `STATE.md`).
 - **8.** "Follows the versions 1 to 5" became: a version the rules do not have never comes that far, because the manifest's reader refuses it (65).
 
-Forced outside the pages: `gym/card-year/third-model/stand-in/standin_docs.py` line 464 counted the allocation cases from the line's streams (72 and 28) and now counts as §11.4 does (104 and 48). It is a Python check of the documents; no Rust changed.
+Forced outside the pages: `gym/card-year/third-model/stand-in/standin_docs.py` line 464 counted the allocation cases from the line's streams (72 and 28) and now counts as §11.4 does (104 and 48). It is a Python check of the documents. In Rust one literal of a test changed, in a commit of its own (`2af7f04b`): `src/proof/compare/payments/tests/expiry.rs` line 466 repeats the rows of example X2, whose unknown version is 25 on the line and was 6.
 
 Git joined everything else without a conflict. I checked that every line of prose that either side added is there, except in the paragraphs above.

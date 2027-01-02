@@ -1,0 +1,30 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running tests/proof-compare.rs (target/debug/deps/proof_compare-b609e18587045bb9)
+
+running 1 test
+test limit_case_k19_holds_of_the_program_a_user_runs ... FAILED
+
+failures:
+
+---- limit_case_k19_holds_of_the_program_a_user_runs stdout ----
+
+thread 'limit_case_k19_holds_of_the_program_a_user_runs' (2562257) panicked at gym/card-year/tests/proof-compare.rs:531:5:
+suite oracle, scale fast: FAILED
+  cases: 0 passed, 1 failed
+  assertion engine and oracle agree at every requested barrier and in both sinks: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion the invariant checker reports no violation at any barrier of a limit case: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion the oracle gives the values and the numbers of records stated for the limit case: evaluated in 0 cases, no floor for a single case, failed in 0
+  assertion the pipeline gives the values and the numbers of records stated for the limit case: evaluated in 0 cases, no floor for a single case, failed in 0
+  FAILED case K19: the oracle gives the values and the numbers of records stated, so the run is wrong: card-year run of /home/julian/projects/cy-scratch/insp-suites.PurY/g/target/tmp/proof-compare-edge-K19/edge-K19 ended with Some(1): failed: DeadLetters: required 0, found 2; again: card-year attack oracle --scale fast --case K19
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    limit_case_k19_holds_of_the_program_a_user_runs
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 227 filtered out; finished in 0.76s
+
+error: test failed, to rerun pass `-p nc-gym-card --test proof-compare`
