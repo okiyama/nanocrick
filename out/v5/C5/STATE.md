@@ -89,3 +89,5 @@ No run at `86da5baa` or later counts: all were in shared slots. The README test 
 - 07:07: queued with the machine alone: the years at `781ad471` (versions 2, 3, 4 against their digests; version 5 new, with oracle and 25 kills), log `target/c5/prepA/years.log`. The source scan at `781ad471` waits for a shared slot (`target/c5/A3-1.log`).
 - `FOR-INSPECTOR.md` holds Part A (difference by area, decisions, what no test holds, plants, runs, the note on dumps); §7 is for Part B.
 - Trial merge of `cc/v5-change` at `e3b990ee` (`git merge-tree`, no tree touched): clean, 35 files, +3,651 −85; after it `proof-specs.md` has 1,121 lines, no id twice, and one open line, PROOF-689.
+- 08:23: the years at `781ad471` with the machine alone (trial; `target/c5/prepA/years.log`): versions 2, 3, 4 SAME as pinned (about 3 min each); version 5 new `63cb15d3582bf0af50a082dcb867edf49e0ae660a5da5f76aadb096df7b9bbcd`, `check` 0 violations, `compare --epochs all` 367 epochs equal, the same digest after the 25 kills of seed 7. The whole job took 20 min.
+- 08:23: the source scan at `781ad471` in a shared slot: 23 passed (`target/c5/A3-1.log`). Nothing of mine waits or runs now.

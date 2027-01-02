@@ -85,10 +85,11 @@ All with env-switched plants in the clone `plant`, or edits of pages in a copy; 
 With the machine alone, under `prlimit --core=1:1`, at `0d9cb9ac` (a trial at the Part A head, `target/c5/prepA/`; it counts for nothing in the closing):
 
 - Digests: every small set and fixture of versions 1 to 5 the same as pinned, also after kills at 7 (and 3, 4 for `limits`); `check` 0 violations and `compare --epochs all` equal for each. A changed `limits` at E = 1, 183, 214 gives the digest of `limits`; E = 215 is refused, exit 64, `CARD-E-VERSION`, no file changed.
-- Gate legs 7 to 9: **leg 7 red, 3,680 passed, 1 failed, 22 ignored** — the source scan found `f64` and `1e6` in my timing test. Corrected in `781ad471`; `settle` at release 208, ants 63, petri 103 passed.
+- Gate legs 7 to 9: **leg 7 red, 3,680 passed, 1 failed, 22 ignored** — the source scan found `f64` and `1e6` in my timing test. Corrected in `781ad471`, where the scan's 23 tests pass in a shared slot; the leg was not run again at the Part A head. `settle` at release 208, ants 63, petri 103 passed.
+- At `781ad471`: the years of versions 2, 3 and 4 give their pinned digests; the year at version 5 gives `63cb15d3…bbcd`, 0 violations, 367 epochs equal to the oracle's, and the same digest after the 25 kills of seed 7.
 - `pages.job`: `proof-evidence` 124 passed, 6 ignored; the README test 3 passed in 277 s.
 
-Not run by me: the reproductions of B-118 (H-7), B-119 (H-8) and B-126 (H-15); the years at the Part A head; the whole mutant list; legs 1 to 6. *Part B: the gate, the list, the suites at release.*
+Not run by me: the reproductions of B-118 (H-7), B-119 (H-8) and B-126 (H-15); the whole mutant list (one mutant, `M-EDGE-ADDRESS`, as a trial of the runner: killed); legs 1 to 6. *Part B: the gate, the list, the suites at release.*
 
 ## 6. This machine
 

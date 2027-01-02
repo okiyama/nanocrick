@@ -1,0 +1,48 @@
+== proof_check-272845dc38a96ac1
+
+running 1 test
+test version_4::at_version_6_check_and_run_refuse_the_manifest_and_judge_nothing ... FAILED
+
+failures:
+
+---- version_4::at_version_6_check_and_run_refuse_the_manifest_and_judge_nothing stdout ----
+
+thread 'version_4::at_version_6_check_and_run_refuse_the_manifest_and_judge_nothing' (751341) panicked at gym/card-year/tests/proof-check/version_4.rs:109:9:
+card-year: CARD-E-MANIFEST: /home/julian/projects/nanocrick-v6-pipe/target/tmp/proof-check-version-6-at-4/run/ingress.manifest: rules_version is 99, this program follows 1 to 6
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    version_4::at_version_6_check_and_run_refuse_the_manifest_and_judge_nothing
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 2.24s
+
+== proof_core-e23026a5f57d4dda
+
+running 3 tests
+test fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists ... FAILED
+test expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists ... FAILED
+test expiry::a_hold_flag_below_version_4_is_refused_whatever_stream_the_directory_holds ... ok
+
+failures:
+
+---- fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists stdout ----
+
+thread 'fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists' (751557) panicked at gym/card-year/tests/proof-core/fees.rs:114:21:
+generate --late-fee-first 5: 64 late_fee_first is a setting of rules versions 3 to 6, and these are parameters of version 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists stdout ----
+
+thread 'expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists' (751555) panicked at gym/card-year/tests/proof-core/expiry.rs:140:21:
+generate --hold-days 9: 64 hold_days is a setting of rules versions 4 to 6, and these are parameters of version 1
+
+
+failures:
+    expiry::a_hold_flag_below_version_4_is_refused_as_such_before_anything_exists
+    fees::a_fee_flag_at_version_1_or_2_is_refused_as_such_before_anything_exists
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 297 filtered out; finished in 0.25s
+
+== DONE
