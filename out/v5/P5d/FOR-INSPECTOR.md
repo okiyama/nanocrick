@@ -51,7 +51,7 @@ All 57 lines are `[x]` (PROOF-692 to 694, 1298 to 1311, 1316, 1317; SWITCH-007, 
 
 No plant stayed green. Reading the tests against the lines still showed four things that no assertion held, so `c7962405` adds them: each `E` tried in the report (SWITCH-042), a table that differs from T0 in the report (042), the words about a program made to deceive (049), and *failed* before *incomplete* (036). Their plants are `EPOCHS-LEFT-OUT`, `TABLES-LEFT-OUT`, `DECEIT-LEFT-OUT`, `INCOMPLETE-FIRST`.
 
-PLANTS2
+They and four earlier plants of the two changed tests were run on the code and tests of `c7962405` (`main-pc/plants2.log`, `python3 plants.py CLONE run EPOCHS,TABLES,DECEIT,INCOMPLETE-FIRST,NO-PARAMETERS,SENTENCE,NO-INCOMPLETE,NOT-UNAVAILABLE`): eight rows red, both tests green without a plant. `DECEIT-LEFT-OUT` drops the whole third sentence and fails at "forged evidence", which the test asked for before; the new words in the same sentence have no plant of their own.
 
 ## 5. Look hardest at
 

@@ -20,3 +20,5 @@ start suite-release-final 2027-01-01T21:19:34-06:00 up 16189.22 head 78a4db83 di
 suite-release-final exit 0 45.38 s:  passed,  failed,  ignored
 end suite-release-final 2027-01-01T21:20:19-06:00 up 16234.60 head 78a4db83 dirty 0 load 13.52 15.29 14.43 | clock: 2027-01-01T21:19:56 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 11.08
 start plants2 2027-01-01T21:57:49-06:00 up 18484.73 head 64b8be45 dirty 14 load 19.87 20.99 18.40 | clock: 2027-01-01T21:56:57 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 21.07
+plants2 exit 0 343.82 s:  passed,  failed,  ignored
+end plants2 2027-01-01T22:03:33-06:00 up 18828.67 head 64b8be45 dirty 14 load 30.59 28.13 22.52 | clock: 2027-01-01T22:02:57 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 29.57

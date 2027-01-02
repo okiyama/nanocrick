@@ -1,2 +1,11 @@
 unplanted ('ok', None) comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it
 unplanted ('ok', None) judged::a_run_that_was_not_made_is_missed
+FAILED | SWITCH-036 PROOF-1305 | NO-INCOMPLETE | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: One of N1 to N5 is not made: [
+FAILED | SWITCH-049 PROOF-1307 | SENTENCE-LEFT-OUT | comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it | the change was tried only at barriers before the first record of kind 6
+FAILED | SWITCH-042 PROOF-1307 | NO-PARAMETERS | comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it | stream Y1: end_date = 2028-02-29
+FAILED | SWITCH-042 PROOF-1307 | EPOCHS-LEFT-OUT | comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it | assertion `left == right` failed
+FAILED | SWITCH-042 PROOF-1307 | TABLES-LEFT-OUT | comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it | run Y1-N1 table 39: 
+FAILED | SWITCH-049 PROOF-1307 | DECEIT-LEFT-OUT | comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it | forged evidence
+FAILED | SWITCH-036 PROOF-1305 | INCOMPLETE-FIRST | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: No comparison with the oracle, and a violated invariant: [
+FAILED | PROOF-1306 | NOT-UNAVAILABLE | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: One of N1 to N5 is not made: suite change, scale fast: FAILED
+bad 0

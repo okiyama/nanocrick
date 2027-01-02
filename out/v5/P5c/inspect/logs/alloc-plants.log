@@ -1,0 +1,10 @@
+debug |  | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug |  | nothing_allocates_in_a_run_of_version_5_through_the_engine | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug | NO-SUCH-PLANT | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug | NO-SUCH-PLANT | nothing_allocates_in_a_run_of_version_5_through_the_engine | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug | ISSUER-NOT-JUDGED | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug | ISSUER-NOT-JUDGED | nothing_allocates_in_a_run_of_version_5_through_the_engine | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug | RECORDS-NOT-JUDGED | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug | RECORDS-NOT-JUDGED | nothing_allocates_in_a_run_of_version_5_through_the_engine | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug | LENGTH-NOT-JUDGED | each_defective_subject_of_a_case_gives_exactly_the_findings_of_its_row | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
+debug | LENGTH-NOT-JUDGED | nothing_allocates_in_a_run_of_version_5_through_the_engine | test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;  | 
