@@ -1,6 +1,6 @@
 #!/bin/bash
 # The check lists of STATE.md section 6 and of the call 42 report section 7 on the worktree of call 43, one after another in one light slot.
-# checks43.sh short|long|slow|mis1|mis2|misB ; one line for each check in $O/LIST-<group>
+# checks43.sh short|long|slow|later|world|mis1|mis2|misB (slow is later and world in one) ; one line for each check in $O/LIST-<group>
 L=$HOME/projects/nanocrick-line; export JOINED=$L/gym/card-year/third-model/joined PYTHONDONTWRITEBYTECODE=1
 J=$HOME/projects/nanocrick-notes/out/vfinal/join; O=$HOME/projects/cy-scratch/call43.xOXn/out; cd $L/gym/card-year/third-model || exit 1; G=$1
 r(){ n=$1; shift; s=$(date +%s); python3 "$@" > $O/c-$n.txt 2>&1; echo "$n exit $? $(( $(date +%s) - s )) s: $(tail -1 $O/c-$n.txt|cut -c1-220)" >> $O/LIST-$G; }
@@ -23,6 +23,8 @@ r raisedrows joined/joined_rows.py raised; r cb-raised credit-balance/credit_che
 r oldlines18 $J/steps/checks/old_lines_v18.py $L; r oldlines19 $J/steps/checks/old_lines_v19.py $L
 ;;
 slow) r later joined/joined_check.py later; r world joined/joined_world.py; r acqbelow joined/joined_acquirers.py below 200;;
+later) r later joined/joined_check.py later;;
+world) r world joined/joined_world.py; r acqbelow joined/joined_acquirers.py below 200;;
 mis1) r misA1 joined/joined_misread.py A 94 108;;
 mis2) r misA2 joined/joined_misread.py A 108 116;;
 misB) r misB joined/joined_misread.py B;;

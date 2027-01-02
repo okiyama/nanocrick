@@ -97,8 +97,8 @@ P LIMIT-017,LIMIT-003 limit017-byte src/legs.rs '        slot.write(REQUEST_LIMI
         slot.0[46] = 1;'
 P LIMIT-018,LIMIT-046 limit018-again src/legs.rs 'if slot.read(REQUEST_LIMIT) == [0; 2] {' 'if slot.read(REQUEST_LIMIT) != [0xFF; 2] {'
 P LIMIT-019 limit019-egress src/legs.rs 'limit_set(&mut slot, requests);
-                false' 'limit_set(&mut slot, requests);
-                true'
+            false' 'limit_set(&mut slot, requests);
+            true'
 P LIMIT-020 limit020-below src/legs.rs 'let within = !plan.request_limits || count_request(&mut slot, request);' 'let within = !plan.request_limits || u64::from(u16::from_le_bytes(slot.read(2))) > request || count_request(&mut slot, request);'
 P LIMIT-020,LIMIT-027 limit027-taken src/legs.rs 'let within = !plan.request_limits || count_request(&mut slot, request);' 'let base = u64::from(u16::from_le_bytes(slot.read(2)));
             let taken = request >= base && request - base < 16 && u64::from_le_bytes(slot.read(16)) >> (4 * (request - base)) & 0xF != 0;
