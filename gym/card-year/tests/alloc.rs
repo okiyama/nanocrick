@@ -1005,6 +1005,13 @@ fn each_row_gives_its_findings() {
     ids.sort_unstable();
     ids.dedup();
     assert_eq!(ids, (1..=21).chain([28]).chain(30..=36).collect::<Vec<u32>>());
+    // Where the table names both partitions, or a case and its reverse, each is there once.
+    let shapes = |id: &str| rows.iter().filter(|r| r.ids == id).map(|r| r.shape).collect::<Vec<_>>();
+    for id in ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"] {
+        assert_eq!(shapes(id), [ONE_VERIFIED, THREE_VERIFIED], "{id}");
+    }
+    assert_eq!(shapes("D35"), [ONE_OF_FOUR_VERIFIED, FOUR_VERIFIED]);
+    assert_eq!(shapes("D36"), [FOUR, ONE_OF_FOUR]);
 }
 
 // @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-956
