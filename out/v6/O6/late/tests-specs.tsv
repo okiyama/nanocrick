@@ -1,0 +1,315 @@
+src/settle/tests.rs	the_calendar_of_these_tests_agrees_with_dates_known_by_hand	
+src/settle/tests.rs	a_tick_outside_the_range_or_not_after_the_last_one_changes_only_the_tag_and_the_count_of_ignored_ticks	RULES-SETTLE-002 RULES-SETTLE-004 RULES-SETTLE-005 RULES-SETTLE-001
+src/settle/tests.rs	a_tick_in_the_range_and_after_the_last_one_is_effective_and_counts_as_a_settled_window	RULES-SETTLE-002 RULES-SETTLE-001 RULES-SETTLE-006 RULES-SETTLE-007 RULES-SETTLE-008
+src/settle/tests.rs	two_ticks_one_nanosecond_apart_are_both_effective_and_each_settles_its_own_window	RULES-SETTLE-003
+src/settle/tests.rs	every_accepted_tick_writes_the_run_tag_over_whatever_is_there	RULES-SETTLE-001
+src/settle/tests.rs	the_run_tag_changes_no_byte_but_the_first_eight_of_the_world_slot	RULES-WIRE-012
+src/settle/tests.rs	the_two_counts_of_ticks_go_from_their_greatest_value_to_zero	RULES-SETTLE-004 RULES-SETTLE-008 RULES-WIRE-021
+src/settle/tests.rs	an_ignored_tick_leaves_the_window_open_for_the_next_effective_one	RULES-SETTLE-005 RULES-SETTLE-011
+src/settle/tests.rs	a_step_settles_a_leg_whatever_time_is_stored_for_it	RULES-SETTLE-010 RULES-WIRE-017
+src/settle/tests.rs	every_kind_of_slot_is_found_at_its_literal_id	RULES-WIRE-025 RULES-WIRE-026 RULES-WIRE-027 RULES-WIRE-028 RULES-WIRE-029 RULES-WIRE-030 RULES-WIRE-031 RULES-WIRE-123
+src/settle/tests.rs	the_number_of_statement_slots_is_the_number_of_calendar_months_the_range_touches	RULES-WIRE-010
+src/settle/tests.rs	a_window_close_gives_each_request_its_log_entry_or_fifteen_and_leaves_the_others_alone	RULES-SETTLE-012 RULES-SETTLE-013 RULES-SETTLE-014 RULES-SETTLE-016 RULES-WIRE-107 RULES-WIRE-109
+src/settle/tests.rs	request_numbers_near_the_end_of_sixteen_bits_do_not_wrap	RULES-WIRE-117 RULES-SETTLE-012 RULES-SETTLE-014 RULES-SETTLE-021
+src/settle/tests.rs	a_response_is_written_whatever_the_legs_and_the_state_and_does_not_count_as_settling	RULES-SETTLE-015 RULES-SETTLE-048
+src/settle/tests.rs	a_break_is_counted_once_for_each_account_whose_provisional_holds_differ_from_its_recorded_requests	RULES-SETTLE-017 RULES-SETTLE-018
+src/settle/tests.rs	the_sum_runs_over_all_sixteen_entries_and_a_request_number_beyond_the_account_is_skipped	RULES-SETTLE-017 RULES-SETTLE-018 RULES-SETTLE-012 RULES-SETTLE-014 RULES-SETTLE-059
+src/settle/tests.rs	the_count_of_breaks_wraps_at_the_width_of_its_field	RULES-SETTLE-017 RULES-WIRE-021
+src/settle/tests.rs	a_window_close_empties_the_log_and_the_provisional_holds_of_every_account_and_moves_its_base	RULES-SETTLE-019 RULES-SETTLE-020 RULES-SETTLE-021 RULES-SETTLE-022
+src/settle/tests.rs	a_recorded_and_approved_request_becomes_open_and_holds_its_whole_amount	RULES-SETTLE-023 RULES-SETTLE-024 RULES-SETTLE-025 RULES-SETTLE-030 RULES-SETTLE-047 RULES-WIRE-108
+src/settle/tests.rs	a_recorded_request_with_any_other_code_becomes_declined_and_holds_nothing	RULES-SETTLE-026 RULES-SETTLE-027 RULES-SETTLE-047 RULES-WIRE-109
+src/settle/tests.rs	a_request_without_its_record_or_without_a_response_stays_pending	RULES-SETTLE-028 RULES-SETTLE-029 RULES-SETTLE-048 RULES-SETTLE-058
+src/settle/tests.rs	a_clearing_of_an_open_approval_is_posted_in_full_and_releases_the_whole_hold	RULES-SETTLE-032 RULES-SETTLE-033 RULES-SETTLE-034 RULES-SETTLE-035 RULES-SETTLE-036 RULES-SETTLE-037 RULES-SETTLE-038 RULES-SETTLE-039 RULES-SETTLE-040 RULES-SETTLE-047 RULES-SETTLE-056 RULES-WIRE-111
+src/settle/tests.rs	an_approved_request_and_its_clearing_are_confirmed_and_cleared_in_one_step	RULES-SETTLE-023 RULES-SETTLE-024 RULES-SETTLE-025 RULES-SETTLE-030 RULES-SETTLE-036 RULES-SETTLE-038 RULES-SETTLE-039 RULES-SETTLE-040 RULES-SETTLE-056
+src/settle/tests.rs	a_clearing_of_a_pending_request_is_posted_as_cleared_without_approval	RULES-SETTLE-028 RULES-SETTLE-029 RULES-SETTLE-032 RULES-SETTLE-033 RULES-SETTLE-034 RULES-SETTLE-035 RULES-SETTLE-041 RULES-SETTLE-042 RULES-SETTLE-045 RULES-SETTLE-056
+src/settle/tests.rs	a_clearing_of_a_declined_request_is_posted_and_flagged_and_the_request_stays_declined	RULES-SETTLE-026 RULES-SETTLE-032 RULES-SETTLE-033 RULES-SETTLE-034 RULES-SETTLE-035 RULES-SETTLE-043 RULES-SETTLE-044 RULES-SETTLE-045 RULES-SETTLE-056
+src/settle/tests.rs	an_approval_at_rest_is_left_alone_and_nothing_is_posted_twice	RULES-SETTLE-031 RULES-SETTLE-046 RULES-SETTLE-048 RULES-SETTLE-058
+src/settle/tests.rs	legs_that_arrive_windows_apart_are_settled_one_step_at_a_time	RULES-SETTLE-030 RULES-SETTLE-031 RULES-SETTLE-046
+src/settle/tests.rs	the_stored_second_of_a_step_counts_from_one_day_before_the_range_and_is_truncated	RULES-WIRE-016 RULES-WIRE-014 RULES-WIRE-022 RULES-SETTLE-047
+src/settle/tests.rs	the_open_to_buy_of_every_account_is_derived_again_at_every_step	RULES-SETTLE-050 RULES-SETTLE-033
+src/settle/tests.rs	an_account_can_hold_and_then_post_the_greatest_amount_on_every_request_it_can_have	RULES-WIRE-023 RULES-WIRE-024 RULES-SETTLE-025 RULES-SETTLE-035
+src/settle/tests.rs	sums_wrap_at_the_width_of_the_field_they_are_stored_in	RULES-WIRE-021
+src/settle/tests.rs	one_step_closes_the_window_then_confirms_then_posts_then_cuts_the_statement_then_derives_open_to_buy	RULES-SETTLE-009 RULES-STMT-025 RULES-STMT-035
+src/settle/tests.rs	a_step_changes_no_byte_outside_the_fields_that_settlement_owns	RULES-SETTLE-049 RULES-SETTLE-057 RULES-SETTLE-058 RULES-SETTLE-022 RULES-WIRE-102 RULES-WIRE-103 RULES-WIRE-104 RULES-WIRE-105 RULES-WIRE-106 RULES-WIRE-110
+src/settle/tests.rs	an_account_with_nothing_to_settle_keeps_its_ledger_while_its_neighbours_settle	RULES-SETTLE-058
+src/settle/tests.rs	a_step_closes_exactly_the_days_between_the_last_step_and_its_own_day	RULES-STMT-001 RULES-STMT-002 RULES-STMT-003 RULES-STMT-005 RULES-STMT-007 RULES-WIRE-014
+src/settle/tests.rs	every_cycle_day_closes_once_in_every_month_also_in_leap_years_and_in_the_year_2100	RULES-WIRE-015 RULES-STMT-005 RULES-STMT-007 RULES-STMT-010 RULES-STMT-011 RULES-STMT-021 RULES-STMT-031 RULES-STMT-032
+src/settle/tests.rs	a_range_that_cuts_two_months_closes_each_account_once_and_leaves_its_second_statement_empty	RULES-STMT-010 RULES-STMT-005
+src/settle/tests.rs	an_account_that_has_cut_all_its_statements_closes_no_further_cycle	RULES-STMT-010
+src/settle/tests.rs	a_cycle_closes_for_an_account_that_is_open_at_the_step_and_for_no_other	RULES-STMT-006 RULES-STMT-008
+src/settle/tests.rs	a_cycle_close_copies_the_ledger_to_the_next_statement_and_empties_the_cycle	RULES-STMT-009 RULES-STMT-012 RULES-STMT-013 RULES-STMT-014 RULES-STMT-015 RULES-STMT-016 RULES-STMT-017 RULES-STMT-018 RULES-STMT-019 RULES-STMT-020 RULES-STMT-021 RULES-STMT-022 RULES-STMT-023 RULES-STMT-024
+src/settle/tests.rs	a_statement_is_cut_for_an_open_account_with_nothing_on_it	RULES-STMT-011 RULES-STMT-006
+src/settle/tests.rs	a_step_that_closes_several_cycles_puts_its_postings_on_the_first_statement_and_the_balance_on_all	RULES-STMT-004 RULES-STMT-005 RULES-STMT-008 RULES-STMT-017 RULES-STMT-022 RULES-STMT-025 RULES-STMT-026 RULES-STMT-035
+src/settle/tests.rs	each_statement_lists_what_was_posted_since_the_one_before_and_later_purchases_stay_on_the_ledger	RULES-STMT-027 RULES-STMT-028 RULES-STMT-012 RULES-STMT-013
+src/settle/tests.rs	the_due_date_is_the_first_fixed_day_of_the_month_at_least_21_days_after_the_cut	RULES-STMT-031 RULES-STMT-032
+src/settle/tests.rs	the_due_date_follows_the_cut_day_for_every_cycle_day_and_every_delay_of_the_cut	RULES-STMT-031
+src/settle/tests.rs	the_settlement_steps_of_the_worked_example_leave_the_stated_table	RULES-SETTLE-051 RULES-SETTLE-053 RULES-SETTLE-055 RULES-STMT-033 RULES-STMT-034
+src/settle/tests/approval_life.rs	a_hold_ends_at_the_first_step_that_stands_at_the_end_of_its_term_or_later_and_closes_a_day	RULES-LIFE-011 RULES-LIFE-012 RULES-LIFE-013 RULES-LIFE-014 RULES-LIFE-016 RULES-LIFE-017 RULES-LIFE-020
+src/settle/tests/approval_life.rs	a_hold_from_after_the_step_does_not_end	RULES-LIFE-017
+src/settle/tests/approval_life.rs	the_longest_term_ends_to_the_second_in_the_longest_range	RULES-LIFE-011 RULES-LIFE-017
+src/settle/tests/approval_life.rs	a_step_that_confirms_an_approval_does_not_end_it_however_many_days_it_closes	RULES-LIFE-018
+src/settle/tests/approval_life.rs	a_step_ends_every_hold_that_is_over_whatever_its_place_and_leaves_the_others	RULES-LIFE-011 RULES-LIFE-012 RULES-LIFE-013 RULES-LIFE-017 RULES-LIFE-020
+src/settle/tests/approval_life.rs	an_expiry_releases_the_hold_of_the_slot_and_not_the_request_amount	RULES-LIFE-010 RULES-LIFE-012 RULES-LIFE-013
+src/settle/tests/approval_life.rs	only_an_open_approval_ends_and_every_other_state_keeps_its_bytes	RULES-LIFE-019 RULES-LIFE-015 RULES-LIFE-025
+src/settle/tests/approval_life.rs	a_clearing_in_the_window_of_the_expiring_step_is_in_time_and_releases_the_hold_once	RULES-LIFE-009 RULES-LIFE-010 RULES-LIFE-019
+src/settle/tests/approval_life.rs	a_late_clearing_is_posted_in_full_marked_and_counted_and_the_approval_stays_expired	RULES-LIFE-021 RULES-LIFE-022 RULES-LIFE-023 RULES-LIFE-024 RULES-LIFE-008
+src/settle/tests/approval_life.rs	the_expiry_stands_beside_the_payments_the_late_fee_and_the_cycle_close_of_its_step	RULES-LIFE-009 RULES-LIFE-015 RULES-LIFE-020
+src/settle/tests/approval_life.rs	a_response_that_arrives_alone_leaves_settled_s	RULES-LIFE-025
+src/settle/tests/approval_life.rs	a_step_of_version_4_writes_no_byte_that_no_rule_names	RULES-SETTLE-057 RULES-LIFE-015 RULES-LIFE-026
+src/settle/tests/approval_life.rs	below_version_4_no_hold_ends_whatever_the_term_says	RULES-LIFE-005
+src/settle/tests/late_fee.rs	a_missed_minimum_costs_the_first_or_the_repeat_amount_or_the_minimum_if_that_is_less	RULES-SETTLE-069 RULES-SETTLE-070 RULES-SETTLE-071 RULES-SETTLE-076 RULES-SETTLE-091 RULES-STMT-045
+src/settle/tests/late_fee.rs	a_fee_is_due_when_less_than_the_minimum_was_credited_and_is_never_reduced_by_what_was_paid	RULES-SETTLE-072 RULES-SETTLE-073 RULES-STMT-046 RULES-STMT-048 RULES-SETTLE-060 RULES-SETTLE-061 RULES-SETTLE-062
+src/settle/tests/late_fee.rs	a_step_without_a_failed_test_leaves_a_fee_that_is_there_and_charges_none	RULES-SETTLE-073 RULES-SETTLE-058 RULES-STMT-047 RULES-STMT-050 RULES-STMT-052
+src/settle/tests/late_fee.rs	a_fee_stays_as_it_is_until_the_next_cycle_close_whatever_is_paid_or_bought	RULES-SETTLE-074 RULES-SETTLE-075 RULES-SETTLE-076 RULES-STMT-050 RULES-STMT-057 RULES-STMT-058
+src/settle/tests/late_fee.rs	on_a_day_that_is_both_the_fee_is_charged_before_the_cycle_closes	RULES-SETTLE-009 RULES-SETTLE-071 RULES-STMT-057 RULES-STMT-058 RULES-STMT-059
+src/settle/tests/late_fee.rs	every_cycle_day_brings_one_fee_a_month_on_the_day_after_the_due_day_also_over_the_new_year	RULES-SETTLE-074 RULES-SETTLE-069 RULES-SETTLE-070 RULES-STMT-045 RULES-STMT-057
+src/settle/tests/late_fee.rs	the_minimum_payment_adds_the_fee_to_the_one_percent_and_to_nothing_else	RULES-STMT-057 RULES-STMT-058 RULES-STMT-059 RULES-STMT-060 RULES-STMT-038 RULES-WIRE-147
+src/settle/tests/late_fee.rs	a_step_that_closes_three_cycles_shows_the_fee_on_the_first_and_owes_it_on_all	RULES-STMT-061 RULES-STMT-062 RULES-SETTLE-009 RULES-STMT-040 RULES-STMT-041 RULES-STMT-042
+src/settle/tests/late_fee.rs	the_greatest_purchases_and_a_greatest_fee_for_every_statement_reach_the_greatest_balance	RULES-WIRE-023 RULES-SETTLE-070 RULES-SETTLE-069
+src/settle/tests/late_fee.rs	a_step_of_version_3_changes_no_byte_outside_the_fields_that_settlement_owns	RULES-SETTLE-057 RULES-SETTLE-058 RULES-SETTLE-063 RULES-WIRE-104 RULES-WIRE-105
+src/settle/tests/late_fee.rs	on_pseudo_random_tables_version_3_is_version_2_without_a_missed_minimum_or_without_amounts	RULES-WIRE-145 RULES-WIRE-146 RULES-SETTLE-070 RULES-SETTLE-071
+src/settle/tests/overtaken.rs	a_step_credits_the_sum_of_the_window_and_leaves_every_set_of_owed_numbers	RULES-SETTLE-060 RULES-SETTLE-061 RULES-SETTLE-062 RULES-SETTLE-063 RULES-SETTLE-064 RULES-SETTLE-092 RULES-WIRE-148
+src/settle/tests/overtaken.rs	owed_numbers_are_no_money_to_a_due_test_or_a_statement	RULES-SETTLE-092 RULES-SETTLE-073 RULES-SETTLE-070 RULES-SETTLE-063 RULES-STMT-045 RULES-STMT-057
+src/settle/tests/overtaken.rs	a_step_with_nothing_to_do_leaves_a_ledger_slot_that_has_owed_numbers	RULES-SETTLE-058
+src/settle/tests/payments.rs	a_step_credits_the_window_of_every_account_in_full_whatever_the_account_owes	RULES-SETTLE-060 RULES-SETTLE-061 RULES-SETTLE-062 RULES-SETTLE-063 RULES-SETTLE-064 RULES-SETTLE-066 RULES-WIRE-023 RULES-WIRE-126 RULES-WIRE-138
+src/settle/tests/payments.rs	the_sum_of_a_window_is_six_bytes_and_the_payment_number_beside_it_is_no_part_of_it	RULES-WIRE-138 RULES-SETTLE-062 RULES-SETTLE-063 RULES-WIRE-021
+src/settle/tests/payments.rs	an_ignored_tick_credits_nothing_and_tests_nothing	RULES-SETTLE-065 RULES-SETTLE-005
+src/settle/tests/payments.rs	one_step_posts_and_credits_then_cuts_the_statement_then_derives_open_to_buy	RULES-SETTLE-009 RULES-SETTLE-061 RULES-SETTLE-066 RULES-STMT-036 RULES-STMT-037 RULES-STMT-038 RULES-STMT-040 RULES-STMT-041 RULES-STMT-042
+src/settle/tests/payments.rs	a_cycle_close_moves_the_payments_and_the_mark_to_the_statement_and_asks_for_a_minimum	RULES-STMT-036 RULES-STMT-037 RULES-STMT-038 RULES-STMT-040 RULES-STMT-041 RULES-WIRE-105 RULES-WIRE-139 RULES-WIRE-140
+src/settle/tests/payments.rs	the_minimum_payment_is_one_percent_or_2_500_cents_but_never_above_the_balance_or_one_payment	RULES-STMT-038 RULES-STMT-039
+src/settle/tests/payments.rs	a_step_that_closes_several_cycles_puts_its_payments_and_the_mark_on_the_first_statement_alone	RULES-STMT-042 RULES-STMT-043 RULES-STMT-040 RULES-STMT-041 RULES-STMT-038
+src/settle/tests/payments.rs	each_statement_lists_the_payments_credited_since_the_one_before_and_later_ones_stay_on_the_ledger	RULES-STMT-043 RULES-STMT-044 RULES-STMT-037 RULES-SETTLE-061
+src/settle/tests/payments.rs	the_step_that_closes_the_due_day_marks_the_account_unless_the_minimum_has_been_credited	RULES-STMT-045 RULES-STMT-046 RULES-STMT-047 RULES-STMT-048 RULES-STMT-050
+src/settle/tests/payments.rs	only_a_step_that_closes_the_due_day_makes_the_due_test	RULES-STMT-045 RULES-STMT-047 RULES-SETTLE-058
+src/settle/tests/payments.rs	the_due_test_looks_at_the_last_statement_of_the_account_and_at_no_other	RULES-STMT-045 RULES-STMT-049 RULES-STMT-052
+src/settle/tests/payments.rs	the_due_test_of_a_day_comes_before_the_cycle_close_of_the_same_day	RULES-SETTLE-009 RULES-STMT-045 RULES-STMT-046 RULES-STMT-010
+src/settle/tests/payments.rs	a_step_that_closes_several_days_makes_each_due_test_and_each_close_in_the_order_of_the_days	RULES-SETTLE-009 RULES-STMT-004 RULES-STMT-040 RULES-STMT-047 RULES-STMT-048 RULES-STMT-049
+src/settle/tests/payments.rs	every_cycle_day_is_tested_on_its_own_due_day_by_daily_steps_and_by_one_long_step	RULES-STMT-045 RULES-STMT-046 RULES-STMT-040 RULES-STMT-041 RULES-STMT-049
+src/settle/tests/payments.rs	a_mark_stays_until_the_next_cycle_close_also_when_the_account_pays_and_is_then_on_the_statement	RULES-STMT-050 RULES-STMT-040 RULES-STMT-041 RULES-STMT-044
+src/settle/tests/payments.rs	a_payment_just_before_or_just_after_the_step_of_the_due_day_changes_the_mark_and_nothing_else	RULES-STMT-051
+src/settle/tests/payments.rs	a_step_of_version_2_changes_no_byte_outside_the_fields_that_settlement_owns	RULES-SETTLE-057 RULES-SETTLE-058 RULES-SETTLE-063 RULES-WIRE-104 RULES-WIRE-105 RULES-WIRE-139 RULES-WIRE-140
+src/settle/tests/payments.rs	at_version_1_a_step_neither_reads_nor_writes_a_field_of_version_2	RULES-SETTLE-009 RULES-SETTLE-057 RULES-SETTLE-058 RULES-WIRE-137
+src/settle/tests/payments.rs	without_payments_the_two_versions_differ_in_the_minimum_the_flags_and_the_mark_alone	RULES-WIRE-125 RULES-WIRE-137 RULES-SETTLE-009 RULES-STMT-036 RULES-STMT-040
+src/settle/tests/payments.rs	the_settlement_steps_of_the_payment_example_leave_the_stated_table	RULES-SETTLE-067 RULES-SETTLE-068 RULES-STMT-053 RULES-STMT-054 RULES-STMT-055 RULES-STMT-056
+src/settle/tests/payments.rs	the_last_statement_of_an_account_is_the_one_its_count_of_closed_cycles_points_at	PROOF-598 PROOF-599 PROOF-600
+src/settle/tests/payments.rs	an_account_with_more_closed_cycles_than_statement_slots_has_no_last_statement	PROOF-599
+src/settle/tests/request_limit.rs	a_cycle_close_starts_the_count_of_its_account_again_and_of_no_other	RULES-LIMIT-039 RULES-LIMIT-040 RULES-LIMIT-042
+src/settle/tests/request_limit.rs	a_step_that_closes_several_days_resets_the_accounts_whose_cycle_day_is_among_them	RULES-LIMIT-039 RULES-LIMIT-041
+src/settle/tests/request_limit.rs	a_step_that_closes_no_day_and_an_ignored_tick_leave_the_count	RULES-LIMIT-042
+src/settle/tests/request_limit.rs	what_a_step_settles_beside_a_cycle_close_does_not_change_the_count	RULES-LIMIT-042 RULES-LIMIT-015
+src/settle/tests/request_limit.rs	a_request_with_code_5_is_declined_holds_nothing_and_never_expires	RULES-LIMIT-038 RULES-LIMIT-013
+src/state_tests.rs	the_crc_of_the_nine_check_digits_is_the_published_one	RULES-WIRE-034
+src/state_tests.rs	the_plan_accepts_the_largest_tables_up_to_the_bound_and_refuses_the_next_one	RULES-WIRE-007 RULES-WIRE-008 RULES-WIRE-030
+src/state_tests.rs	a_table_that_cannot_be_allocated_is_an_error_that_names_a_and_n_and_no_abort	PROOF-207
+src/state_tests.rs	a_tick_that_passes_the_host_checks_is_accepted_at_any_time_with_any_number_and_without_a_crc	RULES-WIRE-052 RULES-WIRE-053 RULES-WIRE-054
+src/state_tests.rs	an_opening_adds_its_limit_to_what_the_postings_left_and_keeps_the_window	RULES-AUTH-001 RULES-AUTH-002 RULES-AUTH-003 RULES-AUTH-004 RULES-AUTH-005 RULES-AUTH-006 RULES-AUTH-007 RULES-WIRE-021
+src/state_tests.rs	a_decision_leg_in_a_later_window_does_what_its_row_of_the_tables_says	RULES-AUTH-008 RULES-AUTH-009 RULES-AUTH-010 RULES-AUTH-011 RULES-AUTH-012 RULES-AUTH-013 RULES-AUTH-014 RULES-AUTH-015 RULES-AUTH-016 RULES-AUTH-017 RULES-AUTH-018 RULES-AUTH-019 RULES-AUTH-020 RULES-AUTH-021 RULES-AUTH-022 RULES-AUTH-023 RULES-AUTH-025 RULES-AUTH-026 RULES-AUTH-027 RULES-AUTH-028 RULES-AUTH-029 RULES-AUTH-030 RULES-AUTH-031 RULES-WIRE-107
+src/state_tests.rs	sixteen_approvals_of_the_largest_amount_fit_the_holds_of_a_window	RULES-WIRE-024 RULES-AUTH-018 RULES-AUTH-028
+src/state_tests.rs	the_window_at_the_top_of_the_request_numbers_is_compared_without_overflow	RULES-WIRE-117 RULES-AUTH-010 RULES-AUTH-017
+src/state_tests.rs	a_late_record_or_clearing_leg_is_taken_once_in_every_state_and_leaves_the_settlement_bytes	RULES-AUTH-033 RULES-AUTH-034 RULES-AUTH-035 RULES-AUTH-036 RULES-AUTH-037 RULES-AUTH-038 RULES-AUTH-039 RULES-AUTH-040 RULES-AUTH-042 RULES-AUTH-043 RULES-AUTH-044 RULES-AUTH-045 RULES-AUTH-046 RULES-AUTH-047 RULES-WIRE-113
+src/state_tests.rs	a_payment_in_a_later_window_reads_and_writes_only_its_two_fields_whatever_settlement_left	RULES-AUTH-048 RULES-AUTH-049 RULES-AUTH-050 RULES-AUTH-051 RULES-AUTH-054 RULES-WIRE-104
+src/state_tests.rs	a_window_sum_that_wraps_its_six_bytes_does_not_reach_the_payment_number	RULES-WIRE-021 RULES-WIRE-138
+src/state_tests.rs	a_payment_at_version_3_writes_only_its_three_fields_for_every_set_of_owed_numbers	RULES-AUTH-049 RULES-AUTH-050 RULES-AUTH-055 RULES-AUTH-056 RULES-AUTH-057 RULES-AUTH-073 RULES-AUTH-074 RULES-WIRE-104 RULES-WIRE-148
+src/state_tests.rs	a_window_sum_that_wraps_its_43_bits_does_not_reach_the_owed_numbers	RULES-WIRE-021 RULES-WIRE-148
+src/state_tests.rs	the_plan_of_a_table_does_not_depend_on_the_rules_version	RULES-WIRE-124 RULES-WIRE-008 RULES-LIFE-002
+src/state_tests.rs	a_model_that_knows_the_table_alone_ends_a_hold_as_the_one_that_saw_its_request	RULES-LIFE-017 RULES-LIFE-011
+src/state_tests/limit.rs	a_request_meets_every_case_of_the_limit_test_with_every_case_of_the_decision	RULES-LIMIT-012 RULES-LIMIT-014 RULES-LIMIT-015 RULES-LIMIT-020 RULES-LIMIT-021 RULES-LIMIT-022 RULES-LIMIT-023 RULES-LIMIT-024 RULES-LIMIT-025 RULES-LIMIT-026 RULES-LIMIT-027 RULES-LIMIT-028 RULES-LIMIT-029 RULES-LIMIT-030 RULES-LIMIT-031 RULES-LIMIT-032 RULES-LIMIT-033 RULES-LIMIT-034 RULES-LIMIT-035 RULES-LIMIT-036 RULES-LIMIT-037
+src/state_tests/limit.rs	the_limit_test_reads_only_the_request_number_and_the_three_claimed_fields	RULES-LIMIT-025
+src/state_tests/limit.rs	the_greatest_request_number_fills_limit_next_without_wrapping	RULES-LIMIT-023 RULES-LIMIT-024
+src/state_tests/limit.rs	a_request_and_limit_next_on_different_sides_of_32_768_compare_as_numbers_without_a_sign	RULES-LIMIT-020 RULES-LIMIT-022 RULES-LIMIT-023 RULES-LIMIT-024
+src/state_tests/limit.rs	a_limit_set_writes_two_bytes_of_an_account_without_a_limit_and_none_of_one_with_it	RULES-LIMIT-010 RULES-LIMIT-014 RULES-LIMIT-016 RULES-LIMIT-017 RULES-LIMIT-018 RULES-LIMIT-019 RULES-LIMIT-037
+src/state_tests/limit.rs	an_opening_leaves_the_claimed_bytes	RULES-LIMIT-037 RULES-LIMIT-014
+src/state_tests/limit.rs	at_version_4_a_request_reads_and_writes_none_of_the_claimed_bytes	RULES-WIRE-113 RULES-AUTH-048 RULES-AUTH-028
+src/state_tests/limit.rs	y2_to_y12_a_year_that_changes_from_version_4_to_5_ends_as_the_throughout_run	RULES-SWITCH-001 RULES-SWITCH-003 RULES-SWITCH-004 RULES-SWITCH-005 RULES-SWITCH-006 RULES-SWITCH-007
+src/state_tests/limit.rs	y3_and_y16_the_change_may_stand_at_every_early_barrier	RULES-SWITCH-002 RULES-SWITCH-003 RULES-SWITCH-004 RULES-LIMIT-002
+src/state_tests/limit.rs	y14_the_five_runs_that_must_differ_do_so_where_the_text_says	RULES-SWITCH-030 RULES-SWITCH-031 RULES-SWITCH-032 RULES-SWITCH-033 RULES-SWITCH-034
+src/state_tests/limit.rs	the_vectors_end_alike_when_their_version_changes_before_the_first_limit	RULES-SWITCH-003 RULES-SWITCH-004 RULES-SWITCH-007
+tests/approval_life.rs	the_examples_of_version_4_hold_at_version_5	RULES-LIMIT-002
+tests/approval_life.rs	l29_ends_after_every_record_with_the_table_of_l21	RULES-LIFE-011 RULES-LIFE-012 RULES-LIFE-013 RULES-LIFE-014 RULES-LIFE-015 RULES-LIFE-016 RULES-LIFE-017 RULES-LIFE-020 RULES-LIFE-009 RULES-LIFE-010 RULES-LIFE-019 RULES-LIFE-021 RULES-LIFE-022 RULES-LIFE-023 RULES-LIFE-024 RULES-LIFE-025 RULES-LIFE-002 RULES-LIFE-018 RULES-LIFE-005 RULES-WIRE-070 RULES-WIRE-082 RULES-LIFE-006
+tests/approval_life.rs	x2_run_parameters_at_their_bounds	RULES-LIFE-001 RULES-LIFE-002 RULES-LIFE-005 RULES-WIRE-124
+tests/approval_life.rs	version_4_is_accepted_with_every_term_from_1_to_3_660_days_and_starts_from_an_empty_table	RULES-LIFE-002 PROOF-206
+tests/approval_life.rs	at_version_4_a_term_outside_1_to_3_660_days_is_refused_by_name	RULES-LIFE-001 PROOF-1205 RULES-WIRE-009
+tests/approval_life.rs	from_version_4_on_an_amount_above_65_535_is_named_whether_the_term_is_good_or_bad	PROOF-1065 RULES-WIRE-141 RULES-WIRE-142
+tests/approval_life.rs	an_unknown_rules_version_is_named_before_a_bad_amount_and_a_bad_term	PROOF-597
+tests/approval_life.rs	at_version_4_every_other_parameter_is_judged_as_at_version_3	RULES-WIRE-009 RULES-WIRE-124 PROOF-207
+tests/approval_life.rs	at_versions_1_to_3_the_term_changes_nothing_whatever_it_holds	RULES-LIFE-005 PROOF-1206
+tests/approval_life_streams.rs	every_approval_of_pseudo_random_streams_ends_as_its_history_says_and_every_barrier_holds_v26_to_v30	RULES-LIFE-007 RULES-LIFE-008 RULES-LIFE-009 RULES-LIFE-011 RULES-LIFE-012 RULES-LIFE-013 RULES-LIFE-014 RULES-LIFE-016 RULES-LIFE-017 RULES-LIFE-018 RULES-LIFE-019 RULES-LIFE-020 RULES-LIFE-021 RULES-LIFE-022 RULES-LIFE-023 RULES-LIFE-024 RULES-LIFE-027 RULES-LIFE-028 RULES-LIFE-029 RULES-LIFE-030 RULES-LIFE-031 RULES-LIFE-032 RULES-LIFE-033
+tests/approval_life_streams.rs	no_approval_has_a_flag_while_every_clearing_comes_after_both_legs_and_before_the_expiry	RULES-LIFE-037
+tests/approval_life_streams.rs	until_the_first_expiry_version_4_gives_the_outcomes_and_the_bytes_of_version_3	RULES-LIFE-006
+tests/approval_life_streams.rs	version_5_gives_the_outcomes_and_the_bytes_of_version_4_through_expiries	RULES-LIMIT-002
+tests/approval_life_streams.rs	a_damaged_table_violates_the_invariant_that_speaks_of_the_damage	
+tests/intake.rs	the_interface_has_the_types_of_the_proof_design_and_a_new_model_is_the_state_before_the_first_record	PROOF-206
+tests/intake.rs	the_oracle_package_depends_on_no_crate_at_all	PROOF-204
+tests/intake.rs	the_oracle_package_includes_no_source_file_from_outside_its_own_directory	PROOF-205
+tests/intake.rs	a_parameter_outside_its_range_is_refused_with_a_message_that_names_it_and_no_other	RULES-WIRE-001 RULES-WIRE-002 RULES-WIRE-003 RULES-WIRE-004 RULES-WIRE-005 RULES-WIRE-006 RULES-WIRE-009 PROOF-207
+tests/intake.rs	of_several_parameters_out_of_range_the_first_in_the_order_of_the_rules_is_named	PROOF-207
+tests/intake.rs	a_table_of_more_than_two_to_the_32_minus_one_slots_is_refused_also_when_its_size_wraps	RULES-WIRE-007 RULES-WIRE-009 PROOF-207
+tests/intake.rs	parameters_at_both_ends_of_every_range_are_accepted_and_give_a_zeroed_table_of_the_derived_size	RULES-WIRE-008 RULES-WIRE-030 RULES-WIRE-101 RULES-WIRE-123 PROOF-206 PROOF-213 PROOF-468
+tests/intake.rs	an_account_has_one_statement_slot_for_every_calendar_month_the_range_touches	RULES-WIRE-010 RULES-WIRE-015
+tests/intake.rs	the_record_crc_gives_both_known_answers_and_depends_on_every_byte_but_its_own_four	RULES-WIRE-034 RULES-WIRE-094 RULES-WIRE-099 RULES-WIRE-100 PROOF-214
+tests/intake.rs	the_known_answer_record_is_read_from_its_printed_bytes_and_approved_into_slot_42	RULES-WIRE-033 RULES-WIRE-036 RULES-WIRE-040 RULES-WIRE-100 PROOF-208
+tests/intake.rs	a_record_whose_crc_does_not_match_is_dead_lettered_with_reason_4_wherever_the_damage_is	RULES-WIRE-042 RULES-WIRE-056 RULES-WIRE-057 RULES-WIRE-118 PROOF-209
+tests/intake.rs	every_status_that_is_neither_data_nor_control_is_dead_lettered_with_its_own_reason	RULES-WIRE-043 RULES-WIRE-044 RULES-WIRE-045 RULES-WIRE-056 RULES-WIRE-057 PROOF-209
+tests/intake.rs	a_reserved_flag_bit_or_a_used_dead_letter_field_or_scratch_byte_is_dead_lettered_with_reason_5	RULES-WIRE-046 RULES-WIRE-056 RULES-WIRE-057 PROOF-209
+tests/intake.rs	a_control_record_with_any_field_that_must_be_zero_in_use_is_dead_lettered_with_reason_10	RULES-WIRE-047 RULES-WIRE-056 RULES-WIRE-057 PROOF-209
+tests/intake.rs	a_checkpoint_is_accepted_exactly_when_its_epoch_is_above_that_of_the_last_accepted_one	RULES-WIRE-048 RULES-WIRE-055 RULES-WIRE-058 RULES-WIRE-060 RULES-WIRE-062 PROOF-210
+tests/intake.rs	every_layout_but_the_card_years_is_dead_lettered_as_unknown_or_as_another_programs	RULES-WIRE-049 RULES-WIRE-050 RULES-WIRE-056 RULES-WIRE-057 PROOF-209
+tests/intake.rs	a_slot_past_the_end_of_the_table_is_dead_lettered_with_reason_8_and_the_last_slot_is_not	RULES-WIRE-051 RULES-WIRE-056 RULES-WIRE-057 RULES-WIRE-030 PROOF-209
+tests/intake.rs	a_record_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next	RULES-WIRE-041
+tests/intake.rs	a_checkpoint_or_end_of_stream_is_accepted_at_any_time_and_without_a_crc_and_changes_no_slot	RULES-WIRE-052 RULES-WIRE-053 RULES-WIRE-054 RULES-WIRE-060 RULES-WIRE-061 RULES-WIRE-062 PROOF-210 PROOF-211
+tests/intake.rs	after_an_accepted_end_of_stream_no_record_of_any_kind_has_an_outcome_or_changes_a_slot	RULES-WIRE-063 PROOF-212 PROOF-467
+tests/intake.rs	a_dead_lettered_end_of_stream_does_not_end_the_stream	RULES-WIRE-064
+tests/intake.rs	a_data_record_without_a_crc_fails_the_application_check_but_only_after_every_host_check	RULES-WIRE-068
+tests/intake.rs	a_time_kind_or_amount_out_of_range_is_dead_lettered_with_reason_11_for_every_kind_of_leg	RULES-WIRE-069 RULES-WIRE-070 RULES-WIRE-073 RULES-WIRE-074 RULES-WIRE-086 RULES-WIRE-087
+tests/intake.rs	an_opening_with_a_cycle_day_outside_1_to_28_or_a_further_payload_byte_is_dead_lettered	RULES-WIRE-039 RULES-WIRE-075 RULES-WIRE-076 RULES-WIRE-086
+tests/intake.rs	a_leg_with_a_payload_byte_beyond_its_five_fields_is_dead_lettered	RULES-WIRE-040 RULES-WIRE-082 RULES-WIRE-086
+tests/intake.rs	of_every_combination_of_slots_only_the_well_addressed_ones_are_accepted	RULES-WIRE-025 RULES-WIRE-026 RULES-WIRE-027 RULES-WIRE-028 RULES-WIRE-029 RULES-WIRE-035 RULES-WIRE-036 RULES-WIRE-037 RULES-WIRE-038 RULES-WIRE-071 RULES-WIRE-072 RULES-WIRE-077 RULES-WIRE-078 RULES-WIRE-079 RULES-WIRE-080 RULES-WIRE-081 RULES-WIRE-083 RULES-WIRE-097
+tests/intake.rs	a_leg_at_the_edge_of_every_range_is_accepted_and_its_carried_fields_are_never_judged	RULES-WIRE-069 RULES-WIRE-083 RULES-WIRE-084 RULES-WIRE-085 RULES-WIRE-097 PROOF-211
+tests/intake.rs	the_outcomes_of_a_mixed_stream_give_exactly_the_expected_output_records_in_stream_order	RULES-WIRE-088 RULES-WIRE-089 RULES-WIRE-090 RULES-WIRE-091 RULES-WIRE-092 RULES-WIRE-093 RULES-WIRE-094 RULES-WIRE-095 RULES-WIRE-096 RULES-WIRE-097 RULES-WIRE-100
+tests/intake_legs.rs	the_first_opening_writes_status_cycle_day_limit_and_open_to_buy_and_a_second_writes_nothing	RULES-AUTH-001 RULES-AUTH-002 RULES-AUTH-003 RULES-AUTH-004 RULES-AUTH-006 RULES-AUTH-007 RULES-WIRE-020 RULES-WIRE-026 RULES-WIRE-035 RULES-WIRE-039 RULES-WIRE-103 RULES-WIRE-112
+tests/intake_legs.rs	the_requests_of_the_worked_example_leave_its_log_and_holds_before_the_first_settlement_step	RULES-AUTH-013 RULES-AUTH-014 RULES-AUTH-015 RULES-AUTH-017 RULES-AUTH-018 RULES-AUTH-019 RULES-AUTH-020 RULES-AUTH-021 RULES-AUTH-027 RULES-AUTH-028 RULES-AUTH-030 RULES-WIRE-103 RULES-WIRE-106 RULES-WIRE-107 RULES-WIRE-109
+tests/intake_legs.rs	requests_out_of_order_take_their_own_log_entry_and_those_past_the_sixteenth_none	RULES-AUTH-010 RULES-AUTH-011 RULES-AUTH-012 RULES-AUTH-015 RULES-AUTH-016 RULES-AUTH-017 RULES-WIRE-024 RULES-WIRE-107
+tests/intake_legs.rs	an_account_answers_only_to_the_issuer_one_plus_a_mod_i_and_only_when_it_is_open	RULES-WIRE-032 RULES-WIRE-109 RULES-AUTH-021 RULES-AUTH-023 RULES-AUTH-025 RULES-AUTH-026
+tests/intake_legs.rs	a_request_that_fails_several_tests_gets_the_code_of_the_first	RULES-AUTH-025 RULES-AUTH-026 RULES-AUTH-027
+tests/intake_legs.rs	an_account_that_opens_after_its_first_requests_keeps_their_declines_in_the_log	RULES-AUTH-023 RULES-AUTH-013 RULES-AUTH-005
+tests/intake_legs.rs	record_and_clearing_legs_in_either_order_repeated_or_orphaned_each_count_once	RULES-AUTH-033 RULES-AUTH-034 RULES-AUTH-035 RULES-AUTH-036 RULES-AUTH-037 RULES-AUTH-038 RULES-AUTH-039 RULES-AUTH-040 RULES-AUTH-041 RULES-AUTH-042 RULES-AUTH-043 RULES-AUTH-044 RULES-AUTH-045 RULES-AUTH-046 RULES-AUTH-047 RULES-WIRE-020 RULES-WIRE-029 RULES-WIRE-037 RULES-WIRE-038 RULES-WIRE-106 RULES-WIRE-110
+tests/intake_legs.rs	merchant_and_category_are_stored_as_carried_by_the_record_leg_and_its_issuer_is_ignored	RULES-AUTH-034 RULES-AUTH-037 RULES-AUTH-041 RULES-AUTH-045 RULES-WIRE-084 RULES-WIRE-085
+tests/intake_legs.rs	a_stored_second_counts_whole_seconds_from_the_day_before_the_range	RULES-WIRE-014 RULES-WIRE-016 RULES-WIRE-022 RULES-AUTH-036 RULES-AUTH-044
+tests/intake_legs.rs	a_decision_is_the_same_whether_its_record_leg_came_before_or_after_or_never	RULES-AUTH-032
+tests/intake_legs.rs	every_approval_slot_id_names_its_account_and_request_number	RULES-WIRE-031 RULES-WIRE-115 RULES-WIRE-029
+tests/intake_legs.rs	in_a_hostile_stream_a_leg_changes_only_the_bytes_of_its_kind_in_the_slot_it_addresses	RULES-AUTH-022 RULES-AUTH-024 RULES-AUTH-031 RULES-AUTH-048 RULES-WIRE-024 RULES-WIRE-096 RULES-WIRE-097 RULES-WIRE-109 RULES-WIRE-110 RULES-WIRE-112 RULES-WIRE-113 RULES-WIRE-114
+tests/intake_legs.rs	two_models_that_differ_only_in_run_tag_give_the_same_outcomes_and_slots	RULES-WIRE-012 PROOF-215
+tests/intake_legs.rs	another_timestamp_or_message_number_on_one_leg_changes_only_its_own_stored_second	RULES-WIRE-017 RULES-WIRE-018
+tests/intake_with_settlement.rs	the_worked_example_gives_every_slot_it_names_at_every_step_it_shows	RULES-SETTLE-051 RULES-SETTLE-053 RULES-SETTLE-054 RULES-SETTLE-055 RULES-STMT-033 RULES-STMT-034 RULES-WIRE-016 RULES-WIRE-102 RULES-WIRE-104 RULES-WIRE-105 RULES-WIRE-106 RULES-WIRE-108
+tests/intake_with_settlement.rs	the_worked_example_holds_its_log_in_the_window_that_the_tick_at_ten_ends	RULES-SETTLE-052
+tests/intake_with_settlement.rs	every_accepted_tick_reaches_settlement_effective_or_not_and_a_dead_lettered_one_does_not	RULES-WIRE-025 RULES-WIRE-052 RULES-WIRE-053 RULES-WIRE-054 RULES-WIRE-062 RULES-WIRE-102 PROOF-211
+tests/intake_with_settlement.rs	a_troubled_stream_shows_every_state_response_and_flag_and_settlement_bytes_move_only_at_ticks	RULES-WIRE-102 RULES-WIRE-108 RULES-WIRE-109 RULES-WIRE-111 RULES-WIRE-114 RULES-AUTH-008 RULES-AUTH-009 RULES-AUTH-024
+tests/intake_with_settlement.rs	a_second_statement_shows_every_field_with_a_value_of_its_own	RULES-WIRE-028 RULES-WIRE-105
+tests/intake_with_settlement.rs	an_account_that_opens_with_postings_can_spend_only_what_they_leave_of_its_limit	RULES-AUTH-004 RULES-AUTH-028 RULES-AUTH-029
+tests/intake_with_settlement.rs	a_run_tag_reaches_only_the_first_eight_bytes_of_the_world_slot_and_a_tick_number_none	RULES-WIRE-012 RULES-WIRE-019 PROOF-215
+tests/intake_with_settlement.rs	an_account_whose_every_approval_clears_at_the_largest_amount_owes_n_times_that_amount	RULES-WIRE-023
+tests/intake_with_settlement.rs	cycles_close_on_their_day_of_the_month_across_a_leap_day_in_the_accounts_own_slots	RULES-WIRE-014 RULES-WIRE-015 RULES-WIRE-027 RULES-WIRE-028 RULES-WIRE-104 RULES-WIRE-105
+tests/invariants.rs	every_barrier_of_pseudo_random_years_at_version_3_holds_v19_to_v25	RULES-INV-030 RULES-INV-031 RULES-INV-032 RULES-INV-033 RULES-INV-034 RULES-INV-036 RULES-INV-037 RULES-INV-002 RULES-INV-003 RULES-INV-004
+tests/invariants.rs	every_barrier_of_pseudo_random_years_at_versions_4_and_5_holds_v19_to_v25	RULES-INV-030 RULES-INV-031 RULES-INV-032 RULES-INV-033 RULES-INV-034 RULES-INV-036 RULES-INV-037
+tests/invariants.rs	every_barrier_of_pseudo_random_years_at_version_2_holds_v19_to_v23	RULES-INV-030 RULES-INV-031 RULES-INV-032 RULES-INV-033 RULES-INV-034 RULES-AUTH-051
+tests/invariants.rs	a_damaged_table_violates_the_invariant_that_speaks_of_the_damage	
+tests/late_fee.rs	f0_and_f1_a_first_fee_and_in_the_next_cycles_the_repeat_fee	RULES-SETTLE-077 RULES-SETTLE-078 RULES-STMT-065 RULES-STMT-066 RULES-STMT-078 RULES-STMT-062
+tests/late_fee.rs	f2_a_repeat_fee_six_cycles_after_the_first_and_again_after_the_repeat_fee	RULES-SETTLE-079 RULES-STMT-067 RULES-STMT-079
+tests/late_fee.rs	f3_the_first_fee_again_in_the_seventh_cycle	RULES-SETTLE-080 RULES-STMT-068 RULES-STMT-080
+tests/late_fee.rs	f4_and_f5_the_first_and_the_repeat_fee_are_capped_by_the_minimum_payment_that_was_missed	RULES-SETTLE-081 RULES-SETTLE-082 RULES-SETTLE-083 RULES-STMT-069 RULES-STMT-070 RULES-STMT-081 RULES-STMT-082
+tests/late_fee.rs	f6_an_account_one_cent_short_is_charged_up_to_the_whole_minimum	RULES-SETTLE-084 RULES-STMT-071 RULES-STMT-083 RULES-SETTLE-072
+tests/late_fee.rs	f7_a_statement_that_asks_for_nothing_brings_no_fee	RULES-SETTLE-085 RULES-STMT-084 RULES-STMT-085 RULES-SETTLE-073
+tests/late_fee.rs	f8_and_f9_the_end_of_the_due_day_is_the_cut_off_to_the_second	RULES-SETTLE-086 RULES-SETTLE-087 RULES-STMT-072 RULES-STMT-073 RULES-STMT-086 RULES-STMT-087 RULES-STMT-088 RULES-SETTLE-075
+tests/late_fee.rs	f10_a_due_day_at_the_end_of_february_brings_its_fee_on_the_next_day_of_the_calendar	RULES-SETTLE-088 RULES-SETTLE-089 RULES-STMT-089 RULES-STMT-090
+tests/late_fee.rs	f11_the_look_back_crosses_the_end_of_the_year_and_the_total_to_date_does_not	RULES-STMT-074 RULES-STMT-091
+tests/late_fee.rs	f12_a_step_that_closes_the_due_day_and_the_cycle_puts_the_fee_on_the_statement_it_cuts	RULES-SETTLE-090 RULES-STMT-076 RULES-STMT-092 RULES-STMT-061
+tests/late_fee.rs	f13_a_late_step_credits_the_payment_before_the_test_and_charges_nothing	RULES-STMT-077 RULES-STMT-093 RULES-SETTLE-073
+tests/late_fee.rs	f14_with_a_first_amount_of_0_a_missed_minimum_sets_the_mark_and_never_brings_a_fee	RULES-STMT-094 RULES-SETTLE-091
+tests/late_fee.rs	f15_a_capped_fee_counts_as_a_fee_in_the_cycles_after_it	RULES-STMT-095 RULES-SETTLE-069
+tests/late_fee.rs	f16_the_look_back_of_an_account_does_not_reach_the_statements_of_the_account_before_it	RULES-STMT-096 RULES-SETTLE-070
+tests/late_fee.rs	f17_a_step_that_cuts_two_statements_puts_the_fee_on_the_first_alone	RULES-STMT-097 RULES-STMT-061 RULES-STMT-058
+tests/late_fee.rs	f18_a_statement_replaced_before_its_due_day_is_never_tested_and_brings_no_fee	RULES-STMT-098 RULES-STMT-049
+tests/late_fee.rs	f19_the_year_of_a_fee_is_that_of_the_closing_day_and_not_of_the_due_day	RULES-STMT-099
+tests/late_fee.rs	f20_with_a_repeat_amount_of_0_the_first_fee_comes_back_after_six_cycles_without_one	RULES-STMT-100 RULES-SETTLE-091
+tests/late_fee.rs	f21_a_fee_on_a_statement_of_the_year_before_makes_the_next_one_a_repeat	RULES-STMT-102 RULES-SETTLE-069 RULES-STMT-064
+tests/late_fee.rs	f22_the_repeat_amount_may_be_the_smaller_one_and_both_may_be_0	RULES-STMT-104 RULES-STMT-105 RULES-SETTLE-091
+tests/late_fee.rs	at_version_3_the_last_statement_asks_for_the_late_fee_as_well	PROOF-1067 PROOF-598
+tests/late_fee.rs	at_version_4_the_last_statement_asks_for_the_late_fee_as_well	PROOF-1067 PROOF-598
+tests/late_fee.rs	at_version_5_the_last_statement_asks_for_the_late_fee_as_well	PROOF-1067 PROOF-598
+tests/late_fee.rs	version_3_is_accepted_with_every_pair_of_amounts_up_to_65_535_in_either_order	RULES-WIRE-008 RULES-WIRE-124 RULES-WIRE-141 RULES-WIRE-142 PROOF-206
+tests/late_fee.rs	at_version_3_an_amount_above_65_535_is_refused_by_name	RULES-WIRE-141 RULES-WIRE-142 RULES-WIRE-009 PROOF-1065
+tests/late_fee.rs	at_version_3_every_other_parameter_is_judged_as_at_version_2	RULES-WIRE-124 RULES-WIRE-009
+tests/late_fee.rs	at_versions_1_and_2_the_two_amounts_change_nothing_whatever_they_hold	RULES-WIRE-144 RULES-WIRE-147 PROOF-1066
+tests/late_fee.rs	a_payment_is_judged_at_version_3_as_at_version_2_and_taken_up_to_five_numbers_late	RULES-WIRE-127 RULES-WIRE-128 RULES-WIRE-130 RULES-WIRE-131 RULES-WIRE-132 RULES-WIRE-133 RULES-WIRE-134 RULES-AUTH-049 RULES-AUTH-050 RULES-AUTH-052 RULES-AUTH-053 RULES-AUTH-054 RULES-AUTH-055 RULES-AUTH-056 RULES-AUTH-057 RULES-AUTH-073
+tests/late_fee.rs	with_both_amounts_0_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years	RULES-WIRE-146 RULES-SETTLE-091
+tests/late_fee.rs	while_every_minimum_is_met_version_3_gives_the_bytes_of_version_2_on_pseudo_random_years	RULES-WIRE-145
+tests/late_fee.rs	at_version_3_only_a_tick_changes_the_bytes_of_the_late_fee_and_the_reserved_bytes_stay_zero	RULES-WIRE-104 RULES-WIRE-105 RULES-WIRE-114
+tests/late_fee.rs	the_pseudo_random_generator_gives_the_published_values	
+tests/overtaken.rs	t8_holds_the_sum_and_the_owed_number_together_in_the_stated_bytes_at_the_checkpoint	RULES-AUTH-058 RULES-AUTH-059 RULES-AUTH-060 RULES-AUTH-061 RULES-AUTH-062 RULES-AUTH-063 RULES-AUTH-064 RULES-AUTH-065 RULES-AUTH-066 RULES-AUTH-067 RULES-AUTH-068 RULES-AUTH-069 RULES-AUTH-070 RULES-AUTH-071 RULES-AUTH-072 RULES-AUTH-055 RULES-AUTH-056 RULES-AUTH-057 RULES-AUTH-073 RULES-AUTH-074 RULES-AUTH-052 RULES-SETTLE-060 RULES-SETTLE-061 RULES-SETTLE-062 RULES-SETTLE-063 RULES-SETTLE-065 RULES-SETTLE-092 RULES-SETTLE-093 RULES-WIRE-148
+tests/overtaken.rs	t9_ends_with_the_same_table_in_either_order	RULES-AUTH-068 RULES-AUTH-069
+tests/overtaken.rs	the_fee_of_t6b_does_not_come_when_payment_0_stands_before_payment_1	RULES-SETTLE-093 RULES-SETTLE-075 RULES-STMT-050
+tests/overtaken.rs	at_version_2_the_same_streams_lose_every_overtaken_payment	RULES-AUTH-051 RULES-AUTH-053 RULES-WIRE-138
+tests/overtaken.rs	every_order_of_four_of_eight_numbers_is_taken_as_the_text_says_with_and_without_steps_between	RULES-AUTH-049 RULES-AUTH-050 RULES-AUTH-055 RULES-AUTH-056 RULES-AUTH-057 RULES-AUTH-073 RULES-AUTH-074 RULES-WIRE-149 RULES-SETTLE-092 RULES-SETTLE-063
+tests/overtaken.rs	a_payment_is_taken_up_to_five_below_the_highest_and_lost_from_six_below	RULES-AUTH-055 RULES-AUTH-056 RULES-AUTH-073 RULES-AUTH-074
+tests/overtaken.rs	long_pseudo_random_orders_are_taken_as_the_text_says	RULES-AUTH-055 RULES-AUTH-056 RULES-AUTH-057 RULES-WIRE-149
+tests/overtaken.rs	all_payments_an_account_can_make_are_taken_in_blocks_of_six_from_the_highest_down	RULES-WIRE-148 RULES-WIRE-126 RULES-WIRE-023
+tests/overtaken.rs	a_number_left_out_and_never_sent_is_all_that_tells_version_3_from_version_2_without_fees	RULES-WIRE-145 RULES-WIRE-146 RULES-WIRE-149
+tests/payments.rs	both_rules_versions_are_accepted_and_start_from_the_same_empty_table	RULES-WIRE-008 PROOF-206
+tests/payments.rs	any_other_rules_version_is_refused_by_name_whatever_else_is_wrong	RULES-WIRE-124 RULES-WIRE-009 PROOF-597 PROOF-207
+tests/payments.rs	a_record_of_no_payment_has_the_same_outcome_and_effect_under_both_versions_whatever_byte_is_changed	RULES-WIRE-125 RULES-WIRE-070
+tests/payments.rs	at_version_1_a_payment_is_an_unknown_kind_that_changes_nothing_after_the_host_checks	RULES-WIRE-129 RULES-WIRE-137 RULES-WIRE-070 RULES-WIRE-086
+tests/payments.rs	the_known_answer_payment_has_the_printed_crc	RULES-WIRE-136
+tests/payments.rs	the_known_answer_payment_is_read_from_its_printed_bytes_into_ledger_slot_3	RULES-WIRE-127 RULES-WIRE-128 RULES-WIRE-104 RULES-AUTH-049 RULES-AUTH-050 RULES-AUTH-054 PROOF-211
+tests/payments.rs	of_every_pair_of_slots_only_a_ledger_slot_and_the_auth_slot_of_its_account_make_a_payment	RULES-WIRE-130 RULES-WIRE-131 RULES-WIRE-127 RULES-WIRE-134
+tests/payments.rs	a_payment_reaches_the_ledger_of_an_account_whose_slots_need_more_than_one_byte	RULES-WIRE-127 RULES-WIRE-131 RULES-WIRE-134
+tests/payments.rs	a_payment_with_a_field_out_of_range_is_dead_lettered_with_reason_11_and_changes_nothing	RULES-WIRE-132 RULES-WIRE-133 RULES-WIRE-128 RULES-WIRE-068 RULES-WIRE-069 RULES-WIRE-073 RULES-WIRE-074 RULES-WIRE-086 RULES-WIRE-087
+tests/payments.rs	at_version_2_a_payment_passes_through_the_same_host_checks_first	RULES-WIRE-127 RULES-WIRE-041 RULES-WIRE-056
+tests/payments.rs	a_payment_with_every_fault_gets_the_reason_of_the_first_check_and_each_repair_reveals_the_next	RULES-WIRE-041 RULES-WIRE-127 RULES-WIRE-129
+tests/payments.rs	at_version_2_a_kind_other_than_1_to_5_is_dead_lettered_whatever_it_looks_like	RULES-WIRE-070
+tests/payments.rs	a_payment_at_the_edge_of_every_range_is_taken_and_neither_time_nor_message_number_is_stored	RULES-WIRE-134 RULES-WIRE-017 RULES-WIRE-018 PROOF-211
+tests/payments.rs	a_payment_counts_when_its_number_is_at_or_above_the_next_and_changes_nothing_when_it_is_below	RULES-AUTH-049 RULES-AUTH-050 RULES-AUTH-051 RULES-AUTH-052 RULES-AUTH-053 RULES-WIRE-134 RULES-WIRE-020 PROOF-211
+tests/payments.rs	the_window_holds_more_than_32_bits_and_every_payment_an_account_can_make	RULES-WIRE-138 RULES-WIRE-126 RULES-AUTH-053
+tests/payments.rs	a_payment_to_an_account_that_is_not_open_is_taken_and_touches_neither_its_limit_nor_its_log	RULES-AUTH-054 RULES-WIRE-134 RULES-WIRE-112
+tests/payments.rs	in_a_hostile_stream_with_payments_a_leg_changes_only_the_bytes_of_its_kind_in_its_slot	RULES-AUTH-048 RULES-AUTH-052 RULES-WIRE-112 RULES-WIRE-114 RULES-WIRE-126
+tests/payments.rs	a_payment_after_the_end_does_nothing_and_a_run_tag_changes_nothing_about_payments	PROOF-212 PROOF-467 PROOF-215
+tests/payments_with_settlement.rs	the_worked_example_of_a_payment_gives_every_slot_it_names_at_every_step_it_shows	RULES-WIRE-104 RULES-WIRE-105 RULES-AUTH-051 PROOF-598
+tests/payments_with_settlement.rs	without_payments_the_two_versions_differ_in_exactly_the_minimum_the_flag_and_the_mark	RULES-WIRE-125 RULES-WIRE-139 RULES-WIRE-140
+tests/payments_with_settlement.rs	at_version_1_a_stream_with_payments_leaves_the_table_of_the_stream_without_them	RULES-WIRE-129 RULES-WIRE-137 RULES-WIRE-114
+tests/payments_with_settlement.rs	at_version_2_only_a_tick_changes_a_ledger_slot_outside_the_two_fields_a_payment_writes	RULES-WIRE-114 RULES-WIRE-104 RULES-WIRE-105 RULES-WIRE-139 RULES-WIRE-140
+tests/payments_with_settlement.rs	every_payment_an_account_can_make_is_credited_down_to_the_lowest_balance_there_is	RULES-WIRE-023 RULES-WIRE-126
+tests/payments_with_settlement.rs	the_last_statement_is_that_of_the_account_asked_for_and_none_without_one	PROOF-598 PROOF-599 PROOF-600
+tests/payments_with_settlement.rs	the_last_statement_of_an_account_in_credit_shows_a_negative_balance_and_asks_for_nothing	PROOF-598
+tests/payments_with_settlement.rs	asking_for_the_last_statement_changes_no_slot_and_no_later_outcome	PROOF-601
+tests/request_limit.rs	every_stated_number_of_the_examples_is_noticed_when_it_is_one_higher	RULES-LIMIT-016 RULES-LIMIT-023 RULES-LIMIT-024 RULES-LIMIT-028 RULES-LIMIT-032 RULES-LIMIT-033 RULES-LIMIT-034 RULES-LIMIT-038 PROOF-1280 RULES-LIMIT-021 RULES-LIMIT-025 RULES-LIMIT-026 RULES-LIMIT-030 RULES-LIMIT-029 RULES-LIMIT-017 RULES-LIMIT-010 RULES-LIMIT-037 RULES-LIMIT-022 RULES-LIMIT-035 RULES-LIMIT-020 RULES-LIMIT-027 RULES-LIMIT-036 RULES-LIMIT-018 RULES-LIMIT-039 RULES-LIMIT-040 RULES-LIMIT-041 RULES-LIMIT-042 RULES-LIMIT-005 RULES-LIMIT-007 RULES-LIMIT-008 RULES-LIMIT-009 RULES-WIRE-070 RULES-WIRE-113 RULES-LIMIT-015
+tests/request_limit.rs	sha256_of_the_tests_gives_the_published_digests	
+tests/request_limit.rs	legs_from_before_the_limit_repeated_in_descending_order_count_once	RULES-LIMIT-022 RULES-LIMIT-027
+tests/request_limit.rs	version_5_accepts_and_refuses_the_parameters_that_version_4_does	RULES-LIMIT-001 PROOF-1280 PROOF-206 PROOF-207 PROOF-1065 PROOF-1205
+tests/request_limit.rs	the_known_answer_limit_is_read_from_its_printed_bytes_into_auth_slot_1	RULES-LIMIT-004 RULES-LIMIT-016 RULES-LIMIT-019
+tests/request_limit.rs	a_limit_of_1_to_65_535_is_taken_and_any_other_is_dead_lettered	RULES-LIMIT-008 RULES-LIMIT-010 RULES-LIMIT-016 RULES-LIMIT-018
+tests/request_limit.rs	only_an_auth_slot_takes_a_limit	RULES-LIMIT-007 RULES-LIMIT-010
+tests/request_limit.rs	every_payload_byte_and_every_byte_of_the_secondary_value_has_to_be_zero	RULES-LIMIT-005 RULES-LIMIT-009
+tests/request_limit.rs	a_limit_needs_its_crc_and_a_timestamp_of_the_range_or_of_the_day_before	RULES-LIMIT-010
+tests/request_limit.rs	kind_6_is_known_from_version_5_on_and_no_kind_above_it	RULES-LIMIT-006 RULES-WIRE-070
+tests/request_limit.rs	a_limit_after_the_end_of_the_stream_has_no_outcome_and_no_effect	PROOF-212 PROOF-467
+tests/request_limit.rs	a_limit_does_not_let_the_epoch_before_it_be_repeated	RULES-WIRE-048
+tests/request_limit_streams.rs	every_request_gets_the_code_its_history_gives_and_every_barrier_holds_vl1_to_vl5	RULES-LIMIT-013 RULES-LIMIT-014 RULES-LIMIT-015 RULES-LIMIT-018 RULES-LIMIT-020 RULES-LIMIT-022 RULES-LIMIT-023 RULES-LIMIT-024 RULES-LIMIT-027 RULES-LIMIT-028 RULES-LIMIT-034 RULES-LIMIT-037 RULES-LIMIT-039 RULES-LIMIT-040 RULES-LIMIT-042 RULES-LIMIT-043 RULES-LIMIT-044 RULES-LIMIT-045 RULES-LIMIT-046 RULES-LIMIT-047 PROOF-1280
+tests/request_limit_streams.rs	a_stream_without_an_accepted_limit_gives_equal_bytes_at_versions_4_and_5	RULES-LIMIT-002 RULES-LIMIT-006 RULES-LIMIT-021
+tests/request_limit_streams.rs	limits_that_refuse_nobody_change_only_the_claimed_bytes	RULES-LIMIT-003 RULES-LIMIT-019
+tests/request_limit_streams.rs	the_check_of_the_invariants_names_what_is_wrong_in_a_damaged_table	RULES-LIMIT-043 RULES-LIMIT-044 RULES-LIMIT-045 RULES-LIMIT-046
+tests/request_limit_vectors.rs	every_vector_of_the_two_models_ends_with_their_bytes	PROOF-1280 RULES-LIMIT-002 RULES-LIMIT-006 RULES-LIMIT-007 RULES-LIMIT-008 RULES-LIMIT-009 RULES-LIMIT-010 RULES-LIMIT-013 RULES-LIMIT-015 RULES-LIMIT-016 RULES-LIMIT-018 RULES-LIMIT-022 RULES-LIMIT-023 RULES-LIMIT-024 RULES-LIMIT-027 RULES-LIMIT-039 RULES-LIMIT-040
+tests/request_limit_vectors.rs	a_limit_after_the_end_and_a_repeated_epoch_are_among_the_vectors	PROOF-212 PROOF-467
+tests/settle.rs	the_worked_example_leaves_the_stated_table_at_every_stated_point	RULES-SETTLE-051 RULES-SETTLE-052 RULES-SETTLE-053 RULES-SETTLE-054 RULES-SETTLE-055 RULES-SETTLE-011 RULES-STMT-033 RULES-STMT-034
+tests/settle.rs	position_between_effective_ticks_and_not_the_timestamp_decides_when_a_leg_is_settled	RULES-SETTLE-010 RULES-SETTLE-011 RULES-STMT-008 RULES-STMT-025 RULES-STMT-035
+tests/settle.rs	the_timestamp_of_a_leg_changes_only_the_second_stored_for_it	RULES-WIRE-017
+tests/settle.rs	the_sequence_number_of_a_tick_changes_nothing	RULES-WIRE-019
+tests/settle.rs	the_payment_example_leaves_the_stated_table_at_every_stated_point	RULES-SETTLE-065 RULES-SETTLE-067 RULES-SETTLE-068 RULES-STMT-053 RULES-STMT-054 RULES-STMT-055 RULES-STMT-056 PROOF-598
+tests/settle.rs	a_payment_directly_after_the_step_of_the_due_day_changes_the_mark_and_no_decision	RULES-STMT-051 RULES-STMT-048
+tests/settle.rs	a_payment_stamped_after_the_closing_day_is_on_the_statement_that_ends_its_window	RULES-STMT-042 RULES-STMT-043
+tests/settle.rs	asking_for_the_last_statement_of_a_version_1_run_changes_nothing_and_finds_no_minimum	PROOF-598 PROOF-599 PROOF-600 PROOF-601
+tests/standin.rs	the_page_is_run_whole	RULES-STANDIN-011 RULES-STANDIN-013 RULES-STANDIN-014 RULES-STANDIN-015 RULES-STANDIN-016 RULES-STANDIN-026 RULES-STANDIN-027 RULES-STANDIN-028 RULES-STANDIN-030 RULES-STANDIN-031 RULES-STANDIN-032 RULES-STANDIN-033 RULES-STANDIN-035 RULES-STANDIN-036 RULES-STANDIN-037 RULES-STANDIN-038 RULES-STANDIN-039 RULES-STANDIN-040 RULES-STANDIN-041 RULES-STANDIN-042 RULES-STANDIN-043 RULES-STANDIN-044 RULES-STANDIN-045 RULES-STANDIN-046 RULES-STANDIN-047 RULES-STANDIN-048 RULES-STANDIN-049 RULES-STANDIN-050 RULES-STANDIN-051 RULES-STANDIN-052 RULES-STANDIN-053 RULES-STANDIN-054 RULES-STANDIN-055 RULES-STANDIN-056 RULES-STANDIN-058 RULES-STANDIN-059 RULES-STANDIN-060 RULES-STANDIN-061 RULES-STANDIN-062 RULES-STANDIN-063 RULES-STANDIN-064 RULES-STANDIN-065 RULES-STANDIN-066 RULES-STANDIN-067 RULES-STANDIN-068 RULES-STANDIN-069 RULES-STANDIN-070 RULES-STANDIN-071 RULES-STANDIN-012 RULES-STANDIN-017 RULES-STANDIN-018 RULES-STANDIN-019 RULES-STANDIN-020 RULES-STANDIN-021 RULES-STANDIN-022 RULES-STANDIN-023 RULES-STANDIN-024
+tests/standin.rs	s44_run_parameters	RULES-STANDIN-001 RULES-STANDIN-002 RULES-STANDIN-003 RULES-STANDIN-004 RULES-STANDIN-005 RULES-STANDIN-008 PROOF-1353 PROOF-1354 PROOF-1355
+tests/standin.rs	a_stand_in_parameter_outside_its_range_is_named	PROOF-1353 PROOF-1354 RULES-STANDIN-001 RULES-STANDIN-002 RULES-STANDIN-003 RULES-STANDIN-004 RULES-STANDIN-005
+tests/standin.rs	a_rules_version_above_6_is_refused_by_name	PROOF-597
+tests/standin.rs	s45_known_bytes	RULES-STANDIN-025 RULES-STANDIN-047
+tests/standin.rs	s66_the_rows_that_run_parameters_can_state	RULES-STANDIN-001 RULES-STANDIN-004 PROOF-1353
+tests/standin.rs	versions_5_and_6_differ_in_network_next_alone_without_answer_times_and_advices	RULES-STANDIN-009
+tests/standin.rs	without_a_late_request_the_four_parameters_change_nothing	RULES-STANDIN-010 RULES-STANDIN-031 RULES-STANDIN-032
+tests/standin.rs	below_version_6_the_four_parameters_are_not_read	RULES-STANDIN-008 PROOF-1355
+tests/standin.rs	the_answer_time_of_a_record_leg_changes_nothing	RULES-STANDIN-014
+tests/standin.rs	each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits	RULES-STANDIN-029 RULES-STANDIN-057 RULES-STANDIN-072 RULES-STANDIN-053 RULES-STANDIN-056 RULES-STANDIN-068 RULES-STANDIN-069 RULES-STANDIN-070 RULES-STANDIN-073 RULES-STANDIN-074 RULES-STANDIN-075
+tests/standin.rs	a_model_from_the_table_of_a_barrier_goes_on_as_the_first	PROOF-1377
+tests/standin.rs	a_model_from_a_table_goes_on_in_every_example_at_every_record	PROOF-1377
+tests/standin.rs	a_model_from_a_table_knows_the_epoch_of_its_barrier	PROOF-1377
+tests/standin.rs	a_resumption_that_loses_the_counters_the_log_or_the_limit_ends_otherwise	PROOF-1377 RULES-STANDIN-037 RULES-STANDIN-051
+tests/standin_lines.rs	a_leg_of_a_request_is_zero_after_its_answer_time_which_may_be_anything	RULES-STANDIN-011 RULES-STANDIN-012 RULES-STANDIN-013
+tests/standin_lines.rs	an_advice_and_a_clearing_are_zero_from_record_byte_80_on	RULES-STANDIN-016 RULES-STANDIN-017
+tests/standin_lines.rs	below_version_6_an_answer_time_and_an_advice_are_refused	RULES-STANDIN-009
+tests/standin_lines.rs	a_kind_other_than_1_to_7_is_unknown	RULES-STANDIN-018
+tests/standin_lines.rs	an_advice_that_is_not_addressed_to_an_approval_of_its_account_is_refused	RULES-STANDIN-019 RULES-STANDIN-020 RULES-STANDIN-021 RULES-STANDIN-022
+tests/standin_lines.rs	an_advice_is_accepted_whatever_it_says_of_the_merchant_and_changes_the_slot_it_names	RULES-STANDIN-023 RULES-STANDIN-024 RULES-STANDIN-056
+tests/standin_lines.rs	a_pending_approval_of_the_network_is_confirmed_when_it_is_advised_and_waits_otherwise	RULES-STANDIN-058 RULES-STANDIN-059 RULES-STANDIN-060 RULES-STANDIN-061 RULES-STANDIN-062 RULES-STANDIN-063 RULES-STANDIN-064 RULES-STANDIN-065
+tests/standin_lines.rs	an_advice_sets_its_bit_whatever_the_slot_holds_and_a_settled_approval_stays_as_it_is	RULES-STANDIN-054 RULES-STANDIN-055 RULES-STANDIN-066
+tests/standin_lines.rs	below_version_6_a_response_of_6_is_declined	
+tests/standin_lines.rs	the_network_answers_from_the_record_its_parameters_and_its_own_bytes	RULES-STANDIN-030 RULES-STANDIN-031 RULES-STANDIN-032 RULES-STANDIN-033 RULES-STANDIN-034 RULES-STANDIN-035 RULES-STANDIN-036 RULES-STANDIN-037 RULES-STANDIN-038 RULES-STANDIN-039 RULES-STANDIN-040 RULES-STANDIN-041 RULES-STANDIN-042 RULES-STANDIN-051 RULES-STANDIN-052
+tests/standin_lines.rs	a_step_that_closes_days_ends_the_networks_day_for_every_account	RULES-STANDIN-068 RULES-STANDIN-069 RULES-STANDIN-070
+tests/standin_lines.rs	a_model_is_not_made_from_a_table_of_another_size_or_with_parameters_that_are_refused	

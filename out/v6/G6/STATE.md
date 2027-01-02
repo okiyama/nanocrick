@@ -2,19 +2,21 @@
 
 Worktree `~/projects/nanocrick-v6-world`, branch `cc/v6-world`, from `453f562b`.
 
-**First hand-over: not yet.** Code written, uncommitted; its tests are queued in `slot.sh`.
+**First hand-over: `5e5b4d27`** on `cc/v6-world`: `Rules::of(6)`, `Rules::V6`, `set_rules_version(6)`, the set `standin`, ranges and refusals of the ten settings, and the manifest of version 6 with its ten lines and three counts (WORLD-465 to 472, 497 to 504, 506). Seen green in a slot: `world-params` 177, `world-check` 109, the library's `world::` 250; red before the code: 43 of `world-params` (`target/g6/wp-red.alone.log`). `mutation_kinds(6)` still gives the 53 kinds of version 5 and `generate` at 6 is refused (exit 70) at this commit, because the oracle there knows no version 6. Plants for it: not run yet.
 
-- `2aaf…` two places outside my files (leave D-1023), then the interface (names only), then the tests of WORLD-465 to 472 and 497 to 504, 506 alone. `git log --oneline 453f562b..` has the ids.
+Next commits (oracle merge, D-1024, generator, check, mutation kinds) are laid out on branch `series` of the scratch clone `~/projects/cy-scratch/g6.21dv/s` and follow by fast-forward as they are seen green.
 
-## Files touched beyond my own (D-1023)
-- `src/proof/compare/payments.rs` one arm, `tests/proof-core/support.rs` two counts; one commit of their own.
-- To come, leave D-1024: one commit directly after the merge of `cc/v6-oracle`. `src/proof/predict.rs` `oracle_params` passes on the four stand-in parameters of `RunParams`; six test literals get the four fields as 0 (`src/proof/predict/tests.rs` two, `src/proof/compare_cmd/tests.rs`, `src/proof/compare/payments/tests/expiry.rs`, `tests/version-3/mod.rs`, `tests/version-4/mod.rs`). Nothing changes at versions 1 to 5. **`PROOF-216` is not proved by it: the joining lane J6a still owes the failing test and the plant for "the four parameters reach the model".**
-- The oracle is merged only at a commit that its lane has seen green (top of `out/v6/O6/STATE.md`); until then it is built against in a scratch clone.
+## Files touched beyond my own
+- D-1023, `b062c34d`: `src/proof/compare/payments.rs` one arm, `tests/proof-core/support.rs` two counts.
+- D-1024, one commit directly after the merge of the oracle: `src/proof/predict.rs` `oracle_params` passes on the four stand-in parameters of `RunParams`; nine test literals get them as 0: `src/proof/predict/tests.rs:88, :118, :138`, `src/proof/compare_cmd/tests.rs:72`, `src/proof/compare/payments/tests.rs:77`, `src/proof/compare/payments/tests/expiry.rs:470`, `src/proof/check/tests/payments.rs:604`, `tests/version-3/mod.rs:159`, `tests/version-4/mod.rs:179`. Nothing changes at versions 1 to 5. **`PROOF-216` is not proved by it: the joining lane J6a still owes the failing test and the plant for "the four parameters reach the model".**
+
+## Needs in other lanes' files
+- E6, `src/run/constants.rs`: take the four stand-in parameters from `manifest.params.rules.standin()`.
 
 ## Commands
-- Build: `target/g6/b.sh --lib --test world-params ...`; run a built program in a slot: see `target/g6/green1.sh`.
-- Logs under `target/g6/`: `red-params.log` (tests alone), `world_params.log`, `world_check.log`, `lib.log`.
+- Logs of red and green runs: worktree `target/g6/*.log`, made by `target/g6/green1.sh` and `wp-red`.
+- Plants: `plants.patch` on top of the branch, build the five test programs, then `CARD_YEAR=<clone>/gym/card-year ~/projects/slot.sh plants.sh BIN WORK 560` until it says "all done".
 
 ## Decisions
-- `mutation_kinds(6)` is the 53 kinds of version 5 until 54 to 64 are built.
-- `generate` at 6 is refused (exit 70) by the present oracle; `generate_with` writes legs without answer times until the generator is built.
+- `mutation_kinds(6)` is the 53 kinds of version 5 in the first hand-over and 64 with the last commits.
+- `mutate` refuses a base of version 6 (65) when the two legs of a request have unequal answer times.

@@ -13,11 +13,15 @@ Reproduction scripts are beside this page (`h1/` … , `fz/`). Each takes the pa
 | H-3 | medium | `nc-rust run --in` a pipe or a FIFO reads no record and exits 0 with `NC-OK`, `records_in` 0; 10,001 records were offered | `crates/nanocrick-core/src/pipeline/io.rs`, `FileSource::open` | `h3/repro.sh REPO`; fixture `g1` | 3 of 3, both forms | `NC-CORE-RT-025` (EOF is reported where none was reached); the order of `NC-CORE-RT-043` refuses nothing but a missing input |
 | H-2 | medium | `nc-ingest transcode` that fails at the moment it publishes has already replaced `--out`, and leaves `.tmp` files, with exit 74 | `crates/nanocrick-ingress/src/cli.rs`, `Outputs::publish` | `h2/repro.sh REPO`, four cases | 3 of 3, every case | `NC-INGRESS-CLI-004` |
 | H-6 | medium | `nc-rust` aborts (SIGABRT, 134, no stop line) when memory is refused: for the table of `--slots 4294967296`, the largest value it accepts, and for a file of 1 TiB (sparse) at `B.a`, in `run` and in `savepoint export`, also when `B.b` is valid and newer | `crates/nanocrick-core/src/savepoint.rs`, `read_through`; the table's allocation in `state.rs` | `h6/repro.sh REPO`; fixture `g1`; every command under `prlimit --as=8000000000` | 3 of 3, every case | `NC-CORE-RT-041` (a stop line on every exit), `NC-CORE-STATE-074` (a failure to read an image is `NC-E-IO`). B-020 and B-082 are this cause in `card-year` |
-| H-9 | medium | `card-year compare DIR --epochs LIST` exits 0 over a run directory that has lost its final state (`sp.a` and `sp.b` gone) when `images/epoch-<last>.img` is an image of another run, with the same or another slot count: neither the `final state is lost` line and exit 1, nor `CARD-E-IMAGE-FOREIGN`. A new way to B-030 (b), which is marked fixed | `gym/card-year/src/proof/compare_cmd.rs:159`, `RunDir::lost` | `h9/repro.sh REPO`; fixtures `short`, `hostile-short` | HUNTER_H9; subagent: 3 of 3 for each of four commands | `NC-GYM-CARD-PROOF-732`, `-537`, `-536` |
+| H-9 | medium | `card-year compare DIR --epochs LIST` exits 0 over a run directory that has lost its final state (`sp.a` and `sp.b` gone) when `images/epoch-<last>.img` is an image of another run, with the same or another slot count: neither the `final state is lost` line and exit 1, nor `CARD-E-IMAGE-FOREIGN`. A new way to B-030 (b), which is marked fixed | `gym/card-year/src/proof/compare_cmd.rs:159`, `RunDir::lost` | `h9/repro.sh REPO`; fixtures `short`, `hostile-short` | 3 of 3 by the hunter (`h9/repro.sh`), and 3 of 3 by the subagent for each of four commands | `NC-GYM-CARD-PROOF-732`, `-537`, `-536` |
 | H-8 | medium | One flipped bit in the footer of a Parquet file (the row group's row count, 100 to 101) makes `nc-ingest transcode` panic (`index out of bounds`), exit 70 `NC-E-INVARIANT`, with a stop line that counts 0 units. The silent form: another bit of the same byte (100 to 96) and the run exits 0 with `NC-OK` and 96 records; four rows are dropped unreported | `crates/nanocrick-ingress/src/parquet.rs`, `load` and `leaf` (line 298) | `h8/repro.sh` and `h8/drop.sh REPO rows100.parquet` (the file is written by `h8/hunt_pq.rs`); no seed | 3 of 3 each; the panic also with 120 and 8,191 rows, the drop also with 99 | `ingress-design.md` §8, order 10 (a read failure is `NC-E-IO`, 74); `NC-INGRESS-CLI-005` (`units_in` is the units read) |
 | H-7 | low | After a power cut the ingress sidecars (`slab.bin`, `interner.bin`, rejects) can be gone while a savepoint survives that names their bytes, when they lie in another directory than the savepoint; every restart then refuses with `NC-E-INPUT-MISMATCH`. Shown on a model of lost directory entries, not by a real power cut | `crates/nanocrick-ingress/src/engine.rs`, `restore_sidecar` and `sync` | `h7/hunt_slabdir.rs` (a test to copy into a clone); no seed | 1 of 1 on the model (two repeats queued); the control with the sidecars beside the savepoint passes | `ingress-design.md` §5 *Durability* (“a savepoint names only durable slab bytes”). B-010 is this shape for the sinks |
 | H-5 | low | `nc-rust run` accepts one path for two of its files and destroys one of them: egress and dead letters in one file (exit 0, and cut to the dead letters' length by a resume), the input as egress (input emptied, exit 74), a savepoint image as egress or dead letters (exit 0, the sink's records gone) | `crates/nanocrick-cli/src/cli.rs`, `run_timed`; `crates/nanocrick-core/src/pipeline/io.rs` | `h5/repro.sh REPO`; fixture `g1` | 3 of 3, every case | no requirement forbids it: the order of `NC-CORE-RT-043` has no such check. `BREAKS.md` B-021 is the same cause one level up, in `card-year` |
-| H-10 | low | `card-year compare --epochs all` or `--epochs 3`, and `run --kill-seed`, fail with `NC-E-INPUT-MISSING` (exit 66; the kill run exit 1) over a run directory whose `ingress.bin` is a relative symbolic link; `run`, `check-stream` and `compare --epochs last` accept it. A false failure, not a false pass | `gym/card-year/src/proof/rundir.rs:224`, `link_stream` | `h10/repro.sh REPO`; fixture `short` | HUNTER_H10; subagent: 6 of 6 (`all`), 4 of 4 (`3`), 1 of 1 (kill run) | `NC-GYM-CARD-ENGINE-RUN-159`, `NC-GYM-CARD-PROOF-222` |
+| H-10 | low | `card-year compare --epochs all` or `--epochs 3`, and `run --kill-seed`, fail with `NC-E-INPUT-MISSING` (exit 66; the kill run exit 1) over a run directory whose `ingress.bin` is a relative symbolic link; `run`, `check-stream` and `compare --epochs last` accept it. A false failure, not a false pass | `gym/card-year/src/proof/rundir.rs:224`, `link_stream` | `h10/repro.sh REPO`; fixture `short` | 3 of 3 by the hunter (`h10/repro.sh`: `all`, `3` and the kill run each time); by the subagent 6 of 6, 4 of 4, 1 of 1 | `NC-GYM-CARD-ENGINE-RUN-159`, `NC-GYM-CARD-PROOF-222` |
+| H-11 | low | `card-year check DIR` passes in silence (`violations 0`, exit 0) when `images/epoch-8.img` and `sp.b` are two valid images of epoch 8 of this run that differ (the kept one changed in a cut statement and sealed again): V18 is judged against `sp.b` alone; with `sp.b` moved away the same directory fails V18 | `gym/card-year/src/proof/check_cmd.rs:51` (`max_by_key` takes the last of equal epochs) and `:199-216` | `check/r4_two_images.sh`; fixture `short` | HUNTER_CHECK; subagent 3 of 3 | no line says what holds for two images of one epoch (`NC-GYM-CARD-PROOF-185` says "the latest of them"); for `sp.a` and `sp.b` of one epoch `NC-GYM-CARD-PROOF-1016` refuses |
+| H-12 | low | A link that leads nowhere at the latest kept image (`images/epoch-8.img`) ends `card-year check DIR` with `NC-E-INPUT-MISSING`, exit 66, and no judgement; an empty file at that name gives the judgement, a failed check and exit 1 | `check_cmd.rs:207-208` (only exit 65 becomes the failed check) | `check/r1_kept_link.sh`; fixture `short` | HUNTER_CHECK; subagent 3 of 3 | `NC-GYM-CARD-PROOF-1157` |
+| H-13 | low | A stray name in `images/` that parses as a number (`epoch-07.img`, `epoch-+7.img`) ends `card-year check DIR` with exit 66 about `images/epoch-7.img`, a file that never existed | `gym/card-year/src/proof/check.rs:1085`, `kept_epochs` (`parse::<u64>()` takes leading zeros and `+`) | `check/r2_kept_name.sh`; fixture `short` | HUNTER_CHECK; subagent 3 of 3 | `NC-GYM-CARD-PROOF-030` (the names `run` writes), `-1157` |
+| H-14 | low | A FIFO given as `--previous`, as the IMAGE operand or as `--manifest` holds `card-year check` for ever (124 from `timeout 5`): three new ways to the open part of B-103 | `gym/card-year/src/proof/image.rs:99` (`read_file`), `report_cmd.rs:21` (`manifest_file`) | `check/r3_fifo.sh`; fixture `short` | HUNTER_CHECK; subagent 3 of 3 | as B-103: a refusal that names the file (`NC-GYM-CARD-PROOF-985` is what `run` does) |
 
 Weights: *high* is a crash or the loss of a savepoint from input or a directory a user can plausibly have; *medium* is a wrong exit status or a broken promise on a failure path; *low* needs an operator's mistake on the command line.
 
@@ -171,6 +175,51 @@ The entries use the form of `proof-design.md` §12.1. `Claim` is `none` througho
 - Guard: none
 
 
+## H-11 `check` judges V18 against `sp.b` alone when a kept image of the same earlier epoch differs from it
+- Class: harness
+- Status: open
+- Claim: none is made falsely by a run of its own; the judge reads two differing valid images of one epoch and says nothing
+- Found by: the break hunt of 2027-01-01 (its subagent on `check`), at 791b015f
+- Reproduce: `CY=REPO/target/release/card-year ~/projects/slot.sh bash check/r4_two_images.sh EMPTY-DIR`: `run --fixture short --dir d --keep-images all`; add 1 to `STATEMENT.purchases` of slot 49 in `d/images/epoch-8.img` and seal the file again (leaves, root, header CRC; Python in the script); `card-year check d`; `mv d/sp.b away; card-year check d`
+- What happened: first `violations 0`, `judged the state at epoch 9 …`, exit 0; without `sp.b`, `violations 1`, `failed: V18: epoch 9, slot 49, field purchases: expected 72901, found 72900`, exit 1. Only this direction was run; by the code a sealed wrong `sp.b` would in the same way hide what the kept image shows
+- Root cause: `max_by_key` over `others` returns the last of the images with the greatest earlier epoch, and the savepoint file is pushed after the kept image.
+- Fix: none yet. One sentence: when the latest kept image and the other savepoint file hold one epoch, require equal state roots or judge V18 against both.
+- Guard: none
+
+## H-12 A link that leads nowhere at the latest kept image ends `check` with 66 and no judgement
+- Class: harness
+- Status: open
+- Claim: none; `NC-GYM-CARD-PROOF-1157` (print the judgement, name the file in a failed check, exit 1)
+- Found by: the break hunt of 2027-01-01 (its subagent on `check`), at 791b015f
+- Reproduce: `check/r1_kept_link.sh`: `run --fixture short --dir d --keep-images all; rm d/images/epoch-8.img; ln -s /nonexistent/nothing d/images/epoch-8.img; card-year check d`
+- What happened: nothing on standard output, `card-year: NC-E-INPUT-MISSING: d/images/epoch-8.img: no such file`, exit 66. With an empty file at the name: the judgement, `failed: expected a valid image, found d/images/epoch-8.img: not a valid savepoint image: TooShort`, exit 1. A directory at the name gives `NC-E-IO`, exit 74 (once)
+- Root cause: only an error with exit 65 becomes the failed check; the 66 that `named()` makes for a file it cannot open is returned as the command's error.
+- Fix: none yet. One sentence: treat a name that `kept_epochs` listed and that cannot be opened as the failed check of an invalid image.
+- Guard: none
+
+## H-13 A stray name in `images/` that parses as a number makes `check` refuse over a file that never existed
+- Class: harness
+- Status: open
+- Claim: none
+- Found by: the break hunt of 2027-01-01 (its subagent on `check`), at 791b015f
+- Reproduce: `check/r2_kept_name.sh`: `run --fixture short --dir d --keep-images 1,2,3; card-year check d` (exit 0); `: > d/images/epoch-07.img; card-year check d`
+- What happened: nothing on standard output, `card-year: NC-E-INPUT-MISSING: d/images/epoch-7.img: no such file`, exit 66; the same with `epoch-+7.img`. Expected: the name is ignored (exit 0 as before) or is the failed check of `NC-GYM-CARD-PROOF-1157`
+- Root cause: `kept_epochs` takes every name whose middle `parse::<u64>()` accepts, and the path is then built from the number.
+- Fix: none yet. One sentence: take a name only when `format!("epoch-{id}.img")` equals it.
+- Guard: none
+
+## H-14 A FIFO as `--previous`, as IMAGE or as `--manifest` holds `check` for ever
+- Class: harness
+- Status: open
+- Claim: none; three ways to the open part of B-103 that its entry does not list
+- Found by: the break hunt of 2027-01-01 (its subagent on `check`), at 791b015f
+- Reproduce: `check/r3_fifo.sh`: `run --fixture short --dir d; mkfifo f; timeout 5 card-year check d --previous f; timeout 5 card-year check f --manifest d/ingress.manifest; timeout 5 card-year check d/sp.a --manifest f`
+- What happened: 124 from `timeout` each time; `check d --previous DIRECTORY` exits 74 at once
+- Root cause: `read_file` opens the path without looking at its kind, and `manifest_file` reads it whole with `std::fs::read` (so `--manifest /dev/zero` reads until memory is gone: exit 74 `out of memory` under `ulimit -v 1500000`, not run without the limit).
+- Fix: none yet. One sentence: look at the kind of the file before opening it, as `run/kind.rs::input` does for the inputs of a run.
+- Guard: none
+
+
 ## 3. Suspicions not confirmed, and what held
 
 Not confirmed, still open:
@@ -182,12 +231,13 @@ Not confirmed, still open:
 
 Tried, and the engine held (each run by the hunter; scripts beside this page, logs under the scratch directory `w/`):
 
-- `fz/fz.py`, differential runs of `nc-rust` over hostile streams (malformed and regressing barriers, epochs up to 2^64−1, END_OF_STREAM in the middle, every dead-letter reason, truncated tails; fraud and tally chains; native and C operators; `--verify-ownership`): a reference run, four variants, three chains of `--stop-at-epoch` restarts per case. Seeds 52000000..: 450 cases, 5,485 runs, no failure (at 23:28, still running). With kills at the seven named fault points of the `fault-inject` build, garbage appended to the sinks, and restarts under another partition, seeds 53000000..: 325 cases, 3,945 runs, no failure (at 23:28, still running). No difference in egress, dead letters, export or summed counters.
+- `fz/fz.py`, differential runs of `nc-rust` over hostile streams (malformed and regressing barriers, epochs up to 2^64−1, END_OF_STREAM in the middle, every dead-letter reason, truncated tails; fraud and tally chains; native and C operators; `--verify-ownership`): a reference run, four variants, three chains of `--stop-at-epoch` restarts per case. Seeds 52000000..: 450 cases, 5,485 runs, no failure (stopped by its time limit). With kills at the seven named fault points of the `fault-inject` build, garbage appended to the sinks, and restarts under another partition, seeds 53000000..: 600 cases, 7,202 runs, no failure (complete). No difference in egress, dead letters, export or summed counters.
 - `hdr/hdr.py`: 2,436 commands over savepoint headers with a valid CRC and one hostile field: no panic, signal or timeout. `w/u/len.py`: 46 images of odd length or slot count: no panic.
 - `full/full.sh`: a full disk (tmpfs of 180 to 660 kB in a private mount namespace), 17 sizes, partitions `3` and `1,1,1`: `NC-E-IO` exit 74 every time it does not fit, and the next run on a grown file system gives the reference files.
 - `nc-rust` under `ulimit -n` 6, 7, 8 and `card-year run|check|compare|export --fixture short` under `ulimit -n` 3 to 20: named errors below the need, right digest above, and a rerun after every failure gives the reference digest.
 - `nc-ingest`: 30 RFC 3339 strings and 36 number spellings (every result as `NC-INGRESS-MAP-003` to `-009` say); hostile mapping files (depth 20,000, alias bomb, duplicate keys, tags: all `NC-E-MAPPING`); a FIFO, a process substitution and `/dev/null` as `--in` (read correctly); a top-level key `nanocrick` beside a value 128, 200 and 5,000 deep (still `reserved_key`: `tried-reserved-key/repro.sh`).
 - `nc-ingest` line splitting, 13 files by hand (no final line feed, `\r\n`, a lone `\r`, a byte-order mark on the first and on a later line, two objects on a line, NUL bytes, lines of blanks, a repeated key, vertical tab, form feed, U+00A0 and U+2028, an empty file): every result as `NC-INGRESS-SRC-001` to `-004` and `NC-INGRESS-MAP-013` say.
+- `ichain/hunt_ingest_chain.rs` (a test beside the ingress crate's own): a `JsonlSource` with slab, interner and rejects feeding a pipeline, stopped at random epochs and started again, against the same input run without a stop. Seeds 71000000.., 150 cases, 978 lives, 1,769 commits in the uninterrupted runs: no chain ended with other files (one run, 423 s).
 - `nanocrick-dst` property suite, 3,000 cases a seed, seeds 20270101, 990001, 0xC0FFEE11, 31337, 8675309: five passes; 12,054 crashes, 6,243 torn writes, 2,347 bit flips of which 2,347 detected, 0 mismatches.
 - `card-year run --kill-seed` 9100017 and 9100018 on `payments`: exit 0, one digest `9d2750f6…` (26 lives for the first); the other ten runs of the plan wait behind an exclusive run.
 - By reading, no hole found: the commit and restore of the A/B images, `DA`/`DB`, the ring's wake-ups and its one `closed` flag, fault selection, tombstone order across partitions, the order of host validation, the ingress adapter's replay on `seek` and its `restore_sidecar`.
@@ -204,7 +254,7 @@ How the runs were made: every test binary and every `card-year` command went thr
 
 ## 5. What the two subagents returned
 
-**`compare` (returned 23:50).** Two findings, H-9 and H-10 above. Its evidence is `w/sub-compare/tamper2/log.txt`; the hunter read the two places in the code (they are as it says) and HUNTER_RERUN. What it ran that held, none of it run again by the hunter:
+**`compare` (returned 23:50).** Two findings, H-9 and H-10 above. Its evidence is `w/sub-compare/tamper2/log.txt`; the hunter read the two places in the code (they are as it says) and ran `h9/repro.sh` and `h10/repro.sh` three times each at 00:46 (`w/verify-compare.log`): the same lines every time, the controls included. What it ran that held, none of it run again by the hunter:
 
 - 42 worlds at the edges of the parameters (one account, 1,024 and 1,025 accounts, leap days, year ends, 2099, `--approvals-per-account` 1 and 65,535, bursts of 1 and 1,000, hold 1 and 3,660 days, settlement every 60 s, fees 0 and 65,535, amounts up to 99,999,999 cents, every payer class alone; seeds `00000000000000NN`, arguments in `w/sub-compare/queue{1,2,3}.txt`, results in `w/sub-compare/worlds/summary.tsv`): `run`, `check` and `compare --epochs all` exit 0 every time. Seven more were refused by the generator, exit 64, `approvals_per_account … is too small`.
 - 12 mutated streams of versions 1 and 2 (every kind, mutation seeds 2 to 7): run, check and compare exit 0. For versions 3 and 4 `mutate` refused all 18 (`no target is left`), so none was compared.
@@ -212,5 +262,12 @@ How the runs were made: every test binary and every `card-year` command went thr
 - Seen and not counted as breaks: with `--keep-images all`, `compare --epochs all` never reads `sp.a`/`sp.b`, so a foreign or garbage pair passes `compare` while `check` refuses it (`NC-GYM-CARD-PROOF-475` takes `images/` first); `compare` passes a pair in which both files hold epoch 9, where `check` and `run` exit 70 (`NC-GYM-CARD-PROOF-1016` names `export`, `check` and `report`, not `compare`); a directory at `images/epoch-3.img` gives `NC-E-IO` exit 74 where `NC-GYM-CARD-PROOF-476` says exit 1 for "not a valid image" (one try each).
 - Not run by it (scripts ready, `w/sub-compare/drive-rest.sh`): one-bit plants in the sinks and images, kill runs followed by `compare`, mutation sweeps of versions 3 and 4 at count 1, 20 more worlds.
 
-**`check`.** CHECK_SUBAGENT
+**`check` (returned 00:50).** Four findings, H-11 to H-14 above; its evidence is `w/sub-check/logs/run1.log`. The hunter read the places in the code (as it says) and HUNTER_CHECK_RERUN. It found no input on which `check` prints `violations 0` and exits 0 over a wrong judged state that an invariant names. What it ran that held, none of it run again by the hunter:
+
+- Bit 0 and bit 7 of every byte of slots of every kind, sealed again, at the last epoch of `short`, `hostile-short`, `payments`, `fees`, `expiry`, `hostile-expiry`: 11,264 checks (`w/sub-check/logs/fuzz-*.tsv`). Every byte that stayed silent is one that `proof-design.md` §13.2 admits or that no invariant names (among them WORLD `windows_settled` and the low bytes of `last_settle_ns`, AUTH `status`, LEDGER `cycle_purchase_count`, and of an APPROVAL `mcc`, `merchant`, the three times and the decline codes); no reserved byte was silent.
+- Changes without a new seal in header, slots, padding and leaves: none passed. 21 extreme tables on 5 bases: exit 1 or 65, except an all-zero table judged alone with `--manifest` and a sound image beside an all-zero earlier one, both admitted.
+- 12 mutated streams (`expiry` 46 kinds, `payments` 45 kinds, seeds 2 to 7) and nine tiny worlds: `run --check-invariants` and `check` exit 0.
+- `kill -9` at 16 moments of a `hostile-expiry` run, then `check`: 9 times exit 0 at the true last epoch, 7 times `CARD-E-NOT-LAST`; after the run went on, 16 of 16 exit 0.
+- Seen and not counted: `dlq_record_offset`, `barrier_timestamp_ns` and `slab_write_offset` of a header changed and sealed again pass `check` (no requirement gives them to `check`; `compare` has `NC-GYM-CARD-PROOF-736`); `--epoch 09` is taken as 9.
+- Not run by it: 17 worlds at the edges of their settings, more mutation seeds, the byte fuzz at middle epochs, kill runs with `--kills`, hand-made streams, the other direction of H-11.
 

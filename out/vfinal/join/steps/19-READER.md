@@ -236,15 +236,29 @@ Checked against Mastercard's *Transaction Processing Rules*, 9 June 2026, sectio
 
 ## Checks run
 
-@@CHECKS@@
+At `495191fe`, in my clone, Python through `light.sh`. I ran 56 of the 77 commands that the page lists and one in a shorter form, and compared exit code and last line by script (the first 120 to 150 characters).
 
-**Rust.** Under the exclusive lock, once, at `495191fe`, in a new target directory, `CARGO_BUILD_JOBS=4`: `proof-core` 234 passed, 0 failed; `proof-errors` 74 passed, 0 failed, 2 ignored. The page has the same, at `e996d56f`. The clock log before the run (23:21:57) says back 0, load 58; after it (23:29:58) back 0, load 33. The light queue ran beside it, so no time of this run means anything.
+| What | Exit, page | Exit, mine | Last line |
+|---|---|---|---|
+| `joined_check.py` `cases`, `compare`, `examples`, `raised`, `beside 60 0 19`; `joined_hand.py`; `joined_rows.py` and its `raised`; `joined_least.py`; `joined_kills.py lives 6`; `joined_vectors.py check`; `joined_acquirers.py below 200`; `joined_rate.py lane` | 0 | 0 | the same |
+| `joined_misread.py A 138 147` | 0 | 0 | the same |
+| `acquirers_check.py` `examples`, `beside 300`, `raised`, `planted`, `clauses`, `vectors`, `compare 400` | 0 | 0 | the same |
+| `acquirers_check.py dropped` | **1** | **1** | the same: the two rows of RQ37 |
+| `acquirers_world.py`, `judged`, `attacks`; `acquirers_prose.py` | 0 | 0 | the same, with the same SHA-256 |
+| The document checks of the other folders: prose, lines and facts | 0 | 0 | the same |
+| `openings_check.py` `examples`, `planted`, `compare 200`; `openings_world.py attacks` | 0 | 0 | the same |
+| `checks/old_lines_v18.py`, `old_lines_v19.py` | 0 | 0 | faults: 0 |
+| `joined_misread.py B 25 29`, the four of version 19 (the page ran all of B) | 0 | 0 | as the page's last line |
+
+@@EXTRA@@ Instead of the page's longer series from old seeds I ran the fresh ones above. `pay_prose.py` ends with "277 not noticed 5" on the page as well.
+
+**Rust.** Under the exclusive lock, once, at `495191fe`, in a new target directory, `CARGO_BUILD_JOBS=4`: `proof-core` 234 passed, 0 failed; `proof-errors` 74 passed, 0 failed, 2 ignored. The page has the same, at `e996d56f`. The clock log before the run (23:21:57) says back 0, load 58; after it (23:29:58) back 0, load 33. The light queue ran beside it, so no time of this run means anything. `proof-evidence breaks_md`, which reads `BREAKS.md`: 3 passed, 0 failed.
 
 `acquirers_check.py dropped` names two rows of RQ37. The author's reason is right. By hand: with 65,441 accounts, 60 days and the parameters of the page the table of version 19 has 1 + 65,441 × 65,631 + 4 + `Q` + 1 slots, which is 4,294,967,295 at `Q` = 9,018, exactly the most there can be. The folder's own models have the smaller table of version 9, so for them both rows are accepted.
 
 ## Not verified
 
-@@NOT@@
+- The author's runs at `e996d56f`: that commit is in no repository I can read. So I cannot say that the head differs from it in two files only. The checks above were therefore made at the head itself.
 - One author wrote version 19 into both models. My cases by hand and the judge of `joined_acquirers.py`, which goes by the records, are the only guard against a misreading that both share. No specialist has seen the choices.
 - Of the 282 world lines that got 19 in a list I read the script's word differences, not each line against the program it asks for.
 - Engine, world and proof lines are read. No model plays them.

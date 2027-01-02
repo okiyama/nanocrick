@@ -1,0 +1,21 @@
+commit deae5b55a7c1cc2d302becf09464c0d5c91127c8
+clock: 2027-01-02T00:43:58 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 19.62
+   Compiling nc-gym-card-oracle v0.1.0 (/home/julian/projects/cy-scratch/o6c.Hwx4/repo/gym/card-year/oracle)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.59s
+  Executable unittests src/lib.rs (target/debug/deps/nc_gym_card_oracle-db5d709206e312c9)
+  Executable tests/approval_life.rs (target/debug/deps/approval_life-3cb3603f2fb61053)
+  Executable tests/approval_life_streams.rs (target/debug/deps/approval_life_streams-d70586840ca65425)
+  Executable tests/intake.rs (target/debug/deps/intake-351fbda742f6fa7b)
+  Executable tests/intake_legs.rs (target/debug/deps/intake_legs-6ebee4adede196a9)
+  Executable tests/intake_with_settlement.rs (target/debug/deps/intake_with_settlement-36d6669450272ae8)
+  Executable tests/invariants.rs (target/debug/deps/invariants-708c7a06fe38450e)
+  Executable tests/late_fee.rs (target/debug/deps/late_fee-569f29bc6c8f9772)
+  Executable tests/overtaken.rs (target/debug/deps/overtaken-85ed3418c0316e1a)
+  Executable tests/payments.rs (target/debug/deps/payments-900f30f4fb4bac74)
+  Executable tests/payments_with_settlement.rs (target/debug/deps/payments_with_settlement-87b9ec9f7b81bebf)
+  Executable tests/request_limit.rs (target/debug/deps/request_limit-78a9552997933320)
+  Executable tests/request_limit_streams.rs (target/debug/deps/request_limit_streams-32a2b9e2016a3e59)
+  Executable tests/request_limit_vectors.rs (target/debug/deps/request_limit_vectors-82fb7bbbd4dfc213)
+  Executable tests/settle.rs (target/debug/deps/settle-6c79312a3f9a5608)
+  Executable tests/standin.rs (target/debug/deps/standin-135c72937b082341)
+  Executable tests/standin_lines.rs (target/debug/deps/standin_lines-05858a04ab84b9e0)

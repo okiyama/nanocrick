@@ -153,7 +153,17 @@ Each choice is the reading that is cheaper to take back. Nothing here is ruled.
 
 ## 8. Not verified
 
-*Not filled in yet.*
+- **No Rust program has any of these rules.** Everything here is text and two Python models. The Rust run of section 7 shows that the documents still parse and that `BREAKS.md` keeps its form.
+- **The two models agree; that is not the same as right.** I changed A, then wrote B's two changes from the text with A closed. Both are mine. Where both follow one sentence of mine wrongly, no check of this call would see it. The hand sheets are the only check from outside the models, and they cover the eight new examples, the two-step case, B-138 and the two traces.
+- **The wider reading of `PAY-201`** was played on a copy of model A alone, on one case and 4,800 runs. Nobody looked for a case in which it is wrong.
+- **Why `DISP-092` takes nothing off in seed 4380578** I did not derive from its terms (`W`, `E`, `G`). I read what both models do and that the two sums differ by 3,000 × 23. The sentence in `payments-design.md` §19, item 5, states what that run shows and no more.
+- **Ten of the 13 runs under `PAY-219`** were taken by the sign of their difference and not read record by record.
+- **B-138 with one step a day:** four orders of the part, the verdict and the take-back were played and none is wrong by the take-back. That the case cannot happen with one step a day I have argued from the order of a step (take-backs before verdicts) and not shown for every order.
+- **CD26, CD27 and CD28 were reached by no seeded run.** They are hand-built cases, played on both models.
+- **Versions 16, 19 and 21 have the fewest fresh runs** (800, 800 and 1,200 of `joined_payouts.one`; 200, 200 and 300 of `without`); the draws on one purchase (`dense43.py`) exist at version 14 only.
+- **The invariants** DV8, VR1, VR7 and VC10 are checked by predicates that I wrote from the lines (`lines43.py`). No program of the repository reads these lines; a wrong predicate of mine that happens to hold would not be seen. Its self-test plants ten kinds of wrong table.
+- **Step 19's reader** had not finished when this call ended. His findings, if any, meet this commit unread.
+- `joined_misread.py A` was run for plants 94 to 115 only (the ones this call added or whose code it changed) and all of B; the other plants of A were last run at step 19.
 
 ## 9. For the owner and his specialist
 

@@ -96,3 +96,10 @@ program went through `slot.sh`.
 - The `compare` subagent returned: two findings, written into `HUNT.md` as H-9 (foreign image at the last epoch's name passes the lost-final-state check) and H-10 (relative link at `ingress.bin`), with `h9/repro.sh REPO` and `h10/repro.sh REPO`. I read both places in the code; my own run of the two scripts, three times each, is first in `w/drive-hunt.sh` (`w/verify-compare.sh` → `w/verify-compare.log`). Placeholders in `HUNT.md` to replace when it has run: `HUNTER_H9`, `HUNTER_H10`, `HUNTER_RERUN`; and `CHECK_SUBAGENT` in §5 when the `check` subagent returns.
 - Trap: a waiting `slot.sh` that is killed leaves its child `flock 6` alive, and that child keeps the file descriptors it inherited, among them a place of `lane.sh`. After stopping a waiting run, look for `flock` processes whose parent is `init` and whose working directory is under `hunt.nYWK`, and stop them too.
 - Lane now: in `slot.sh` my `hunt_ingest_chain` (has a slot, waits at the turnstile behind exclusive runs of 2 h and 3 h) and the check subagent's `run1.sh`; at the lane gate my `verify-compare.sh`.
+
+## Update 00:48 (2 January)
+
+- H-9 and H-10 confirmed by my own runs, 3 of 3 each (`w/verify-compare.log`). `hunt_ingest_chain` passed (150 cases). H-8 has a silent form now (`h8/drop.sh`, 3 of 3): one bit in the footer, 96 of 100 rows, exit 0.
+- Running in the light queue: `h8/sweep.py` (every one-bit flip of `rows100.parquet`, log `w/pq-sweep-run1.log`), `race/race.py` (second try; the first had control records with a category, which are dead-lettered, so nothing committed), `fz.py` big tables (54000000..).
+- `w/drive-hunt.sh` is at its kill runs (fees 9100017 first), then `deep.sh`, the H-7 repeats, the `hunt_pq` writer.
+- Still to replace in `HUNT.md`: `CHECK_SUBAGENT` (§5).

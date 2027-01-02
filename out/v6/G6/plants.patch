@@ -1103,7 +1103,7 @@ index d504a4cf..c0e6ec51 100644
              K::AnsweredRequestLate => self.requests_by_timer(false).map(|m| Target::whole(m.first)).collect(),
          }
 diff --git a/gym/card-year/src/world/params.rs b/gym/card-year/src/world/params.rs
-index 2f6619e9..e2cfbac7 100644
+index 2f6619e9..e3dba445 100644
 --- a/gym/card-year/src/world/params.rs
 +++ b/gym/card-year/src/world/params.rs
 @@ -386,12 +386,14 @@ impl StandinParams {
@@ -1188,7 +1188,7 @@ index 2f6619e9..e2cfbac7 100644
              cycle_day_min: 5,
              cycle_day_max: 8,
              activity_classes: vec![class(1, 700), class(1, 1_500)],
-@@ -838,17 +865,22 @@ impl WorldParams {
+@@ -838,17 +865,25 @@ impl WorldParams {
      // @spec NC-GYM-CARD-WORLD-341, NC-GYM-CARD-WORLD-342, NC-GYM-CARD-WORLD-343, NC-GYM-CARD-WORLD-370, NC-GYM-CARD-WORLD-371, NC-GYM-CARD-WORLD-372, NC-GYM-CARD-WORLD-373
      // @spec NC-GYM-CARD-WORLD-406, NC-GYM-CARD-WORLD-407, NC-GYM-CARD-WORLD-408, NC-GYM-CARD-WORLD-466, NC-GYM-CARD-WORLD-467, NC-GYM-CARD-WORLD-468
      pub fn set_rules_version(&mut self, version: u32) -> Result<(), WorldError> {
@@ -1201,6 +1201,9 @@ index 2f6619e9..e2cfbac7 100644
 -        let limits = || self.rules.limits().cloned().unwrap_or_default();
 +        let limits = || if super::p("466") && version == 6 { LimitParams::default() } else { self.rules.limits().cloned().unwrap_or_default() };
 +        let standin = if super::p("467") { StandinParams::default() } else { self.rules.standin().cloned().unwrap_or_default() };
++        // RULES-WIRE-143 and RULES-LIFE-003: a default that is not the stated one, at version 6 alone.
++        let late_fees = || if super::p("143") && version == 6 && self.rules.late_fees().is_none() { LateFeeParams { late_fee_first: 2_999, late_fee_repeat: 4_099 } } else { late_fees() };
++        let holds = || if super::p("003") && version == 6 && self.rules.holds().is_none() { HoldParams { hold_days: 8, ..holds() } } else { holds() };
 +        let holds = || if super::p("468") && version == 5 && self.rules.standin().is_some() { HoldParams::default() } else { holds() };
          self.rules = match version {
              1 => Rules::V1,
@@ -1213,7 +1216,7 @@ index 2f6619e9..e2cfbac7 100644
              _ => return Err(usage(format!("rules_version = {version} is none of 1, 2, 3, 4, 5 and 6"))),
          };
          Ok(())
-@@ -909,6 +941,7 @@ impl WorldParams {
+@@ -909,6 +944,7 @@ impl WorldParams {
                  None => return Err(self.not_of_this_version(name, 5)),
              },
              _ if STANDIN_SETTINGS.contains(&name) => match self.rules.parts_mut().standin {
@@ -1221,7 +1224,7 @@ index 2f6619e9..e2cfbac7 100644
                  Some(standin) => standin.set(name, value),
                  None => return Err(self.not_of_this_version(name, 6)),
              },
-@@ -927,6 +960,12 @@ impl WorldParams {
+@@ -927,6 +963,12 @@ impl WorldParams {
      /// two parameters; `slot_count` last.
      // @spec NC-GYM-CARD-WORLD-004, NC-GYM-CARD-WORLD-005, NC-GYM-CARD-WORLD-007, NC-GYM-CARD-WORLD-198, NC-GYM-CARD-WORLD-235, NC-GYM-CARD-WORLD-305
      pub fn validate(&self) -> Result<(), WorldError> {
@@ -1234,7 +1237,7 @@ index 2f6619e9..e2cfbac7 100644
          if let Rules::Unknown(_) = self.rules {
              return Err(usage(format!("rules_version = {} is none of 1, 2, 3, 4, 5 and 6", self.rules.version())));
          }
-@@ -934,6 +973,9 @@ impl WorldParams {
+@@ -934,6 +976,9 @@ impl WorldParams {
      }
      /// [`WorldParams::validate`] without the refusal of a rules version other than 1, 2, 3, 4, 5 and 6, for the reader of a manifest.
      pub(super) fn validate_settings(&self) -> Result<(), WorldError> {
@@ -1244,7 +1247,7 @@ index 2f6619e9..e2cfbac7 100644
          within("accounts", self.accounts, 1..=u32::MAX)?;
          if !(FIRST_DAY..=LAST_DAY).contains(&self.start_date) {
              return Err(usage(format!("start_date = {} is outside 2000-01-01 to 2099-12-31", format_date(self.start_date))));
-@@ -979,13 +1021,16 @@ impl WorldParams {
+@@ -979,13 +1024,16 @@ impl WorldParams {
          if let Some(payments) = self.rules.payments() {
              payments.validate()?;
          }
@@ -1264,7 +1267,7 @@ index 2f6619e9..e2cfbac7 100644
              limits.validate()?;
          }
          if let Some(standin) = self.rules.standin() {
-@@ -1011,15 +1056,17 @@ impl WorldParams {
+@@ -1011,15 +1059,17 @@ impl WorldParams {
              )));
          }
          // @spec NC-GYM-CARD-WORLD-376, NC-GYM-CARD-WORLD-377
@@ -1285,7 +1288,7 @@ index 2f6619e9..e2cfbac7 100644
              return Err(usage(format!(
                  "slot_count = {} is above {MAX_SLOT_COUNT}: accounts = {} and approvals_per_account = {} need too many slots",
                  self.slot_count(),
-@@ -1045,7 +1092,9 @@ impl WorldParams {
+@@ -1045,7 +1095,9 @@ impl WorldParams {
      /// The parameter lines of §6.1, each with its LF (WORLD-219).
      // @spec NC-GYM-CARD-WORLD-219, NC-GYM-CARD-WORLD-274, NC-GYM-CARD-WORLD-358, NC-GYM-CARD-WORLD-381, NC-GYM-CARD-WORLD-428, NC-GYM-CARD-WORLD-502
      pub fn lines(&self) -> String {
@@ -1296,7 +1299,7 @@ index 2f6619e9..e2cfbac7 100644
      }
      /// Name and text form of every parameter, in the order of the parameter lines (§6.1).
      // @spec NC-GYM-CARD-WORLD-092, NC-GYM-CARD-WORLD-093, NC-GYM-CARD-WORLD-095, NC-GYM-CARD-WORLD-096
-@@ -1090,6 +1139,18 @@ impl WorldParams {
+@@ -1090,6 +1142,18 @@ impl WorldParams {
          }
          if let Some(standin) = self.rules.standin() {
              fields.extend(standin.values().map(|(name, value)| (name, value.to_string())));
@@ -1315,7 +1318,7 @@ index 2f6619e9..e2cfbac7 100644
          }
          fields
      }
-@@ -1114,7 +1175,7 @@ impl WorldParams {
+@@ -1114,7 +1178,7 @@ impl WorldParams {
      pub fn slot_count(&self) -> u64 {
          // The sum of three values below 2^32 fits; the product can overflow only far outside the accepted values.
          let per_account = 2 + u64::from(self.statements_per_account()) + u64::from(self.approvals_per_account);
