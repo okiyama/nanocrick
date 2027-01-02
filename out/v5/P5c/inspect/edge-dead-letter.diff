@@ -1,0 +1,14 @@
+diff --git a/gym/card-year/src/ops/edge.rs b/gym/card-year/src/ops/edge.rs
+index 3b217199..065f1a2b 100644
+--- a/gym/card-year/src/ops/edge.rs
++++ b/gym/card-year/src/ops/edge.rs
+@@ -53,7 +53,8 @@ impl CardEdge {
+         }
+         if kind == RecordKind::LimitSet {
+             // Every limit is also an amount, so the test above refuses none.
+-            return c.account_of_auth(rec.domain_id).is_some() && REQUEST_LIMITS.contains(&rec.primary_value) && rec.payload == [0; 64];
++            static LIMITED: std::sync::Mutex<std::collections::BTreeSet<u32>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
++            return c.account_of_auth(rec.domain_id).is_some() && REQUEST_LIMITS.contains(&rec.primary_value) && rec.payload == [0; 64] && LIMITED.lock().unwrap().insert(rec.domain_id);
+         }
+         let leg = LegPayload(&rec.payload);
+         // Only accounts `0 ..= A - 1` have a block; the arithmetic alone would give `account_slot` 0 or `A + 1` one too.

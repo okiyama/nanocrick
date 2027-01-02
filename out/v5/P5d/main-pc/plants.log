@@ -11,3 +11,47 @@ unplanted ('ok', None) comparison::killed_changes_have_the_digests_of_the_page_a
 unplanted ('ok', None) comparison::the_runs_over_limits_change_at_three_barriers_and_at_long_at_every_offered_one
 unplanted ('ok', None) comparison::the_runs_over_y1_and_z_are_those_of_the_table_at_every_scale
 unplanted ('ok', None) comparison::the_suite_passes_and_its_report_lets_a_second_party_repeat_it
+unplanted ('ok', None) judged::a_case_whose_records_are_left_out_is_missed
+unplanted ('ok', None) judged::a_change_that_loses_something_of_the_old_state_fails
+unplanted ('ok', None) judged::a_changed_run_whose_first_part_leaves_a_byte_of_version_5_violates_an_invariant
+unplanted ('ok', None) judged::a_kill_is_what_its_evidence_shows
+unplanted ('ok', None) judged::a_limit_rule_that_is_wrong_in_every_run_is_found_by_the_oracle
+unplanted ('ok', None) judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision
+unplanted ('ok', None) judged::a_run_that_was_not_made_is_missed
+unplanted ('ok', None) judged::the_throughout_run_is_judged_as_y17_states
+unplanted ('ok', None) judged::the_two_forgeries_pass
+unplanted ('ok', None) judged::who_ran_which_version_is_judged_as_y17_states
+unplanted ('ok', None) run_and_life_answer_each_request_of_the_example_y15_and_a_refusal_changes_no_file
+unplanted ('ok', None) year::a_year_whose_first_request_follows_its_change_in_july_is_no_year
+unplanted ('ok', None) year::a_year_with_a_history_beside_z_passes_and_the_report_claims_the_year
+FAILED | SWITCH-012 | off:SWITCH-012 | judged::the_throughout_run_is_judged_as_y17_states | assertion `left == right` failed: a table that was not compared: []
+FAILED | SWITCH-013 | off:SWITCH-013 | judged::the_throughout_run_is_judged_as_y17_states | assertion `left == right` failed: The throughout run is killed after epoch 54 and resumed, by a correct program or by one that keeps the count in memory: []
+FAILED | SWITCH-013 | off:SWITCH-013 | judged::a_limit_rule_that_is_wrong_in_every_run_is_found_by_the_oracle | assertion `left == right` failed: The count is never reset, requests before the limit count, or the limit holds for all accounts: []
+FAILED | SWITCH-014 | off:SWITCH-014 | judged::a_case_whose_records_are_left_out_is_missed | SWITCH-014: [Finding { line: "SWITCH-021", failed: false, run: None, text: "no life with version 5 was killed and resumed at a barrier with this case" }, Findin
+FAILED | SWITCH-015 | off:SWITCH-015 | judged::a_case_whose_records_are_left_out_is_missed | assertion `left == right` failed
+FAILED | SWITCH-016 | off:SWITCH-016 | judged::a_case_whose_records_are_left_out_is_missed | assertion `left == right` failed: SWITCH-016: []
+FAILED | SWITCH-019 | off:SWITCH-019 | judged::a_case_whose_records_are_left_out_is_missed | SWITCH-019: [Finding { line: "SWITCH-020", failed: false, run: None, text: "no change was made at a barrier with this case" }]
+FAILED | SWITCH-020 | off:SWITCH-020 | judged::a_case_whose_records_are_left_out_is_missed | SWITCH-020: [Finding { line: "SWITCH-019", failed: false, run: None, text: "no change was made at a barrier with this case" }]
+FAILED | SWITCH-021 | off:SWITCH-021 | judged::a_case_whose_records_are_left_out_is_missed | SWITCH-021: [Finding { line: "SWITCH-014", failed: false, run: None, text: "no life with version 5 was killed and resumed at a barrier with this case" }, Findin
+FAILED | SWITCH-022 | off:SWITCH-022 | judged::a_case_whose_records_are_left_out_is_missed | assertion `left == right` failed: SWITCH-022: []
+FAILED | SWITCH-023 | off:SWITCH-023 | judged::a_case_whose_records_are_left_out_is_missed | SWITCH-023: [Finding { line: "SWITCH-051", failed: false, run: None, text: "no change was made at a barrier with this case" }]
+FAILED | SWITCH-024 | off:SWITCH-024 | judged::a_case_whose_records_are_left_out_is_missed | assertion `left == right` failed: SWITCH-024: []
+FAILED | SWITCH-051 | off:SWITCH-051 | judged::a_case_whose_records_are_left_out_is_missed | SWITCH-051: [Finding { line: "SWITCH-023", failed: false, run: None, text: "no stream has this case" }]
+FAILED | SWITCH-052 | off:SWITCH-052 | judged::a_case_whose_records_are_left_out_is_missed | assertion `left == right` failed: SWITCH-052: []
+FAILED | SWITCH-017 | off:SWITCH-017 | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: One of N1 to N5 is not made: []
+FAILED | SWITCH-025 | off:SWITCH-025 | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: No change at one of the epochs 1 to 53: []
+FAILED | SWITCH-026 | off:SWITCH-026 | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: One of the four kills is left out: []
+FAILED | SWITCH-027 | off:SWITCH-027 | judged::a_run_that_was_not_made_is_missed | assertion `left == right` failed: No run back and forth: []
+FAILED | SWITCH-028 | off:SWITCH-028 | judged::who_ran_which_version_is_judged_as_y17_states | assertion `left == right` failed: The first parts apply version 5, and their records say so: [
+FAILED | SWITCH-029 | off:SWITCH-029 | judged::who_ran_which_version_is_judged_as_y17_states | assertion `left == right` failed: The first parts apply version 5, and their records say 4, in N4 too: []
+FAILED | SWITCH-030 | off:SWITCH-030 | judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision | assertion `left == right` failed: another run: []
+FAILED | SWITCH-031 | off:SWITCH-031 | judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision | assertion `left == right` failed: another run: []
+FAILED | SWITCH-032 | off:SWITCH-032 | judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision | assertion `left == right` failed: another run: []
+FAILED | SWITCH-033 | off:SWITCH-033 | judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision | assertion `left == right` failed: another run: []
+FAILED | SWITCH-034 | off:SWITCH-034 | judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision | assertion `left == right` failed: another run: []
+FAILED | SWITCH-035 | off:SWITCH-035 | judged::a_run_that_must_differ_is_the_one_its_line_describes_and_differs_in_a_decision | assertion `left == right` failed: no difference in a decision: []
+FAILED | SWITCH-040 | off:SWITCH-040 | judged::a_change_that_loses_something_of_the_old_state_fails | The change loses the holds, the decision log, `past_due`, the fee of the cycle, the late fees on statements, the owed payments or the seconds from which terms r
+FAILED | SWITCH-041 | off:SWITCH-041 | judged::who_ran_which_version_is_judged_as_y17_states | assertion `left == right` failed: another table: []
+FAILED | SWITCH-044 | off:SWITCH-044 | judged::the_throughout_run_is_judged_as_y17_states | assertion `left == right` failed: The throughout run is not compared with the oracle: []
+FAILED | SWITCH-046 | off:SWITCH-046 | judged::a_kill_is_what_its_evidence_shows | assertion `left == right` failed: A run stops in order at the epochs 3, 5, 53 and 54, and three of its records say killed: [
+FAILED | SWITCH-047 | off:SWITCH-047 | judged::the_throughout_run_is_judged_as_y17_states | [Finding { line: "SWITCH-044", failed: false, run: None, text: "Z: no throughout run was compared with the oracle" }, Finding { line: "SWITCH-017", failed: fals
