@@ -1,0 +1,68 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling cpufeatures v0.3.1
+   Compiling const-oid v0.10.2
+   Compiling rand_core v0.10.1
+   Compiling libc v0.2.191
+   Compiling syn v3.0.9
+   Compiling getrandom v0.4.3
+   Compiling crc32fast v1.5.4
+   Compiling autocfg v1.5.1
+   Compiling hybrid-array v0.4.15
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling num-traits v0.2.19
+   Compiling rand v0.10.3
+   Compiling bytemuck_derive v1.12.1
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling core_detect v1.0.0
+   Compiling unarray v0.1.4
+   Compiling bitflags v2.13.2
+   Compiling regex-syntax v0.8.11
+   Compiling nc-gym-card-oracle v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/plants/gym/card-year/oracle)
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/plants/crates/nanocrick-abi)
+   Compiling nanocrick-datagen v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/plants/crates/nanocrick-datagen)
+   Compiling nanocrick-core v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/plants/crates/nanocrick-core)
+   Compiling nc-conformance v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/plants/conformance/runner)
+   Compiling proptest v1.12.0
+   Compiling nanocrick v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/plants/crates/nanocrick)
+   Compiling nanocrick-dst v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/plants/crates/nanocrick-dst)
+   Compiling nc-gym-card v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/plants/gym/card-year)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.89s
+  Executable unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)
+  Executable unittests src/main.rs (target/debug/deps/card_year-1965f124dfb9f17f)
+  Executable tests/alloc.rs (target/debug/deps/alloc-dfa0b375cfb9d6ff)
+  Executable tests/change.rs (target/debug/deps/change-9706054980d3f633)
+  Executable tests/limits.rs (target/debug/deps/limits-1022af38ce97a451)
+  Executable tests/ops.rs (target/debug/deps/ops-77e0d543ac10426b)
+  Executable tests/proof-attacks.rs (target/debug/deps/proof_attacks-249f745eb74edc9f)
+  Executable tests/proof-barriers.rs (target/debug/deps/proof_barriers-3b1f662b6d7ffabf)
+  Executable tests/proof-check.rs (target/debug/deps/proof_check-272845dc38a96ac1)
+  Executable tests/proof-compare.rs (target/debug/deps/proof_compare-b609e18587045bb9)
+  Executable tests/proof-core.rs (target/debug/deps/proof_core-e23026a5f57d4dda)
+  Executable tests/proof-errors.rs (target/debug/deps/proof_errors-8dda51c8d63edc49)
+  Executable tests/proof-evidence.rs (target/debug/deps/proof_evidence-941e60e3e50cf959)
+  Executable tests/proof-kill.rs (target/debug/deps/proof_kill-f6a905870811f2b2)
+  Executable tests/proof-matrix.rs (target/debug/deps/proof_matrix-20f7a08df4568505)
+  Executable tests/proof-measure.rs (target/debug/deps/proof_measure-a9abb40c18fc5f82)
+  Executable tests/proof-schedule.rs (target/debug/deps/proof_schedule-ebc0805844b069f9)
+  Executable tests/proof-sim.rs (target/debug/deps/proof_sim-c1cbd8048969ef99)
+  Executable tests/request-limit.rs (target/debug/deps/request_limit-9be781e345bfc208)
+  Executable tests/run-assemble.rs (target/debug/deps/run_assemble-e795a9502fa2bf7a)
+  Executable tests/run-start.rs (target/debug/deps/run_start-c4f01f19600d9926)
+  Executable tests/settle.rs (target/debug/deps/settle-bdc2498a01c23032)
+  Executable tests/stand-in.rs (target/debug/deps/stand_in-4fda92e78f220877)
+  Executable tests/sync-calls.rs (target/debug/deps/sync_calls-b222e364e6d3cee0)
+  Executable tests/wire.rs (target/debug/deps/wire-227801a62d806a2b)
+  Executable tests/world-check.rs (target/debug/deps/world_check-14e8f26d0a2af295)
+  Executable tests/world-gen.rs (target/debug/deps/world_gen-85b5adc826ccedd7)
+  Executable tests/world-mutate.rs (target/debug/deps/world_mutate-146ef18fbde5ec87)
+  Executable tests/world-params.rs (target/debug/deps/world_params-ea67d700e7771af2)
+exit 0

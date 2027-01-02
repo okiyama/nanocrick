@@ -14,7 +14,54 @@ pushed.
 
 ## A. Hand-settled cases
 
-@@HAND@@
+The cases are tests of my own, `inspect/insp_hand.rs` (14 tests, copied into `gym/card-year/oracle/tests/` of my
+clone, with a record builder and a CRC of my own; `h00` shows that the builder writes the 128 bytes and the CRC
+`0xEB725BA7` that `STANDIN-025` prints). They use only `Params`, `Model::new`, `Model::from_table`, `push`,
+`slots` and `record_crc`. Each value in the column "by hand" was worked out from `stand-in-design.md`,
+`stand-in-specs.md` and the earlier rules pages before the run, and stands in the test as the expected value.
+
+My run parameters (none is the author's): `A = 3`, `START_DAY = 21,200` (17 January 2028), `DAYS = 20`
+(`C = 2`), `N = 24`, `I = 2`, `R = 6`, `RUN_TAG = 0x5EED0606`, late fees 2,900 and 3,900, `HOLD_DAYS = 3`,
+`STANDIN_TIMER_MS = 1,500`, `STANDIN_MAX_AMOUNT = 7,000`, `STANDIN_DAY_SUM = 16,000`, `STANDIN_DAY_COUNT = 3`.
+Account 0 (limit 50,000, issuer 1) and account 1 (limit 10,000, issuer 2) are opened at 02:00 of the first day;
+account 2 is never opened. "net" is (`standin_sum`, `standin_count`, `network_next`, `window_next`,
+`decision_log`, `holds_window`) of an AUTH slot; an approval is (`legs`, `state`, `response`, `flags`, `hold`,
+`posted`, `settled_s`). Cases H5 and H14/H15 use runs of one account with other limits, given in the row.
+
+| Case | What is sent | By hand | Oracle |
+|---|---|---|---|
+| H1a | account 0, request 0, 5,000, answer after 1,500 ms (exactly the timer) | in time; issuer approves, code 1, emitted; net (0, 0, 1, 1, `0x1`, 5,000) | @@R@@ |
+| H1b | request 1, 5,000, answer after 1,501 ms | late; network approves, code 6, emitted; net (5,000, 1, 2, 2, `0x61`, 5,000): nothing held in the window | @@R@@ |
+| H2a | request 2, 7,000 (exactly the greatest amount), never answered | code 6, emitted; sum 12,000, count 2 | @@R@@ |
+| H2b | request 3, 7,001, late | code 7, not emitted; counters unchanged, `network_next` 4 | @@R@@ |
+| H3a | request 4, 4,001, late (sum would be 16,001) | code 7; counters unchanged | @@R@@ |
+| H3b | request 5, 4,000, late (sum exactly 16,000, third approval) | code 6, emitted; net (16,000, 3, 6, 6, `0x677661`, 5,000) | @@R@@ |
+| H3c | request 6, 1 cent, late | code 7 (sum and number both used up) | @@R@@ |
+| H4 | account 2, never opened: requests 0 to 2 of 100 late, request 3 late, request 4 in time | three approvals of the network, emitted (it does not know the account); the fourth declined 7; the one in time declined by the issuer with 3; net (300, 3, 5, 5, `0x37666`, 0) | @@R@@ |
+| H5 | one account; timer 0 with all limits 0; then limits (5, 5, 0), (5, 0, 5), (0, 5, 5), (5, 5, 1) | answer after 0 ms is in time at timer 0, after 1 ms late; a limit of 0 never approves, each of the three alone; 5 cents with amount 5, sum 5, number 1 is approved and the next cent is declined | @@R@@ |
+| H6 | account 1 (issuer 2), request 2 sent to issuer 1, never answered | not routed: code 4 whatever the answer time; counters 0; `network_next` 3 | @@R@@ |
+| H7 | account 1: request 5 late; request 3 late; request 4 in time; request 1 late | 5 approved (6); 3 declined 7, a higher number has passed; 4 is the issuer's to decide, code 1, emitted, 200 held; 1 declined 7; net (200, 1, 6, 6, `0x617470`, 200) | @@R@@ |
+| H8 | request 5 of account 1 again, with another amount | a repeat: no egress, no byte of the table changes | @@R@@ |
+| H9 | record legs whose answer time differs from that of the request; a record leg with record byte 84 not zero; a request with byte 127 not zero | the answer time of a record leg changes nothing; the other two are dead letters with reason 11, op 0, and leave the approval untouched | @@R@@ |
+| H10 | record legs for requests 0 to 3 of account 0 and 4, 5 of account 1; advices for request 1 (amount 1), 5 (no record leg), 3 (a decline), and for request 7 of account 2, which nobody made; TICK at 12:00 of the first day | request 1: OPEN, hold 5,000 (the amount of the request, not of the advice), `settled_s` 129,600, `legs` 5; request 2: PENDING, response 6, no hold; request 3: DECLINED; request 5: PENDING (`legs` 4); account 0 `confirmed_holds` 10,000, `open_to_buy` 40,000; account 1 `open_to_buy` 9,800; counters as before, the step closes no day; approval 7 of account 2 holds the bit 4 alone; `recon_breaks` 0 | @@R@@ |
+| H11 | a late request of 1 cent at 13:00; TICK at midnight; a late request of 7,000 at 01:00 | the first is declined 7, the counters of the day stand; the step at midnight sets sum and count to 0 for all three accounts, the unopened one too, and leaves `network_next`; the second is approved again | @@R@@ |
+| H12 | TICK one second before three days after the step at noon; TICK at the third day's noon; TICK at the next midnight | after 259,199 s the holds stand; the step at the full term closes no day and expires nothing; the next midnight makes them EXPIRED, `settled_s` 432,000, holds 0, `open_to_buy` 38,499 and 9,850; the unadvised approval and the advised one without a record leg stay PENDING past the term | @@R@@ |
+| H13 | clearings of 5,001 for the advised request 1, of 6,500 for request 2 with its advice in the same window, of 150 for request 5 of account 1 before any advice; the advice for that one a window later | request 1 CLEARED with `OVER_CLEARED`; request 2 confirmed and CLEARED in one step, no flag; request 5 of account 1 CLEARED with `NO_APPROVAL`, and the late advice sets the bit and heals nothing; `posted_balance` 11,501 and 150; `open_to_buy` 33,499 and 9,650 | @@R@@ |
+| H14 | one account, defaults of the page, sixteen requests fill the log; request 16 late, 100; its record leg; TICK | beyond the log the network approves: sum 300, count 3, nothing emitted, no log entry; the step gives it response 15 and DECLINED; `recon_breaks` 1 (two approvals of the issuer without a record leg) | @@R@@ |
+| H15 | the same account with a request limit of 3: request 0 late, 1 and 2 in time, 3 in time, 4 late (100), 5 late (30,000) | the late request counts for the limit; request 3 gets 5; request 4: the limit refuses but the network's approval stands (6, emitted); request 5: the network's 7 stands; `cycle_requests` 3, `limit_next` 6; the reset at the day's end leaves `cycle_requests` | @@R@@ |
+| H16 | one stream without answer times and without advices, at `R = 5` and at `R = 6` (22 records, both kinds of decline, a limit, clearings, three steps, two CHECKPOINTs) | every outcome equal; the tables equal but for `network_next`, which is 0 at 5 and equals `window_next` at 6; at 5 an answer time and an `ADVICE` are dead letters with reason 11 | @@R@@ |
+| H17 | run parameters at their edges | 4,294,967,294 / 99,999,999 / 99,999,999 / 255 accepted, all four 0 accepted, no order among the limits; 4,294,967,295, 100,000,000 (twice) and 256 refused with the parameter's name; versions 0 and 7 refused; at 5 the four fields are not judged | @@R@@ |
+| H18 | advices that are refused: `domain_id` other than `approval_slot`; an AUTH slot; the account of another; account slot 0; record byte 80 not zero; amount 0 and 100,000,000; kind 8; a clearing with an answer time; an advice stamped at `END_NS` | each a dead letter with reason 11, op 0; amount 99,999,999 accepted; the approval keeps the bit of the one good advice alone | @@R@@ |
+| H19 | `from_table` with the image of a CHECKPOINT at 13:00 (counters 16,000 and 3), then the rest of the day | the same table at midnight as the run that never stopped; a CHECKPOINT with the old `sequence_id` is a dead letter with host reason 9; a table one byte short is an `Err` | @@R@@ |
+| H21 | example S64 after its CHECKPOINT, from the image, from the image without the two counters, from the image without `cycle_requests` (section E.4) | the state row of 11:00 as the page has it; without the counters every outcome is the same and only AUTH bytes 32, 33 and 38 differ at the end; without the count of the limit request 2 is approved | @@R@@ |
+
+@@HANDSUM@@
+
+One observation outside version 6 as it is built (`h20`, printed, not judged): a table of a run at version 5
+handed to a model of version 6 through `from_table` has `network_next` 0 below `window_next`. @@H20@@ The
+year that changes from 5 to 6 is in the text (`year-change-design.md`, `SWITCH-054` on) and not to be built
+yet (`LINES-BY-LANE.md` §9), so this is nothing against the lane; whoever builds that change must level
+`network_next` at the change and cannot take `from_table` as it is for it.
 
 ## B. Is the oracle written from the rules alone?
 

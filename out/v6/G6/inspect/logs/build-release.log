@@ -1,0 +1,39 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling cpufeatures v0.3.1
+   Compiling libc v0.2.191
+   Compiling const-oid v0.10.2
+   Compiling rand_core v0.10.1
+   Compiling hybrid-array v0.4.15
+   Compiling autocfg v1.5.1
+   Compiling getrandom v0.4.3
+   Compiling crc32fast v1.5.4
+   Compiling num-traits v0.2.19
+   Compiling crypto-common v0.2.2
+   Compiling syn v3.0.9
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling rand v0.10.3
+   Compiling chacha20 v0.10.2
+   Compiling rand_xorshift v0.5.0
+   Compiling bitflags v2.13.2
+   Compiling bytemuck_derive v1.12.1
+   Compiling unarray v0.1.4
+   Compiling core_detect v1.0.0
+   Compiling regex-syntax v0.8.11
+   Compiling nc-gym-card-oracle v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/repo/gym/card-year/oracle)
+   Compiling bytemuck v1.25.2
+   Compiling nanocrick-abi v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/repo/crates/nanocrick-abi)
+   Compiling nanocrick-core v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/repo/crates/nanocrick-core)
+   Compiling nanocrick-datagen v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/repo/crates/nanocrick-datagen)
+   Compiling nc-conformance v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/repo/conformance/runner)
+   Compiling proptest v1.12.0
+   Compiling nanocrick-dst v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/repo/crates/nanocrick-dst)
+   Compiling nanocrick v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/repo/crates/nanocrick)
+   Compiling nc-gym-card v0.1.0 (/home/julian/projects/cy-scratch/tmp.9DULv1BwT5/repo/gym/card-year)
+    Finished `release` profile [optimized] target(s) in 59.32s
+exit 0

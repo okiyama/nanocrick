@@ -94,6 +94,7 @@ In the form of `gym/card-year/BREAKS.md`. The last entry on the branch is B-111;
 
 ## 12. What I did not verify
 
+- **Four runs that did not get a slot.** From about 04:50 to 06:50 runs of other sessions that take the machine alone stood one behind another at the turnstile (up to seven at once), and a run in a shared slot waits behind all of them; my last driver waited 1 h 25 min and was then stopped. Open: M34, X46b and X60 against the five world programs whole; the plants build with no plant against the same (the baseline); Z216 against every program of the package. To do them: a clone at `d4e03e54`, `python3 inspect/plant.py CLONE`, `cargo test --no-run -p nc-gym-card` (log to `CLONE/../logs/build-plants3.log`, which `z216.sh` reads for the names of the programs), then `inspect/drive2.sh CLONE inspect/plants`; `plants/whole.list` holds the four names. What I say of these four in 1.2, 2.1 and 3.3 is by reading.
 - The oracle (`cc/v6-oracle` up to `9df4fb09`) and the pipeline's commits: not mine. Where a test of the world goes through the oracle, I took the oracle as right.
 - That the lane's tests were red before its code (2.2), and the lane's 216 plants: taken from the lane, except the five lines of section 7.
 - The lines with "No plant of mine" in section 5 (467, 473, 474, 475, 499, 501, 504, 506, 511, 515, 517): read against the code; for the tests I read the names and, where section 5 says so, the bodies.

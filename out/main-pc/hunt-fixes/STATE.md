@@ -61,20 +61,27 @@ the folder held no file of this lane. The gate and the digests run under `prlimi
 Commits `e06472bb` to `bcb5b6f6` hold the child-starting tests with `ulimit -c 0`, and the children abort there: run them only under
 `prlimit --core=1:1`.
 
+## The gate
+
+`GATE legs 1-9 GREEN` at `d3f593c1`, machine alone, 05:30:14 to 06:04:25, `git status --short` empty before and
+after, clock `back 0` at both ends (`gate-summary.txt`, `gate-frame.txt` beside this page; every leg's log in the
+scratch, `gate/`): workspace 3862 passed 0 failed (158 targets; the H-1 pipeline test's child adds one result
+line), cli-fault 43, quickstart exit 0, dst 45, conformance 49, gym-fraud 25, card-year 3221, settle (release)
+203, ants 63, petri 103. No rerun was needed. No dump was written.
+
 ## Next commands
 
-1. The gate was submitted at 05:05 with the machine alone (`alone-gate.sh`; everything was built beforehand,
-   after `cargo clean`, outside the lock: `logs/prebuild.log`). When `gate/frame.txt` has its `alone until`
-   line: `cat gate/summary.txt | cut -c1-120`. At `791b015f` the legs gave: workspace 3855 passed, cli-fault 42,
-   dst 45, conformance 49, gym-fraud 25, card-year 3221, settle 203, ants 63. Expected now: workspace 3861
-   (six new tests), cli-fault 43.
-2. Then `flock ~/projects/turnstile.lock flock ~/projects/machine.lock ~/projects/cy-scratch/hf.VbeI/alone-digests.sh`
-   (33 minutes alone); result in `WORKTREE/target/move/digests.txt`, last line `DIGESTS ALL-SAME`.
-3. Fill `FOR-OWNER.md` (GREEN_SECTION, FURTHER_SECTION, NOTVERIFIED_SECTION; head is `d3f593c1`), append
-   `PROPOSALS.md` to it, copy `gate/summary.txt`, `gate/frame*.txt` and `digests.txt` beside this page.
-4. A lone failure of a crash or timing test: rerun once alone, report either way.
+1. The digests were submitted at 06:05 with the machine alone (`alone-digests.sh`), behind another lane's run
+   that has a limit of three hours. When `gate/frame-digests.txt` in the scratch has its `alone until` line:
+   `cut -c1-140 ~/projects/nanocrick-m-hunt-fixes/target/move/digests.txt`; the last line must be
+   `DIGESTS ALL-SAME`. If it was never started: the command is
+   `flock ~/projects/turnstile.lock flock ~/projects/machine.lock ~/projects/cy-scratch/hf.VbeI/alone-digests.sh`.
+2. Put the result in `FOR-OWNER.md` in place of `DIGESTS_BLOCK`, copy `digests.txt` beside this page, and
+   append `PROPOSALS.md` to `FOR-OWNER.md` (its last section says the text follows).
+3. Look in `C:\Users\Julian\AppData\Local\Temp\wsl-crashes` for dumps of this lane (names with
+   `nanocrick-m-hunt-fixes` or `hf.VbeI`) and remove only those.
 
 ## Not verified
 
-The gate and the digests have not run yet. H-7 is a model, not a loss of power. P-7 (a link at an
+The digests have not run yet. H-7 is a model, not a loss of power. P-7 (a link at an
 `nc-ingest` `.tmp` name) was not run again here. No packaging check: no manifest and no public item changed.
