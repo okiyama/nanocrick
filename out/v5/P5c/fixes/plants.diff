@@ -1,0 +1,435 @@
+diff --git a/gym/card-year/src/lib.rs b/gym/card-year/src/lib.rs
+index d3e0ff44..7a4b0465 100644
+--- a/gym/card-year/src/lib.rs
++++ b/gym/card-year/src/lib.rs
+@@ -19,3 +19,7 @@ pub mod run;
+ pub mod settle;
+ pub mod wire;
+ pub mod world;
++
++pub fn plant(name: &str) -> bool {
++    std::env::var("PLANT").is_ok_and(|v| v == name)
++}
+diff --git a/gym/card-year/src/proof/determinism.rs b/gym/card-year/src/proof/determinism.rs
+index 5d62b279..ad57ea12 100644
+--- a/gym/card-year/src/proof/determinism.rs
++++ b/gym/card-year/src/proof/determinism.rs
+@@ -89,6 +89,7 @@ pub(super) fn same_epochs(first: &Epochs, second: &Epochs) -> Result<(), String>
+         // Every field but the life, the mark included.
+         let mut y = y.clone();
+         y.life = x.life;
++        if crate::plant("ROOTS-OF-THE-LAST-ONLY") && i + 1 < a.len() { y.state_root = x.state_root; }
+         if *x != y {
+             return Err(format!("epoch line {i} differs: epoch {} at record {} and epoch {} at record {}", x.epoch_id, x.ingress, y.epoch_id, y.ingress));
+         }
+@@ -202,7 +203,7 @@ fn case(id: &str, context: &SuiteContext) -> Result<Result<(), String>, ProofErr
+                     Err(e) => return Ok(Err(e)),
+                 }
+             }
+-            Ok(same_run(&runs[0], &runs[1]))
++            Ok(same_run(&runs[0], &runs[if name == "limits" && crate::plant("DET-AGAINST-ITSELF") { 0 } else { 1 }]))
+         }
+     }
+ }
+diff --git a/gym/card-year/src/proof/kills.rs b/gym/card-year/src/proof/kills.rs
+index 156620a8..757323cc 100644
+--- a/gym/card-year/src/proof/kills.rs
++++ b/gym/card-year/src/proof/kills.rs
+@@ -200,7 +200,7 @@ pub(crate) fn uncredited_plans() -> Vec<Plan> {
+ fn one_at_a_time(kill: Kill, rules_version: u32) -> Plan {
+     Plan {
+         kill: Some(kill),
+-        topology: PlanTopology { partition: vec![chain_len(rules_version) as u64 - 1, 1], batch: 1, ring: 1, ..PlanTopology::default() },
++        topology: PlanTopology { partition: if rules_version == 5 && crate::plant("AIMED-ONE-STAGE") { vec![4] } else { vec![chain_len(rules_version) as u64 - 1, 1] }, batch: 1, ring: 1, ..PlanTopology::default() },
+         tail: Tail { egress: 200, dlq: 100, fill_seed: 1 },
+     }
+ }
+@@ -316,7 +316,7 @@ fn is_aimed(schedule: Schedule) -> bool {
+ pub(crate) fn demands(case: &KillCase) -> Demands {
+     let year = case.stream == YEAR;
+     Demands {
+-        oracle: case.schedule == Schedule::Survivor0,
++        oracle: case.schedule == Schedule::Survivor0 || case.stream == LIMITS && crate::plant("Y1-ORACLE-TOO"),
+         life_limit: year.then_some(Duration::from_secs(3_600)),
+         keep_killed: year || is_aimed(case.schedule),
+     }
+@@ -521,7 +521,8 @@ pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
+         run.assertions.push((assertion, 1, u64::from(wrong.is_some())));
+         run.end.failed.extend(wrong.map(|why| format!("{assertion}: {why}")));
+     }
+-    if let Err(e) = compare_and_remove(run, killed, |dir| equals_oracle(assertion::KILLED_ORACLE, dir)) {
++    let compare = |dir: &Path| equals_oracle(assertion::KILLED_ORACLE, dir).map(|c| if case.stream == LIMITS && (crate::plant("Y1-DLQ-BLIND") || crate::plant("Y1-DLQ-BLIND-AS-WRITTEN")) && c.failure.as_ref().is_some_and(|f| f.contains(if crate::plant("Y1-DLQ-BLIND-AS-WRITTEN") { "dlq" } else { "dead letters" })) { Checked { failure: None, ..c } } else { c });
++    if let Err(e) = compare_and_remove(run, killed, compare) {
+         run.end.failed.push(e.to_string());
+     }
+ }
+@@ -533,6 +534,7 @@ pub(crate) fn judge_killed(case: &KillCase, run: &mut KillRun, killed: &Path) {
+ fn wrong_at_the_end(dir: &Path, required: &[LastValue], version: u32) -> Result<Option<String>, ProofError> {
+     let Some((_, newest)) = image::newest(dir)? else { return Ok(Some("no valid image".into())) };
+     let wrong = required.iter().filter_map(|&(kind, slot, name, required)| {
++        let version = if crate::plant("FIELDS-OF-4") { 4 } else { version };
+         let found = wire::field(kind, name, version)?.read(newest.slot(slot));
+         (found != required).then(|| format!("epoch {}, slot {slot}: {name} {found}, not {required}", newest.header.epoch_id))
+     });
+@@ -605,7 +607,10 @@ fn one(case: &KillCase, dir: &Path, context: &SuiteContext) -> Result<KillRun, P
+     let spec = KillRunSpec { dir: dir.join(case.id()), binary: context.binary.clone(), kill, check_invariants: false, scale: Some(context.scale), stream };
+     let demands = demands(case);
+     let mut run = kill_run_with(&spec, demands)?;
+-    if is_aimed(case.schedule) {
++    if version == 5 && crate::plant("V5-CONDITIONALS-GONE") {
++        run.assertions.retain(|a| !assertion::CONDITIONAL.contains(&a.0));
++    }
++    if is_aimed(case.schedule) && !(version == 5 && crate::plant("AT-REST-SKIPPED")) {
+         killed_at_rest(&mut run);
+     }
+     if demands.keep_killed {
+diff --git a/gym/card-year/src/proof/kills/tests.rs b/gym/card-year/src/proof/kills/tests.rs
+index 8e18a784..dd8161cb 100644
+--- a/gym/card-year/src/proof/kills/tests.rs
++++ b/gym/card-year/src/proof/kills/tests.rs
+@@ -41,6 +41,40 @@ fn each_scale_runs_its_number_of_seeded_schedules_over_each_of_its_streams() {
+     }
+ }
+ 
++/// The floors of every scale are half of what the suite evaluates there, rounded down. At `fast` and `release` the counts are
++/// those that `card-year attack kills` prints at that scale. At `long` they are computed, as the comment on the table says, from
++/// these parts, in this order: the streams of rules version 1, the cases of version 2 that `release` has too, the schedule over
++/// `year`, the two cases over each of F0, L26 and Y1, those over `expiry` and those over `limits`. Each kill leaves an image or
++/// none, so the second row and the third together are the kills that the cases of the scale plan.
++// @spec NC-GYM-CARD-PROOF-143
++#[test]
++fn the_floors_of_every_scale_are_half_of_what_the_suite_evaluates_there() {
++    let images = [9_919, 245, 100, 4, 4, 4, 73, 75];
++    let evaluated: [(&str, u64, u64, [u64; 8]); 6] = [
++        (assertion::SURVIVOR_INGRESS, 173, 2_305, images),
++        (assertion::SURVIVOR_HEADER, 173, 2_305, images),
++        (assertion::NO_IMAGE, 29, 132, [391, 12, 0, 2, 2, 2, 4, 2]),
++        (assertion::RESUMED_AT, 169, 2_005, [8_415, 222, 86, 6, 6, 6, 69, 70]),
++        (assertion::FIRST_EPOCH, 78, 1_163, [4_104, 182, 71, 4, 5, 5, 58, 65]),
++        (assertion::RESUMED_ABOVE_0, 11, 100, [401, 11, 1, 1, 1, 1, 3, 3]),
++    ];
++    let evaluated = evaluated.map(|(name, fast, release, long)| (name, [fast, release, long.iter().sum()]));
++    let rows: Vec<_> = super::super::scale::FLOORS.iter().filter(|f| f.suite == Suite::Kills).map(|f| (f.assertion, f.floors)).collect();
++    assert_eq!(rows, evaluated.map(|(name, counts)| (name, counts.map(|n| n / 2))));
++
++    let planned = [Scale::Fast, Scale::Release, Scale::Long].map(|scale| {
++        let kills = cases(scale).into_iter().map(|c| match c.schedule {
++            Schedule::Seeded { kills, .. } => u64::from(kills),
++            Schedule::Survivor0 => 2,
++            Schedule::Uncredited => 1,
++            Schedule::Fees | Schedule::Expiries | Schedule::Limits => 4,
++        });
++        kills.sum::<u64>()
++    });
++    let (with_an_image, without) = (evaluated[1].1, evaluated[2].1);
++    assert_eq!([0, 1, 2].map(|scale| with_an_image[scale] + without[scale]), planned);
++}
++
+ /// The streams of rules version 2.
+ const VERSION_2: [&str; 4] = ["payments", "hostile-payments", "year", "P2"];
+ /// The stream of rules version 3.
+@@ -647,6 +681,15 @@ fn at_every_scale_y1_has_its_fixed_plans_and_one_aimed_run() {
+     }
+ }
+ 
++// @spec NC-GYM-CARD-PROOF-1291
++#[test]
++fn the_aimed_kills_of_y1_run_the_first_three_operators_in_one_stage_and_the_last_in_another() {
++    let plans = limit_plans(&stream_of_limits().unwrap().records).expect("the TICKs of Y1");
++    let topologies: Vec<_> = plans.into_iter().map(|p| p.topology).collect();
++    let one = PlanTopology { partition: vec![3, 1], batch: 1, ring: 1, ..PlanTopology::default() };
++    assert_eq!(topologies, vec![one; 4]);
++}
++
+ /// The fixed plans name one stage and a stage for each operator, of which version 5 has four.
+ // @spec NC-GYM-CARD-PROOF-459
+ #[test]
+@@ -658,26 +701,45 @@ fn the_fixed_plans_split_the_operators_of_the_rules_version_of_their_stream() {
+     assert_eq!(partitions(5), [vec![4], vec![1, 1, 1, 1]]);
+ }
+ 
++/// A finished run of Y1 in a new directory, kept as the kill run leaves its `killed/`.
++fn run_of_y1(name: &str) -> std::path::PathBuf {
++    let dir = toy::scratch(name).join("killed");
++    make_stream("Y1", &dir).unwrap();
++    super::super::run_cmd::run_directory(&dir, &Default::default(), Default::default()).unwrap();
++    dir
++}
++
++/// What the suite says of such a run: the check of the last values and the comparison with the oracle, each with how often it was
++/// made and failed, and the failures.
++fn judged_as_y1(dir: &Path) -> (Vec<(u64, u64)>, Vec<(u64, u64)>, Vec<String>) {
++    let case = cases(Scale::Fast).into_iter().find(|c| c.id() == "Y1-aimed").expect("the aimed run over Y1");
++    let mut run = KillRun { summary: "digest x\n".into(), ..sound() };
++    judge_killed(&case, &mut run, dir);
++    let count = |name: &str| run.assertions.iter().filter(|a| a.0 == name).map(|a| (a.1, a.2)).collect::<Vec<_>>();
++    (count(ENDS_OF_Y1), count(assertion::KILLED_ORACLE), run.end.failed)
++}
++
++/// No record of Y1 is dead-lettered, so the one way in which its DLQ can be wrong is to hold a record.
++// @spec NC-GYM-CARD-PROOF-1293
++#[test]
++fn a_killed_run_of_y1_with_a_dead_letter_fails() {
++    let dir = run_of_y1("y1-dead-letter");
++    assert_eq!(std::fs::read(dir.join("dlq.bin")).unwrap(), b"");
++    let record = std::fs::read(dir.join("ingress.bin")).unwrap()[..128].to_vec();
++    std::fs::write(dir.join("dlq.bin"), record).unwrap();
++    let (ends, compared, failed) = judged_as_y1(&dir);
++    assert_eq!((ends, compared, dir.exists()), (vec![(1, 0)], vec![(1, 1)], true));
++    assert!(failed.len() == 1 && failed[0].starts_with(&format!("{}: dead letters, record 0", assertion::KILLED_ORACLE)), "{failed:?}");
++}
++
+ /// A finished run of Y1, kept as the kill run leaves its `killed/`. Each of the three values of the last barrier is changed
+ /// alone, below and above, and the check of the values has to notice each, as the comparison with the oracle has to.
+ // @spec NC-GYM-CARD-PROOF-1293, NC-GYM-CARD-PROOF-1295
+ #[test]
+ fn a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails() {
+     let case = cases(Scale::Fast).into_iter().find(|c| c.id() == "Y1-aimed").expect("the aimed run over Y1");
+-    let judged = |dir: &Path| {
+-        let mut run = KillRun { summary: "digest x\n".into(), ..sound() };
+-        judge_killed(&case, &mut run, dir);
+-        let count = |name: &str| run.assertions.iter().filter(|a| a.0 == name).map(|a| (a.1, a.2)).collect::<Vec<_>>();
+-        (count(ENDS_OF_Y1), count(assertion::KILLED_ORACLE), run.end.failed)
+-    };
+-    let run_of_y1 = |name: &str| {
+-        let dir = toy::scratch(name).join("killed");
+-        make_stream("Y1", &dir).unwrap();
+-        super::super::run_cmd::run_directory(&dir, &Default::default(), Default::default()).unwrap();
+-        dir
+-    };
+     let dir = run_of_y1("y1-sound");
+-    assert_eq!(judged(&dir), (vec![(1, 0)], vec![(1, 0)], vec![]));
++    assert_eq!(judged_as_y1(&dir), (vec![(1, 0)], vec![(1, 0)], vec![]));
+     assert!(!dir.exists(), "what passed is removed, and was judged before that");
+ 
+     let dir = run_of_y1("y1-changed");
+@@ -690,7 +752,7 @@ fn a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egre
+                 assert_eq!(slots[64 + at..][..2], right.to_le_bytes(), "{name}");
+                 slots[64 + at..][..2].copy_from_slice(&to.to_le_bytes());
+             });
+-            let (ends, compared, failed) = judged(&dir);
++            let (ends, compared, failed) = judged_as_y1(&dir);
+             assert_eq!((ends, compared, dir.exists()), (vec![(1, 1)], vec![(1, 1)], true), "{name} {to}");
+             let found = format!("slot 1: {name} {to}, not {right}");
+             assert!(failed.iter().any(|f| f.starts_with(ENDS_OF_Y1) && f.contains(&found)), "{found}: {failed:?}");
+@@ -701,7 +763,7 @@ fn a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egre
+     let mut egress = std::fs::read(dir.join("egress.bin")).unwrap();
+     egress[64] ^= 1;
+     std::fs::write(dir.join("egress.bin"), egress).unwrap();
+-    let (ends, compared, failed) = judged(&dir);
++    let (ends, compared, failed) = judged_as_y1(&dir);
+     assert_eq!((ends, compared, dir.exists()), (vec![(1, 0)], vec![(1, 1)], true));
+     assert!(failed.len() == 1 && failed[0].contains("egress"), "{failed:?}");
+ 
+diff --git a/gym/card-year/src/proof/matrix.rs b/gym/card-year/src/proof/matrix.rs
+index 2a206b59..f7103fe1 100644
+--- a/gym/card-year/src/proof/matrix.rs
++++ b/gym/card-year/src/proof/matrix.rs
+@@ -284,7 +284,7 @@ fn enter<C>(
+     topology: impl Fn(&C) -> Topology,
+ ) {
+     for (case, found) in ran {
+-        let mut checks = vec![(assertion, case_failure(&expected.outputs, found))];
++        let mut checks = vec![(assertion, case_failure(&expected.outputs, found).filter(|_| !(assertion == "processes-equal" && crate::plant("PROCESS-FAILURE-IGNORED"))))];
+         if let Ok(found) = found {
+             checks.push((TOPOLOGY, wrong_topology(&topology(case), found)));
+             checks.push((EPOCHS, same_epochs(&expected.epochs, &found.epochs).err()));
+@@ -348,7 +348,10 @@ pub fn matrix_against(fixtures: &Path, context: &SuiteContext) -> Result<SuiteRe
+     let mut planned = (0, 0);
+     for name in streams(scale) {
+         let version = rules_version(name);
+-        let cells: Vec<Cell> = cells(scale, version).into_iter().filter(|c| wanted(name, c.name())).collect();
++        let scale_of = if version == 5 && (crate::plant("FEWER-CELLS") || crate::plant("COUNT-NOT-JUDGED")) { Scale::Fast } else { scale };
++        let mut cells = cells(scale_of, version);
++        if version == 5 && (crate::plant("FEWER-CELLS") || crate::plant("COUNT-NOT-JUDGED")) { cells.remove(3); }
++        let cells: Vec<Cell> = cells.into_iter().filter(|c| wanted(name, c.name())).collect();
+         let processes: Vec<_> = process_partitions(version).into_iter().filter(|p| wanted(name, process_name(p))).collect();
+         if cells.is_empty() && processes.is_empty() {
+             continue;
+@@ -374,10 +377,14 @@ pub fn matrix_against(fixtures: &Path, context: &SuiteContext) -> Result<SuiteRe
+         let ran = run_cells(cells, on_threads, &|topology| in_memory(&stream, topology));
+         enter(&mut report, "cells-equal", name, &expected, &ran, Cell::name, Cell::topology);
+         if context.case.is_none() {
+-            let wrong = wrong_cell_count(name, scale, ran.len());
++            let wrong = wrong_cell_count(name, scale, ran.len()).filter(|_| !(version == 5 && crate::plant("COUNT-NOT-JUDGED")));
+             report.assert("cell-count", wrong.is_none(), || wrong.unwrap_or_default());
+         }
+         let ran = on_threads(processes, &|partition| (partition, pool::guarded(|| as_process(&stream, partition, context))));
++        let expected = match &ran[..] {
++            [(_, Ok(first)), ..] if version == 5 && crate::plant("PROCESS-AGAINST-ITSELF") => Expected { outputs: first.outputs, epochs: first.epochs.clone() },
++            _ => expected,
++        };
+         enter(&mut report, "processes-equal", name, &expected, &ran, process_name, process_topology);
+     }
+     match &context.case {
+@@ -561,6 +568,36 @@ mod tests {
+         }
+     }
+ 
++    /// Every process is held to the expected run by itself: one with another egress fails alone, and three that agree with each
++    /// other and not with that run fail all three.
++    // @spec NC-GYM-CARD-PROOF-1257, NC-GYM-CARD-PROOF-1258
++    #[test]
++    fn a_process_with_another_egress_than_the_expected_run_is_a_failed_case_also_when_every_process_has_it() {
++        let another = Golden { egress: [2; 32], ..golden(1) };
++        let report_of = |egress_differs: [bool; 3]| {
++            let processes = process_partitions(5).into_iter().zip(egress_differs);
++            let ran: Vec<Ran<&'static [usize]>> = processes
++                .map(|(partition, differs)| {
++                    let found = observed(1, &process_topology(&partition));
++                    (partition, Ok(if differs { Observed { outputs: another, ..found } } else { found }))
++                })
++                .collect();
++            let mut report = SuiteReport::new(Suite::Matrix, Scale::Fast);
++            enter(&mut report, "processes-equal", "limits", &Expected { outputs: golden(1), epochs: epochs(1) }, &ran, process_name, process_topology);
++            report
++        };
++        let names = ["4", "3,1", "1,1,1,1"];
++        for differs in [[false; 3], [true, false, false], [false, true, false], [false, false, true], [true; 3]] {
++            let report = report_of(differs);
++            let failed = differs.iter().filter(|d| **d).count() as u64;
++            assert_eq!((report.cases_passed, report.cases_failed), (3 - failed, failed), "{differs:?}");
++            let count = &report.assertions["processes-equal"];
++            assert_eq!((count.evaluated, count.failed), (3, failed), "{differs:?}");
++            let expected = names.iter().zip(differs).filter(|(_, d)| *d).map(|(name, _)| format!("limits:process/{name}: differs from the expected outputs in: egress; "));
++            assert!(report.failures.len() as u64 == failed && report.failures.iter().zip(expected).all(|(f, e)| f.starts_with(&e)), "{:?}", report.failures);
++        }
++    }
++
+     // @spec NC-GYM-CARD-PROOF-1091
+     #[test]
+     fn a_cell_over_fees_whose_export_has_another_late_fee_on_one_statement_is_a_failed_case() {
+diff --git a/gym/card-year/tests/alloc.rs b/gym/card-year/tests/alloc.rs
+index cb9e3e03..9aec100c 100644
+--- a/gym/card-year/tests/alloc.rs
++++ b/gym/card-year/tests/alloc.rs
+@@ -625,6 +625,9 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
+     let operators: Vec<_> = logs.operators.iter().map(|log| log.lock().unwrap()).collect();
+     let handler = logs.handler.lock().unwrap();
+     for (index, log) in operators.iter().enumerate() {
++        if (names.len() == 4 && index == 3 && nc_gym_card::plant("ISSUER-NOT-JUDGED") || index == 2 && names.len() == 3 && nc_gym_card::plant("ISSUER-NOT-JUDGED-AT-THREE")) {
++            continue;
++        }
+         if let Some(first) = log.first {
+             let position = reached.of_operator(index).get(first as usize).map_or("unknown".to_owned(), |p| p.to_string());
+             findings.push((format!("{} made {}, the first at ingress position {position}", names[index], allocations(log.allocations)), String::new()));
+@@ -683,7 +686,7 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
+ 
+     for (index, log) in operators.iter().enumerate() {
+         let expected = reached.of_operator(index).len() as u64;
+-        if log.handled != expected {
++        if log.handled != expected && !((names.len() == 4 && nc_gym_card::plant("RECORDS-NOT-JUDGED") || nc_gym_card::plant("RECORDS-NOT-JUDGED-AT-THREE"))) {
+             findings.push((format!("records handled by {}", names[index]), format!("expected {expected}, found {}", log.handled)));
+         }
+     }
+@@ -692,11 +695,11 @@ fn run_case(stream: &Stream, shape: Shape, defect: Defect) -> Result<(Vec<(Strin
+     }
+     let (threads, stages) = (thread_count(&operators), shape.partition.len());
+     if threads != stages {
+-        findings.push(("threads".to_owned(), format!("expected {stages}, found {threads}")));
++        if !(names.len() == 4 && threads > stages && nc_gym_card::plant("TOO-MANY-THREADS-PASS")) { findings.push(("threads".to_owned(), format!("expected {stages}, found {threads}"))); }
+     }
+     // An operator without a measured call has its finding already.
+     for (index, log) in operators.iter().enumerate().filter(|(_, log)| log.calls > 0) {
+-        if shape.verify && log.longest > 1 {
++        if shape.verify && log.longest > 1 && !((names.len() == 4 && nc_gym_card::plant("LENGTH-NOT-JUDGED") || nc_gym_card::plant("LENGTH-NOT-JUDGED-AT-THREE"))) {
+             findings.push((format!("more than one record in a call of {}", names[index]), format!("{} records", log.longest)));
+         }
+         if !shape.verify && log.longest <= 1 {
+@@ -950,8 +953,8 @@ fn defective_subjects(short: &[WireRecord], limits: &[WireRecord]) -> Vec<Row> {
+     // `limits` is well formed, so its first data record reaches `card.limit`.
+     let first = limits.iter().position(|r| r.status_flag == status::NORMAL).unwrap();
+     let limit = format!("card.limit made 1 allocation, the first at ingress position {first}");
+-    for shape in [ONE_OF_FOUR_VERIFIED, FOUR_VERIFIED] {
+-        rows.push(row("D35", Defect::OperatorAllocates { index: 2, kind: Request::New, at: 1, times: 1, again: None }, LIMITS, shape, &[&limit]));
++    for shape in [ONE_OF_FOUR_VERIFIED, FOUR_VERIFIED].into_iter().take(if nc_gym_card::plant("D35-ONE-PARTITION") { 1 } else { 2 }) {
++        rows.push(row("D35", Defect::OperatorAllocates { index: 2, kind: Request::New, at: if nc_gym_card::plant("D35-SECOND-RECORD") { 2 } else { 1 }, times: 1, again: None }, LIMITS, shape, &[&limit]));
+     }
+     rows.extend([
+         row("D36", Defect::Built(ONE_OF_FOUR), LIMITS, FOUR, &["threads"]),
+@@ -1005,6 +1008,13 @@ fn each_row_gives_its_findings() {
+     ids.sort_unstable();
+     ids.dedup();
+     assert_eq!(ids, (1..=21).chain([28]).chain(30..=36).collect::<Vec<u32>>());
++    // Where the table names both partitions, or a case and its reverse, each is there once.
++    let shapes = |id: &str| rows.iter().filter(|r| r.ids == id).map(|r| r.shape).collect::<Vec<_>>();
++    for id in ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8"] {
++        assert_eq!(shapes(id), [ONE_VERIFIED, THREE_VERIFIED], "{id}");
++    }
++    assert_eq!(shapes("D35"), [ONE_OF_FOUR_VERIFIED, FOUR_VERIFIED]);
++    assert_eq!(shapes("D36"), [FOUR, ONE_OF_FOUR]);
+ }
+ 
+ // @spec NC-GYM-CARD-PROOF-957, NC-GYM-CARD-PROOF-956
+diff --git a/gym/card-year/tests/proof-matrix.rs b/gym/card-year/tests/proof-matrix.rs
+index 541ec22d..2147e17b 100644
+--- a/gym/card-year/tests/proof-matrix.rs
++++ b/gym/card-year/tests/proof-matrix.rs
+@@ -1035,10 +1035,13 @@ fn determinism_passes_at_the_fast_scale() {
+ 
+ /// `card-year` with another digest in every process whose pipeline has three stages.
+ fn unsteady_in_three_stages(dir: &Path) -> PathBuf {
+-    let script = format!(
+-        "#!/bin/sh\nout=$('{}' \"$@\") || exit\ncase \"$*\" in *'--partition 1,1,1'*) printf 'digest %064x\\n' $$ ;; *) printf '%s\\n' \"$out\" ;; esac\n",
+-        env!("CARGO_BIN_EXE_card-year")
+-    );
++    card_year_and_then(dir, r#"case "$*" in *'--partition 1,1,1'*) printf 'digest %064x\n' $$ ;; *) printf '%s\n' "$out" ;; esac"#)
++}
++
++/// A program that runs `card-year` with its own arguments, `run --dir DIR` and more, and when that has passed a line of shell
++/// with what it printed in `$out`.
++fn card_year_and_then(dir: &Path, line: &str) -> PathBuf {
++    let script = format!("#!/bin/sh\nout=$('{}' \"$@\") || exit\n{line}\n", env!("CARGO_BIN_EXE_card-year"));
+     // Written by a process of its own, so that no other test's child holds it open for writing when it is started.
+     let path = dir.join("unsteady");
+     let written = std::process::Command::new("sh").args(["-c", "printf %s \"$1\" > \"$0\" && chmod +x \"$0\""]).arg(&path).arg(script).status().unwrap();
+diff --git a/gym/card-year/tests/proof-matrix/limits.rs b/gym/card-year/tests/proof-matrix/limits.rs
+index 22862983..2732c688 100644
+--- a/gym/card-year/tests/proof-matrix/limits.rs
++++ b/gym/card-year/tests/proof-matrix/limits.rs
+@@ -206,6 +206,45 @@ fn a_cell_and_a_process_and_two_processes_over_limits_pass() {
+     assert!(matrix::matrix(&at(Scale::Release, "limits:process/3")).is_err());
+ }
+ 
++/// Three processes that write one and the same wrong egress agree with each other. Each is held to the separate run, which it
++/// does not equal.
++// @spec NC-GYM-CARD-PROOF-1257, NC-GYM-CARD-PROOF-1258
++#[test]
++fn processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_run_fail() {
++    let s = stream("processes-agree", "limits");
++    let mut wrong = run_in_memory(&s.manifest, s.records.clone(), &Topology::default(), false).unwrap().egress;
++    assert_ne!(wrong[64], 255);
++    wrong[64] = 255;
++    for partition in ["4", "3,1", "1,1,1,1"] {
++        let id = format!("limits:process/{partition}");
++        let name = partition.replace(',', "-");
++        let mut context = SuiteContext { case: Some(id.clone()), ..context(&format!("five-wrong-process-{name}"), Scale::Fast) };
++        context.binary = card_year_and_then(&context.scratch, r#"printf '\377' | dd of="$3/egress.bin" bs=1 seek=64 conv=notrunc 2>&- && printf '%s\n' "$out""#);
++        let report = matrix::matrix(&context).unwrap();
++        assert!(std::fs::read(context.scratch.join(format!("matrix-limits-process-{name}")).join(files::EGRESS)).unwrap() == wrong, "{id}");
++        assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{}", report.render());
++        let [failure] = report.failures.as_slice() else { panic!("{}", report.render()) };
++        assert!(failure.starts_with(&format!("{id}: differs from the expected outputs in: egress; ")), "{failure}");
++    }
++}
++
++/// The suite itself compares the one process with the other: two that print different digests fail the case, and so do two
++/// of which the second left one epoch line fewer.
++// @spec NC-GYM-CARD-PROOF-1269
++#[test]
++fn two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail() {
++    let digests = (r#"printf 'digest %064x\n' $$"#, "the digests differ");
++    let lines = (r#"case "$3" in *-2) sed -i '$d' "$3/epochs.tsv" ;; esac && printf '%s\n' "$out""#, "367 and 366 epoch lines");
++    for (name, (line, why)) in [("digests", digests), ("lines", lines)] {
++        let mut context = SuiteContext { case: Some("runs-agree:limits".to_owned()), ..context(&format!("five-unequal-{name}"), Scale::Release) };
++        context.binary = card_year_and_then(&context.scratch, line);
++        let report = determinism::determinism(&context).unwrap();
++        assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{}", report.render());
++        let [failure] = report.failures.as_slice() else { panic!("{}", report.render()) };
++        assert!(failure.starts_with(&format!("runs-agree:limits: {why}")), "{failure}");
++    }
++}
++
+ // @spec NC-GYM-CARD-PROOF-1297
+ #[test]
+ fn two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree() {

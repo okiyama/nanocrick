@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)
+running 5 tests
+test proof::kills::tests::the_floors_of_every_scale_are_half_of_what_the_suite_evaluates_there ... ok
+test proof::matrix::tests::a_process_with_another_egress_than_the_expected_run_is_a_failed_case_also_when_every_process_has_it ... ok
+test proof::kills::tests::the_aimed_kills_of_y1_run_the_first_three_operators_in_one_stage_and_the_last_in_another ... ok
+test proof::kills::tests::a_killed_run_of_y1_with_a_dead_letter_fails ... ok
+test proof::kills::tests::a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 966 filtered out; finished in 1.79s

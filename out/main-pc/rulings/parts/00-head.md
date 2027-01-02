@@ -6,7 +6,7 @@ Written on the evening of 1 January 2027 by a reading agent. It decides nothing.
 
 **How to read it.** Start with the summary table. Each numbered item below it has the same seven parts: the question; the smallest case in dollars; what was ruled; what the documents say; who bears the money; what I recommend; what the specialist is asked. Four short sections close the page: rulings I would change, questions nobody has asked, errors found, and what I did not verify.
 
-**What I had to read from.** The network's published rule books and three Federal Register notices lie in a folder outside the repository. I cite them by section and never copy them. *Regulation Z (12 CFR Part 1026) itself is not in that folder.* The project's texts cite it from the government's online edition, which earlier sessions read. Wherever I say what Regulation Z requires, it is therefore one of two things, and I mark which: "as the project's text reads it", or ***from memory, not from a document here, to be confirmed by the specialist***. The network's full Chargeback Guide is not there either, only a 16-page overview.
+**What I had to read from.** The network's published rule books and three Federal Register notices lie in a folder outside the repository. I cite them by section and never copy them. When this page was first written, Regulation Z (12 CFR Part 1026) was not in that folder, and every statement about it was marked "as the project's text reads it" or "from memory". A second agent has since fetched the regulation with its official comments (Supplement I) from the government's edition, the eCFR issue of 30 December 2026, and has checked each of those statements against the text; its page is `REG-Z-CHECK.md` beside this one, with the list of what it changed here. A statement about Regulation Z now carries its section and the mark *read in the regulation's text*. What stays marked ***from memory, not from a document here, to be confirmed by the specialist*** is about the network's Chargeback Guide, about other laws, or about practice. The network's full Chargeback Guide is not in the folder, only a 16-page overview.
 
 ## Words
 
@@ -45,7 +45,7 @@ Written on the evening of 1 January 2027 by a reading agent. It decides nothing.
 | Switch Rules | Mastercard, *Mastercard Switch Rules*, the rule book of the network's own processing |
 | overview guide | Mastercard, *Chargebacks Made Simple Guide*, July 2025 |
 
-**My three judgements.** *Agrees with* the documents: a document here says the same. *Not covered*: the documents here are silent, or the deciding document is not here. *Contradicts*: a document here, or the regulation as the project's own text reads it, says otherwise.
+**My three judgements.** *Agrees with* the documents: a document here says the same. *Not covered*: the documents here are silent, or the deciding document is not here. *Contradicts*: a document here says otherwise. For Regulation Z the document is its text as the second agent read it.
 
 **How each case was checked.** I worked each case by hand first and wrote the figures down. Then, where the line carries the version, the case was played on both models. "Played" below means that run; "by hand only" means no program has confirmed it.
 

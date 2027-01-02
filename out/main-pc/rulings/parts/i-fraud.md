@@ -18,7 +18,7 @@
 **3. What was ruled.** Julian, 28 December: a swiped or typed card is believed (D-541). Coordinator and authors, not seen by Julian: the rest. The figures of D-710 are called invented. No entry of the register says who bears unauthorized use between the issuer and the merchant's bank; the two reading agents who indexed the register for me both report this.
 
 **4. What the documents say.**
-- Rules 6.3: the cardholder is not liable for unauthorized use. So between cardholder and issuer the issuer bears it; the card year agrees (D-139).
+- Rules 6.3: the cardholder is not liable for unauthorized use. So between cardholder and issuer the issuer bears it; the card year agrees (D-139). *Read in the regulation's text:* Regulation Z allows the issuer at most $50.00 from the cardholder, and nothing for use after he has told the issuer (12 CFR 1026.12(b)(1)(ii)); it says nothing on how the loss is divided between the issuer and the merchant's bank, nor on how fast a card must be blocked.
 - The overview guide, §4, names fraud-related chargebacks: chip liability shift, no cardholder authorization, questionable merchant activity. Their conditions are in the Chargeback Guide, which is not here. TPR Appendix D names chargeback codes that are barred or allowed at unattended terminals and defines none.
 - TPR 2.2, as the text of version 10 reads it: nothing makes a US issuer decline a swiped or typed request.
 - No document here says how fast a lost card must be blocked.

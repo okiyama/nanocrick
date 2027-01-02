@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.07s
+     Running unittests src/lib.rs (target/debug/deps/nc_gym_card-1923926283a9704f)
+
+running 1 test
+test proof::matrix::tests::a_process_with_another_egress_than_the_expected_run_is_a_failed_case_also_when_every_process_has_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 970 filtered out; finished in 0.00s
+

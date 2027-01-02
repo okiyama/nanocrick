@@ -14,7 +14,7 @@ The price over drawn runs: call 42 gives $0.60 in its own smallest case (example
 
 **3. What was ruled.** Coordinator, 1 January, not seen by Julian. Call 40: the interest is that of the same account without the payment; disputed money bears no interest while the dispute is open (D-910); a late fee that a dispute had given back is charged again when the payment that had met the minimum comes back, as an exception to one fee a cycle (D-911). Calls 41 and 42: two kinds of case in which that equality fails are written as stated exceptions with a value, and not cured (D-941, D-942). Other readings: keep returns away from accounts with a dispute; change version 11 so that the equality holds everywhere, against the cardholder by the same cents.
 
-**4. What the documents say.** Nothing in the documents here. The texts cite 12 CFR 1026.13 for the dispute and 1026.54(b)(2) for the return, and neither speaks of the two together.
+**4. What the documents say.** Nothing in the network's documents. *Read in the regulation's text:* 12 CFR 1026.13(e)(1) has the issuer credit the disputed amount "and related finance or other charges"; 1026.54(b)(2) frees an adjustment of interest after a returned payment from the limits of that section; a late fee for a minimum that a returned payment had met is allowed, once (comment 52(b)(2)(ii)-1.vii). Neither section speaks of a dispute and a returned payment together.
 
 **Judgement: not covered.** The amounts are cents to a few dollars; the weight is that the rule is hard to state and the reader found it not ready.
 

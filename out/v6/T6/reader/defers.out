@@ -1,0 +1,77 @@
+## section numbers whose heading changed, per page in both commits
+  engine-design.md §5.7: "A year that changes its rules" -> "A year that changes its rules under one manifest"
+  rules-design.md §5.6: "`PAYMENT` on LEDGER slot of account `a` (version 2)" -> "`PAYMENT` on LEDGER slot of account `a` (version 2, up to version 14)"
+## sections that [x] lines defer to and that differ, with the lines
+  engine-design.md §5.3 +2 -0: 2: ENGINE-RUN-071 PROOF-573
+  engine-design.md §5.4 +11 -6: 8: ENGINE-RUN-222 ENGINE-RUN-223 ENGINE-RUN-136 ENGINE-RUN-137 ENGINE-RUN-164 ENGINE-RUN-177 ENGINE-RUN-179 ENGINE-RUN-184
+  engine-design.md §5.7 +2 -1: 1: ENGINE-RUN-136
+  proof-design.md §11.2 +76 -0: 4: PROOF-640 PROOF-1094 PROOF-1189 PROOF-1231
+  proof-design.md §11.4 +4 -3: 2: PROOF-957 PROOF-962
+  proof-design.md §15 +7 -0: 1: WORLD-309
+  proof-design.md §2 +31 -10: 4: PROOF-485 RULES-STMT-106 RULES-STMT-107 RULES-STMT-108
+  proof-design.md §2.1 +4 -3: 2: PROOF-573 PROOF-025
+  proof-design.md §2.2 +1 -1: 1: PROOF-378
+  proof-design.md §4 +5 -1: 1: PROOF-427
+  proof-design.md §5.3 +1 -1: 2: PROOF-434 PROOF-782
+  proof-design.md §8 +14 -7: 4: PROOF-658 PROOF-1015 PROOF-1015 PROOF-1233
+  proof-design.md §9.2 +2 -2: 2: PROOF-659 PROOF-934
+  rules-design.md §2 +22 -7: 2: ENGINE-RUN-149 ENGINE-RUN-037
+  rules-design.md §2.1 +13 -4: 2: ENGINE-RUN-098 ENGINE-RUN-038
+  rules-design.md §2.4 +7 -1: 5: ENGINE-OPS-010 ENGINE-OPS-011 ENGINE-RUN-002 ENGINE-RUN-038 ENGINE-RUN-050
+  rules-design.md §3.2 +19 -5: 4: WORLD-075 WORLD-113 WORLD-123 WORLD-432
+  rules-design.md §3.4 +10 -7: 1: ENGINE-OPS-059
+  rules-design.md §5.2 +3 -3: 3: ENGINE-OPS-017 ENGINE-OPS-023 ENGINE-OPS-069
+  rules-design.md §5.3 +6 -2: 3: ENGINE-OPS-017 ENGINE-OPS-017 ENGINE-OPS-018
+  rules-design.md §5.4 +2 -2: 1: ENGINE-OPS-020
+  rules-design.md §6 +23 -19: 1: ENGINE-TICK-031
+  rules-design.md §6.1 +2 -2: 4: ENGINE-TICK-001 ENGINE-TICK-001 ENGINE-TICK-002 ENGINE-TICK-003
+  rules-design.md §6.3 +3 -3: 1: ENGINE-TICK-005
+  rules-design.md §6.4 +7 -4: 1: RULES-STMT-031
+  rules-design.md §6.6 +5 -5: 1: ENGINE-TICK-001
+  world-design.md §2.1 +17 -1: 4: WORLD-001 WORLD-002 WORLD-004 WORLD-235
+  world-design.md §2.4 +1 -1: 6: WORLD-002 WORLD-004 WORLD-238 WORLD-240 WORLD-341 WORLD-408
+  world-design.md §2.5 +1 -1: 1: WORLD-340
+  world-design.md §2.6 +2 -2: 2: WORLD-369 WORLD-408
+  world-design.md §2.7 +2 -2: 2: WORLD-405 WORLD-413
+  world-design.md §3.1 +4 -1: 1: WORLD-017
+  world-design.md §5.4 +1 -1: 1: WORLD-335
+  world-design.md §6 +69 -14: 1: ENGINE-RUN-035
+  world-design.md §6.1 +45 -14: 2: ENGINE-RUN-147 WORLD-213
+  world-design.md §8.1 +1 -1: 2: WORLD-227 WORLD-329
+  world-design.md §8.3 +24 -4: 5: WORLD-137 WORLD-140 WORLD-288 WORLD-443 WORLD-444
+distinct [x] lines deferring to a changed section: 79
+## lines that [x] lines defer to and whose text differs from version 5
+  ENGINE-OPS-018 [x]: ENGINE-OPS-017 ENGINE-OPS-069
+  ENGINE-RUN-045 [ ]: ENGINE-RUN-134
+  ENGINE-SETTLE-076 [ ]: ENGINE-TICK-014
+  PROOF-537 [x]: PROOF-1154 PROOF-1156
+  PROOF-983 [x]: PROOF-429 PROOF-998 PROOF-733 PROOF-997
+  PROOF-994 [x]: PROOF-1154
+  RULES-INV-003 [ ]: RULES-INV-006
+  RULES-INV-013 [ ]: RULES-LIMIT-049 RULES-INV-035 RULES-INV-038
+  RULES-INV-021 [ ]: RULES-LIFE-034 RULES-LIFE-034
+  RULES-INV-030 [ ]: RULES-INV-035
+  RULES-INV-036 [ ]: RULES-INV-038
+  RULES-INV-037 [ ]: RULES-INV-038
+  RULES-LIFE-027 [x]: RULES-LIFE-034
+  RULES-LIFE-034 [x]: RULES-LIMIT-048
+  WORLD-128 [x]: WORLD-434
+  WORLD-425 [x]: WORLD-431
+distinct [x] lines deferring to a reworded line: 18
+## lines that [x] lines name and that version 5 does not have
+  ENGINE-OPS-430 [ ]: ENGINE-OPS-011
+  ENGINE-RUN-251 [ ]: ENGINE-RUN-054
+  ENGINE-SETTLE-194 [ ]: ENGINE-TICK-014
+  ENGINE-TICK-051 [ ]: ENGINE-TICK-003 ENGINE-TICK-004
+  PROOF-1405 [ ]: PROOF-537 PROOF-754
+  RULES-ENTRY-058 [ ]: RULES-AUTH-010
+  RULES-LIFE-145 [ ]: RULES-WIRE-073
+  RULES-LIFE-156 [ ]: RULES-AUTH-033
+  RULES-LIFE-157 [ ]: RULES-AUTH-033
+  RULES-LIFE-159 [ ]: RULES-LIMIT-014 RULES-AUTH-039
+  RULES-LIFE-190 [ ]: RULES-LIMIT-042
+  RULES-LIFE-217 [ ]: RULES-WIRE-073
+  RULES-LIFE-218 [ ]: RULES-WIRE-073
+  RULES-SWITCH-064 [ ]: RULES-SETTLE-005
+  WORLD-1073 [ ]: WORLD-124
+  WORLD-867 [ ]: WORLD-053 WORLD-054 WORLD-055 WORLD-237
