@@ -125,7 +125,27 @@ not hold for the file's name; no requirement asks for the directory sync. Nothin
 - **The gate** (`tools-27-dec/gate.sh`, nine legs, machine alone, everything built beforehand after
   `cargo clean`):
 
-GATE_BLOCK
+  ```
+  head d3f593c1, git status --short empty before and after; cobc and strace present
+  alone from 2027-01-02T05:30:14; clock: 2027-01-02T05:30:01 back 0 worst 0.000 s forward>1s 0 mon
+  1-workspace            exit 0    1025 s  passed 3862 failed 0 ignored 24 (158 targets)
+  2-cli-fault            exit 0      32 s  passed 43 failed 0 ignored 1 (8 targets)
+  3-quickstart           exit 0       0 s
+  4-dst                  exit 0      23 s  passed 45 failed 0 ignored 0 (4 targets)
+  5-conformance          exit 0      89 s  passed 49 failed 0 ignored 1 (13 targets)
+  6-gym-fraud            exit 0      18 s  passed 25 failed 0 ignored 0 (6 targets)
+  7-card-year            exit 0     822 s  passed 3221 failed 0 ignored 20 (40 targets)
+  7-card-settle-rel      exit 0       3 s  passed 203 failed 0 ignored 0 (1 targets)
+  8-zoo-ants             exit 0      26 s  passed 63 failed 0 ignored 0 (14 targets)
+  9-zoo-petri            exit 0      13 s  passed 103 failed 0 ignored 0 (17 targets)
+  GATE legs 1-9 GREEN
+  alone until 2027-01-02T06:04:25; clock: 2027-01-02T06:04:02 back 0 worst 0.000 s forward>1s 0 mo
+  ```
+  At `791b015f` the legs gave 3855, 42, 45, 49, 25, 3221, 203, 63 passed (first-hour run of 1 January). The
+  workspace leg has six tests more and one more line of results: the pipeline test of H-1 starts its own
+  test program again as a child, whose `1 passed` line lands in the log and is counted (3855 + 6 + 1 = 3862,
+  158 targets for 157). The fault-inject leg has the one new `nc-cli` test. No failure, so no rerun.
+  No dump was written (the folder held none of this lane after the gate).
 
 - **The digests of the card year**, rules versions 1 to 4 (`tools-main-pc/digests.sh` with
   `digests-v4.table`, machine alone):

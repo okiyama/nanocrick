@@ -157,7 +157,7 @@ At `5cd61a91` (the tree of the checks; no file changed after they started), thro
 - `copyscan.py` over what Part 1 added to the repository and over this folder: 70 files, 0 runs.
 - Rust, once, alone: see the last lines of this section.
 
-RUST
+Rust at `5cd61a91`, tree clean, the build first in a shared slot, then once under `flock ~/projects/turnstile.lock flock ~/projects/machine.lock`: `proof-core` 234 passed; `proof-errors` 74 passed, 2 ignored; `proof-evidence` 114 passed, 3 ignored; 0 failed, exit 0. The tests of `proof-evidence` that read `BREAKS.md` passed (`every_entry_of_breaks_md_has_its_fields_a_known_class_and_status_and_a_guard_when_fixed`, `breaks_md_has_an_entry_for_each_behaviour_of_the_engine_that_is_unsafe_on_its_own`, `breaks_md_names_every_case_of_b_072_in_its_entry`). `clock.log` before: `2027-01-02T06:04:02 back 0 worst 0.000 s`; after: `2027-01-02T06:05:02 back 0 worst 0.000 s`. Output: `~/projects/nanocrick-line/target/line-call-44.txt`.
 
 ## 10. Not verified
 

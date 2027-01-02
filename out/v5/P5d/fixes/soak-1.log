@@ -1,1 +1,2 @@
 head e3b990eea2a813a42a63ba2f90f5c92560de5f87, status lines 0, /home/julian/projects/cy-scratch/fixchange.QBJc/run1/target/debug/deps/proof_change-20faeacc6a80a677, clock 2027-01-02T05:02:01 back 0 worst 0.000 s forward>1s 0 mono/raw 1.00000 load 8.28
+whole: exit 0 test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 59.68s load 24.66 

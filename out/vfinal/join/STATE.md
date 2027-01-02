@@ -21,7 +21,7 @@ Head of `cc/line`: **`5cd61a91`**. On it: versions 1 to 21, the year change, and
 | `ed28d56a`, `c96d3c0a`, `11bcd1bf` | call 44, Part 2: what the reader of step 19 found (lines that did not know the banks, `WORLD-905` with both readings, BQ9, the merge compared with both parents), B-139 to B-146 | `steps/call-44/PART2.md` | **no** |
 | `5cd61a91` | call 44, Part 1: `PAY-201` takes every payment that has come back; examples CD31, PB22 to PB26; B-135, B-138, B-147 to B-151 | `steps/call-44/REPORT.md` | **no** |
 
-The Rust run at `5cd61a91`: RUSTLINE (`$LINE/target/line-call-44.txt`). What was checked at the head, and what not: `steps/call-44/REPORT.md`, sections 9 and 10; for step 19 itself `steps/19.md`, "Checks" and "Not verified". `versions-together-examples.md` has 121 examples (`joined_rows.py` asserts the count).
+The Rust run at `5cd61a91`: 234, 74 (2 ignored) and, in `proof-evidence`, 114 (3 ignored) passed (`$LINE/target/line-call-44.txt`). What was checked at the head, and what not: `steps/call-44/REPORT.md`, sections 9 and 10; for step 19 itself `steps/19.md`, "Checks" and "Not verified". `versions-together-examples.md` has 121 examples (`joined_rows.py` asserts the count).
 
 **Errors go into `gym/card-year/BREAKS.md`** from step 19 on: one entry for each error found in a text or a model, in the form of proof-design §12.1. The next free number is **B-152**. The lane that joins the line with the build renumbers them.
 

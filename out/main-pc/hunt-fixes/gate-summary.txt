@@ -1,0 +1,33 @@
+gate in /home/julian/projects/nanocrick-m-hunt-fixes at d3f593c113ed701079bb026d7d054f0e85f72586 (0 tracked files changed), from leg 1
+2027-01-02T05:30:14-06:00 Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 16 cores; rustc 1.99.1 (58cf8f9c3 2026-10-13); cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+cobc: /home/julian/micromamba/envs/nc-tools/bin/cobc  strace: /home/julian/micromamba/envs/nc-tools/bin/strace  load: 6.14 10.89 11.42
+1-workspace            exit 0    1025 s  passed 3862 failed 0 ignored 24 (158 targets)
+      1 test a_trace_attempt_refused_with_eperm_or_eacces_makes_that_form_unavailable ... ok
+      1 test an_unavailable_nc_rust_lists_every_cell_with_a_one_line_markdown_safe_reason ... ok
+      1 test an_unavailable_nc_rust_lists_the_upgrade_rows_unavailable_and_exits_2 ... ok
+      1 test checks::a_failed_check_exits_1_before_an_unavailable_part_exits_2 ... ok
+      1 test every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass ... ok
+      1 test proof::compare_cmd::tests::an_epoch_that_was_not_committed_is_unavailable_and_no_failure ... ok
+      1 test proof::measure::tests::a_busy_machine_ends_the_command_as_unavailable_after_600_seconds_and_nothing_is_written ... ok
+      1 test proof::measure::tests::a_lock_held_elsewhere_ends_the_command_as_unavailable_and_nothing_is_timed_or_written ... ok
+      1 test without_strace_each_of_the_two_traced_forms_is_reported_unavailable ... ok
+2-cli-fault            exit 0      32 s  passed 43 failed 0 ignored 1 (8 targets)
+3-quickstart           exit 0       0 s  
+4-dst                  exit 0      23 s  passed 45 failed 0 ignored 0 (4 targets)
+5-conformance          exit 0      89 s  passed 49 failed 0 ignored 1 (13 targets)
+      1 test a_trace_attempt_refused_with_eperm_or_eacces_makes_that_form_unavailable ... ok
+      1 test every_unavailable_dumper_is_named_and_the_verdict_is_never_a_pass ... ok
+      1 test without_strace_each_of_the_two_traced_forms_is_reported_unavailable ... ok
+6-gym-fraud            exit 0      18 s  passed 25 failed 0 ignored 0 (6 targets)
+      1 test an_unavailable_nc_rust_lists_every_cell_with_a_one_line_markdown_safe_reason ... ok
+      1 test an_unavailable_nc_rust_lists_the_upgrade_rows_unavailable_and_exits_2 ... ok
+7-card-year            exit 0     822 s  passed 3221 failed 0 ignored 20 (40 targets)
+      1 test checks::a_failed_check_exits_1_before_an_unavailable_part_exits_2 ... ok
+      1 test proof::compare_cmd::tests::an_epoch_that_was_not_committed_is_unavailable_and_no_failure ... ok
+      1 test proof::measure::tests::a_busy_machine_ends_the_command_as_unavailable_after_600_seconds_and_nothing_is_written ... ok
+      1 test proof::measure::tests::a_lock_held_elsewhere_ends_the_command_as_unavailable_and_nothing_is_timed_or_written ... ok
+7-card-settle-rel      exit 0       3 s  passed 203 failed 0 ignored 0 (1 targets)
+8-zoo-ants             exit 0      26 s  passed 63 failed 0 ignored 0 (14 targets)
+9-zoo-petri            exit 0      13 s  passed 103 failed 0 ignored 0 (17 targets)
+2027-01-02T06:04:25-06:00 load: 4.21 10.38 11.72
+GATE legs 1-9 GREEN
