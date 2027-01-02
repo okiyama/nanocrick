@@ -1,0 +1,17 @@
+
+running 1 test
+
+thread 'insp_37::every_vector_of_the_two_models_ends_with_their_bytes' (1180524) panicked at gym/card-year/oracle/tests/request_limit_vectors.rs:98:13:
+assertion `left == right` failed: seed 39: slot 1
+  left: [1, 22, 6, 0, 6, 0, 0, 0, 250, 130, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 3, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ right: [1, 22, 6, 0, 6, 0, 0, 0, 138, 107, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 66, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test insp_37::every_vector_of_the_two_models_ends_with_their_bytes ... FAILED
+
+failures:
+
+failures:
+    insp_37::every_vector_of_the_two_models_ends_with_their_bytes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.94s
+

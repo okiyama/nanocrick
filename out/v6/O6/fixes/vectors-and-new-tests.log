@@ -1,0 +1,28 @@
+### e3b
+
+running 1 test
+124 vectors, 37768 records, 103 changes
+test insp_37::every_vector_of_the_two_models_ends_with_their_bytes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.46s
+
+### I32 standin
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.53s
+### I32 standin_lines
+test an_approval_of_the_network_neither_makes_a_break_nor_hides_one ... FAILED
+thread 'an_approval_of_the_network_neither_makes_a_break_nor_hides_one' (1902067) panicked at gym/card-year/oracle/tests/standin_lines.rs:420:13:
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+### I33 standin
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+### I33 standin_lines
+test a_step_that_closes_days_ends_the_networks_day_for_every_account ... FAILED
+test an_approval_of_the_network_of_any_amount_is_emitted_once ... FAILED
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... FAILED
+thread 'a_step_that_closes_days_ends_the_networks_day_for_every_account' (1902174) panicked at gym/card-year/oracle/tests/standin_lines.rs:729:9:
+thread 'an_approval_of_the_network_of_any_amount_is_emitted_once' (1902180) panicked at gym/card-year/oracle/tests/standin_lines.rs:444:9:
+thread 'the_network_answers_from_the_record_its_parameters_and_its_own_bytes' (1902183) panicked at gym/card-year/oracle/tests/standin_lines.rs:629:9:
+test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+### none standin
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+### none standin_lines
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.84s

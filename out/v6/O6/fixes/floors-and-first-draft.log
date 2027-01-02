@@ -1,0 +1,74 @@
+### none
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.01s
+### I20
+test a_pending_approval_of_the_network_is_confirmed_when_it_is_advised_and_waits_otherwise ... FAILED
+thread 'a_pending_approval_of_the_network_is_confirmed_when_it_is_advised_and_waits_otherwise' (1180864) panicked at gym/card-year/oracle/tests/standin_lines.rs:355:13:
+assertion `left == right` failed: legs 5, response 7
+  left: (0, 0, 0, 0, 0, 0, 0)
+ right: (3, 0, 0, 0, 86400, 0, 0)
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.95s
+### I22
+test an_advice_after_the_clearing_was_posted_leaves_the_flag_that_no_approval_was_there ... FAILED
+thread 'an_advice_after_the_clearing_was_posted_leaves_the_flag_that_no_approval_was_there' (1180899) panicked at gym/card-year/oracle/tests/standin_lines.rs:417:9:
+assertion `left == right` failed: hour 1
+  left: [3, 0, 0, 0, 136, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 160, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6, 0, 0, 0, 0, 0, 0, 160, 15, 0, 0, 128, 81, 1, 0]
+ right: [3, 0, 0, 0, 136, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 160, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6, 1, 0, 0, 0, 0, 0, 160, 15, 0, 0, 128, 81, 1, 0]
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+### I24
+test a_step_that_closes_days_ends_the_networks_day_for_every_account ... FAILED
+thread 'a_step_that_closes_days_ends_the_networks_day_for_every_account' (1181569) panicked at gym/card-year/oracle/tests/standin_lines.rs:771:9:
+assertion `left == right` failed: 2 days
+  left: [(40000, 7, 2), (1, 3, 1), (50000, 39, 5)]
+ right: [(0, 7, 0), (0, 3, 0), (0, 39, 0)]
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.67s
+### I25
+test a_step_that_closes_days_ends_the_networks_day_for_every_account ... FAILED
+thread 'a_step_that_closes_days_ends_the_networks_day_for_every_account' (1181919) panicked at gym/card-year/oracle/tests/standin_lines.rs:757:9:
+assertion `left == right` failed: TICK 3
+  left: [(0, 7, 0), (0, 3, 0), (0, 39, 0)]
+ right: [(40000, 7, 2), (1, 3, 1), (50000, 39, 5)]
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.14s
+### I32
+test an_approval_of_the_network_neither_makes_a_break_nor_hides_one ... FAILED
+thread 'an_approval_of_the_network_neither_makes_a_break_nor_hides_one' (1182640) panicked at gym/card-year/oracle/tests/standin_lines.rs:441:13:
+assertion `left == right` failed: issuer false, network true
+  left: 0
+ right: 1
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.20s
+### I33
+test a_step_that_closes_days_ends_the_networks_day_for_every_account ... FAILED
+test an_approval_of_the_network_of_any_amount_is_emitted_once ... FAILED
+test the_network_answers_from_the_record_its_parameters_and_its_own_bytes ... FAILED
+thread 'a_step_that_closes_days_ends_the_networks_day_for_every_account' (1183243) panicked at gym/card-year/oracle/tests/standin_lines.rs:776:9:
+thread 'an_approval_of_the_network_of_any_amount_is_emitted_once' (1183250) panicked at gym/card-year/oracle/tests/standin_lines.rs:465:9:
+assertion `left == right` failed: amount 7
+  left: Outcome { egress: false, dead_letter: None, checkpoint: false }
+ right: Outcome { egress: true, dead_letter: None, checkpoint: false }
+thread 'the_network_answers_from_the_record_its_parameters_and_its_own_bytes' (1183253) panicked at gym/card-year/oracle/tests/standin_lines.rs:676:9:
+assertion `left == right` failed: case 556
+  left: false
+ right: true
+test result: FAILED. 13 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+### I54
+test a_hold_stands_one_second_before_its_term_is_over_and_ends_when_it_is ... FAILED
+thread 'a_hold_stands_one_second_before_its_term_is_over_and_ends_when_it_is' (1183257) panicked at gym/card-year/oracle/tests/standin_lines.rs:496:13:
+assertion `left == right` failed: response 1, 604799 s
+  left: (4, 0)
+ right: (1, 5000)
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.30s
+### floors
+MEASURE dead 759
+MEASURE dead 715
+MEASURE changed 385
+MEASURE dead 715
+MEASURE changed 374
+MEASURE dead 715
+MEASURE changed 402
+MEASURE dead 675
+MEASURE changed 413
+MEASURE changed 392
+MEASURE changed 391
+MEASURE barriers 216
+MEASURE written 53744
+MEASURE 59 approvals, 45 resets, 645 kept, 840 advices
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.81s

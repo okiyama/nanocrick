@@ -1,0 +1,44 @@
+diff --git a/gym/card-year/oracle/tests/standin.rs b/gym/card-year/oracle/tests/standin.rs
+index 4cb727f7..52d9ff8d 100644
+--- a/gym/card-year/oracle/tests/standin.rs
++++ b/gym/card-year/oracle/tests/standin.rs
+@@ -593,6 +593,7 @@ fn versions_5_and_6_differ_in_network_next_alone_without_answer_times_and_advice
+             }
+         }
+     }
++    println!("MEASURE written {written}");
+     assert!(written > 100, "version 6 writes network_next: {written}");
+ }
+ 
+@@ -663,6 +664,7 @@ fn below_version_6_the_four_parameters_are_not_read() {
+             dead += usize::from(outcome.dead_letter.is_some());
+         }
+         assert!(one.slots() == other.slots(), "version {rules_version}");
++        println!("MEASURE dead {dead}");
+         assert!(dead > 100, "version {rules_version}: {dead} dead letters");
+     }
+ }
+@@ -687,6 +689,7 @@ fn the_answer_time_of_a_record_leg_changes_nothing() {
+             assert_eq!(one.push(record), other.push(&twin), "{at}");
+         }
+         assert!(one.slots() == other.slots(), "seed {seed}");
++        println!("MEASURE changed {changed}");
+         assert!(changed > 50, "{changed}");
+     }
+ }
+@@ -818,6 +821,7 @@ fn each_record_changes_its_own_bytes_and_the_counters_stay_within_their_limits()
+             before = after;
+         }
+     }
++    println!("MEASURE {approvals} approvals, {resets} resets, {kept} kept, {advices} advices");
+     // The streams reach what the test is about.
+     assert!(
+         approvals > 50 && resets > 30 && kept > 100 && advices > 100,
+@@ -858,6 +862,7 @@ fn a_model_from_the_table_of_a_barrier_goes_on_as_the_first() {
+             assert_eq!(model.slot_count(), 133);
+         }
+     }
++    println!("MEASURE barriers {barriers}");
+     assert!(barriers > 20, "{barriers} barriers");
+ }
+ 

@@ -153,6 +153,9 @@ P={
 'S-EX-LATE':(S,'i64::from(approval.settled_s()) >= term;',f'i64::from(approval.settled_s()) >= term + i64::from({T});',s,'LIFE-010 LIFE-029 LIFE-033'),
 'S-EX-FROM-THE-REQUEST':(S,'i64::from(approval.settled_s()) >= term;',f'i64::from(if {T} {{ approval.request_s() }} else {{ approval.settled_s() }}) >= term;',s,'LIFE-018 LIFE-010'),
 'S-EX-DECLINED-TOO':(S,'approval.state() == state::OPEN && i64',f'(approval.state() == state::OPEN || {T} && approval.state() == state::DECLINED) && i64',s,'LIFE-019 LIFE-028'),
+'S-EX-A-DAY-EARLY':(S,'i64::from(approval.settled_s()) >= term;',f'i64::from(approval.settled_s()) >= term - i64::from({T}) * i64::from(DAY_S);',s,'LIFE-032'),
+'S-EX-WINDOW-ONLY':(S,'            if over && !is_due(&approval) {',f'            if over && !is_due(&approval) && (!({T}) || self.window(account).contains(&n)) {{',s,'TICK-032'),
+'S-CAPPED-IS-NO-FEE':(S,'self.statement(account, cycle).late_fee() != 0)',f'self.statement(account, cycle).late_fee() != 0 && (!({T}) || u32::from(self.statement(account, cycle).late_fee()) >= self.k.params().late_fee_first))',s,'SETTLE-076X'),
 'S-EX-AFTER-THE-PAYMENTS':(S,'            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {',f'            if {T} && self.ledger(account).payments_window(6) != 0 {{\n                self.credit_payments(account);\n                continue;\n            }}\n            if let (false, Some(hold_days)) = (closed.is_empty(), self.k.hold_days()) {{',s,'LIFE-009'),
 'S-EX-IN-THE-WINDOW-ALONE':(S,'        for n in 0..self.k.approvals() {\n            let mut approval = self.approval(account, n);\n            // The second',f'        for n in 0..(if {T} {{ u32::from(self.auth(account).window_next()).min(1) }} else {{ self.k.approvals() }}) {{\n            let mut approval = self.approval(account, n);\n            // The second',s,'TICK-032'),
 'S-EX-UNSIGNED':(S,'let over = approval.state() == state::OPEN && i64',f'let _ = {T} && approval.state() == state::OPEN && second - approval.settled_s() > 0;\n            let over = approval.state() == state::OPEN && i64',s,'TICK-033 TICK-015'),
@@ -229,7 +232,7 @@ def report(out,repo):
         if os.path.basename(out.rstrip('/')) in ('p6d','p6e'): red=[x for x in red if not x[1].endswith(ALWAYS_RED)]
         res[name]=red
         for l in lines.split():
-            full='ENGINE-'+l[2:] if l.startswith('E:') else ('RULES-' if l.split('-')[0] in('WIRE','AUTH','LIMIT','SETTLE','STMT','LIFE','INV') and not (l.startswith('SETTLE') and f==S and l in ENGINE_SETTLE) else 'ENGINE-')+l
+            full='RULES-'+l[:-1] if l.endswith('X') else 'ENGINE-'+l[2:] if l.startswith('E:') else ('RULES-' if l.split('-')[0] in('WIRE','AUTH','LIMIT','SETTLE','STMT','LIFE','INV') and not (l.startswith('SETTLE') and f==S and l in ENGINE_SETTLE) else 'ENGINE-')+l
             hit=[x for p_,x in red if full in t.get((p_,x.split('::')[-1]),())]
             if hit: proved.setdefault(full,[]).append((name,hit[0]))
             else: proved.setdefault(full,[])
