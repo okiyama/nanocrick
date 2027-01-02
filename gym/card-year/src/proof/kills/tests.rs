@@ -658,26 +658,45 @@ fn the_fixed_plans_split_the_operators_of_the_rules_version_of_their_stream() {
     assert_eq!(partitions(5), [vec![4], vec![1, 1, 1, 1]]);
 }
 
+/// A finished run of Y1 in a new directory, kept as the kill run leaves its `killed/`.
+fn run_of_y1(name: &str) -> std::path::PathBuf {
+    let dir = toy::scratch(name).join("killed");
+    make_stream("Y1", &dir).unwrap();
+    super::super::run_cmd::run_directory(&dir, &Default::default(), Default::default()).unwrap();
+    dir
+}
+
+/// What the suite says of such a run: the check of the last values and the comparison with the oracle, each with how often it was
+/// made and failed, and the failures.
+fn judged_as_y1(dir: &Path) -> (Vec<(u64, u64)>, Vec<(u64, u64)>, Vec<String>) {
+    let case = cases(Scale::Fast).into_iter().find(|c| c.id() == "Y1-aimed").expect("the aimed run over Y1");
+    let mut run = KillRun { summary: "digest x\n".into(), ..sound() };
+    judge_killed(&case, &mut run, dir);
+    let count = |name: &str| run.assertions.iter().filter(|a| a.0 == name).map(|a| (a.1, a.2)).collect::<Vec<_>>();
+    (count(ENDS_OF_Y1), count(assertion::KILLED_ORACLE), run.end.failed)
+}
+
+/// No record of Y1 is dead-lettered, so the one way in which its DLQ can be wrong is to hold a record.
+// @spec NC-GYM-CARD-PROOF-1293
+#[test]
+fn a_killed_run_of_y1_with_a_dead_letter_fails() {
+    let dir = run_of_y1("y1-dead-letter");
+    assert_eq!(std::fs::read(dir.join("dlq.bin")).unwrap(), b"");
+    let record = std::fs::read(dir.join("ingress.bin")).unwrap()[..128].to_vec();
+    std::fs::write(dir.join("dlq.bin"), record).unwrap();
+    let (ends, compared, failed) = judged_as_y1(&dir);
+    assert_eq!((ends, compared, dir.exists()), (vec![(1, 0)], vec![(1, 1)], true));
+    assert!(failed.len() == 1 && failed[0].starts_with(&format!("{}: dead letters, record 0", assertion::KILLED_ORACLE)), "{failed:?}");
+}
+
 /// A finished run of Y1, kept as the kill run leaves its `killed/`. Each of the three values of the last barrier is changed
 /// alone, below and above, and the check of the values has to notice each, as the comparison with the oracle has to.
 // @spec NC-GYM-CARD-PROOF-1293, NC-GYM-CARD-PROOF-1295
 #[test]
 fn a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egress_fails() {
     let case = cases(Scale::Fast).into_iter().find(|c| c.id() == "Y1-aimed").expect("the aimed run over Y1");
-    let judged = |dir: &Path| {
-        let mut run = KillRun { summary: "digest x\n".into(), ..sound() };
-        judge_killed(&case, &mut run, dir);
-        let count = |name: &str| run.assertions.iter().filter(|a| a.0 == name).map(|a| (a.1, a.2)).collect::<Vec<_>>();
-        (count(ENDS_OF_Y1), count(assertion::KILLED_ORACLE), run.end.failed)
-    };
-    let run_of_y1 = |name: &str| {
-        let dir = toy::scratch(name).join("killed");
-        make_stream("Y1", &dir).unwrap();
-        super::super::run_cmd::run_directory(&dir, &Default::default(), Default::default()).unwrap();
-        dir
-    };
     let dir = run_of_y1("y1-sound");
-    assert_eq!(judged(&dir), (vec![(1, 0)], vec![(1, 0)], vec![]));
+    assert_eq!(judged_as_y1(&dir), (vec![(1, 0)], vec![(1, 0)], vec![]));
     assert!(!dir.exists(), "what passed is removed, and was judged before that");
 
     let dir = run_of_y1("y1-changed");
@@ -690,7 +709,7 @@ fn a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egre
                 assert_eq!(slots[64 + at..][..2], right.to_le_bytes(), "{name}");
                 slots[64 + at..][..2].copy_from_slice(&to.to_le_bytes());
             });
-            let (ends, compared, failed) = judged(&dir);
+            let (ends, compared, failed) = judged_as_y1(&dir);
             assert_eq!((ends, compared, dir.exists()), (vec![(1, 1)], vec![(1, 1)], true), "{name} {to}");
             let found = format!("slot 1: {name} {to}, not {right}");
             assert!(failed.iter().any(|f| f.starts_with(ENDS_OF_Y1) && f.contains(&found)), "{found}: {failed:?}");
@@ -701,7 +720,7 @@ fn a_killed_run_of_y1_with_another_limit_or_count_or_next_number_or_another_egre
     let mut egress = std::fs::read(dir.join("egress.bin")).unwrap();
     egress[64] ^= 1;
     std::fs::write(dir.join("egress.bin"), egress).unwrap();
-    let (ends, compared, failed) = judged(&dir);
+    let (ends, compared, failed) = judged_as_y1(&dir);
     assert_eq!((ends, compared, dir.exists()), (vec![(1, 0)], vec![(1, 1)], true));
     assert!(failed.len() == 1 && failed[0].contains("egress"), "{failed:?}");
 
