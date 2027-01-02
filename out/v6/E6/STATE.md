@@ -1,17 +1,20 @@
 # Lane E6: state
 
-**W6: build on `454f5b86`** (branch `cc/v6-pipe`): kind 7, codes 6 and 7, `answer_ms`, the AUTH slot, the four parameters with
-ranges and order of refusal, `RULES_VERSIONS = 1..=6`, 99 for an unknown version in tests. At `dac17ef4` the wire tests were 106
-green and 1 red (the names of the two codes); `454f5b86` fixes that, and its rerun (`target/e6/h2.log`) is still queued.
+**W6: build on `454f5b86`** (branch `cc/v6-pipe`), confirmed green in the runs at `453f562b`: kind 7, codes 6 and 7, `answer_ms`, the
+AUTH slot, the four parameters with ranges and order of refusal, 99 for an unknown version in tests. The four places of
+`LINES-BY-LANE.md` section 9 that were silent at 6 are all changed; the arm `DECLINED` in settlement does not take code 6.
 
-Branch `cc/v6-pipe` in `~/projects/nanocrick-v6-pipe`, head `453f562b`. Start head `a3964d8f`.
+Branch `cc/v6-pipe` in `~/projects/nanocrick-v6-pipe`. Start head `a3964d8f`.
 
-- Digests of versions 1 to 5 at `02e5037d`: ALL-SAME (`target/e6/digests-1.log`). To be run again at the last head.
-- Red before the code: `target/e6/red-wire.log` (10), and in `w6.log` `stand-in.red` (71 of 74) and `settle.red` (20 of 214).
-- Green at `dac17ef4` but for causes since fixed in `454f5b86`, `3b7a43fe`, `453f562b`: ops 185 of 186, stand-in 68 of 74 (the reader
-  of the examples did not know two phrases), settle 213 of 214 (a floor of the test); request-limit, change and lib all green.
-- Queued: `h2.log` (those again at the head), `h3.log` (run-start, proof-check), the plants
-  (`cy-scratch/e6.V0PS/plants/run.log`), the whole leg (`target/e6/leg.sh`, log `leg.log`, clone at `453f562b`).
-- Blocked on G6's `Rules::V6`: RUN-228, RUN-232, and the manifest side of RUN-233 and RUN-234.
-- After the plants: `python3 plants.py --report OUT`, then `marks.py WORKTREE OUT > MARKS.txt` (OUT holds `run.log`).
-- Decisions, files touched beyond my own, and what to look at first: `FOR-INSPECTOR.md`.
+- Whole leg at `453f562b` with the machine alone (`target/e6/leg.log`): 3,973 passed, 1 failed, 20 ignored; no test name of
+  before is missing. The failure: four fragments of `mutants/mutants.txt` were gone from my sources. `9ed09f5d` puts them back;
+  not yet run. The leg has to be run again at the last head.
+- Digests of versions 1 to 5 at `02e5037d`: ALL-SAME. To be run again at the last head (`9ed09f5d` moved lines in settlement).
+- New lines: `plants.py`. 47 of 50 plants turned a fitting test red. Three were red for a wrong reason or by an old test
+  (OPS-098, OPS-099, SETTLE-092) and are replaced; the replacements wait in the slot queue (`cy-scratch/e6.V0PS/plants4`).
+- Older lines at version 6: every operator call, chain and TICK of the old tests is held at 6 too (`a858d792`, not yet run:
+  `target/e6/six.log`); `plants6.py` holds the defects that act at 6 alone; `target/e6/drive.sh` feeds them (`.../p6`).
+- Blocked until G6's commit is merged: RUN-228, RUN-232, the manifest side of RUN-233 and 234, and every old line that needs a
+  manifest of version 6: RUN-004, 069, 121, 129, 144, 147, 200, 201, 205, 206, 210, 225, 226, SETTLE-070, 085, 088, RULES-LIFE-004; W6's RUN-036.
+- RULES-SETTLE-009, 057 and 058 name versions up to 3 or 4, so there may be nothing of them to show at 6; see FOR-INSPECTOR.md.
+- Next: read `six.log`; `plants.py --report`; `plants6.py --report OUT WORKTREE`; then MARKS.txt (columns: program, version-less).

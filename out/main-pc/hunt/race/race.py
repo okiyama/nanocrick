@@ -15,7 +15,8 @@ os.chdir(WORK)
 
 
 def rec(seq, ts, dom, status, layout, prim=0):
-    body = struct.pack("<QQIHBBqQIBBH16s64s", seq, ts, dom, 5411, status, layout, prim, 7, 0, 1, 0, 0, b"\0" * 16, b"\0" * 64)
+    cat = 5411 if status == 0x01 else 0  # a control record with a category is dead-lettered
+    body = struct.pack("<QQIHBBqQIBBH16s64s", seq, ts, dom, cat, status, layout, prim, 7, 0, 1, 0, 0, b"\0" * 16, b"\0" * 64)
     return body[:40] + struct.pack("<I", zlib.crc32(body) & 0xFFFFFFFF) + body[44:]
 
 
