@@ -228,6 +228,23 @@ fn processes_over_limits_that_agree_with_each_other_and_not_with_the_separate_ru
     }
 }
 
+/// The suite itself compares the one process with the other: two that print different digests fail the case, and so do two
+/// of which the second left one epoch line fewer.
+// @spec NC-GYM-CARD-PROOF-1269
+#[test]
+fn two_processes_over_limits_with_different_digests_or_different_epoch_lines_fail() {
+    let digests = (r#"printf 'digest %064x\n' $$"#, "the digests differ");
+    let lines = (r#"case "$3" in *-2) sed -i '$d' "$3/epochs.tsv" ;; esac && printf '%s\n' "$out""#, "367 and 366 epoch lines");
+    for (name, (line, why)) in [("digests", digests), ("lines", lines)] {
+        let mut context = SuiteContext { case: Some("runs-agree:limits".to_owned()), ..context(&format!("five-unequal-{name}"), Scale::Release) };
+        context.binary = card_year_and_then(&context.scratch, line);
+        let report = determinism::determinism(&context).unwrap();
+        assert_eq!((report.cases_passed, report.cases_failed), (0, 1), "{}", report.render());
+        let [failure] = report.failures.as_slice() else { panic!("{}", report.render()) };
+        assert!(failure.starts_with(&format!("runs-agree:limits: {why}")), "{failure}");
+    }
+}
+
 // @spec NC-GYM-CARD-PROOF-1297
 #[test]
 fn two_runs_of_limits_whose_exports_differ_in_the_count_of_one_account_do_not_agree() {
